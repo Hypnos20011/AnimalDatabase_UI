@@ -832,3 +832,178 @@ describe('AnimalForm image previews', () => {
     expect(form.previewFailed(imageUrl)).toBe(false);
   });
 });
+
+describe('AnimalForm image reordering', () => {
+  const animal = { ...emptyMeasurements, id: 1, commonName: 'Okapi', isDomesticated: false } as Animal;
+  const images = [0, 1, 2].map((index) => ({
+    kind: 'unspecified',
+    url: `https://example.com/image-${index}.jpg`,
+    caption: `Caption ${index}`,
+    attribution: `Credit ${index}`,
+    sourcePageUrl: `https://commons.wikimedia.org/wiki/File:Image-${index}.jpg`,
+    sortOrder: index,
+  }));
+
+  function setup(loadedImages: typeof images = [], id?: string) {
+    const create = vi.fn((_payload: unknown) => of(animal));
+    const update = vi.fn((_id: number, _payload: unknown) => of(animal));
+    const getImages = vi.fn(() => of(loadedImages));
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(animal)),
+            getImages,
+            create,
+            update,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    if (id) fixture.componentRef.setInput('id', id);
+    fixture.detectChanges();
+    return { fixture, form: fixture.componentInstance, create, update, getImages };
+  }
+
+  const rowUrls = (element: HTMLElement): string[] =>
+    Array.from(element.querySelectorAll<HTMLInputElement>('.image-row input[formControlName="url"]'))
+      .map((input) => input.value);
+
+  const button = (row: Element, label: string): HTMLButtonElement =>
+    Array.from(row.querySelectorAll<HTMLButtonElement>('button'))
+      .find((candidate) => candidate.textContent?.trim() === label)!;
+
+  it('moves complete loaded rows and submits them in the new order', () => {
+    const { fixture, form, update, getImages } = setup(images, '1');
+    const element = fixture.nativeElement as HTMLElement;
+    const urls = images.map((image) => image.url);
+
+    expect(getImages).toHaveBeenCalledOnce();
+    expect(rowUrls(element)).toEqual(urls);
+
+    button(element.querySelectorAll('.image-row')[0], 'Move down').click();
+    fixture.detectChanges();
+    expect(rowUrls(element)).toEqual([urls[1], urls[0], urls[2]]);
+
+    button(element.querySelectorAll('.image-row')[2], 'Move up').click();
+    fixture.detectChanges();
+    expect(rowUrls(element)).toEqual([urls[1], urls[2], urls[0]]);
+
+    const rows = element.querySelectorAll('.image-row');
+    expect(rows[0].querySelector('label')?.textContent).toContain('Main photo');
+    expect(rows[0].querySelector('button.btn-danger')).toBeNull();
+    expect(button(rows[0], 'Move up').disabled).toBe(true);
+    expect(button(rows[2], 'Move down').disabled).toBe(true);
+    expect(rows[2].querySelector('button.btn-danger')).not.toBeNull();
+
+    form.submit();
+
+    expect(update).toHaveBeenCalledOnce();
+    const savedImages = (update.mock.calls[0][1] as { images: unknown[] }).images;
+    expect(savedImages).toEqual([
+      {
+        kind: 'unspecified',
+        url: urls[1],
+        caption: 'Caption 1',
+        attribution: 'Credit 1',
+        sourcePageUrl: images[1].sourcePageUrl,
+      },
+      {
+        kind: 'unspecified',
+        url: urls[2],
+        caption: 'Caption 2',
+        attribution: 'Credit 2',
+        sourcePageUrl: images[2].sourcePageUrl,
+      },
+      {
+        kind: 'unspecified',
+        url: urls[0],
+        caption: 'Caption 0',
+        attribution: 'Credit 0',
+        sourcePageUrl: images[0].sourcePageUrl,
+      },
+    ]);
+  });
+
+  it('reorders only from the drag handle and clears its state after dropping', () => {
+    const { fixture, form } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    for (let index = 0; index < 3; index++) {
+      if (index > 0) form.addImageRow();
+      const row = form.imageRows.at(index);
+      row.get('url')?.setValue(images[index].url);
+      row.get('attribution')?.setValue(images[index].attribution);
+      row.get('sourcePageUrl')?.setValue(images[index].sourcePageUrl);
+    }
+    fixture.detectChanges();
+
+    const createDragEvent = (type: string, dataTransfer?: DataTransfer): DragEvent => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      if (dataTransfer) Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+      return event as DragEvent;
+    };
+    const transfer = {
+      effectAllowed: 'all',
+      setData: vi.fn(),
+    } as unknown as DataTransfer;
+    const urls = images.map((image) => image.url);
+    const rows = element.querySelectorAll('.image-row');
+    const input = rows[2].querySelector<HTMLInputElement>('input[formControlName="url"]')!;
+    const preview = rows[2].querySelector<HTMLImageElement>('img.preview')!;
+
+    expect(rows[2].querySelector<HTMLElement>('.image-drag-handle')?.draggable).toBe(true);
+    expect(input.draggable).toBe(false);
+    expect(preview.draggable).toBe(false);
+
+    input.dispatchEvent(createDragEvent('dragstart', transfer));
+    rows[0].dispatchEvent(createDragEvent('dragover'));
+    rows[0].dispatchEvent(createDragEvent('drop'));
+    preview.dispatchEvent(createDragEvent('dragstart', transfer));
+    rows[0].dispatchEvent(createDragEvent('dragover'));
+    rows[0].dispatchEvent(createDragEvent('drop'));
+    fixture.detectChanges();
+    expect(rowUrls(element)).toEqual(urls);
+
+    const handle = rows[2].querySelector<HTMLElement>('.image-drag-handle')!;
+    handle.dispatchEvent(createDragEvent('dragstart', transfer));
+    expect(transfer.setData).toHaveBeenCalledWith('text/plain', '2');
+    expect(transfer.effectAllowed).toBe('move');
+    const overSelf = createDragEvent('dragover');
+    rows[2].dispatchEvent(overSelf);
+    expect(overSelf.defaultPrevented).toBe(true);
+    rows[2].dispatchEvent(createDragEvent('drop'));
+    fixture.detectChanges();
+    expect(rowUrls(element)).toEqual(urls);
+
+    element.querySelectorAll('.image-row')[2]
+      .querySelector<HTMLElement>('.image-drag-handle')!
+      .dispatchEvent(createDragEvent('dragstart', transfer));
+    element.querySelectorAll('.image-row')[0].dispatchEvent(createDragEvent('dragover'));
+    element.querySelectorAll('.image-row')[0].dispatchEvent(createDragEvent('drop'));
+    fixture.detectChanges();
+    expect(rowUrls(element)).toEqual([urls[2], urls[0], urls[1]]);
+    expect(form.draggedImageIndex()).toBeNull();
+    expect(form.dropTargetImageIndex()).toBeNull();
+  });
+
+  it('hides reorder controls for one row and prevents removing or moving it', () => {
+    const { fixture, form } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(form.imageRows.length).toBe(1);
+    expect(element.querySelector('.image-drag-handle')).toBeNull();
+    expect(element.querySelector('button')?.textContent).not.toContain('Move');
+
+    form.moveImageRow(0, 0);
+    form.moveImageRow(-1, 0);
+    form.moveImageRow(0, 1);
+    form.removeImageRow(0);
+
+    expect(form.imageRows.length).toBe(1);
+  });
+});
