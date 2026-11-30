@@ -424,6 +424,15 @@ fieldset {
   white-space: nowrap;
 }
 
+a.status {
+  text-decoration: none;
+}
+
+a.status:hover,
+a.status:focus-visible {
+  text-decoration: underline;
+}
+
 .status::before {
   content: '';
   width: 6px;

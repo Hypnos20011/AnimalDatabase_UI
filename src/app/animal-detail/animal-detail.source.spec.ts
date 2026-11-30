@@ -25,6 +25,7 @@ const base = {
   lifespanMonthsMin: null,
   lifespanMonthsMax: null,
   iucnStatus: null,
+  iucnTaxonId: null,
   habitat: null,
   habitatType: null,
   rangeRegion: null,

@@ -23,6 +23,7 @@ function shoebill(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     iucnStatus: 'vulnerable',
+    iucnTaxonId: null,
     habitat: 'Freshwater swamps',
     rangeRegion: 'Central tropical Africa',
     profile: 'The shoebill is a large long-legged wading bird.',

@@ -28,6 +28,7 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     iucnStatus: null,
+    iucnTaxonId: null,
     habitat: null,
     habitatType: null,
     rangeRegion: null,

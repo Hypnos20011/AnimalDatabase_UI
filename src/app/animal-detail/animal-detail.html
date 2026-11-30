@@ -158,9 +158,20 @@
               <div class="fact">
                 <dt>{{ i18n.t('detail.iucnStatus') }}</dt>
                 <dd>
-                  <span class="status" [attr.data-status]="animal()!.iucnStatus">{{
-                    i18n.tValue('iucn', status)
-                  }}</span>
+                  @if (animal()!.iucnTaxonId !== null && animal()!.iucnTaxonId !== undefined) {
+                    <a
+                      class="status"
+                      [attr.data-status]="animal()!.iucnStatus"
+                      [href]="'https://www.iucnredlist.org/species/' + animal()!.iucnTaxonId"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="i18n.t('detail.iucnRedList')"
+                    >{{ i18n.tValue('iucn', status) }}</a>
+                  } @else {
+                    <span class="status" [attr.data-status]="animal()!.iucnStatus">{{
+                      i18n.tValue('iucn', status)
+                    }}</span>
+                  }
                 </dd>
               </div>
             }

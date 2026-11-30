@@ -54,6 +54,13 @@ const rangeRules = (kind: MeasurementKind): ValidatorFn[] => [
   },
 ];
 
+const positiveInteger: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value;
+  if (value === null || value === undefined || value === '') return null;
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? null : { positiveInteger: true };
+};
+
 const RANGES = Object.values(MEASUREMENTS).map(({ min, max }) => [min, max] as const);
 
 const roundInputValue = (value: number | null): number | null =>
@@ -152,6 +159,7 @@ export class AnimalForm {
       lifespanMax: [null as number | null, rangeRules('lifespan')],
       lifespanUnit: ['year' as MeasurementUnit],
       iucnStatus: [''],
+      iucnTaxonId: [null as number | null, positiveInteger],
       habitat: ['', Validators.maxLength(255)],
       habitatType: ['', Validators.maxLength(30)],
       rangeRegion: ['', Validators.maxLength(255)],
@@ -229,6 +237,7 @@ export class AnimalForm {
       lifespanMonthsMin: this.canonical(v.lifespanMin, 'lifespan', v.lifespanUnit ?? 'year'),
       lifespanMonthsMax: this.canonical(v.lifespanMax, 'lifespan', v.lifespanUnit ?? 'year'),
       iucnStatus: this.text(v.iucnStatus),
+      iucnTaxonId: v.iucnTaxonId === null ? null : Number(v.iucnTaxonId),
       habitat: this.text(v.habitat),
       habitatType: this.text(v.habitatType),
       rangeRegion: this.text(v.rangeRegion),
@@ -417,6 +426,16 @@ export class AnimalForm {
         this.importedValues.delete(key);
       }
     }
+    const taxonIdControl = this.form.controls.iucnTaxonId;
+    if (data.iucnTaxonId !== null && data.iucnTaxonId !== undefined) {
+      taxonIdControl.setValue(data.iucnTaxonId);
+      this.importedValues.set('iucnTaxonId', data.iucnTaxonId);
+      filled++;
+    } else if (this.importedValues.has('iucnTaxonId')) {
+      const previous = this.importedValues.get('iucnTaxonId');
+      if (this.sameValue(taxonIdControl.value, previous)) taxonIdControl.setValue(null);
+      this.importedValues.delete('iucnTaxonId');
+    }
     filled += this.applyMeasurementImport('length', data.lengthMmMin ?? null, data.lengthMmMax ?? null);
     filled += this.applyMeasurementImport('height', data.heightMmMin ?? null, data.heightMmMax ?? null);
     filled += this.applyMeasurementImport('weight', data.weightGramsMin ?? null, data.weightGramsMax ?? null);
@@ -554,6 +573,7 @@ export class AnimalForm {
           taxonomicClass: animal.taxonomicClass ?? '',
           isDomesticated: animal.isDomesticated,
           iucnStatus: animal.iucnStatus ?? '',
+          iucnTaxonId: animal.iucnTaxonId ?? null,
           habitat: animal.habitat ?? '',
           habitatType: animal.habitatType ?? '',
           rangeRegion: animal.rangeRegion ?? '',
