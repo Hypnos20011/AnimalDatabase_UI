@@ -508,7 +508,7 @@ describe('AnimalForm domesticated animals', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
         {
           provide: AnimalService,
           useValue: {
@@ -577,7 +577,7 @@ describe('AnimalForm habitat type', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
         {
           provide: AnimalService,
           useValue: {

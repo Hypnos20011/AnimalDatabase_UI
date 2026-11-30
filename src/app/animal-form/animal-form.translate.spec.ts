@@ -19,7 +19,10 @@ describe('AnimalForm translations', () => {
     };
     TestBed.configureTestingModule({
       imports: [AnimalForm],
-      providers: [provideRouter([]), { provide: AnimalService, useValue: service }],
+      providers: [
+        provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
+        { provide: AnimalService, useValue: service },
+      ],
     });
     const fixture = TestBed.createComponent(AnimalForm);
     fixture.detectChanges();
