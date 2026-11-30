@@ -168,6 +168,25 @@ describe('Compare', () => {
     ]);
   });
 
+  it('shows thumbnails contained in a transparent 3:2 frame', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(
+        id === 1
+          ? animal(1, 'Okapi', { thumbnailUrl: 'https://example.com/okapi.jpg' })
+          : animal(2, 'Axolotl', { thumbnailUrl: 'https://example.com/axolotl.jpg' }),
+      ),
+    );
+    const { element } = await setup('/compare', getById);
+
+    const frame = element.querySelector<HTMLElement>('.thumb')!;
+    const image = element.querySelector<HTMLImageElement>('.thumb img')!;
+
+    expect(getComputedStyle(frame).aspectRatio).toBe('3 / 2');
+    expect(getComputedStyle(image).objectFit).toBe('contain');
+    expect(getComputedStyle(frame).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
   it('reloads on key changes and removes an animal that becomes unavailable', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     let restricted = false;
