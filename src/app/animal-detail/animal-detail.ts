@@ -78,8 +78,23 @@ export class AnimalDetail {
   });
   loading = signal(true);
   images = signal<AnimalImage[]>([]);
-  heroImage = computed(() => this.images()[0] ?? null);
-  moreImages = computed(() => this.images().slice(1));
+  private failedImageIds = signal<Set<number>>(new Set());
+  private galleryIndex = signal(0);
+  galleryImages = computed(() => this.images().filter((image) => !this.failedImageIds().has(image.id)));
+  heroImage = computed(() => this.galleryImages()[this.galleryIndex()] ?? null);
+  galleryPosition = computed(() => this.galleryIndex() + 1);
+  galleryCounter = computed(() =>
+    this.i18n.t('detail.gallery.position', {
+      current: this.galleryPosition(),
+      total: this.galleryImages().length,
+    }),
+  );
+  galleryPositionLabel = computed(() =>
+    this.i18n.t('detail.gallery.positionLabel', {
+      current: this.galleryPosition(),
+      total: this.galleryImages().length,
+    }),
+  );
   heroFailed = signal(false);
   noPhoto = computed(() => !this.imagesLoading() && (!this.heroImage() || this.heroFailed()));
 
@@ -153,6 +168,25 @@ export class AnimalDetail {
       const key = this.admin.key();
       untracked(() => this.load(id, language, key));
     });
+    effect(() => {
+      const images = this.galleryImages();
+      const index = this.galleryIndex();
+      if (images.length < 2) return;
+      const current = images[index];
+      if (!current || typeof Image === 'undefined') return;
+      const neighbors = new Set([
+        images[(index - 1 + images.length) % images.length],
+        images[(index + 1) % images.length],
+      ]);
+      neighbors.forEach((image) => {
+        if (image.id === current.id) return;
+        const preload = new Image();
+        const srcset = this.srcset(image.url);
+        if (srcset) preload.srcset = srcset;
+        preload.sizes = '(max-width: 900px) 100vw, 720px';
+        preload.src = image.url;
+      });
+    });
   }
 
   load(id: number, language: Language, key: string | null): void {
@@ -201,6 +235,8 @@ export class AnimalDetail {
 
   loadImages(animalId: number, key: string | null): void {
     this.imagesLoading.set(true);
+    this.galleryIndex.set(0);
+    this.failedImageIds.set(new Set());
     this.heroFailed.set(false);
     this.imagesRequest?.unsubscribe();
     this.imagesRequest = this.animalService.getImages(animalId).subscribe({
@@ -217,8 +253,51 @@ export class AnimalDetail {
     });
   }
 
-  onHeroError(): void {
-    this.heroFailed.set(true);
+  onHeroError(imageId: number): void {
+    const current = this.heroImage();
+    if (!current || current.id !== imageId) return;
+    const images = this.galleryImages();
+    if (images.length < 2) {
+      this.heroFailed.set(true);
+      return;
+    }
+    const failed = new Set(this.failedImageIds());
+    failed.add(imageId);
+    this.failedImageIds.set(failed);
+    if (this.galleryIndex() >= images.length - 1) this.galleryIndex.set(0);
+  }
+
+  showPreviousImage(): void {
+    this.moveGallery(-1);
+  }
+
+  showNextImage(): void {
+    this.moveGallery(1);
+  }
+
+  onGalleryKeydown(event: KeyboardEvent): void {
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      (event.target instanceof Element && event.target.matches('input, textarea, select'))
+    ) {
+      return;
+    }
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.showPreviousImage();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.showNextImage();
+    }
+  }
+
+  private moveGallery(direction: -1 | 1): void {
+    const count = this.galleryImages().length;
+    if (count < 2) return;
+    this.galleryIndex.update((index) => (index + direction + count) % count);
   }
 
   toggleFavorite(): void {

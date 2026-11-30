@@ -2,17 +2,53 @@
   <article class="detail">
     <div class="intro" [class.no-photo]="noPhoto()">
       @if (!noPhoto()) {
-        <figure class="hero">
+        <figure
+          class="hero"
+          role="region"
+          tabindex="0"
+          [attr.aria-label]="i18n.t('detail.gallery')"
+          (keydown)="onGalleryKeydown($event)"
+        >
           @if (heroImage(); as hero) {
-            <img
-              class="hero-image"
-              [src]="hero.url"
-              [attr.srcset]="srcset(hero.url)"
-              sizes="(max-width: 900px) 100vw, 720px"
-              [alt]="hero.caption ?? animal()!.commonName"
-              decoding="async"
-              (error)="onHeroError()"
-            />
+            <div class="hero-frame">
+              @for (image of [hero]; track image.id) {
+                <img
+                  class="hero-image"
+                  [src]="image.url"
+                  [attr.srcset]="srcset(image.url)"
+                  sizes="(max-width: 900px) 100vw, 720px"
+                  [alt]="image.caption ?? animal()!.commonName"
+                  decoding="async"
+                  (error)="onHeroError(image.id)"
+                />
+              }
+              @if (galleryImages().length > 1) {
+                <div class="gallery-controls">
+                  <button
+                    type="button"
+                    class="gallery-arrow previous btn btn-secondary btn-sm"
+                    [attr.aria-label]="i18n.t('detail.gallery.previous')"
+                    (click)="showPreviousImage()"
+                  >
+                    <span aria-hidden="true">‹</span>
+                  </button>
+                  <span
+                    class="gallery-counter btn btn-secondary btn-sm"
+                    [attr.aria-label]="galleryPositionLabel()"
+                  >
+                    {{ galleryCounter() }}
+                  </span>
+                  <button
+                    type="button"
+                    class="gallery-arrow next btn btn-secondary btn-sm"
+                    [attr.aria-label]="i18n.t('detail.gallery.next')"
+                    (click)="showNextImage()"
+                  >
+                    <span aria-hidden="true">›</span>
+                  </button>
+                </div>
+              }
+            </div>
           }
           @if (heroImage(); as hero) {
             @if (showCaption(hero)) {
@@ -20,7 +56,7 @@
             }
             @if (hero.attribution?.trim()) {
               <p class="image-credit">
-                <span class="image-credit-label">{{ i18n.t('detail.imageCredit') }}:</span>
+                <span>{{ i18n.t('detail.imageCredit') }}: </span>
                 @if (hero.sourcePageUrl; as sourcePageUrl) {
                   <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{ hero.attribution }}</a>
                 } @else {
@@ -233,27 +269,6 @@
       <p class="source">
         <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ i18n.t('detail.readMore') }}</a>
       </p>
-    }
-
-    @if (moreImages().length > 0) {
-      <section class="gallery" [attr.aria-label]="i18n.t('detail.morePictures')">
-        @for (img of moreImages(); track img.id) {
-          <figure>
-            <img
-              [src]="img.url"
-              [attr.srcset]="srcset(img.url)"
-              sizes="(max-width: 600px) 100vw, 380px"
-              [alt]="img.caption ?? animal()!.commonName"
-              loading="lazy"
-              decoding="async"
-              (error)="img.url = ''"
-            />
-            @if (showCaption(img)) {
-              <figcaption>{{ img.caption }}</figcaption>
-            }
-          </figure>
-        }
-      </section>
     }
 
     <div class="actions">

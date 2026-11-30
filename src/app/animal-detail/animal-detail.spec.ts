@@ -189,6 +189,22 @@ describe('AnimalDetail hero', () => {
     url: 'https://upload.wikimedia.org/wikipedia/commons/9/9f/Okapia_johnstoni_17zz.jpg',
     caption: 'Okapi',
   } as AnimalImage;
+  const secondPhoto = {
+    ...photo,
+    id: 8,
+    url: 'https://upload.wikimedia.org/wikipedia/commons/8/8a/Okapi_forest.jpg',
+    caption: 'Okapi in the forest',
+    attribution: 'Forest photographer',
+    sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Okapi_forest.jpg',
+  } as AnimalImage;
+  const thirdPhoto = {
+    ...photo,
+    id: 9,
+    url: 'https://upload.wikimedia.org/wikipedia/commons/7/7a/Okapi_river.jpg',
+    caption: 'Okapi by the river',
+    attribution: null,
+    sourcePageUrl: null,
+  } as AnimalImage;
 
   async function setup(images: AnimalImage[]) {
     const service = {
@@ -231,6 +247,101 @@ describe('AnimalDetail hero', () => {
     expect(children).toEqual(['hero', 'intro-text']);
   });
 
+  it('shows a single photo with its caption and credit but no gallery controls', async () => {
+    const { element } = await setup([
+      {
+        ...photo,
+        caption: 'Okapi in the forest',
+        attribution: 'Forest photographer',
+        sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Okapi_forest.jpg',
+      },
+    ]);
+
+    expect(element.querySelector('.hero-caption')?.textContent?.trim()).toBe('Okapi in the forest');
+    expect(element.querySelector('.image-credit')?.textContent).toContain('Forest photographer');
+    expect(element.querySelector('.gallery-arrow')).toBeNull();
+    expect(element.querySelector('.gallery-counter')).toBeNull();
+  });
+
+  it('navigates through photos in API order, wraps both ways and updates caption and credit', async () => {
+    const images = [
+      { ...photo, caption: null, attribution: null, sourcePageUrl: null },
+      secondPhoto,
+      thirdPhoto,
+    ] as AnimalImage[];
+    const { element, settle } = await setup(images);
+    const image = () => element.querySelector<HTMLImageElement>('.hero-image')!;
+    const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
+    const next = () => element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!.click();
+    const previous = () => element.querySelector<HTMLButtonElement>('.gallery-arrow.previous')!.click();
+
+    expect(element.querySelector('.hero')?.getAttribute('aria-label')).toBe('Photos');
+    expect(image().getAttribute('src')).toBe(photo.url);
+    expect(counter()).toBe('1 / 3');
+    expect(element.querySelector('.hero-caption')).toBeNull();
+    expect(element.querySelector('.image-credit')).toBeNull();
+    expect(element.querySelector('.gallery')).toBeNull();
+
+    const firstImage = image();
+    next();
+    await settle();
+    expect(image().getAttribute('src')).toBe(secondPhoto.url);
+    expect(image()).not.toBe(firstImage);
+    expect(counter()).toBe('2 / 3');
+    expect(element.querySelector('.hero-caption')?.textContent?.trim()).toBe('Okapi in the forest');
+    expect(element.querySelector('.image-credit')?.textContent).toContain('Forest photographer');
+
+    next();
+    await settle();
+    expect(image().getAttribute('src')).toBe(thirdPhoto.url);
+    expect(counter()).toBe('3 / 3');
+    expect(element.querySelector('.hero-caption')?.textContent?.trim()).toBe('Okapi by the river');
+    expect(element.querySelector('.image-credit')).toBeNull();
+
+    next();
+    await settle();
+    expect(image().getAttribute('src')).toBe(photo.url);
+    expect(counter()).toBe('1 / 3');
+
+    previous();
+    await settle();
+    expect(image().getAttribute('src')).toBe(thirdPhoto.url);
+    expect(counter()).toBe('3 / 3');
+  });
+
+  it('uses focused-region arrow keys and ignores keys outside the gallery or with modifiers', async () => {
+    const { element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
+    const gallery = element.querySelector<HTMLElement>('.hero')!;
+    const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('1 / 3');
+
+    gallery.focus();
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('2 / 3');
+
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('1 / 3');
+
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('3 / 3');
+
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, bubbles: true }));
+    await settle();
+    expect(counter()).toBe('3 / 3');
+
+    const input = document.createElement('input');
+    gallery.append(input);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('3 / 3');
+  });
+
   it('drops the photo area when the photo fails to load', async () => {
     const { element, intro, settle } = await setup([photo]);
 
@@ -251,14 +362,31 @@ describe('AnimalDetail hero', () => {
   });
 
   it('shows the photo again after loading another animal', async () => {
-    const { fixture, element, settle } = await setup([photo]);
+    const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
+    element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!.click();
+    await settle();
+    expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('2 / 3');
+
     element.querySelector('.hero-image')!.dispatchEvent(new Event('error'));
     await settle();
 
     fixture.componentRef.setInput('id', '3');
     await settle();
 
-    expect(element.querySelector('.hero .hero-image')).not.toBeNull();
+    expect(element.querySelector('.hero .hero-image')?.getAttribute('src')).toBe(photo.url);
+    expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('1 / 3');
+  });
+
+  it('skips a failed current photo while other photos remain', async () => {
+    const { element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
+
+    element.querySelector('.hero-image')!.dispatchEvent(new Event('error'));
+    await settle();
+
+    expect(element.querySelector('.hero-image')?.getAttribute('src')).toBe(secondPhoto.url);
+    expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('1 / 2');
+    expect(element.querySelector('.hero')).not.toBeNull();
+    expect(element.querySelector('.intro')?.classList).not.toContain('no-photo');
   });
 
   it('hides the caption when it only repeats the name', async () => {

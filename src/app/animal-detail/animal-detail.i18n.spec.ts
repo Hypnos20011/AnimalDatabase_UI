@@ -179,12 +179,14 @@ describe('AnimalDetail translation', () => {
     expect(values).toContain('Unbekannt');
   });
 
-  it('translates the fun fact, profile and gallery labels', async () => {
+  it('translates the gallery region, controls and position label', async () => {
     localStorage.setItem('language', 'de');
     const { text, element } = await render({ images: pictures });
-    expect(text('.fun-fact-label')).toBe('Wusstest du?');
-    expect(text('.profile h3')).toBe('Steckbrief');
-    expect(element.querySelector('.gallery')!.getAttribute('aria-label')).toBe('Weitere Bilder');
+    expect(element.querySelector('.hero')!.getAttribute('aria-label')).toBe('Bilder');
+    expect(element.querySelector('.gallery-arrow.previous')!.getAttribute('aria-label')).toBe('Vorheriges Bild');
+    expect(element.querySelector('.gallery-arrow.next')!.getAttribute('aria-label')).toBe('Nächstes Bild');
+    expect(element.querySelector('.gallery-counter')!.textContent!.trim()).toBe('1 / 2');
+    expect(element.querySelector('.gallery-counter')!.getAttribute('aria-label')).toBe('Bild 1 von 2');
     expect(element.querySelector('.image-credit')?.textContent).toContain('Bildnachweis');
   });
 

@@ -43,7 +43,7 @@ describe('AdminDashboard', () => {
     expect(element.querySelector('.card-review')?.getAttribute('href')).toBe('/admin/review');
     expect(element.querySelector('.card-translations')?.getAttribute('href')).toBe('/admin/missing');
     expect(element.querySelector('.card-add')?.getAttribute('href')).toBe('/animals/new');
-    expect(element.querySelector('.status')?.textContent?.trim()).toBe('Admin');
+    expect(element.querySelector('.status')).toBeNull();
 
     request.next([{ id: 1 }, { id: 2 }] as Animal[]);
     fixture.detectChanges();
