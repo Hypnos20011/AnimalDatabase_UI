@@ -1,0 +1,103 @@
+<dialog
+  #dialog
+  class="lightbox"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="i18n.t('detail.lightbox')"
+  (cancel)="onNativeCancel($event)"
+  (close)="onDialogClosed()"
+  (click)="onBackdropClick($event)"
+  (keydown)="onKeydown($event)"
+>
+  <button
+    #closeButton
+    type="button"
+    class="lightbox-close btn btn-secondary btn-sm"
+    [attr.aria-label]="i18n.t('detail.lightbox.close')"
+    (click)="close()"
+  >
+    <span aria-hidden="true">×</span>
+  </button>
+  <div
+    #stage
+    class="lightbox-stage"
+    (click)="onStageClick($event)"
+    (wheel)="onWheel($event)"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel($event)"
+    (dblclick)="onDoubleClick($event)"
+  >
+    @if (image(); as current) {
+      @for (photo of [current]; track photo.id) {
+        <img
+          #imageElement
+          class="lightbox-image"
+          [src]="photo.url"
+          [attr.srcset]="srcset(photo.url)"
+          sizes="100vw"
+          [alt]="photo.caption ?? animalName()"
+          [class.is-zoomed]="zoom() > 1"
+          [style.transform]="imageTransform()"
+          decoding="async"
+          (error)="imageError.emit(photo.id)"
+        />
+      }
+    }
+  </div>
+  <div class="lightbox-toolbar" role="group">
+    @if (imageCount() > 1) {
+      <button
+        type="button"
+        class="lightbox-arrow previous btn btn-secondary btn-sm"
+        [attr.aria-label]="i18n.t('detail.gallery.previous')"
+        (click)="previous.emit()"
+      ><span aria-hidden="true">‹</span></button>
+      <span class="lightbox-counter btn btn-secondary btn-sm" [attr.aria-label]="counterLabel()">{{ counter() }}</span>
+      <button
+        type="button"
+        class="lightbox-arrow next btn btn-secondary btn-sm"
+        [attr.aria-label]="i18n.t('detail.gallery.next')"
+        (click)="next.emit()"
+      ><span aria-hidden="true">›</span></button>
+    }
+    <button
+      type="button"
+      class="lightbox-zoom btn btn-secondary btn-sm"
+      [attr.aria-label]="i18n.t('detail.lightbox.zoomOut')"
+      [disabled]="zoom() <= 1"
+      (click)="zoomOut()"
+    >−</button>
+    <span class="lightbox-zoom-level" aria-live="polite">{{ zoom() }}×</span>
+    <button
+      type="button"
+      class="lightbox-zoom btn btn-secondary btn-sm"
+      [attr.aria-label]="i18n.t('detail.lightbox.zoomIn')"
+      [disabled]="zoom() >= 4"
+      (click)="zoomIn()"
+    >+</button>
+    <button
+      type="button"
+      class="lightbox-zoom-reset btn btn-secondary btn-sm"
+      [attr.aria-label]="i18n.t('detail.lightbox.zoomReset')"
+      [disabled]="zoom() <= 1"
+      (click)="resetView()"
+    >{{ i18n.t('detail.lightbox.zoomReset') }}</button>
+  </div>
+  @if (image(); as current) {
+    @if (captionVisible() && current.caption?.trim()) {
+      <p class="lightbox-caption">{{ current.caption }}</p>
+    }
+    @if (current.attribution?.trim()) {
+      <p class="lightbox-credit">
+        <span>{{ i18n.t('detail.imageCredit') }}: </span>
+        @if (current.sourcePageUrl; as sourcePageUrl) {
+          <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{ current.attribution }}</a>
+        } @else {
+          <span>{{ current.attribution }}</span>
+        }
+      </p>
+    }
+  }
+</dialog>

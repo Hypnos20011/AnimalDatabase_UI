@@ -59,6 +59,19 @@ const pictures = [
 describe('AnimalDetail translation', () => {
   beforeAll(() => {
     registerLocaleData(localeDe);
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+        this.dispatchEvent(new Event('close'));
+      },
+    });
   });
 
   beforeEach(() => {
@@ -421,5 +434,30 @@ describe('AnimalDetail translation', () => {
     fixture.detectChanges();
     expect(values()).toContain('bis zu 1,5 kg');
     expect(values()).toContain('20\u201330 Jahre');
+  });
+
+  it('uses German labels in the lightbox', async () => {
+    localStorage.setItem('language', 'de');
+    const { fixture, element } = await render({ images: pictures });
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    fixture.detectChanges();
+
+    const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
+    expect(dialog.getAttribute('aria-label')).toBe('Foto anzeigen');
+    expect(element.querySelector<HTMLButtonElement>('.hero-image-button')?.getAttribute('aria-label')).toBe(
+      'Foto vergrößern',
+    );
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-close')?.getAttribute('aria-label')).toBe(
+      'Schließen',
+    );
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Vergrößern"]')?.getAttribute('aria-label')).toBe(
+      'Vergrößern',
+    );
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Verkleinern"]')?.getAttribute('aria-label')).toBe(
+      'Verkleinern',
+    );
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')?.getAttribute('aria-label')).toBe(
+      'Zoom zurücksetzen',
+    );
   });
 });
