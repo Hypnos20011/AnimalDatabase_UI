@@ -206,6 +206,26 @@ describe('AnimalDetail hero', () => {
     sourcePageUrl: null,
   } as AnimalImage;
 
+  beforeAll(() => {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+        this.dispatchEvent(new Event('close'));
+      },
+    });
+  });
+
+  beforeEach(() => {
+    document.body.style.overflow = '';
+  });
+
   async function setup(images: AnimalImage[]) {
     const service = {
       getById: vi.fn(() => of(okapi)),
@@ -344,11 +364,16 @@ describe('AnimalDetail hero', () => {
 
   it('drops the photo area when the photo fails to load', async () => {
     const { element, intro, settle } = await setup([photo]);
+    const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
 
-    element.querySelector('.hero-image')!.dispatchEvent(new Event('error'));
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    expect(dialog.open).toBe(true);
+
+    element.querySelector('.lightbox-image')!.dispatchEvent(new Event('error'));
     await settle();
 
     expect(element.querySelector('.hero')).toBeNull();
+    expect(dialog.open).toBe(false);
     expect(intro().classList).toContain('no-photo');
     expect(element.querySelector('.intro-text h2')?.textContent).toContain('Okapi');
   });
@@ -367,14 +392,23 @@ describe('AnimalDetail hero', () => {
     await settle();
     expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('2 / 3');
 
-    element.querySelector('.hero-image')!.dispatchEvent(new Event('error'));
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
     await settle();
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
+    await settle();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1.25×');
+    expect(element.querySelector<HTMLDialogElement>('.lightbox')?.open).toBe(true);
 
     fixture.componentRef.setInput('id', '3');
     await settle();
 
+    expect(element.querySelector<HTMLDialogElement>('.lightbox')?.open).toBe(false);
     expect(element.querySelector('.hero .hero-image')?.getAttribute('src')).toBe(photo.url);
     expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('1 / 3');
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    await settle();
+    expect(element.querySelector('.lightbox-image')?.getAttribute('src')).toBe(photo.url);
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1×');
   });
 
   it('skips a failed current photo while other photos remain', async () => {
@@ -420,6 +454,301 @@ describe('AnimalDetail hero', () => {
       'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg',
     );
     expect(link?.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('opens the modal from the photo button without opening from gallery controls or credit', async () => {
+    const { fixture, element, settle } = await setup([photo, secondPhoto]);
+    const dialog = () => element.querySelector<HTMLDialogElement>('.lightbox')!;
+
+    element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!.click();
+    await settle();
+    expect(dialog().open).toBe(false);
+
+    const creditLink = element.querySelector<HTMLAnchorElement>('.hero .image-credit a')!;
+    creditLink.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    creditLink.click();
+    await settle();
+    expect(dialog().open).toBe(false);
+
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    fixture.detectChanges();
+    expect(dialog().open).toBe(true);
+    expect(dialog().querySelector('.lightbox-image')?.getAttribute('src')).toBe(secondPhoto.url);
+  });
+
+  it('opens with Enter or Space on the focused gallery and ignores modified activation', async () => {
+    const { fixture, element } = await setup([photo]);
+    const gallery = element.querySelector<HTMLElement>('.hero')!;
+    const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
+
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+    expect(dialog.open).toBe(false);
+
+    gallery.focus();
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    expect(dialog.open).toBe(true);
+    element.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(gallery);
+
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    fixture.detectChanges();
+    expect(dialog.open).toBe(true);
+  });
+
+  it('locks body scrolling and restores the opener focus when closed', async () => {
+    const { fixture, element } = await setup([photo]);
+    const opener = element.querySelector<HTMLButtonElement>('.hero-image-button')!;
+    const originalOverflow = 'clip';
+    document.body.style.overflow = originalOverflow;
+    opener.click();
+    fixture.detectChanges();
+
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.activeElement).toBe(element.querySelector('.lightbox-close'));
+
+    element.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    fixture.detectChanges();
+    expect(document.body.style.overflow).toBe(originalOverflow);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('closes on Escape and a backdrop click', async () => {
+    const { fixture, element } = await setup([photo]);
+    const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
+    const opener = element.querySelector<HTMLButtonElement>('.hero-image-button')!;
+
+    opener.click();
+    fixture.detectChanges();
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    fixture.detectChanges();
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+
+    opener.click();
+    fixture.detectChanges();
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('shares wraparound navigation and the counter with the page gallery', async () => {
+    const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    await settle();
+    const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
+    const dialogCounter = () => element.querySelector('.lightbox-counter')?.textContent?.trim();
+    const next = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
+    const previous = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!.click();
+
+    expect(counter()).toBe('1 / 3');
+    expect(dialogCounter()).toBe('1 / 3');
+    next();
+    await settle();
+    expect(element.querySelector('.lightbox-image')?.getAttribute('src')).toBe(secondPhoto.url);
+    expect(element.querySelector('.lightbox-caption')?.textContent).toContain(secondPhoto.caption);
+    expect(element.querySelector('.lightbox-credit')?.textContent).toContain(secondPhoto.attribution);
+    expect(counter()).toBe('2 / 3');
+    next();
+    await settle();
+    next();
+    await settle();
+    expect(counter()).toBe('1 / 3');
+    previous();
+    await settle();
+    expect(element.querySelector('.lightbox-image')?.getAttribute('src')).toBe(thirdPhoto.url);
+    expect(counter()).toBe('3 / 3');
+    element.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    await settle();
+    expect(element.querySelector('.hero-image')?.getAttribute('src')).toBe(thirdPhoto.url);
+  });
+
+  it('hides lightbox navigation for one image and preserves zoom on a no-op next', async () => {
+    const { fixture, element } = await setup([photo]);
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.lightbox-arrow')).toBeNull();
+    expect(element.querySelector('.lightbox-counter')).toBeNull();
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
+    fixture.detectChanges();
+    fixture.componentInstance.showNextImage();
+    fixture.detectChanges();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1.25×');
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom out"]')!.disabled).toBe(false);
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom out"]')!.disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')!.disabled).toBe(true);
+  });
+
+  it('supports wheel and drag zoom, zoom limits, and double-click reset', async () => {
+    const { fixture, element } = await setup([photo]);
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    fixture.detectChanges();
+    const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+    Object.defineProperties(stage, {
+      clientWidth: { configurable: true, value: 600 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    Object.defineProperties(image, {
+      clientWidth: { configurable: true, value: 800 },
+      clientHeight: { configurable: true, value: 600 },
+    });
+    const pointer = (type: string, x: number, y: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperties(event, {
+        pointerId: { value: 1 },
+        pointerType: { value: 'mouse' },
+        clientX: { value: x },
+        clientY: { value: y },
+      });
+      return event;
+    };
+
+    const wheel = new WheelEvent('wheel', { deltaY: -1, bubbles: true, cancelable: true });
+    stage.dispatchEvent(wheel);
+    fixture.detectChanges();
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1.25×');
+    stage.dispatchEvent(pointer('pointerdown', 100, 100));
+    stage.dispatchEvent(pointer('pointermove', 150, 120));
+    fixture.detectChanges();
+    expect(image.style.transform).toContain('translate(50px, 20px)');
+
+    for (let index = 0; index < 12; index++) {
+      element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
+    }
+    fixture.detectChanges();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('4×');
+    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.disabled).toBe(true);
+
+    stage.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1×');
+    stage.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('2×');
+  });
+
+  it('handles slow touch drags and does not count canceled touches as taps', async () => {
+    const { fixture, element } = await setup([photo]);
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    fixture.detectChanges();
+    const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+    Object.defineProperties(stage, {
+      clientWidth: { configurable: true, value: 600 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    Object.defineProperties(image, {
+      clientWidth: { configurable: true, value: 600 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    const touch = (type: string, x: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperties(event, {
+        pointerId: { value: 1 },
+        pointerType: { value: 'touch' },
+        clientX: { value: x },
+        clientY: { value: 100 },
+      });
+      stage.dispatchEvent(event);
+    };
+
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
+    touch('pointerdown', 100);
+    touch('pointermove', 104);
+    touch('pointermove', 108);
+    touch('pointermove', 112);
+    touch('pointerup', 112);
+    fixture.detectChanges();
+    expect(image.style.transform).not.toContain('translate(0px, 0px)');
+
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')!.click();
+    touch('pointerdown', 100);
+    touch('pointercancel', 100);
+    touch('pointerdown', 100);
+    touch('pointerup', 100);
+    fixture.detectChanges();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1×');
+  });
+
+  it('supports pinch and double-tap zoom on the image stage', async () => {
+    const { fixture, element } = await setup([photo]);
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    fixture.detectChanges();
+    const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const touch = (type: string, id: number, x: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperties(event, {
+        pointerId: { value: id },
+        pointerType: { value: 'touch' },
+        clientX: { value: x },
+        clientY: { value: 100 },
+      });
+      stage.dispatchEvent(event);
+    };
+    const level = () => element.querySelector('.lightbox-zoom-level')?.textContent?.trim();
+
+    touch('pointerdown', 1, 100);
+    touch('pointerdown', 2, 200);
+    for (let step = 1; step <= 5; step++) touch('pointermove', 2, 200 + step * 0.4);
+    fixture.detectChanges();
+    expect(level()).toBe('1.02×');
+    touch('pointermove', 2, 250);
+    fixture.detectChanges();
+    expect(level()).toBe('1.5×');
+    touch('pointerup', 2, 250);
+    touch('pointerup', 1, 100);
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')!.click();
+    touch('pointerdown', 1, 100);
+    touch('pointerup', 1, 100);
+    touch('pointerdown', 1, 100);
+    touch('pointerup', 1, 100);
+    fixture.detectChanges();
+    expect(level()).toBe('2×');
+    touch('pointerdown', 1, 100);
+    touch('pointerup', 1, 100);
+    touch('pointerdown', 1, 100);
+    touch('pointerup', 1, 100);
+    fixture.detectChanges();
+    expect(level()).toBe('1×');
+  });
+
+  it('uses lightbox keyboard controls only while open and ignores form controls', async () => {
+    const { fixture, element, settle } = await setup([photo, secondPhoto]);
+    const gallery = element.querySelector<HTMLElement>('.hero')!;
+    const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('1 / 2');
+
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    await settle();
+    const dialog = element.querySelector<HTMLElement>('.lightbox')!;
+    const input = document.createElement('input');
+    dialog.append(input);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('1 / 2');
+    input.remove();
+
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    expect(counter()).toBe('2 / 2');
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: '+', shiftKey: true, bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1.25×');
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true }));
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: '0', bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1×');
   });
 
   it('hides image credit when attribution is missing', async () => {

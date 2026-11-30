@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -19,12 +19,13 @@ import { splitProfile } from '../shared/profile';
 import { CompareService } from '../compare/compare.service';
 import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
+import { ImageLightbox } from './image-lightbox/image-lightbox';
 
 export const SHARE_STATUS_MS = 3000;
 
 @Component({
   selector: 'app-animal-detail',
-  imports: [CommonModule, RouterLink, ConfirmDialog],
+  imports: [CommonModule, RouterLink, ConfirmDialog, ImageLightbox],
   templateUrl: './animal-detail.html',
   styleUrl: './animal-detail.css',
 })
@@ -63,6 +64,7 @@ export class AnimalDetail {
   private favorites = inject(FavoritesService);
   protected compare = inject(CompareService);
   private translationCount = inject(MissingTranslationCountService);
+  private lightbox = viewChild<ImageLightbox>('lightbox');
 
   animal = signal<Animal | null>(null);
   statusLabel = computed(() => animalStatusLabel(this.animal()?.status));
@@ -195,6 +197,8 @@ export class AnimalDetail {
     this.loadedId = id;
     this.loadedKey = key;
     if (changedView) {
+      this.lightbox()?.close();
+      this.lightbox()?.resetView();
       this.deleteRequest?.unsubscribe();
       this.confirmOpen.set(false);
       this.deleting.set(false);
@@ -234,6 +238,8 @@ export class AnimalDetail {
   }
 
   loadImages(animalId: number, key: string | null): void {
+    this.lightbox()?.close();
+    this.lightbox()?.resetView();
     this.imagesLoading.set(true);
     this.galleryIndex.set(0);
     this.failedImageIds.set(new Set());
@@ -259,12 +265,15 @@ export class AnimalDetail {
     const images = this.galleryImages();
     if (images.length < 2) {
       this.heroFailed.set(true);
+      this.lightbox()?.close();
       return;
     }
     const failed = new Set(this.failedImageIds());
     failed.add(imageId);
     this.failedImageIds.set(failed);
+    this.lightbox()?.resetView();
     if (this.galleryIndex() >= images.length - 1) this.galleryIndex.set(0);
+    if (this.galleryImages().length === 0) this.lightbox()?.close();
   }
 
   showPreviousImage(): void {
@@ -277,12 +286,21 @@ export class AnimalDetail {
 
   onGalleryKeydown(event: KeyboardEvent): void {
     if (
+      this.lightbox()?.isOpen() ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
       event.shiftKey ||
+      !(event.currentTarget instanceof HTMLElement) ||
+      event.currentTarget.ownerDocument.activeElement !== event.currentTarget ||
       (event.target instanceof Element && event.target.matches('input, textarea, select'))
     ) {
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      if (event.target instanceof Element && event.target.matches('button, input, textarea, select')) return;
+      event.preventDefault();
+      this.lightbox()?.openFrom(event.currentTarget as HTMLElement);
       return;
     }
     if (event.key === 'ArrowLeft') {
@@ -297,7 +315,12 @@ export class AnimalDetail {
   private moveGallery(direction: -1 | 1): void {
     const count = this.galleryImages().length;
     if (count < 2) return;
+    this.lightbox()?.resetView();
     this.galleryIndex.update((index) => (index + direction + count) % count);
+  }
+
+  openLightbox(opener: HTMLElement): void {
+    this.lightbox()?.openFrom(opener);
   }
 
   toggleFavorite(): void {
