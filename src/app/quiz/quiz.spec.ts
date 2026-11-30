@@ -432,6 +432,10 @@ describe('Quiz', () => {
     );
     expect(photo().getAttribute('src')).toBe('https://example.org/axolotl.jpg');
     expect(photo().alt).toBe('Photo shown with this question');
+    expect(getComputedStyle(photo()).objectFit).toBe('contain');
+    const photoFrame = element.querySelector<HTMLElement>('.quiz-photo')!;
+    expect(getComputedStyle(photoFrame).aspectRatio).toBe('3 / 2');
+    expect(getComputedStyle(photoFrame).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(element.querySelector('.quiz-photo')!.classList.contains('is-blurred')).toBe(false);
     expect(choices().map((b) => b.querySelector('.choice-name')!.textContent)).toHaveLength(4);
     expect(choices().map((b) => b.querySelector('.key')!.textContent)).toEqual([
