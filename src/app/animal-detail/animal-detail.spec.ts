@@ -597,6 +597,69 @@ describe('AnimalDetail hero', () => {
     expect(dialog.open).toBe(false);
   });
 
+  it('fits the image in the lightbox stage and prevents native image dragging while panning', async () => {
+    const { fixture, element } = await setup([photo]);
+    const opener = element.querySelector<HTMLButtonElement>('.hero-image-button')!;
+    opener.click();
+    fixture.detectChanges();
+
+    const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+    const stageStyle = getComputedStyle(stage);
+    expect(stageStyle.flexGrow).toBe('1');
+    expect(stageStyle.flexShrink).toBe('1');
+    expect(stageStyle.flexBasis).toBe('0px');
+    expect(stageStyle.minHeight).toBe('0px');
+    expect(stageStyle.minWidth).toBe('0px');
+    expect(stageStyle.gridTemplateRows).toMatch(/^minmax\(0(?:px)?, 1fr\)$/);
+    expect(stageStyle.gridTemplateColumns).toMatch(/^minmax\(0(?:px)?, 1fr\)$/);
+    expect(image.draggable).toBe(false);
+
+    const dragStart = new Event('dragstart', { bubbles: true, cancelable: true });
+    image.dispatchEvent(dragStart);
+    expect(dragStart.defaultPrevented).toBe(true);
+
+    Object.defineProperties(stage, {
+      clientWidth: { configurable: true, value: 600 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    Object.defineProperties(image, {
+      clientWidth: { configurable: true, value: 600 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
+    fixture.detectChanges();
+
+    const pointer = (type: string, x: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        pointerId: { value: 1 },
+        pointerType: { value: 'mouse' },
+        clientX: { value: x },
+        clientY: { value: 100 },
+      });
+      image.dispatchEvent(event);
+      return event;
+    };
+    const pointerDown = pointer('pointerdown', 100);
+    expect(pointerDown.defaultPrevented).toBe(true);
+    pointer('pointermove', 130);
+    fixture.detectChanges();
+    const pannedTransform = image.style.transform;
+    expect(pannedTransform).toContain('translate(30px, 0px)');
+
+    const dragDuringPan = new Event('dragstart', { bubbles: true, cancelable: true });
+    image.dispatchEvent(dragDuringPan);
+    fixture.detectChanges();
+    expect(dragDuringPan.defaultPrevented).toBe(true);
+    expect(image.style.transform).toBe(pannedTransform);
+
+    pointer('pointerup', 130);
+    stage.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    fixture.detectChanges();
+    expect(element.querySelector<HTMLDialogElement>('.lightbox')!.open).toBe(true);
+  });
+
   it('shares wraparound navigation and the counter with the page gallery', async () => {
     const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();

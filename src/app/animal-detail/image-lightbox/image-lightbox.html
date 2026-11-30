@@ -34,6 +34,7 @@
         <img
           #imageElement
           class="lightbox-image"
+          draggable="false"
           [src]="photo.url"
           [attr.srcset]="srcset(photo.url)"
           sizes="100vw"
@@ -41,6 +42,7 @@
           [class.is-zoomed]="zoom() > 1"
           [style.transform]="imageTransform()"
           decoding="async"
+          (dragstart)="onDragStart($event)"
           (error)="imageError.emit(photo.id)"
         />
       }

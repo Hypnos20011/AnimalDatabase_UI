@@ -141,6 +141,10 @@ export class ImageLightbox implements OnDestroy {
     this.setZoom(this.zoom() + (event.deltaY < 0 ? 0.25 : -0.25));
   }
 
+  onDragStart(event: DragEvent): void {
+    event.preventDefault();
+  }
+
   onPointerDown(event: PointerEvent): void {
     if (event.pointerType === 'touch') {
       this.pointers.set(event.pointerId, {
@@ -159,14 +163,17 @@ export class ImageLightbox implements OnDestroy {
       this.stage()?.nativeElement.setPointerCapture?.(event.pointerId);
       return;
     }
-    if (event.pointerType === 'mouse' && this.zoom() > 1) {
-      this.drag = {
-        id: event.pointerId,
-        start: { x: event.clientX, y: event.clientY },
-        pan: this.pan(),
-        moved: false,
-      };
-      this.stage()?.nativeElement.setPointerCapture?.(event.pointerId);
+    if (event.pointerType === 'mouse') {
+      event.preventDefault();
+      if (this.zoom() > 1) {
+        this.drag = {
+          id: event.pointerId,
+          start: { x: event.clientX, y: event.clientY },
+          pan: this.pan(),
+          moved: false,
+        };
+        this.stage()?.nativeElement.setPointerCapture?.(event.pointerId);
+      }
     }
   }
 
