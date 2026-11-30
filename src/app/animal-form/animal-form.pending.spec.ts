@@ -158,13 +158,25 @@ describe('AnimalForm pending submission', () => {
     expect(form.importMessage()).toBe('');
   });
 
-  it('preserves admin create navigation and count refresh', () => {
+  it('navigates to the created animal and refreshes the count for an approved create', () => {
     const { form, navigate, refresh } = setup(of(approved));
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
     expect(refresh).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigate).toHaveBeenCalledWith(['/animals', 1]);
   });
+
+  it.each([undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, '1'])(
+    'falls back to the list and refreshes the count for an unusable create ID (%p)',
+    (id) => {
+      const result = id === undefined ? { status: 'approved' } : { ...approved, id };
+      const { form, navigate, refresh } = setup(of(result as unknown as Animal));
+      form.form.controls.commonName.setValue('Okapi');
+      form.submit();
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(navigate).toHaveBeenCalledWith(['/']);
+    },
+  );
 
   it('preserves edit navigation even if the response is pending', () => {
     const { form, service, navigate, refresh } = setup(of(pending), '1');

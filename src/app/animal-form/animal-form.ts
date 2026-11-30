@@ -261,7 +261,14 @@ export class AnimalForm {
           this.saving.set(false);
           this.submittedPending.set(result);
         } else {
-          this.router.navigate(id ? ['/animals', id] : ['/']);
+          const createdId = result?.id;
+          this.router.navigate(
+            id
+              ? ['/animals', id]
+              : typeof createdId === 'number' && Number.isFinite(createdId) && createdId > 0
+                ? ['/animals', createdId]
+                : ['/'],
+          );
         }
       },
       error: (err) => {

@@ -11,7 +11,7 @@ describe('AnimalForm number checks', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
         { provide: AnimalService, useValue: { getAll: vi.fn(() => of([])), create } },
       ],
     });
