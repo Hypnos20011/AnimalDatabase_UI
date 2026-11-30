@@ -611,6 +611,8 @@ describe('AnimalDetail hero', () => {
     expect(stageStyle.flexBasis).toBe('0px');
     expect(stageStyle.minHeight).toBe('0px');
     expect(stageStyle.minWidth).toBe('0px');
+    expect(stageStyle.gridTemplateRows).toMatch(/^minmax\(0(?:px)?, 1fr\)$/);
+    expect(stageStyle.gridTemplateColumns).toMatch(/^minmax\(0(?:px)?, 1fr\)$/);
     expect(image.draggable).toBe(false);
 
     const dragStart = new Event('dragstart', { bubbles: true, cancelable: true });
