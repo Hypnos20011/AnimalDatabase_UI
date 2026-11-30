@@ -475,6 +475,10 @@ app-animal-detail .animal-status {
   margin: 0 0.5rem 0.5rem 0;
 }
 
+app-animal-detail .fact .status {
+  font-size: 0.85rem;
+}
+
 app-animal-detail .review-note {
   margin: 0.5rem 0;
   color: var(--color-muted);

@@ -48,14 +48,20 @@
 
 .lightbox-image {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
-  cursor: grab;
+  cursor: zoom-in;
   will-change: transform;
 }
 
-.lightbox-image:active {
+.lightbox-image.is-zoomed {
+  cursor: grab;
+}
+
+.lightbox-image.is-zoomed:active {
   cursor: grabbing;
 }
 

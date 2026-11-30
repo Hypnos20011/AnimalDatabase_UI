@@ -292,7 +292,6 @@ export class AnimalDetail {
       event.metaKey ||
       event.shiftKey ||
       !(event.currentTarget instanceof HTMLElement) ||
-      event.currentTarget.ownerDocument.activeElement !== event.currentTarget ||
       (event.target instanceof Element && event.target.matches('input, textarea, select'))
     ) {
       return;

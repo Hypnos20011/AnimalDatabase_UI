@@ -362,6 +362,22 @@ describe('AnimalDetail hero', () => {
     expect(counter()).toBe('3 / 3');
   });
 
+  it('keeps gallery arrow keys working after closing the lightbox restores opener focus', async () => {
+    const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
+    const opener = element.querySelector<HTMLButtonElement>('.hero-image-button')!;
+    const gallery = element.querySelector<HTMLElement>('.hero')!;
+
+    opener.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(opener);
+
+    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle();
+    expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('2 / 3');
+  });
+
   it('drops the photo area when the photo fails to load', async () => {
     const { element, intro, settle } = await setup([photo]);
     const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
@@ -457,12 +473,18 @@ describe('AnimalDetail hero', () => {
   });
 
   it('opens the modal from the photo button without opening from gallery controls or credit', async () => {
-    const { fixture, element, settle } = await setup([photo, secondPhoto]);
+    const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
     const dialog = () => element.querySelector<HTMLDialogElement>('.lightbox')!;
+    const controls = element.querySelector<HTMLElement>('.gallery-controls')!;
+    const arrow = element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!;
 
-    element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!.click();
+    expect(getComputedStyle(controls).pointerEvents).toBe('none');
+    expect(getComputedStyle(arrow).pointerEvents).toBe('auto');
+
+    arrow.click();
     await settle();
     expect(dialog().open).toBe(false);
+    expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('2 / 3');
 
     const creditLink = element.querySelector<HTMLAnchorElement>('.hero .image-credit a')!;
     creditLink.addEventListener('click', (event) => event.preventDefault(), { once: true });
@@ -534,6 +556,45 @@ describe('AnimalDetail hero', () => {
     fixture.detectChanges();
     expect(dialog.open).toBe(false);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('closes on a stage click but not an image click or the click after a drag', async () => {
+    const { fixture, element } = await setup([photo]);
+    const opener = element.querySelector<HTMLButtonElement>('.hero-image-button')!;
+    const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
+    const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+
+    opener.click();
+    fixture.detectChanges();
+    image.click();
+    fixture.detectChanges();
+    expect(dialog.open).toBe(true);
+    expect(getComputedStyle(image).cursor).toBe('zoom-in');
+
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
+    fixture.detectChanges();
+    expect(getComputedStyle(image).cursor).toBe('grab');
+    const pointerEvent = (type: string, x: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperties(event, {
+        pointerId: { value: 1 },
+        pointerType: { value: 'mouse' },
+        clientX: { value: x },
+        clientY: { value: 100 },
+      });
+      stage.dispatchEvent(event);
+    };
+    pointerEvent('pointerdown', 100);
+    pointerEvent('pointermove', 120);
+    pointerEvent('pointerup', 120);
+    stage.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    fixture.detectChanges();
+    expect(dialog.open).toBe(true);
+
+    stage.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(dialog.open).toBe(false);
   });
 
   it('shares wraparound navigation and the counter with the page gallery', async () => {
@@ -727,7 +788,7 @@ describe('AnimalDetail hero', () => {
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
     gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await settle();
-    expect(counter()).toBe('1 / 2');
+    expect(counter()).toBe('2 / 2');
 
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
     await settle();
@@ -736,12 +797,12 @@ describe('AnimalDetail hero', () => {
     dialog.append(input);
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await settle();
-    expect(counter()).toBe('1 / 2');
+    expect(counter()).toBe('2 / 2');
     input.remove();
 
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await settle();
-    expect(counter()).toBe('2 / 2');
+    expect(counter()).toBe('1 / 2');
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: '+', shiftKey: true, bubbles: true }));
     fixture.detectChanges();
     expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1.25×');

@@ -21,6 +21,7 @@
   <div
     #stage
     class="lightbox-stage"
+    (click)="onStageClick($event)"
     (wheel)="onWheel($event)"
     (pointerdown)="onPointerDown($event)"
     (pointermove)="onPointerMove($event)"
@@ -37,6 +38,7 @@
           [attr.srcset]="srcset(photo.url)"
           sizes="100vw"
           [alt]="photo.caption ?? animalName()"
+          [class.is-zoomed]="zoom() > 1"
           [style.transform]="imageTransform()"
           decoding="async"
           (error)="imageError.emit(photo.id)"

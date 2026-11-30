@@ -40,7 +40,8 @@ export class ImageLightbox implements OnDestroy {
   private pointers = new Map<number, PointerState>();
   private pinchDistance = 0;
   private pinchZoom = 1;
-  private drag: { id: number; start: Point; pan: Point } | null = null;
+  private drag: { id: number; start: Point; pan: Point; moved: boolean } | null = null;
+  private suppressStageClickUntil = 0;
   private lastTap: { at: number; point: Point } | null = null;
   private touchTapAt = 0;
 
@@ -78,6 +79,15 @@ export class ImageLightbox implements OnDestroy {
 
   onBackdropClick(event: MouseEvent): void {
     if (event.target === this.dialog().nativeElement) this.close();
+  }
+
+  onStageClick(event: MouseEvent): void {
+    if (event.target !== this.stage()?.nativeElement) return;
+    if (event.detail > 0 && Date.now() <= this.suppressStageClickUntil) {
+      this.suppressStageClickUntil = 0;
+      return;
+    }
+    this.close();
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -154,6 +164,7 @@ export class ImageLightbox implements OnDestroy {
         id: event.pointerId,
         start: { x: event.clientX, y: event.clientY },
         pan: this.pan(),
+        moved: false,
       };
       this.stage()?.nativeElement.setPointerCapture?.(event.pointerId);
     }
@@ -180,6 +191,9 @@ export class ImageLightbox implements OnDestroy {
       return;
     }
     if (this.drag?.id === event.pointerId) {
+      if (Math.hypot(event.clientX - this.drag.start.x, event.clientY - this.drag.start.y) > 6) {
+        this.drag.moved = true;
+      }
       this.setPan({
         x: this.drag.pan.x + event.clientX - this.drag.start.x,
         y: this.drag.pan.y + event.clientY - this.drag.start.y,
@@ -193,10 +207,14 @@ export class ImageLightbox implements OnDestroy {
       const pointerCount = this.pointers.size;
       this.pointers.delete(event.pointerId);
       if (this.pointers.size < 2) this.pinchDistance = 0;
+      if (pointer.moved) this.suppressStageClickUntil = Date.now() + 500;
       if (pointerCount === 1 && !pointer.moved) this.recordTap(pointer);
       return;
     }
-    if (this.drag?.id === event.pointerId) this.drag = null;
+    if (this.drag?.id === event.pointerId) {
+      if (this.drag.moved) this.suppressStageClickUntil = Date.now() + 500;
+      this.drag = null;
+    }
   }
 
   onPointerCancel(event: PointerEvent): void {
