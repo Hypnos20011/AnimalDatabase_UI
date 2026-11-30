@@ -15,12 +15,39 @@
   margin: 0;
 }
 
+.hero-frame {
+  position: relative;
+  max-width: calc(min(62vh, 520px) * 1.5);
+  max-height: min(62vh, 520px);
+  aspect-ratio: 3 / 2;
+  margin: 0 auto;
+  background: var(--color-surface);
+}
+
 .hero-image {
   display: block;
   width: 100%;
-  max-height: min(62vh, 520px);
-  aspect-ratio: auto 3 / 2;
+  height: 100%;
   object-fit: contain;
+}
+
+.gallery-controls {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gallery-arrow {
+  font-size: 1.5rem;
+}
+
+.gallery-counter {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  background: var(--color-surface);
 }
 
 .hero-caption {
@@ -155,15 +182,6 @@
   font-size: 0.85rem;
 }
 
-a.status {
-  text-decoration: none;
-}
-
-a.status:hover,
-a.status:focus-visible {
-  text-decoration: underline;
-}
-
 .extra {
   margin: 1.25rem 0 0;
 }
@@ -222,31 +240,6 @@ a.status:focus-visible {
   font-size: 0.85rem;
 }
 
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
-  margin-top: 2.5rem;
-}
-
-.gallery figure {
-  margin: 0;
-}
-
-.gallery img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  background: var(--color-surface);
-}
-
-.gallery figcaption {
-  margin-top: 0.4rem;
-  font-size: 0.85rem;
-  color: var(--color-muted);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -269,7 +262,8 @@ a.status:focus-visible {
     row-gap: 1.5rem;
   }
 
-  .hero-image {
+  .hero-frame {
+    max-width: calc(55vh * 1.5);
     max-height: 55vh;
   }
 }
@@ -286,10 +280,6 @@ a.status:focus-visible {
   color: var(--color-muted);
 }
 
-.image-credit-label {
-  margin-right: 0.25rem;
-}
-
 .image-credit a {
   color: inherit;
 }
@@ -299,7 +289,7 @@ a.status:focus-visible {
   .compare-hint,
   .share-status,
   .more,
-  .gallery,
+  .gallery-controls,
   .actions {
     display: none;
   }
@@ -310,8 +300,15 @@ a.status:focus-visible {
 
   .hero-image {
     width: auto;
+    height: auto;
     max-height: 9cm;
     margin: 0 auto;
+  }
+
+  .hero-frame {
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: auto;
   }
 
   .detail-header h2 {
