@@ -267,11 +267,22 @@
   <fieldset class="images" formArrayName="images">
     <legend>{{ i18n.t('form.pictures') }}</legend>
     <p class="hint">{{ i18n.t('form.pictures.hint') }}</p>
+    <p class="hint">The first picture is the main photo on the animal's page. Drag or use the buttons to change the order.</p>
     @for (row of imageRows.controls; track row; let i = $index) {
-      <div class="image-row" [formGroupName]="i">
+      <div
+        class="image-row"
+        [class.is-drop-target]="dropTargetImageIndex() === i"
+        [formGroupName]="i"
+        (dragover)="imageDragOver($event, i)"
+        (drop)="dropImage($event, i)"
+      >
         @let url = imageUrl('images.' + i + '.url');
         <label>
-          {{ i18n.t('form.image.main') }}
+          @if (i === 0) {
+            Main photo
+          } @else {
+            {{ i18n.t('form.image.main') }}
+          }
           <input
             formControlName="url"
             placeholder="https://upload.wikimedia.org/..."
@@ -312,6 +323,7 @@
             @for (previewUrl of [url]; track previewUrl) {
               <img
                 class="preview"
+                draggable="false"
                 [src]="previewUrl"
                 [alt]="i18n.t('form.image.main')"
                 decoding="async"
@@ -320,10 +332,41 @@
             }
           }
         </div>
-        @if (i > 0) {
-          <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
-            {{ i18n.t('form.image.remove') }}
-          </button>
+        @if (imageRows.length > 1) {
+          <div class="image-row-toolbar">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm image-drag-handle"
+              draggable="true"
+              tabindex="-1"
+              aria-label="Drag to reorder"
+              (dragstart)="startImageDrag($event, i)"
+              (dragend)="endImageDrag()"
+            >
+              ↕
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="i === 0"
+              (click)="moveImageRow(i, i - 1)"
+            >
+              Move up
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="i === imageRows.length - 1"
+              (click)="moveImageRow(i, i + 1)"
+            >
+              Move down
+            </button>
+            @if (i > 0) {
+              <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
+                {{ i18n.t('form.image.remove') }}
+              </button>
+            }
+          </div>
         }
       </div>
     }

@@ -83,6 +83,8 @@ const minNotAboveMax: ValidatorFn = (group: AbstractControl): ValidationErrors |
 })
 export class AnimalForm {
   id = input<string>();
+  draggedImageIndex = signal<number | null>(null);
+  dropTargetImageIndex = signal<number | null>(null);
 
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
@@ -553,6 +555,52 @@ export class AnimalForm {
 
   addImageRow(): void {
     this.imageRows.push(this.createImageRow());
+  }
+
+  moveImageRow(from: number, to: number): void {
+    if (
+      !Number.isInteger(from) ||
+      !Number.isInteger(to) ||
+      from === to ||
+      from < 0 ||
+      to < 0 ||
+      from >= this.imageRows.length ||
+      to >= this.imageRows.length
+    ) {
+      return;
+    }
+
+    const row = this.imageRows.at(from);
+    this.imageRows.removeAt(from);
+    this.imageRows.insert(to, row);
+  }
+
+  startImageDrag(event: DragEvent, index: number): void {
+    if (!event.dataTransfer) return;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(index));
+    this.draggedImageIndex.set(index);
+  }
+
+  imageDragOver(event: DragEvent, index: number): void {
+    event.preventDefault();
+    if (this.draggedImageIndex() !== null) this.dropTargetImageIndex.set(index);
+  }
+
+  dropImage(event: DragEvent, index: number): void {
+    event.preventDefault();
+    const from = this.draggedImageIndex();
+    if (from !== null) this.moveImageRow(from, index);
+    this.clearImageDrag();
+  }
+
+  endImageDrag(): void {
+    this.clearImageDrag();
+  }
+
+  private clearImageDrag(): void {
+    this.draggedImageIndex.set(null);
+    this.dropTargetImageIndex.set(null);
   }
 
   removeImageRow(index: number): void {
