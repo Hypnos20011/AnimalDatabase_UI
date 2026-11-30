@@ -72,6 +72,7 @@ export const fr: Record<TranslationKey, string> = {
   'list.match.range': 'Correspond à l’aire de répartition',
   'detail.noImages': 'Aucune image pour le moment.',
   'detail.iucnStatus': 'Statut UICN',
+  'detail.iucnRedList': "Page de la Liste rouge de l'UICN",
   'detail.weight': 'Poids',
   'detail.lifespan': 'Espérance de vie',
   'detail.unknown': 'Inconnu',

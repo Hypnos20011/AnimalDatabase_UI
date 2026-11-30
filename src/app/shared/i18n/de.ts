@@ -72,6 +72,7 @@ export const de: Record<TranslationKey, string> = {
   'list.match.range': 'Treffer in der Verbreitung',
   'detail.noImages': 'Noch keine Bilder hochgeladen.',
   'detail.iucnStatus': 'IUCN-Status',
+  'detail.iucnRedList': 'IUCN-Rote-Liste-Seite',
   'detail.weight': 'Gewicht',
   'detail.lifespan': 'Lebensdauer',
   'detail.unknown': 'Unbekannt',

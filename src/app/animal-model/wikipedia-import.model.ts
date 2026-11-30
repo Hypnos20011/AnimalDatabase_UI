@@ -12,6 +12,7 @@ export interface WikipediaImport {
   lifespanMonthsMin: number | null;
   lifespanMonthsMax: number | null;
   iucnStatus: string | null;
+  iucnTaxonId: number | null;
   habitat: string | null;
   rangeRegion: string | null;
   profile: string | null;

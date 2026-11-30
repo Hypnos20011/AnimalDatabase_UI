@@ -27,6 +27,7 @@ const okapi = {
   lifespanMonthsMin: 240,
   lifespanMonthsMax: 360,
   iucnStatus: 'endangered',
+  iucnTaxonId: null,
   habitat: 'Dense rainforest',
   habitatType: 'forest',
   rangeRegion: 'Congo',
@@ -116,6 +117,21 @@ describe('AnimalDetail translation', () => {
     ]);
     expect(text('.more')).toBe('More details');
     expect(text('.back')).toBe('Back to list');
+  });
+
+  it('links the IUCN status to the taxon page with a localized accessible label', async () => {
+    const { fixture, element } = await render({
+      animal: { ...okapi, iucnTaxonId: 22697583 },
+    });
+    const link = element.querySelector('.facts .fact .status') as HTMLAnchorElement;
+    expect(link.href).toBe('https://www.iucnredlist.org/species/22697583');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+    expect(link.getAttribute('aria-label')).toBe('IUCN Red List page');
+
+    TestBed.inject(LanguageService).setLanguage('de');
+    fixture.detectChanges();
+    expect(link.getAttribute('aria-label')).toBe('IUCN-Rote-Liste-Seite');
   });
 
   it('shows the German labels when German is stored', async () => {

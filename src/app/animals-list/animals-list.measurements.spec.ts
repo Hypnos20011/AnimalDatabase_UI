@@ -32,6 +32,7 @@ function animal(
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     iucnStatus: null,
+    iucnTaxonId: null,
     habitat: null,
     habitatType: null,
     rangeRegion: null,

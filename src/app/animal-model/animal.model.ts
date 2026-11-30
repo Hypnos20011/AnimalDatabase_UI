@@ -17,6 +17,7 @@ export interface Animal {
   lifespanMonthsMin: number | null;
   lifespanMonthsMax: number | null;
   iucnStatus: string | null;
+  iucnTaxonId: number | null;
   habitat: string | null;
   habitatType: string | null;
   rangeRegion: string | null;

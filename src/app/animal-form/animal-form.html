@@ -220,6 +220,14 @@
   </label>
 
   <label>
+    IUCN taxon ID
+    <input type="number" min="1" step="1" formControlName="iucnTaxonId" />
+  </label>
+  @if (form.controls.iucnTaxonId.touched && form.controls.iucnTaxonId.invalid) {
+    <p class="field-error">Enter a whole number greater than 0.</p>
+  }
+
+  <label>
     {{ i18n.t('form.habitat') }}
     <input type="text" formControlName="habitat"/>
   </label>
