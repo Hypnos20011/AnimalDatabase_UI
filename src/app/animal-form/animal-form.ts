@@ -39,6 +39,7 @@ import {
   type PlausibilityField,
   type PlausibilityInput,
   type PlausibilityWarning,
+  WINGSPAN_CLASSES,
 } from './animal-plausibility';
 import {
   chooseDisplayUnit,
@@ -55,6 +56,7 @@ const MEASUREMENTS: Record<
   { min: string; max: string; unit: string }
 > = {
   length: { min: 'lengthMin', max: 'lengthMax', unit: 'lengthUnit' },
+  wingspan: { min: 'wingspanMin', max: 'wingspanMax', unit: 'wingspanUnit' },
   height: { min: 'heightMin', max: 'heightMax', unit: 'heightUnit' },
   weight: { min: 'weightMin', max: 'weightMax', unit: 'weightUnit' },
   lifespan: { min: 'lifespanMin', max: 'lifespanMax', unit: 'lifespanUnit' },
@@ -196,6 +198,7 @@ export class AnimalForm {
   private cancelImports = new Subject<void>();
   private activeUnits: Record<MeasurementKind, MeasurementUnit> = {
     length: 'cm',
+    wingspan: 'cm',
     height: 'cm',
     weight: 'kg',
     lifespan: 'year',
@@ -211,6 +214,9 @@ export class AnimalForm {
       lengthMin: [null as number | null, rangeRules('length')],
       lengthMax: [null as number | null, rangeRules('length')],
       lengthUnit: ['cm' as MeasurementUnit],
+      wingspanMin: [null as number | null, rangeRules('wingspan')],
+      wingspanMax: [null as number | null, rangeRules('wingspan')],
+      wingspanUnit: ['cm' as MeasurementUnit],
       heightMin: [null as number | null, rangeRules('height')],
       heightMax: [null as number | null, rangeRules('height')],
       heightUnit: ['cm' as MeasurementUnit],
@@ -237,6 +243,16 @@ export class AnimalForm {
   });
   private formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
+  });
+  showWingspan = computed(() => {
+    this.formValue();
+    const value = this.form.getRawValue();
+    const taxonomicClass = (value.taxonomicClass ?? '').trim().toLowerCase();
+    return (
+      WINGSPAN_CLASSES.includes(taxonomicClass as (typeof WINGSPAN_CLASSES)[number]) ||
+      value.wingspanMin != null ||
+      value.wingspanMax != null
+    );
   });
 
   private existingAnimals = signal<Animal[]>([]);
@@ -359,6 +375,8 @@ export class AnimalForm {
       isDomesticated: !!v.isDomesticated,
       lengthMmMin: this.canonical(v.lengthMin, 'length', v.lengthUnit ?? 'cm'),
       lengthMmMax: this.canonical(v.lengthMax, 'length', v.lengthUnit ?? 'cm'),
+      wingspanMmMin: this.canonical(v.wingspanMin, 'wingspan', v.wingspanUnit ?? 'cm'),
+      wingspanMmMax: this.canonical(v.wingspanMax, 'wingspan', v.wingspanUnit ?? 'cm'),
       heightMmMin: this.canonical(v.heightMin, 'height', v.heightUnit ?? 'cm'),
       heightMmMax: this.canonical(v.heightMax, 'height', v.heightUnit ?? 'cm'),
       weightGramsMin: this.canonical(v.weightMin, 'weight', v.weightUnit ?? 'kg'),
@@ -418,6 +436,7 @@ export class AnimalForm {
     this.form.reset(this.initialFormValue);
     this.activeUnits = {
       length: 'cm',
+      wingspan: 'cm',
       height: 'cm',
       weight: 'kg',
       lifespan: 'year',
@@ -674,6 +693,8 @@ export class AnimalForm {
       taxonomicClass: this.text(value.taxonomicClass),
       lengthMmMin: this.canonical(value.lengthMin, 'length', lengthUnit),
       lengthMmMax: this.canonical(value.lengthMax, 'length', lengthUnit),
+      wingspanMmMin: this.canonical(value.wingspanMin, 'wingspan', value.wingspanUnit ?? 'cm'),
+      wingspanMmMax: this.canonical(value.wingspanMax, 'wingspan', value.wingspanUnit ?? 'cm'),
       heightMmMin: this.canonical(value.heightMin, 'height', heightUnit),
       heightMmMax: this.canonical(value.heightMax, 'height', heightUnit),
       weightGramsMin: this.canonical(value.weightMin, 'weight', weightUnit),
@@ -681,6 +702,7 @@ export class AnimalForm {
       lifespanMonthsMin: this.canonical(value.lifespanMin, 'lifespan', lifespanUnit),
       lifespanMonthsMax: this.canonical(value.lifespanMax, 'lifespan', lifespanUnit),
       lengthUnit: lengthUnit as PlausibilityInput['lengthUnit'],
+      wingspanUnit: (value.wingspanUnit ?? 'cm') as PlausibilityInput['wingspanUnit'],
       heightUnit: heightUnit as PlausibilityInput['heightUnit'],
       weightUnit: weightUnit as PlausibilityInput['weightUnit'],
       lifespanUnit: lifespanUnit as PlausibilityInput['lifespanUnit'],
@@ -694,6 +716,7 @@ export class AnimalForm {
     const controls: Partial<Record<PlausibilityField, string>> = {
       taxonomicClass: 'taxonomicClass',
       length: 'lengthMax',
+      wingspan: 'wingspanMax',
       height: 'heightMax',
       weight: 'weightMax',
       lifespan: 'lifespanMax',
@@ -902,6 +925,11 @@ export class AnimalForm {
           sourceUrl: animal.sourceUrl ?? '',
         });
         this.setMeasurementValues('length', animal.lengthMmMin, animal.lengthMmMax);
+        this.setMeasurementValues(
+          'wingspan',
+          animal.wingspanMmMin ?? null,
+          animal.wingspanMmMax ?? null,
+        );
         this.setMeasurementValues('height', animal.heightMmMin, animal.heightMmMax);
         this.setMeasurementValues('weight', animal.weightGramsMin, animal.weightGramsMax);
         this.setMeasurementValues('lifespan', animal.lifespanMonthsMin, animal.lifespanMonthsMax);

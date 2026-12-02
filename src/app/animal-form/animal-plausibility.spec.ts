@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   checkAnimalPlausibility,
   PLAUSIBILITY_LIMITS,
+  WINGSPAN_CLASSES,
+  WINGSPAN_LIMITS_MM,
   type PlausibilityInput,
   type PlausibilityWarning,
 } from './animal-plausibility';
@@ -10,6 +12,8 @@ const base: PlausibilityInput = {
   taxonomicClass: 'mammal',
   lengthMmMin: null,
   lengthMmMax: null,
+  wingspanMmMin: null,
+  wingspanMmMax: null,
   heightMmMin: null,
   heightMmMax: null,
   weightGramsMin: null,
@@ -17,6 +21,7 @@ const base: PlausibilityInput = {
   lifespanMonthsMin: null,
   lifespanMonthsMax: null,
   lengthUnit: 'cm',
+  wingspanUnit: 'cm',
   heightUnit: 'cm',
   weightUnit: 'kg',
   lifespanUnit: 'year',
@@ -72,6 +77,87 @@ describe('checkAnimalPlausibility', () => {
         'lengthOutOfRange',
       );
     }
+  });
+
+  it('exports wingspan classes and separate maximum limits', () => {
+    expect(WINGSPAN_CLASSES).toEqual(['bird', 'invertebrate']);
+    expect(WINGSPAN_LIMITS_MM).toEqual({ bird: 4000, invertebrate: 450 });
+    expect(PLAUSIBILITY_LIMITS).not.toHaveProperty('wingspan');
+  });
+
+  it('checks wingspan limits, class mismatches, length ratios and range spread', () => {
+    expect(
+      codes({ taxonomicClass: 'bird', lengthMmMax: 1300, wingspanMmMax: 2870 }),
+    ).not.toContain('wingspanOutOfRange');
+    expect(
+      codes({ taxonomicClass: 'bird', lengthMmMax: 1300, wingspanMmMax: 2870 }),
+    ).not.toContain('wingspanLengthMismatch');
+    expect(
+      codes({ taxonomicClass: 'bird', lengthMmMax: 2500, wingspanMmMax: 2000 }),
+    ).not.toContain('wingspanLengthMismatch');
+    expect(codes({ taxonomicClass: 'bird', wingspanMmMax: 4000 })).not.toContain(
+      'wingspanOutOfRange',
+    );
+    expect(codes({ taxonomicClass: 'bird', wingspanMmMax: 4000.1 })).toContain(
+      'wingspanOutOfRange',
+    );
+    expect(codes({ taxonomicClass: 'bird', wingspanMmMax: 49 })).toContain('wingspanOutOfRange');
+    expect(
+      codes({ taxonomicClass: 'invertebrate', lengthMmMax: 60, wingspanMmMax: 90 }),
+    ).not.toContain('wingspanLengthMismatch');
+    expect(
+      codes({ taxonomicClass: 'invertebrate', lengthMmMax: 60, wingspanMmMax: 900 }),
+    ).toContain('wingspanOutOfRange');
+    expect(codes({ taxonomicClass: 'invertebrate', wingspanMmMax: 450 })).not.toContain(
+      'wingspanOutOfRange',
+    );
+    expect(codes({ taxonomicClass: 'bird', lengthMmMax: 1000, wingspanMmMax: 499 })).toContain(
+      'wingspanLengthMismatch',
+    );
+    expect(codes({ taxonomicClass: 'bird', lengthMmMax: 1000, wingspanMmMax: 500 })).not.toContain(
+      'wingspanLengthMismatch',
+    );
+    expect(codes({ taxonomicClass: 'bird', lengthMmMax: 100, wingspanMmMax: 501 })).toContain(
+      'wingspanLengthMismatch',
+    );
+    expect(codes({ taxonomicClass: 'invertebrate', lengthMmMax: 100, wingspanMmMax: 29 })).toContain(
+      'wingspanLengthMismatch',
+    );
+    expect(codes({ taxonomicClass: 'invertebrate', lengthMmMax: 100, wingspanMmMax: 1001 })).toContain(
+      'wingspanLengthMismatch',
+    );
+    expect(codes({ taxonomicClass: 'reptile', wingspanMmMax: 100 })).toContain(
+      'wingspanUnusualForClass',
+    );
+    expect(
+      codes({ taxonomicClass: 'bird', wingspanMmMin: 10, wingspanMmMax: 160 }),
+    ).toContain('rangeSpread');
+    expect(codes({ taxonomicClass: 'bird', wingspanMmMin: 10, wingspanMmMax: 150 })).not.toContain(
+      'rangeSpread',
+    );
+    const warning = warningFor('wingspanOutOfRange', {
+      taxonomicClass: 'bird',
+      wingspanMmMax: 5000,
+      wingspanUnit: 'm',
+    });
+    expect(warning.question).toBe('Did you mean to write 5 m as the maximum wingspan?');
+    expect(warning.key).toBe(
+      warningFor('wingspanOutOfRange', {
+        taxonomicClass: 'bird',
+        wingspanMmMax: 5000,
+        wingspanUnit: 'cm',
+      }).key,
+    );
+  });
+
+  it('counts wingspan as a value for the missing-class hint without changing its key inputs', () => {
+    const result = warningFor('classMissing', {
+      taxonomicClass: null,
+      wingspanMmMax: 250,
+    });
+    expect(result.field).toBe('taxonomicClass');
+    expect(result.severity).toBe('hint');
+    expect(result.key).toBe(`classMissing|taxonomicClass|${Array(9).fill('').join('|')}`);
   });
 
   it('does not apply class ceilings or class-dependent checks to an unknown class', () => {

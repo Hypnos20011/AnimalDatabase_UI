@@ -77,6 +77,9 @@ export class Compare implements OnInit {
         atLeast: this.i18n.t('range.atLeast'),
       }) || unknown;
     const text = (value: string | null | undefined) => value?.trim() || unknown;
+    const hasWingspan = animals.some(
+      (animal) => animal.wingspanMmMin != null || animal.wingspanMmMax != null,
+    );
     const spec: { key: string; label: TranslationKey; value: (a: Animal) => string }[] = [
       {
         key: 'scientificName',
@@ -101,6 +104,16 @@ export class Compare implements OnInit {
         label: 'detail.bodyLength',
         value: (a) => range(a.lengthMmMin, a.lengthMmMax, 'length'),
       },
+      ...(hasWingspan
+        ? [
+            {
+              key: 'wingspan',
+              label: 'detail.wingspan' as TranslationKey,
+              value: (a: Animal) =>
+                range(a.wingspanMmMin ?? null, a.wingspanMmMax ?? null, 'wingspan'),
+            },
+          ]
+        : []),
       {
         key: 'height',
         label: 'detail.shoulderHeight',

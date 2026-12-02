@@ -85,6 +85,7 @@ export const en = {
   'detail.domesticated': 'Domesticated',
   'detail.wild': 'Wild',
   'detail.bodyLength': 'Body length',
+  'detail.wingspan': 'Wingspan',
   'detail.shoulderHeight': 'Shoulder height',
   'detail.lastUpdated': 'Last updated',
   'detail.funFact': 'Fun fact',

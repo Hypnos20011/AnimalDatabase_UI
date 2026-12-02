@@ -20,6 +20,8 @@ const okapi = {
   isDomesticated: false,
   lengthMmMin: 1800,
   lengthMmMax: 2500,
+  wingspanMmMin: null,
+  wingspanMmMax: null,
   heightMmMin: 1400,
   heightMmMax: 1700,
   weightGramsMin: 200000,
@@ -207,6 +209,38 @@ describe('AnimalDetail translation', () => {
     );
     expect(values).toContain('Haustier');
   });
+
+  for (const { language, label, value } of [
+    { language: 'en', label: 'Wingspan', value: '2.25–2.87 m' },
+    { language: 'de', label: 'Spannweite', value: '2,25–2,87 m' },
+    { language: 'fr', label: 'Envergure', value: '2,25–2,87 m' },
+  ]) {
+    it(`shows the wingspan fact in ${language} when present`, async () => {
+      localStorage.setItem('language', language);
+      const { element, openDetails } = await render({
+        animal: { ...okapi, wingspanMmMin: 2250, wingspanMmMax: 2870 },
+      });
+      openDetails();
+      const facts = Array.from(element.querySelectorAll('.extra .fact')).filter(
+        (fact) => fact.querySelector('dt')?.textContent?.trim() === label,
+      );
+      expect(facts).toHaveLength(1);
+      expect(facts[0].querySelector('dd')?.textContent?.trim()).toBe(value);
+    });
+
+    it(`hides the wingspan fact in ${language} when absent`, async () => {
+      localStorage.setItem('language', language);
+      const { element, openDetails } = await render();
+      openDetails();
+      const labels = Array.from(element.querySelectorAll('.extra dt')).map((dt) =>
+        dt.textContent?.trim(),
+      );
+      expect(labels.length).toBeGreaterThan(0);
+      expect(labels).not.toContain('Wingspan');
+      expect(labels).not.toContain('Spannweite');
+      expect(labels).not.toContain('Envergure');
+    });
+  }
 
   it('translates the unknown lifespan', async () => {
     localStorage.setItem('language', 'de');

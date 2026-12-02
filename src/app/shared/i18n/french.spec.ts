@@ -39,6 +39,16 @@ describe('French', () => {
     expect(localStorage.getItem('language')).toBe('fr');
   });
 
+  it('translates the wingspan label in all supported languages', () => {
+    const i18n = TestBed.inject(LanguageService);
+    i18n.setLanguage('en');
+    expect(i18n.t('detail.wingspan')).toBe('Wingspan');
+    i18n.setLanguage('de');
+    expect(i18n.t('detail.wingspan')).toBe('Spannweite');
+    i18n.setLanguage('fr');
+    expect(i18n.t('detail.wingspan')).toBe('Envergure');
+  });
+
   it('uses French plural rules', () => {
     localStorage.setItem('language', 'fr');
     const i18n = TestBed.inject(LanguageService);

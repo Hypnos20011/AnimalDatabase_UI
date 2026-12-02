@@ -7,6 +7,7 @@ export type PlausibilityField =
   | 'general'
   | 'taxonomicClass'
   | 'length'
+  | 'wingspan'
   | 'height'
   | 'weight'
   | 'lifespan'
@@ -17,6 +18,8 @@ export interface PlausibilityInput {
   taxonomicClass: string | null;
   lengthMmMin: number | null;
   lengthMmMax: number | null;
+  wingspanMmMin: number | null;
+  wingspanMmMax: number | null;
   heightMmMin: number | null;
   heightMmMax: number | null;
   weightGramsMin: number | null;
@@ -24,6 +27,7 @@ export interface PlausibilityInput {
   lifespanMonthsMin: number | null;
   lifespanMonthsMax: number | null;
   lengthUnit: 'mm' | 'cm' | 'm';
+  wingspanUnit: 'mm' | 'cm' | 'm';
   heightUnit: 'mm' | 'cm' | 'm';
   weightUnit: 'g' | 'kg';
   lifespanUnit: 'month' | 'year';
@@ -57,10 +61,14 @@ export const PLAUSIBILITY_LIMITS: Record<string, ClassLimits> = {
   invertebrate: { lifespan: 1200, weight: 1000000, length: 20000, height: 5000 },
 };
 
+export const WINGSPAN_CLASSES = ['bird', 'invertebrate'] as const;
+export const WINGSPAN_LIMITS_MM: Record<string, number> = { bird: 4000, invertebrate: 450 };
+
 const FIELD_ORDER: PlausibilityField[] = [
   'general',
   'taxonomicClass',
   'length',
+  'wingspan',
   'height',
   'weight',
   'lifespan',
@@ -245,6 +253,8 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
   const limits = animalClass ? PLAUSIBILITY_LIMITS[animalClass] : undefined;
   const lengthMin = finiteValue(input.lengthMmMin);
   const lengthMax = finiteValue(input.lengthMmMax);
+  const wingspanMin = finiteValue(input.wingspanMmMin);
+  const wingspanMax = finiteValue(input.wingspanMmMax);
   const heightMin = finiteValue(input.heightMmMin);
   const heightMax = finiteValue(input.heightMmMax);
   const weightMin = finiteValue(input.weightGramsMin);
@@ -367,6 +377,77 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
     );
   }
 
+  if (
+    wingspanMax !== null &&
+    animalClass &&
+    WINGSPAN_CLASSES.includes(animalClass as (typeof WINGSPAN_CLASSES)[number])
+  ) {
+    const wingspanLimit = WINGSPAN_LIMITS_MM[animalClass];
+    if (wingspanMax > wingspanLimit || (animalClass === 'bird' && wingspanMax < 50)) {
+      const detail =
+        wingspanMax > wingspanLimit
+          ? `That is above the usual maximum wingspan of ${displayMeasurement(wingspanLimit, 'wingspan', input.wingspanUnit)} for a ${animalClass}.`
+          : 'That is below 50 mm for a bird; check the unit.';
+      warnings.push(
+        warning(
+          'wingspanOutOfRange',
+          'wingspan',
+          'warn',
+          `Did you mean to write ${displayMeasurement(wingspanMax, 'wingspan', input.wingspanUnit)} as the maximum wingspan?`,
+          detail,
+          [animalClass, wingspanMax, wingspanLimit],
+          1,
+        ),
+      );
+    }
+  }
+
+  if (
+    wingspanMax !== null &&
+    wingspanMax > 0 &&
+    lengthMax !== null &&
+    lengthMax > 0 &&
+    animalClass
+  ) {
+    const ratio = wingspanMax / lengthMax;
+    const minRatio = animalClass === 'bird' ? 0.5 : 0.3;
+    const maxRatio = animalClass === 'bird' ? 5 : 10;
+    if (
+      WINGSPAN_CLASSES.includes(animalClass as (typeof WINGSPAN_CLASSES)[number]) &&
+      (ratio < minRatio || ratio > maxRatio)
+    ) {
+      warnings.push(
+        warning(
+          'wingspanLengthMismatch',
+          'wingspan',
+          'warn',
+          `Did you mean to write ${displayMeasurement(wingspanMax, 'wingspan', input.wingspanUnit)} as the maximum wingspan?`,
+          'Wingspan and length do not fit together; check mm vs cm.',
+          [animalClass, wingspanMax, lengthMax, minRatio, maxRatio],
+          2,
+        ),
+      );
+    }
+  }
+
+  if (
+    animalClass &&
+    !WINGSPAN_CLASSES.includes(animalClass as (typeof WINGSPAN_CLASSES)[number]) &&
+    (wingspanMin !== null || wingspanMax !== null)
+  ) {
+    warnings.push(
+      warning(
+        'wingspanUnusualForClass',
+        'wingspan',
+        'warn',
+        `Did you mean to enter a wingspan for a ${animalClass}?`,
+        'Wingspan is normally recorded for birds and for invertebrates such as butterflies and moths.',
+        [animalClass, wingspanMin, wingspanMax],
+        3,
+      ),
+    );
+  }
+
   if (limits && lengthMax !== null && lengthMax > 0 && weightMax !== null && weightMax > 0) {
     const ratio = (weightMax * 1e6) / lengthMax ** 3;
     if (ratio > 600 || ratio < 0.05) {
@@ -385,6 +466,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
   }
 
   addSpreadWarning(warnings, 'length', lengthMin, lengthMax, input.lengthUnit, 15, 7);
+  addSpreadWarning(warnings, 'wingspan', wingspanMin, wingspanMax, input.wingspanUnit, 15, 7);
   addSpreadWarning(warnings, 'height', heightMin, heightMax, input.heightUnit, 15, 7);
   addSpreadWarning(warnings, 'weight', weightMin, weightMax, input.weightUnit, 40, 7);
   addSpreadWarning(warnings, 'lifespan', lifespanMin, lifespanMax, input.lifespanUnit, 15, 7);
@@ -472,6 +554,8 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
     [
       lengthMin,
       lengthMax,
+      wingspanMin,
+      wingspanMax,
       heightMin,
       heightMax,
       weightMin,
@@ -547,7 +631,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
 
 function addSpreadWarning(
   warnings: Array<PlausibilityWarning & { ruleOrder: number }>,
-  field: 'length' | 'height' | 'weight' | 'lifespan',
+  field: 'length' | 'wingspan' | 'height' | 'weight' | 'lifespan',
   min: number | null,
   max: number | null,
   unit: MeasurementUnit,
