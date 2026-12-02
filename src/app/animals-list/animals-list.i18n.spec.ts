@@ -52,7 +52,10 @@ describe('AnimalsList translation', () => {
         provideLockedAdmin(),
         provideRouter([]),
         { provide: AnimalService, useValue: { getAll: vi.fn(() => of(data)) } },
-        { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) } },
+        {
+          provide: SearchService,
+          useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
+        },
       ],
     });
     const fixture = TestBed.createComponent(AnimalsList);
@@ -85,7 +88,9 @@ describe('AnimalsList translation', () => {
     expect(search().getAttribute('aria-label')).toBe('Tiere durchsuchen');
     expect(search().placeholder).toBe('Name, Lebensraum oder Verbreitung suchen...');
     expect(text('.filter-toggle')).toContain('Filter');
-    expect(element.querySelector('.sort .visually-hidden')!.textContent!.trim()).toBe('Sortieren nach');
+    expect(element.querySelector('.sort .visually-hidden')!.textContent!.trim()).toBe(
+      'Sortieren nach',
+    );
   });
 
   it('updates the texts when the language is switched', async () => {
@@ -103,14 +108,23 @@ describe('AnimalsList translation', () => {
     const labels = Array.from(element.querySelectorAll('.modal .chip-label')).map((label) =>
       label.textContent!.trim(),
     );
-    expect(labels).toEqual(['Klasse:', 'Status:', 'Lebensraum:', 'Typ:', 'Länge (cm):', 'Gewicht (kg):']);
+    expect(labels).toEqual([
+      'Klasse:',
+      'Status:',
+      'Lebensraum:',
+      'Typ:',
+      'Länge (cm):',
+      'Gewicht (kg):',
+    ]);
     expect(text('#filters-title')).toBe('Filter');
     expect(element.querySelector('.modal .close')!.getAttribute('aria-label')).toBe('Schließen');
     const placeholders = Array.from(
       element.querySelectorAll<HTMLInputElement>('.filter-ranges input'),
     ).map((input) => input.placeholder);
     expect(placeholders).toEqual(['von', 'bis', 'von', 'bis']);
-    const chips = Array.from(element.querySelectorAll('.modal .chip')).map((chip) => chip.textContent!.trim());
+    const chips = Array.from(element.querySelectorAll('.modal .chip')).map((chip) =>
+      chip.textContent!.trim(),
+    );
     expect(chips).toContain('Nur Wildtiere');
     expect(text('.modal-footer .chip')).toBe('Alle zurücksetzen');
   });
@@ -190,7 +204,9 @@ describe('AnimalsList translation', () => {
     localStorage.setItem('language', 'de');
     const { fixture } = await render();
     fixture.componentInstance.topError.set(true);
-    expect(fixture.componentInstance.topEmptyText()).toBe('Die Top-Suchen sind gerade nicht verfügbar.');
+    expect(fixture.componentInstance.topEmptyText()).toBe(
+      'Die Top-Suchen sind gerade nicht verfügbar.',
+    );
   });
 
   it('words the top searches empty text for each window in English', async () => {
@@ -221,7 +237,9 @@ describe('AnimalsList translation', () => {
     const okapi = { ...animal(1, 'Okapi'), iucnStatus: 'endangered' } as Animal;
     const { element, openFilters } = await render([okapi]);
     openFilters();
-    const chips = Array.from(element.querySelectorAll('.modal .chip')).map((chip) => chip.textContent!.trim());
+    const chips = Array.from(element.querySelectorAll('.modal .chip')).map((chip) =>
+      chip.textContent!.trim(),
+    );
     expect(chips).toContain('Säugetier');
     expect(chips).toContain('Stark gefährdet · 1');
     expect(chips).toContain('Wald · 1');
@@ -233,11 +251,16 @@ describe('AnimalsList translation', () => {
     const dog = { ...animal(2, 'Dog'), iucnStatus: null } as unknown as Animal;
     const { element } = await render([okapi, dog]);
     const all = Array.from(element.querySelectorAll('li a'));
-    const rows = [all.find((row) => row.textContent!.includes('Okapi'))!, all.find((row) => row.textContent!.includes('Dog'))!];
+    const rows = [
+      all.find((row) => row.textContent!.includes('Okapi'))!,
+      all.find((row) => row.textContent!.includes('Dog'))!,
+    ];
     expect(rows[0].querySelector('.cls')!.textContent!.trim()).toBe('S\u00e4ugetier');
     expect(rows[0].querySelector('.code')!.getAttribute('title')).toBe('Stark gef\u00e4hrdet');
     expect(rows[0].querySelector('.code')!.textContent!.trim()).toBe('EN');
-    expect(rows[0].querySelector('.visually-hidden')!.textContent).toContain('Stark gef\u00e4hrdet');
+    expect(rows[0].querySelector('.visually-hidden')!.textContent).toContain(
+      'Stark gef\u00e4hrdet',
+    );
     expect(rows[1].querySelector('.code')!.getAttribute('title')).toBe('Status unbekannt');
     expect(rows[1].querySelector('.visually-hidden')!.textContent).toContain('Status unbekannt');
   });
@@ -254,7 +277,11 @@ describe('AnimalsList translation', () => {
   });
 
   it('translates the match hints', async () => {
-    const okapi = { ...animal(1, 'Okapi'), habitat: 'rainforest canopy', rangeRegion: 'Congo' } as Animal;
+    const okapi = {
+      ...animal(1, 'Okapi'),
+      habitat: 'rainforest canopy',
+      rangeRegion: 'Congo',
+    } as Animal;
     const { fixture, element, search } = await render([okapi]);
     const hint = () => element.querySelector('.match-hint')?.textContent?.trim();
     search().value = 'canopy';
@@ -281,7 +308,10 @@ describe('AnimalsList translation', () => {
           provide: AnimalService,
           useValue: { getAll: vi.fn(() => throwError(() => new Error('Http failure response'))) },
         },
-        { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) } },
+        {
+          provide: SearchService,
+          useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
+        },
       ],
     });
     const fixture = TestBed.createComponent(AnimalsList);
@@ -290,7 +320,9 @@ describe('AnimalsList translation', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const message = () => element.querySelector('.error-message')!.textContent!.trim();
-    expect(message()).toBe('Die Tiere konnten nicht geladen werden. Bitte versuche es sp\u00e4ter noch einmal.');
+    expect(message()).toBe(
+      'Die Tiere konnten nicht geladen werden. Bitte versuche es sp\u00e4ter noch einmal.',
+    );
     expect(message()).not.toContain('Http failure');
     TestBed.inject(LanguageService).setLanguage('en');
     fixture.detectChanges();

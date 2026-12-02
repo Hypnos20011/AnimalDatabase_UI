@@ -112,9 +112,7 @@ describe('AnimalsList habitat filter', () => {
     savanna.click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.filteredAnimals().map((a) => a.commonName)).toEqual([
-      'Zebra',
-    ]);
+    expect(fixture.componentInstance.filteredAnimals().map((a) => a.commonName)).toEqual(['Zebra']);
     expect(savanna.classList.contains('active')).toBe(true);
   });
 
@@ -187,7 +185,12 @@ describe('AnimalsList habitat filter', () => {
     const component = fixture.componentInstance;
     component.toggleHabitats('forest');
     component.toggleHabitats('deep sea');
-    expect(component.filteredAnimals().map((a) => a.id).sort()).toEqual([1, 2, 4]);
+    expect(
+      component
+        .filteredAnimals()
+        .map((a) => a.id)
+        .sort(),
+    ).toEqual([1, 2, 4]);
   });
 
   it('removes a habitat when toggled twice', async () => {

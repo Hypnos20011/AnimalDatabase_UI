@@ -110,9 +110,9 @@ describe('AnimalForm i18n', () => {
       'Lebensraumtypen',
     );
     const habitatLabel = (value: string) =>
-      Array.from(element.querySelectorAll<HTMLLabelElement>('.habitat-type-option')).find(
-        (label) => label.querySelector('input')?.value === value,
-      )?.textContent?.trim();
+      Array.from(element.querySelectorAll<HTMLLabelElement>('.habitat-type-option'))
+        .find((label) => label.querySelector('input')?.value === value)
+        ?.textContent?.trim();
     expect(habitatLabel('deep sea')).toBe('Tiefsee');
     expect(habitatLabel('savanna')).toBe('Savanne');
     expect(element.querySelector('.habitat-types input[value=""]')).toBeNull();

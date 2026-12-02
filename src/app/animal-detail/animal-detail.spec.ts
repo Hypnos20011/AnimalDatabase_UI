@@ -293,7 +293,8 @@ describe('AnimalDetail hero', () => {
     const image = () => element.querySelector<HTMLImageElement>('.hero-image')!;
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
     const next = () => element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!.click();
-    const previous = () => element.querySelector<HTMLButtonElement>('.gallery-arrow.previous')!.click();
+    const previous = () =>
+      element.querySelector<HTMLButtonElement>('.gallery-arrow.previous')!.click();
     const nextButton = element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!;
 
     expect(element.querySelector('.hero')?.getAttribute('aria-label')).toBe('Photos');
@@ -363,7 +364,9 @@ describe('AnimalDetail hero', () => {
     await settle();
     expect(counter()).toBe('3 / 3');
 
-    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, bubbles: true }));
+    gallery.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, bubbles: true }),
+    );
     await settle();
     expect(counter()).toBe('3 / 3');
 
@@ -515,7 +518,9 @@ describe('AnimalDetail hero', () => {
     const gallery = element.querySelector<HTMLElement>('.hero')!;
     const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
 
-    gallery.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
+    gallery.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }),
+    );
     expect(dialog.open).toBe(false);
 
     gallery.focus();
@@ -680,7 +685,8 @@ describe('AnimalDetail hero', () => {
     const dialogCounter = () => element.querySelector('.lightbox-counter')?.textContent?.trim();
     const nextButton = element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!;
     const next = () => nextButton.click();
-    const previous = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!.click();
+    const previous = () =>
+      element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!.click();
     const toolbar = element.querySelector<HTMLElement>('.lightbox-toolbar')!;
     const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
     const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
@@ -735,7 +741,9 @@ describe('AnimalDetail hero', () => {
     await settle();
     expect(element.querySelector('.lightbox-image')?.getAttribute('src')).toBe(secondPhoto.url);
     expect(element.querySelector('.lightbox-caption')?.textContent).toContain(secondPhoto.caption);
-    expect(element.querySelector('.lightbox-credit')?.textContent).toContain(secondPhoto.attribution);
+    expect(element.querySelector('.lightbox-credit')?.textContent).toContain(
+      secondPhoto.attribution,
+    );
     expect(counter()).toBe('2 / 3');
     next();
     await settle();
@@ -763,10 +771,14 @@ describe('AnimalDetail hero', () => {
     fixture.componentInstance.showNextImage();
     fixture.detectChanges();
     expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('1.25×');
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom out"]')!.disabled).toBe(false);
+    expect(
+      element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom out"]')!.disabled,
+    ).toBe(false);
     element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')!.click();
     fixture.detectChanges();
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom out"]')!.disabled).toBe(true);
+    expect(
+      element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom out"]')!.disabled,
+    ).toBe(true);
     expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')!.disabled).toBe(true);
   });
 
@@ -810,7 +822,9 @@ describe('AnimalDetail hero', () => {
     }
     fixture.detectChanges();
     expect(element.querySelector('.lightbox-zoom-level')?.textContent?.trim()).toBe('4×');
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.disabled).toBe(true);
+    expect(
+      element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.disabled,
+    ).toBe(true);
 
     stage.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     fixture.detectChanges();

@@ -257,10 +257,16 @@ describe('AnimalDetail translation', () => {
     localStorage.setItem('language', 'de');
     const { text, element } = await render({ images: pictures });
     expect(element.querySelector('.hero')!.getAttribute('aria-label')).toBe('Bilder');
-    expect(element.querySelector('.gallery-arrow.previous')!.getAttribute('aria-label')).toBe('Vorheriges Bild');
-    expect(element.querySelector('.gallery-arrow.next')!.getAttribute('aria-label')).toBe('Nächstes Bild');
+    expect(element.querySelector('.gallery-arrow.previous')!.getAttribute('aria-label')).toBe(
+      'Vorheriges Bild',
+    );
+    expect(element.querySelector('.gallery-arrow.next')!.getAttribute('aria-label')).toBe(
+      'Nächstes Bild',
+    );
     expect(element.querySelector('.gallery-counter')!.textContent!.trim()).toBe('1 / 2');
-    expect(element.querySelector('.gallery-counter')!.getAttribute('aria-label')).toBe('Bild 1 von 2');
+    expect(element.querySelector('.gallery-counter')!.getAttribute('aria-label')).toBe(
+      'Bild 1 von 2',
+    );
     expect(element.querySelector('.image-credit')?.textContent).toContain('Bildnachweis');
   });
 
@@ -432,7 +438,9 @@ describe('AnimalDetail translation', () => {
         lifespanMonthsMax: 30,
       },
     });
-    const values = Array.from(element.querySelectorAll('.facts dd')).map((dd) => dd.textContent!.trim());
+    const values = Array.from(element.querySelectorAll('.facts dd')).map((dd) =>
+      dd.textContent!.trim(),
+    );
     expect(values).toContain('0 g');
     expect(values).toContain('2,5 Jahre');
   });
@@ -502,20 +510,24 @@ describe('AnimalDetail translation', () => {
 
     const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
     expect(dialog.getAttribute('aria-label')).toBe('Foto anzeigen');
-    expect(element.querySelector<HTMLButtonElement>('.hero-image-button')?.getAttribute('aria-label')).toBe(
-      'Foto vergrößern',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-close')?.getAttribute('aria-label')).toBe(
-      'Schließen',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Vergrößern"]')?.getAttribute('aria-label')).toBe(
-      'Vergrößern',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Verkleinern"]')?.getAttribute('aria-label')).toBe(
-      'Verkleinern',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')?.getAttribute('aria-label')).toBe(
-      'Zoom zurücksetzen',
-    );
+    expect(
+      element.querySelector<HTMLButtonElement>('.hero-image-button')?.getAttribute('aria-label'),
+    ).toBe('Foto vergrößern');
+    expect(
+      element.querySelector<HTMLButtonElement>('.lightbox-close')?.getAttribute('aria-label'),
+    ).toBe('Schließen');
+    expect(
+      element
+        .querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Vergrößern"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Vergrößern');
+    expect(
+      element
+        .querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Verkleinern"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Verkleinern');
+    expect(
+      element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')?.getAttribute('aria-label'),
+    ).toBe('Zoom zurücksetzen');
   });
 });

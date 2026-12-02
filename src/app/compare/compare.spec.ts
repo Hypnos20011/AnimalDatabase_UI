@@ -182,8 +182,9 @@ describe('Compare', () => {
     );
     const { element, row } = await setup('/compare', getById);
 
-    expect(element.querySelector('tr[data-row="habitatTypes"] th')?.textContent?.trim())
-      .toBe('Lebensraumtypen');
+    expect(element.querySelector('tr[data-row="habitatTypes"] th')?.textContent?.trim()).toBe(
+      'Lebensraumtypen',
+    );
     expect(row('habitatTypes')).toEqual(['Ozean, Wald', 'Unbekannt']);
   });
 
@@ -193,11 +194,13 @@ describe('Compare', () => {
     delete legacy.wingspanMmMin;
     delete legacy.wingspanMmMax;
     const getById = vi.fn((id: number) =>
-      of(id === 1 ? { ...okapi, wingspanMmMin: 2250, wingspanMmMax: 2870 } : legacy as Animal),
+      of(id === 1 ? { ...okapi, wingspanMmMin: 2250, wingspanMmMax: 2870 } : (legacy as Animal)),
     );
     const { element, row } = await setup('/compare', getById);
 
-    expect(element.querySelector('tr[data-row="wingspan"] th')?.textContent?.trim()).toBe('Wingspan');
+    expect(element.querySelector('tr[data-row="wingspan"] th')?.textContent?.trim()).toBe(
+      'Wingspan',
+    );
     expect(row('wingspan')).toEqual(['2.25–2.87 m', 'Unknown']);
   });
 
@@ -213,9 +216,7 @@ describe('Compare', () => {
 
   it('shows the wingspan row when a minimum is zero', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
-    const getById = vi.fn((id: number) =>
-      of(id === 1 ? { ...okapi, wingspanMmMin: 0 } : axolotl),
-    );
+    const getById = vi.fn((id: number) => of(id === 1 ? { ...okapi, wingspanMmMin: 0 } : axolotl));
     const { row } = await setup('/compare', getById);
 
     expect(row('wingspan')).toEqual(['at least 0 mm', 'Unknown']);
@@ -233,7 +234,7 @@ describe('Compare', () => {
     const legacy: Partial<Animal> = { ...okapi };
     delete legacy.wingspanMmMin;
     delete legacy.wingspanMmMax;
-    const getById = vi.fn((id: number) => of(id === 1 ? legacy as Animal : axolotl));
+    const getById = vi.fn((id: number) => of(id === 1 ? (legacy as Animal) : axolotl));
     const { element } = await setup('/compare', getById);
 
     expect(element.querySelector('tr[data-row="wingspan"]')).toBeNull();

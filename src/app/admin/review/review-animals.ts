@@ -25,18 +25,20 @@ export class ReviewAnimals {
   private loadRequest?: Subscription;
   readonly srcset = wikimediaSrcset;
   rows = signal<Animal[]>([]);
-  displayRows = computed(() => this.rows().map((animal) => ({
-    animal,
-    metadata: [
-      animal.scientificName,
-      animal.family,
-      animal.taxonomicClass,
-      (animal.habitatTypes ?? []).join(', '),
-    ]
-      .map((value) => value?.trim())
-      .filter(Boolean)
-      .join(' · '),
-  })));
+  displayRows = computed(() =>
+    this.rows().map((animal) => ({
+      animal,
+      metadata: [
+        animal.scientificName,
+        animal.family,
+        animal.taxonomicClass,
+        (animal.habitatTypes ?? []).join(', '),
+      ]
+        .map((value) => value?.trim())
+        .filter(Boolean)
+        .join(' · '),
+    })),
+  );
   loading = signal(true);
   loadError = signal('');
   actionError = signal('');
@@ -53,16 +55,19 @@ export class ReviewAnimals {
     this.loadRequest?.unsubscribe();
     this.loading.set(true);
     this.loadError.set('');
-    this.loadRequest = this.animals.pendingReview().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (rows) => {
-        this.rows.set(rows);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loadError.set('Could not load the review list. Try again.');
-        this.loading.set(false);
-      },
-    });
+    this.loadRequest = this.animals
+      .pendingReview()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => {
+          this.rows.set(rows);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loadError.set('Could not load the review list. Try again.');
+          this.loading.set(false);
+        },
+      });
   }
 
   setNote(id: number, note: string): void {
@@ -83,9 +88,10 @@ export class ReviewAnimals {
   private save(id: number, action: 'approve' | 'reject'): void {
     this.busy.set(id);
     this.actionError.set('');
-    const request = action === 'approve'
-      ? this.animals.approve(id)
-      : this.animals.reject(id, this.notes()[id] ?? '');
+    const request =
+      action === 'approve'
+        ? this.animals.approve(id)
+        : this.animals.reject(id, this.notes()[id] ?? '');
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.rows.update((rows) => rows.filter((row) => row.id !== id));
@@ -98,10 +104,15 @@ export class ReviewAnimals {
         const status = error instanceof HttpErrorResponse ? error.status : 0;
         const fallback = 'Could not save the review. Try again.';
         this.actionError.set(
-          status === 404 ? 'That animal no longer exists.' :
-          status === 409 ? 'That animal was already reviewed.' :
-          status === 403 ? this.i18n.t('admin.accessDenied') :
-          status === 400 ? apiErrorMessage(error, fallback) : fallback,
+          status === 404
+            ? 'That animal no longer exists.'
+            : status === 409
+              ? 'That animal was already reviewed.'
+              : status === 403
+                ? this.i18n.t('admin.accessDenied')
+                : status === 400
+                  ? apiErrorMessage(error, fallback)
+                  : fallback,
         );
         this.busy.set(null);
         this.approving.set(null);

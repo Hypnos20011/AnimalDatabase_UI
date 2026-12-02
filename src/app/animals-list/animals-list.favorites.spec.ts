@@ -45,9 +45,7 @@ describe('AnimalsList favorites', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  async function setup(
-    options: { seed?: FavoriteItem[]; data?: Animal[]; fail?: boolean } = {},
-  ) {
+  async function setup(options: { seed?: FavoriteItem[]; data?: Animal[]; fail?: boolean } = {}) {
     if (options.seed) {
       localStorage.setItem(FAVORITES_STORAGE, JSON.stringify(options.seed));
     }

@@ -39,7 +39,7 @@ All of this is built now (see section 7).
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
 | Angular frontend       | `D:\AnimalDatabaseProject\`                                                                                                          | https://github.com/Hypnos20011/AnimalDatabase_UI     |
 | ASP.NET Core API       | `D:\AnimalDatabase.Api\`                                                                                                             | https://github.com/Hypnos20011/AnimalDatabase_Server |
-| Production (live)      | https://unusualanimals.duckdns.org, Hetzner VPS `49.12.226.169`, stack from `D:\AnimalDatabase.Api\deploy\` (see section 3)       | same as the API                                      |
+| Production (live)      | https://unusualanimals.duckdns.org, Hetzner VPS `49.12.226.169`, stack from `D:\AnimalDatabase.Api\deploy\` (see section 3)          | same as the API                                      |
 | Database               | MariaDB service on `C:` (data in `C:\Program Files\MariaDB*\data`)                                                                   | none                                                 |
 | Backups of originals   | `D:\AnimalDatabase-backup-2026-10-22\` (one folder per change, for example `before-wikipedia`, `before-ui-polish`, `before-restyle`) | none                                                 |
 | Abandoned Java version | `%USERPROFILE%\Pictures\animal-database-api\`                                                                                        | https://github.com/Hypnos20011/AnimalDatabase        |
@@ -219,12 +219,12 @@ Adding, editing and deleting animals and the Wikipedia lookup need the request h
 Built-in ASP.NET Core rate limiter (`RateLimiting/` in the API, no extra package). Fixed windows of
 60 seconds per client IP, no queueing:
 
-| What | Limit | Notes |
-| --- | --- | --- |
-| `GET /api/wikipedia/import` | 10 per minute | applies to everyone, with or without the admin key (it calls Wikipedia for us) |
-| `POST /api/searches` | 30 per minute | skipped when the request carries a valid admin key |
-| `GET /api/admin/check` | 10 per minute | never skipped, so key guessing is slow |
-| everything else | 300 per minute | global limit; Swagger is not limited |
+| What                        | Limit          | Notes                                                                          |
+| --------------------------- | -------------- | ------------------------------------------------------------------------------ |
+| `GET /api/wikipedia/import` | 10 per minute  | applies to everyone, with or without the admin key (it calls Wikipedia for us) |
+| `POST /api/searches`        | 30 per minute  | skipped when the request carries a valid admin key                             |
+| `GET /api/admin/check`      | 10 per minute  | never skipped, so key guessing is slow                                         |
+| everything else             | 300 per minute | global limit; Swagger is not limited                                           |
 
 Over the limit the API answers **429** with a `Retry-After` header (seconds) and the text "Too many
 requests. Try again in N seconds." CORS exposes `Retry-After`.

@@ -63,7 +63,10 @@ describe('AnimalsList scroll position', () => {
         provideLockedAdmin(),
         provideRouter([{ path: 'animals/:id', children: [] }]),
         { provide: AnimalService, useValue: { getAll: vi.fn(getAll) } },
-        { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) } },
+        {
+          provide: SearchService,
+          useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
+        },
       ],
     });
   }

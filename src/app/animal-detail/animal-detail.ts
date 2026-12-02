@@ -1,4 +1,14 @@
-import { Component, computed, DestroyRef, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -33,13 +43,20 @@ export class AnimalDetail {
   readonly srcset = wikimediaSrcset;
 
   measurement(min: number | null, max: number | null, kind: MeasurementKind): string {
-    return formatMeasurementRange(min, max, kind, this.i18n.language(), {
-      month: { one: this.i18n.t('unit.month'), other: this.i18n.t('unit.months') },
-      year: { one: this.i18n.t('unit.year'), other: this.i18n.t('unit.years') },
-    }, {
-      upTo: this.i18n.t('range.upTo'),
-      atLeast: this.i18n.t('range.atLeast'),
-    });
+    return formatMeasurementRange(
+      min,
+      max,
+      kind,
+      this.i18n.language(),
+      {
+        month: { one: this.i18n.t('unit.month'), other: this.i18n.t('unit.months') },
+        year: { one: this.i18n.t('unit.year'), other: this.i18n.t('unit.years') },
+      },
+      {
+        upTo: this.i18n.t('range.upTo'),
+        atLeast: this.i18n.t('range.atLeast'),
+      },
+    );
   }
 
   habitatTypesText(types: string[] | null | undefined): string {
@@ -74,19 +91,29 @@ export class AnimalDetail {
   statusLabel = computed(() => animalStatusLabel(this.animal()?.status));
   canEdit = computed(() => {
     const animal = this.animal();
-    return !!animal && (this.admin.role() === 'admin' ||
-      (this.admin.role() === 'tester' && animal.status === 'pending'));
+    return (
+      !!animal &&
+      (this.admin.role() === 'admin' ||
+        (this.admin.role() === 'tester' && animal.status === 'pending'))
+    );
   });
   canDelete = computed(() => {
     const animal = this.animal();
-    return !!animal && (this.admin.role() === 'admin' ||
-      (this.admin.role() === 'tester' && animal.status === 'pending' && animal.submittedBy === 'tester'));
+    return (
+      !!animal &&
+      (this.admin.role() === 'admin' ||
+        (this.admin.role() === 'tester' &&
+          animal.status === 'pending' &&
+          animal.submittedBy === 'tester'))
+    );
   });
   loading = signal(true);
   images = signal<AnimalImage[]>([]);
   private failedImageIds = signal<Set<number>>(new Set());
   private galleryIndex = signal(0);
-  galleryImages = computed(() => this.images().filter((image) => !this.failedImageIds().has(image.id)));
+  galleryImages = computed(() =>
+    this.images().filter((image) => !this.failedImageIds().has(image.id)),
+  );
   heroImage = computed(() => this.galleryImages()[this.galleryIndex()] ?? null);
   galleryPosition = computed(() => this.galleryIndex() + 1);
   galleryCounter = computed(() =>
@@ -139,8 +166,12 @@ export class AnimalDetail {
     }
     return { ready: false, text: this.i18n.t('compare.selected', { count: selection.length }) };
   });
-  shareLabel = computed(() => this.i18n.t('detail.share', { name: this.animal()?.commonName ?? '' }));
-  printLabel = computed(() => this.i18n.t('detail.print', { name: this.animal()?.commonName ?? '' }));
+  shareLabel = computed(() =>
+    this.i18n.t('detail.share', { name: this.animal()?.commonName ?? '' }),
+  );
+  printLabel = computed(() =>
+    this.i18n.t('detail.print', { name: this.animal()?.commonName ?? '' }),
+  );
   shareStatus = signal<'copied' | 'error' | null>(null);
   shareMessage = computed(() => {
     const status = this.shareStatus();
@@ -196,7 +227,8 @@ export class AnimalDetail {
   }
 
   load(id: number, language: Language, key: string | null): void {
-    const keyChangedForSameAnimal = this.loadedId === id && this.loadedKey !== undefined && this.loadedKey !== key;
+    const keyChangedForSameAnimal =
+      this.loadedId === id && this.loadedKey !== undefined && this.loadedKey !== key;
     const changedView = this.loadedId !== id || this.loadedKey !== key;
     this.loadedId = id;
     this.loadedKey = key;
@@ -301,7 +333,11 @@ export class AnimalDetail {
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {
-      if (event.target instanceof Element && event.target.matches('button, input, textarea, select')) return;
+      if (
+        event.target instanceof Element &&
+        event.target.matches('button, input, textarea, select')
+      )
+        return;
       event.preventDefault();
       this.lightbox()?.openFrom(event.currentTarget as HTMLElement);
       return;
@@ -347,7 +383,10 @@ export class AnimalDetail {
       text: this.i18n.t('detail.share.text', { name: animal.commonName }),
       url,
     };
-    if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
+    if (
+      typeof navigator.share === 'function' &&
+      (!navigator.canShare || navigator.canShare(data))
+    ) {
       try {
         await navigator.share(data);
         this.setShareStatus(null);
@@ -395,7 +434,14 @@ export class AnimalDetail {
   confirmDelete(): void {
     const animal = this.animal();
     const key = this.loadedKey;
-    if (!animal || !this.canDelete() || this.deleting() || key === undefined || !this.isCurrentView(animal.id, key)) return;
+    if (
+      !animal ||
+      !this.canDelete() ||
+      this.deleting() ||
+      key === undefined ||
+      !this.isCurrentView(animal.id, key)
+    )
+      return;
     this.deleting.set(true);
     this.deleteError.set('');
     this.deleteRequest = this.animalService.delete(animal.id).subscribe({

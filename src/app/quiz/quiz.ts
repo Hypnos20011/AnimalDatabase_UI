@@ -280,9 +280,10 @@ export function pickChoices(
   const buckets = answerClass
     ? [
         answerHasHabitats
-          ? candidates.filter((animal) =>
-              categoryKey(animal.taxonomicClass) === answerClass &&
-              sharesHabitatType(answer, animal),
+          ? candidates.filter(
+              (animal) =>
+                categoryKey(animal.taxonomicClass) === answerClass &&
+                sharesHabitatType(answer, animal),
             )
           : [],
         candidates.filter(
@@ -468,7 +469,9 @@ export class Quiz {
   habitats = computed(() =>
     this.sortedLabels(
       'habitat',
-      this.animals().flatMap((animal) => animal.habitatTypes ?? []).map(categoryKey),
+      this.animals()
+        .flatMap((animal) => animal.habitatTypes ?? [])
+        .map(categoryKey),
     ),
   );
   questionNumber = computed(() => this.index() + 1);

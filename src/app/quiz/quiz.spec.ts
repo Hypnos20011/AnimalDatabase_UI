@@ -421,11 +421,15 @@ describe('quiz helpers', () => {
   });
 
   it('checks whether two animals share a normalized habitat type', () => {
-    expect(sharesHabitatType({ habitatTypes: [' Forest ', 'ocean'] }, { habitatTypes: ['FOREST'] }))
-      .toBe(true);
-    expect(sharesHabitatType({ habitatTypes: ['forest', ' OCEAN '] }, { habitatTypes: ['ocean'] }))
-      .toBe(true);
-    expect(sharesHabitatType({ habitatTypes: ['forest'] }, { habitatTypes: ['deep sea'] })).toBe(false);
+    expect(
+      sharesHabitatType({ habitatTypes: [' Forest ', 'ocean'] }, { habitatTypes: ['FOREST'] }),
+    ).toBe(true);
+    expect(
+      sharesHabitatType({ habitatTypes: ['forest', ' OCEAN '] }, { habitatTypes: ['ocean'] }),
+    ).toBe(true);
+    expect(sharesHabitatType({ habitatTypes: ['forest'] }, { habitatTypes: ['deep sea'] })).toBe(
+      false,
+    );
     expect(sharesHabitatType({ habitatTypes: [] }, { habitatTypes: ['forest'] })).toBe(false);
     expect(sharesHabitatType({ habitatTypes: [' ', ''] }, { habitatTypes: [' '] })).toBe(false);
   });
@@ -446,7 +450,9 @@ describe('quiz helpers', () => {
     const ids = (choices: Animal[] | null) =>
       choices!.map((choice) => choice.id).sort((a, b) => a - b);
     for (const seed of [1, 7, 42]) {
-      expect(ids(pickChoices(answer, [...pool, shared], mulberry32(seed)))).toEqual([20, 21, 22, 26]);
+      expect(ids(pickChoices(answer, [...pool, shared], mulberry32(seed)))).toEqual([
+        20, 21, 22, 26,
+      ]);
       expect(ids(pickChoices(answer, pool, mulberry32(seed)))).toEqual([20, 21, 22, 24]);
     }
   });
@@ -1635,14 +1641,18 @@ describe('Quiz', () => {
 
       await change(select(element, 'habitat'), 'ocean', refresh);
       expect(
-        choices().map((button) => button.querySelector('.choice-name')!.textContent).sort(),
+        choices()
+          .map((button) => button.querySelector('.choice-name')!.textContent)
+          .sort(),
       ).toEqual(['Aye-aye', 'Okapi', 'Tapir', 'Wolf']);
       expect(
-        fixture.componentInstance.plan()!.every((round) =>
-          round.choices.every((choice) =>
-            matchesFilter(choice, { taxonomicClass: '', habitatType: 'ocean' }),
+        fixture.componentInstance
+          .plan()!
+          .every((round) =>
+            round.choices.every((choice) =>
+              matchesFilter(choice, { taxonomicClass: '', habitatType: 'ocean' }),
+            ),
           ),
-        ),
       ).toBe(true);
 
       TestBed.inject(LanguageService).setLanguage('de');
