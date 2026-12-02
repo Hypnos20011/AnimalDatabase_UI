@@ -31,7 +31,7 @@ const okapi = {
   iucnStatus: 'endangered',
   iucnTaxonId: null,
   habitat: 'Dense rainforest',
-  habitatType: 'forest',
+  habitatTypes: ['forest'],
   rangeRegion: 'Congo',
   profile: 'A shy forest giraffe. Fun fact: It cleans its ears with its tongue.',
   thumbnailUrl: null,
@@ -126,7 +126,7 @@ describe('AnimalDetail translation', () => {
       'IUCN status',
       'Weight',
       'Lifespan',
-      'Habitat type',
+      'Habitat types',
       'Habitat',
       'Range',
     ]);
@@ -167,7 +167,7 @@ describe('AnimalDetail translation', () => {
       'IUCN-Status',
       'Gewicht',
       'Lebensdauer',
-      'Lebensraumtyp',
+      'Lebensraumtypen',
       'Lebensraum',
       'Verbreitung',
     ]);
@@ -257,10 +257,16 @@ describe('AnimalDetail translation', () => {
     localStorage.setItem('language', 'de');
     const { text, element } = await render({ images: pictures });
     expect(element.querySelector('.hero')!.getAttribute('aria-label')).toBe('Bilder');
-    expect(element.querySelector('.gallery-arrow.previous')!.getAttribute('aria-label')).toBe('Vorheriges Bild');
-    expect(element.querySelector('.gallery-arrow.next')!.getAttribute('aria-label')).toBe('Nächstes Bild');
+    expect(element.querySelector('.gallery-arrow.previous')!.getAttribute('aria-label')).toBe(
+      'Vorheriges Bild',
+    );
+    expect(element.querySelector('.gallery-arrow.next')!.getAttribute('aria-label')).toBe(
+      'Nächstes Bild',
+    );
     expect(element.querySelector('.gallery-counter')!.textContent!.trim()).toBe('1 / 2');
-    expect(element.querySelector('.gallery-counter')!.getAttribute('aria-label')).toBe('Bild 1 von 2');
+    expect(element.querySelector('.gallery-counter')!.getAttribute('aria-label')).toBe(
+      'Bild 1 von 2',
+    );
     expect(element.querySelector('.image-credit')?.textContent).toContain('Bildnachweis');
   });
 
@@ -297,6 +303,19 @@ describe('AnimalDetail translation', () => {
       dd.textContent!.trim(),
     );
     expect(values).toContain('S\u00e4ugetier');
+  });
+
+  it('renders translated habitat types in stored order', async () => {
+    localStorage.setItem('language', 'de');
+    const { element } = await render({
+      animal: { ...okapi, habitatTypes: ['ocean', 'freshwater'] },
+    });
+    const habitatFact = Array.from(element.querySelectorAll('.facts .fact')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Lebensraumtypen',
+    );
+    expect(habitatFact?.querySelector('dd')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Ozean, Süßwasser',
+    );
   });
 
   it('shows the English values by default', async () => {
@@ -419,7 +438,9 @@ describe('AnimalDetail translation', () => {
         lifespanMonthsMax: 30,
       },
     });
-    const values = Array.from(element.querySelectorAll('.facts dd')).map((dd) => dd.textContent!.trim());
+    const values = Array.from(element.querySelectorAll('.facts dd')).map((dd) =>
+      dd.textContent!.trim(),
+    );
     expect(values).toContain('0 g');
     expect(values).toContain('2,5 Jahre');
   });
@@ -489,20 +510,24 @@ describe('AnimalDetail translation', () => {
 
     const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
     expect(dialog.getAttribute('aria-label')).toBe('Foto anzeigen');
-    expect(element.querySelector<HTMLButtonElement>('.hero-image-button')?.getAttribute('aria-label')).toBe(
-      'Foto vergrößern',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-close')?.getAttribute('aria-label')).toBe(
-      'Schließen',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Vergrößern"]')?.getAttribute('aria-label')).toBe(
-      'Vergrößern',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Verkleinern"]')?.getAttribute('aria-label')).toBe(
-      'Verkleinern',
-    );
-    expect(element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')?.getAttribute('aria-label')).toBe(
-      'Zoom zurücksetzen',
-    );
+    expect(
+      element.querySelector<HTMLButtonElement>('.hero-image-button')?.getAttribute('aria-label'),
+    ).toBe('Foto vergrößern');
+    expect(
+      element.querySelector<HTMLButtonElement>('.lightbox-close')?.getAttribute('aria-label'),
+    ).toBe('Schließen');
+    expect(
+      element
+        .querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Vergrößern"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Vergrößern');
+    expect(
+      element
+        .querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Verkleinern"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Verkleinern');
+    expect(
+      element.querySelector<HTMLButtonElement>('.lightbox-zoom-reset')?.getAttribute('aria-label'),
+    ).toBe('Zoom zurücksetzen');
   });
 });

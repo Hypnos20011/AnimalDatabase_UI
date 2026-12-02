@@ -32,14 +32,14 @@ function animal(id: number, commonName: string, status: string): Animal {
     lifespanMonthsMax: null,
     iucnStatus: null,
     habitat: null,
-    habitatType: null,
+    habitatTypes: [],
     rangeRegion: null,
     profile: null,
     sourceUrl: null,
     thumbnailUrl: null,
     createdAt: '',
     updatedAt: '',
-  } as Animal;
+  } as unknown as Animal;
 }
 
 const approved = animal(1, 'Okapi', 'approved');

@@ -21,7 +21,7 @@ export interface Animal {
   iucnStatus: string | null;
   iucnTaxonId: number | null;
   habitat: string | null;
-  habitatType: string | null;
+  habitatTypes: string[];
   rangeRegion: string | null;
   profile: string | null;
   sourceUrl: string | null;

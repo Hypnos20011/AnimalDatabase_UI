@@ -26,7 +26,7 @@ function animal(id: number, commonName: string): Animal {
     lifespanMonthsMax: null,
     iucnStatus: null,
     habitat: null,
-    habitatType: null,
+    habitatTypes: [],
     rangeRegion: null,
     profile: null,
     thumbnailUrl: null,
@@ -45,9 +45,7 @@ describe('AnimalsList favorites', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  async function setup(
-    options: { seed?: FavoriteItem[]; data?: Animal[]; fail?: boolean } = {},
-  ) {
+  async function setup(options: { seed?: FavoriteItem[]; data?: Animal[]; fail?: boolean } = {}) {
     if (options.seed) {
       localStorage.setItem(FAVORITES_STORAGE, JSON.stringify(options.seed));
     }

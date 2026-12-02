@@ -66,7 +66,9 @@
               <p class="image-credit">
                 <span>{{ i18n.t('detail.imageCredit') }}: </span>
                 @if (hero.sourcePageUrl; as sourcePageUrl) {
-                  <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{ hero.attribution }}</a>
+                  <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{
+                    hero.attribution
+                  }}</a>
                 } @else {
                   <span>{{ hero.attribution }}</span>
                 }
@@ -111,7 +113,18 @@
                 [attr.title]="shareLabel()"
                 (click)="share()"
               >
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  viewBox="0 0 24 24"
+                  width="1em"
+                  height="1em"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
                   <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
                   <path d="M12 3v12" />
                   <path d="M7 8l5-5 5 5" />
@@ -124,9 +137,22 @@
                 [attr.title]="printLabel()"
                 (click)="print()"
               >
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  viewBox="0 0 24 24"
+                  width="1em"
+                  height="1em"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
                   <path d="M7 9V3h10v6" />
-                  <path d="M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2" />
+                  <path
+                    d="M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"
+                  />
                   <path d="M7 14h10v7H7z" />
                 </svg>
               </button>
@@ -139,7 +165,18 @@
                 [attr.title]="compareLabel()"
                 (click)="toggleCompare()"
               >
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  viewBox="0 0 24 24"
+                  width="1em"
+                  height="1em"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
                   <path d="M7 4L3 8l4 4" />
                   <path d="M3 8h14" />
                   <path d="M17 12l4 4-4 4" />
@@ -149,9 +186,17 @@
             </div>
           </div>
           @if (admin.unlocked() && statusLabel(); as label) {
-            <span class="animal-status status-badge" [class.is-rejected]="animal()!.status === 'rejected'">{{ label }}</span>
+            <span
+              class="animal-status status-badge"
+              [class.is-rejected]="animal()!.status === 'rejected'"
+              >{{ label }}</span
+            >
           }
-          @if (admin.role() === 'admin' && animal()!.status === 'rejected' && animal()!.reviewNote?.trim()) {
+          @if (
+            admin.role() === 'admin' &&
+            animal()!.status === 'rejected' &&
+            animal()!.reviewNote?.trim()
+          ) {
             <p class="review-note">{{ animal()!.reviewNote }}</p>
           }
           @if (animal()!.scientificName) {
@@ -166,7 +211,14 @@
               }
             </p>
           }
-          <p class="share-status" [class.is-error]="shareStatus() === 'error'" role="status" aria-live="polite">{{ shareMessage() }}</p>
+          <p
+            class="share-status"
+            [class.is-error]="shareStatus() === 'error'"
+            role="status"
+            aria-live="polite"
+          >
+            {{ shareMessage() }}
+          </p>
         </header>
         @if (!imagesLoading() && images().length === 0) {
           <p class="no-images">{{ i18n.t('detail.noImages') }}</p>
@@ -186,7 +238,8 @@
                       target="_blank"
                       rel="noopener noreferrer"
                       [attr.aria-label]="i18n.t('detail.iucnRedList')"
-                    >{{ i18n.tValue('iucn', status) }}</a>
+                      >{{ i18n.tValue('iucn', status) }}</a
+                    >
                   } @else {
                     <span class="status" [attr.data-status]="animal()!.iucnStatus">{{
                       i18n.tValue('iucn', status)
@@ -195,23 +248,27 @@
                 </dd>
               </div>
             }
-            @if (measurement(animal()!.weightGramsMin, animal()!.weightGramsMax, 'weight'); as weight) {
+            @if (
+              measurement(animal()!.weightGramsMin, animal()!.weightGramsMax, 'weight');
+              as weight
+            ) {
               <div class="fact">
                 <dt>{{ i18n.t('detail.weight') }}</dt>
                 <dd>{{ weight }}</dd>
               </div>
             }
 
-            @let lifespan = measurement(animal()!.lifespanMonthsMin, animal()!.lifespanMonthsMax, 'lifespan');
+            @let lifespan =
+              measurement(animal()!.lifespanMonthsMin, animal()!.lifespanMonthsMax, 'lifespan');
 
             <div class="fact">
               <dt>{{ i18n.t('detail.lifespan') }}</dt>
               <dd>{{ lifespan || i18n.t('detail.unknown') }}</dd>
             </div>
-            @if (animal()!.habitatType; as habitat) {
+            @if (animal()!.habitatTypes?.length) {
               <div class="fact">
-                <dt>{{ i18n.t('detail.habitatType') }}</dt>
-                <dd class="habitat-type">{{ i18n.tValue('habitat', habitat) }}</dd>
+                <dt>{{ i18n.t('detail.habitatTypes') }}</dt>
+                <dd class="habitat-type">{{ habitatTypesText(animal()!.habitatTypes) }}</dd>
               </div>
             }
             @if (animal()!.habitat) {
@@ -244,7 +301,6 @@
                 <div class="fact">
                   <dt>{{ i18n.t('detail.class') }}</dt>
                   <dd>{{ i18n.tValue('class', taxonomicClass) }}</dd>
-
                 </div>
               }
               @if (animal()!.isDomesticated) {
@@ -258,19 +314,32 @@
                   <dd>{{ i18n.t('detail.wild') }}</dd>
                 </div>
               }
-              @if (measurement(animal()!.lengthMmMin, animal()!.lengthMmMax, 'length'); as bodyLength) {
+              @if (
+                measurement(animal()!.lengthMmMin, animal()!.lengthMmMax, 'length');
+                as bodyLength
+              ) {
                 <div class="fact">
                   <dt>{{ i18n.t('detail.bodyLength') }}</dt>
                   <dd>{{ bodyLength }}</dd>
                 </div>
               }
-              @if (measurement(animal()!.wingspanMmMin ?? null, animal()!.wingspanMmMax ?? null, 'wingspan'); as wingspan) {
+              @if (
+                measurement(
+                  animal()!.wingspanMmMin ?? null,
+                  animal()!.wingspanMmMax ?? null,
+                  'wingspan'
+                );
+                as wingspan
+              ) {
                 <div class="fact">
                   <dt>{{ i18n.t('detail.wingspan') }}</dt>
                   <dd>{{ wingspan }}</dd>
                 </div>
               }
-              @if (measurement(animal()!.heightMmMin, animal()!.heightMmMax, 'height'); as shoulderHeight) {
+              @if (
+                measurement(animal()!.heightMmMin, animal()!.heightMmMax, 'height');
+                as shoulderHeight
+              ) {
                 <div class="fact">
                   <dt>{{ i18n.t('detail.shoulderHeight') }}</dt>
                   <dd>{{ shoulderHeight }}</dd>
@@ -279,7 +348,9 @@
               @if (animal()!.updatedAt > animal()!.createdAt) {
                 <div class="fact">
                   <dt>{{ i18n.t('detail.lastUpdated') }}</dt>
-                  <dd>{{ animal()!.updatedAt | date:'longDate' : undefined : i18n.language() }}</dd>
+                  <dd>
+                    {{ animal()!.updatedAt | date: 'longDate' : undefined : i18n.language() }}
+                  </dd>
                 </div>
               }
             </dl>
@@ -304,14 +375,20 @@
 
     @if (animal()!.sourceUrl; as sourceUrl) {
       <p class="source">
-        <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ i18n.t('detail.readMore') }}</a>
+        <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{
+          i18n.t('detail.readMore')
+        }}</a>
       </p>
     }
 
     <div class="actions">
-      <button type="button" class="back btn btn-secondary" (click)="onClose()">{{ i18n.t('detail.back') }}</button>
+      <button type="button" class="back btn btn-secondary" (click)="onClose()">
+        {{ i18n.t('detail.back') }}
+      </button>
       @if (canEdit()) {
-        <a class="edit btn btn-primary" [routerLink]="['/animals', animal()!.id, 'edit']">{{ i18n.t('detail.edit') }}</a>
+        <a class="edit btn btn-primary" [routerLink]="['/animals', animal()!.id, 'edit']">{{
+          i18n.t('detail.edit')
+        }}</a>
       }
       @if (canDelete()) {
         <button
@@ -343,6 +420,8 @@
     <p class="state-message">{{ i18n.t('detail.loading') }}</p>
   } @else {
     <p class="state-message">{{ i18n.t('detail.notFound') }}</p>
-    <button type="button" class="back btn btn-secondary" (click)="onClose()">{{ i18n.t('detail.back') }}</button>
+    <button type="button" class="back btn btn-secondary" (click)="onClose()">
+      {{ i18n.t('detail.back') }}
+    </button>
   }
 }

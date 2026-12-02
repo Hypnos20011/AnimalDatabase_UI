@@ -29,7 +29,7 @@ const animal = (status: 'approved' | 'pending' | 'rejected', submittedBy = 'test
     lifespanMonthsMax: null,
     iucnStatus: null,
     habitat: null,
-    habitatType: null,
+    habitatTypes: [],
     rangeRegion: null,
     profile: null,
     sourceUrl: null,
@@ -40,7 +40,7 @@ const animal = (status: 'approved' | 'pending' | 'rejected', submittedBy = 'test
     submittedBy,
     reviewedAt: null,
     reviewNote: 'Private review note',
-  }) as Animal;
+  }) as unknown as Animal;
 
 describe('AnimalDetail moderation', () => {
   beforeEach(() => localStorage.clear());

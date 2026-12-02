@@ -27,6 +27,7 @@ import {
   readDailyBest,
   readMissedIds,
   seedFromDate,
+  sharesHabitatType,
   shuffle,
 } from './quiz';
 
@@ -73,7 +74,7 @@ function classed(
   habitatType: string,
   thumbnailUrl: string | null = null,
 ): Animal {
-  return { ...animal(id, commonName, thumbnailUrl), taxonomicClass, habitatType };
+  return { ...animal(id, commonName, thumbnailUrl), taxonomicClass, habitatTypes: [habitatType] };
 }
 
 const wild = [
@@ -275,7 +276,7 @@ describe('buildFactRound', () => {
 
   it('uses the whole named pool when class or habitat metadata is missing', () => {
     for (const taxonomicClass of [null, undefined, ' ']) {
-      const answer = { ...wild[0], taxonomicClass, habitatType: ' ' } as Animal;
+      const answer = { ...wild[0], taxonomicClass, habitatTypes: [' '] } as Animal;
       const pool = [
         answer,
         classed(8, 'Forest mammal', 'mammal', 'forest'),
@@ -290,7 +291,7 @@ describe('buildFactRound', () => {
   });
 
   it('treats a blank answer habitat as missing and still prefers its class', () => {
-    const answer = { ...wild[0], habitatType: ' ' };
+    const answer = { ...wild[0], habitatTypes: [' '] };
     const pool = [
       answer,
       classed(8, 'Grassland mammal', 'mammal', 'grassland'),
@@ -410,6 +411,64 @@ describe('quiz helpers', () => {
     expect(matchesFilter(okapi, { taxonomicClass: 'mammal', habitatType: 'forest' })).toBe(true);
     expect(matchesFilter(okapi, { taxonomicClass: 'bird', habitatType: '' })).toBe(false);
     expect(matchesFilter(okapi, { taxonomicClass: '', habitatType: 'ocean' })).toBe(false);
+  });
+
+  it('matches multi-type habitats after trimming and case normalization', () => {
+    const okapi = { ...wild[0], habitatTypes: [' Forest ', 'OCEAN'] };
+    expect(matchesFilter(okapi, { taxonomicClass: '', habitatType: 'ocean' })).toBe(true);
+    expect(matchesFilter(okapi, { taxonomicClass: '', habitatType: '  FOREST ' })).toBe(true);
+    expect(matchesFilter(okapi, { taxonomicClass: '', habitatType: 'deep sea' })).toBe(false);
+  });
+
+  it('checks whether two animals share a normalized habitat type', () => {
+    expect(
+      sharesHabitatType({ habitatTypes: [' Forest ', 'ocean'] }, { habitatTypes: ['FOREST'] }),
+    ).toBe(true);
+    expect(
+      sharesHabitatType({ habitatTypes: ['forest', ' OCEAN '] }, { habitatTypes: ['ocean'] }),
+    ).toBe(true);
+    expect(sharesHabitatType({ habitatTypes: ['forest'] }, { habitatTypes: ['deep sea'] })).toBe(
+      false,
+    );
+    expect(sharesHabitatType({ habitatTypes: [] }, { habitatTypes: ['forest'] })).toBe(false);
+    expect(sharesHabitatType({ habitatTypes: [' ', ''] }, { habitatTypes: [' '] })).toBe(false);
+  });
+
+  it('prioritizes same-class animals sharing any normalized habitat and distinct names', () => {
+    const answer = {
+      ...classed(20, 'Answer', 'mammal', 'forest'),
+      habitatTypes: ['forest', ' OCEAN '],
+    };
+    const coastal = classed(21, 'Coastal', ' MAMMAL ', 'ocean');
+    const forest = classed(22, 'Forest', 'mammal', ' FOREST ');
+    const duplicate = classed(23, ' coastal ', 'mammal', 'grassland');
+    const grassland = classed(24, 'Grassland', 'mammal', 'grassland');
+    const bird = classed(25, 'Bird', 'bird', 'ocean');
+    const shared = classed(26, 'Another coastal', 'mammal', ' OCEAN ');
+    const pool = [answer, coastal, forest, duplicate, grassland, bird];
+
+    const ids = (choices: Animal[] | null) =>
+      choices!.map((choice) => choice.id).sort((a, b) => a - b);
+    for (const seed of [1, 7, 42]) {
+      expect(ids(pickChoices(answer, [...pool, shared], mulberry32(seed)))).toEqual([
+        20, 21, 22, 26,
+      ]);
+      expect(ids(pickChoices(answer, pool, mulberry32(seed)))).toEqual([20, 21, 22, 24]);
+    }
+  });
+
+  it('prefers same-class distractors when the answer has no usable habitats', () => {
+    const sameClass = [
+      classed(21, 'Coastal', 'mammal', 'ocean'),
+      classed(22, 'Forest', 'mammal', 'forest'),
+      classed(23, 'Grassland', 'mammal', 'grassland'),
+    ];
+    const bird = classed(24, 'Bird', 'bird', 'ocean');
+    for (const habitatTypes of [[], [' ', '']]) {
+      const answer = { ...classed(20, 'Answer', 'mammal', 'forest'), habitatTypes };
+      const choices = pickChoices(answer, [answer, bird, ...sameClass], mulberry32(4))!;
+      expect(choices.map((choice) => choice.id).sort((a, b) => a - b)).toEqual([20, 21, 22, 23]);
+    }
   });
 
   it('reads only a positive whole best streak', () => {
@@ -1545,6 +1604,62 @@ describe('Quiz', () => {
       expect(details.open).toBe(true);
       expect(getComputedStyle(details).display).toBe('contents');
       expect(getComputedStyle(element.querySelector('.quiz-filters')!).width).toBe('100%');
+    });
+
+    it('flattens, normalizes, deduplicates and sorts habitat options', async () => {
+      const animals = [
+        { ...wild[0], habitatTypes: [' Forest ', 'OCEAN', ''] },
+        { ...wild[1], habitatTypes: ['freshwater', ' forest '] },
+        { ...wild[3], habitatTypes: ['WETLAND', ' ocean ', ' '] },
+        { ...wild[4], habitatTypes: [] },
+      ];
+      const { element } = await setup(vi.fn(() => of(animals)));
+      const habitat = select(element, 'habitat');
+
+      expect(Array.from(habitat.options).map((option) => option.value)).toEqual([
+        '',
+        'forest',
+        'freshwater',
+        'ocean',
+        'wetland',
+      ]);
+      expect(options(habitat)).toEqual(['All', 'Forest', 'Freshwater', 'Ocean', 'Wetland']);
+    });
+
+    it('filters by a non-first habitat and retains it across normalized reloads', async () => {
+      const animals = [wild[0], wild[2], wild[4], wild[6]].map((item) => ({
+        ...item,
+        habitatTypes: ['forest', 'ocean'],
+      }));
+      animals.push(wild[1]);
+      const german = animals.map((item) => ({
+        ...item,
+        habitatTypes: item.habitatTypes.map((type) => ` ${type.toUpperCase()} `),
+      }));
+      const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : animals));
+      const { fixture, element, choices, refresh } = await setup(getAll);
+
+      await change(select(element, 'habitat'), 'ocean', refresh);
+      expect(
+        choices()
+          .map((button) => button.querySelector('.choice-name')!.textContent)
+          .sort(),
+      ).toEqual(['Aye-aye', 'Okapi', 'Tapir', 'Wolf']);
+      expect(
+        fixture.componentInstance
+          .plan()!
+          .every((round) =>
+            round.choices.every((choice) =>
+              matchesFilter(choice, { taxonomicClass: '', habitatType: 'ocean' }),
+            ),
+          ),
+      ).toBe(true);
+
+      TestBed.inject(LanguageService).setLanguage('de');
+      await refresh();
+      expect(select(element, 'habitat').value).toBe('ocean');
+      expect(fixture.componentInstance.habitatFilter()).toBe('ocean');
+      expect(options(select(element, 'habitat'))).toEqual(['Alle', 'Ozean', 'Süßwasser', 'Wald']);
     });
 
     it('uses German and French labels', async () => {

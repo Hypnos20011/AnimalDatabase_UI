@@ -93,9 +93,12 @@ export class Compare implements OnInit {
       },
       { key: 'family', label: 'detail.family', value: (a) => text(a.family) },
       {
-        key: 'habitatType',
-        label: 'detail.habitatType',
-        value: (a) => (a.habitatType ? this.i18n.tValue('habitat', a.habitatType) : unknown),
+        key: 'habitatTypes',
+        label: 'detail.habitatTypes',
+        value: (a) =>
+          (a.habitatTypes ?? [])
+            .map((habitat) => this.i18n.tValue('habitat', habitat))
+            .join(', ') || unknown,
       },
       { key: 'habitat', label: 'detail.habitat', value: (a) => text(a.habitat) },
       { key: 'range', label: 'detail.range', value: (a) => text(a.rangeRegion) },

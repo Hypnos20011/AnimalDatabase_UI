@@ -29,7 +29,7 @@ const base = {
   iucnStatus: null,
   iucnTaxonId: null,
   habitat: null,
-  habitatType: null,
+  habitatTypes: [],
   rangeRegion: null,
   profile: null,
   sourceUrl: null,

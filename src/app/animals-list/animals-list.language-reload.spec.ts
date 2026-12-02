@@ -26,7 +26,7 @@ function animal(id: number, commonName: string): Animal {
     lifespanMonthsMax: null,
     iucnStatus: 'Critically Endangered',
     habitat: null,
-    habitatType: 'freshwater',
+    habitatTypes: ['freshwater'],
     rangeRegion: null,
     profile: null,
     thumbnailUrl: null,
@@ -71,7 +71,10 @@ describe('AnimalsList language reload', () => {
         provideLockedAdmin(),
         provideRouter([]),
         { provide: AnimalService, useValue: { getAll } },
-        { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) } },
+        {
+          provide: SearchService,
+          useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
+        },
       ],
     });
     const fixture = TestBed.createComponent(AnimalsList);
@@ -87,7 +90,10 @@ describe('AnimalsList language reload', () => {
         provideLockedAdmin(),
         provideRouter([]),
         { provide: AnimalService, useValue: { getAll } },
-        { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) } },
+        {
+          provide: SearchService,
+          useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
+        },
       ],
     });
     const fixture = TestBed.createComponent(AnimalsList);
@@ -98,7 +104,10 @@ describe('AnimalsList language reload', () => {
     return { fixture, names };
   }
 
-  async function switchTo(fixture: Awaited<ReturnType<typeof render>>['fixture'], lang: 'en' | 'de') {
+  async function switchTo(
+    fixture: Awaited<ReturnType<typeof render>>['fixture'],
+    lang: 'en' | 'de',
+  ) {
     TestBed.inject(LanguageService).setLanguage(lang);
     fixture.detectChanges();
     await fixture.whenStable();

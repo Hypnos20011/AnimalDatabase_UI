@@ -33,6 +33,7 @@ import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
 import { LanguageService } from '../shared/i18n/language.service';
 import { apiErrorMessage } from '../shared/api-error';
 import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
+import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import {
   checkAnimalPlausibility,
@@ -51,10 +52,7 @@ import {
   toCanonical,
 } from '../shared/unit-conversion';
 
-const MEASUREMENTS: Record<
-  MeasurementKind,
-  { min: string; max: string; unit: string }
-> = {
+const MEASUREMENTS: Record<MeasurementKind, { min: string; max: string; unit: string }> = {
   length: { min: 'lengthMin', max: 'lengthMax', unit: 'lengthUnit' },
   wingspan: { min: 'wingspanMin', max: 'wingspanMax', unit: 'wingspanUnit' },
   height: { min: 'heightMin', max: 'heightMax', unit: 'heightUnit' },
@@ -137,13 +135,8 @@ export class AnimalForm {
       target === this.document ||
       target === this.document.documentElement ||
       target === this.document.body;
-    const leftDocument =
-      documentBoundary && (dragEvent as MouseEvent).relatedTarget === null;
-    if (
-      leftDocument ||
-      dragEvent.clientY < 0 ||
-      dragEvent.clientY >= viewportHeight
-    ) {
+    const leftDocument = documentBoundary && (dragEvent as MouseEvent).relatedTarget === null;
+    if (leftDocument || dragEvent.clientY < 0 || dragEvent.clientY >= viewportHeight) {
       this.stopImageDragAutoScroll();
     }
   };
@@ -161,19 +154,8 @@ export class AnimalForm {
     'not evaluated',
   ];
 
-  readonly habitatTypes = [
-    'forest',
-    'tropical rainforest',
-    'grassland',
-    'savanna',
-    'desert',
-    'mountains',
-    'wetland',
-    'freshwater',
-    'ocean',
-    'deep sea',
-    'underground',
-  ];
+  readonly habitatTypes = HABITAT_TYPES;
+  readonly maxHabitatTypes = MAX_HABITAT_TYPES;
 
   editing = computed(() => !!this.id());
   loadingAnimal = signal(false);
@@ -229,7 +211,10 @@ export class AnimalForm {
       iucnStatus: [''],
       iucnTaxonId: [null as number | null, positiveInteger],
       habitat: ['', Validators.maxLength(255)],
-      habitatType: ['', Validators.maxLength(30)],
+      habitatTypes: this.fb.nonNullable.control<string[]>(
+        [],
+        Validators.maxLength(MAX_HABITAT_TYPES),
+      ),
       rangeRegion: ['', Validators.maxLength(255)],
       profile: ['', Validators.maxLength(20000)],
       sourceUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
@@ -243,6 +228,10 @@ export class AnimalForm {
   });
   private formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
+  });
+  habitatTypesFull = computed(() => {
+    this.formValue();
+    return this.form.controls.habitatTypes.value.length >= MAX_HABITAT_TYPES;
   });
   showWingspan = computed(() => {
     this.formValue();
@@ -273,15 +262,28 @@ export class AnimalForm {
     return review ? (review.queue[review.index] ?? null) : null;
   }
 
-  plausibilityHint(code: 'lifespanInMonthsHint' | 'classMissing' | 'missingAfterImport'):
-    | PlausibilityWarning
-    | undefined {
+  plausibilityHint(
+    code: 'lifespanInMonthsHint' | 'classMissing' | 'missingAfterImport',
+  ): PlausibilityWarning | undefined {
     return this.plausibility().find((warning) => warning.code === code);
   }
 
   blockNewline(event: Event): void {
     const keyboardEvent = event as KeyboardEvent;
     if (keyboardEvent.key === 'Enter' && !keyboardEvent.isComposing) keyboardEvent.preventDefault();
+  }
+
+  isHabitatTypeSelected(type: string): boolean {
+    return this.form.controls.habitatTypes.value.includes(type);
+  }
+
+  toggleHabitatType(type: string): void {
+    const selected = this.form.controls.habitatTypes.value;
+    if (selected.includes(type)) {
+      this.form.controls.habitatTypes.setValue(selected.filter((item) => item !== type));
+    } else if (selected.length < MAX_HABITAT_TYPES) {
+      this.form.controls.habitatTypes.setValue([...selected, type]);
+    }
   }
 
   duplicates = computed(() => {
@@ -386,7 +388,7 @@ export class AnimalForm {
       iucnStatus: this.text(v.iucnStatus),
       iucnTaxonId: v.iucnTaxonId === null ? null : Number(v.iucnTaxonId),
       habitat: this.text((v.habitat ?? '').replace(/\s*[\r\n]+\s*/g, ' ')),
-      habitatType: this.text(v.habitatType),
+      habitatTypes: [...(v.habitatTypes ?? [])],
       rangeRegion: this.text(v.rangeRegion),
       profile: this.text(v.profile),
       sourceUrl: this.text(v.sourceUrl),
@@ -595,10 +597,26 @@ export class AnimalForm {
       if (this.sameValue(taxonIdControl.value, previous)) taxonIdControl.setValue(null);
       this.importedValues.delete('iucnTaxonId');
     }
-    filled += this.applyMeasurementImport('length', data.lengthMmMin ?? null, data.lengthMmMax ?? null);
-    filled += this.applyMeasurementImport('height', data.heightMmMin ?? null, data.heightMmMax ?? null);
-    filled += this.applyMeasurementImport('weight', data.weightGramsMin ?? null, data.weightGramsMax ?? null);
-    filled += this.applyMeasurementImport('lifespan', data.lifespanMonthsMin ?? null, data.lifespanMonthsMax ?? null);
+    filled += this.applyMeasurementImport(
+      'length',
+      data.lengthMmMin ?? null,
+      data.lengthMmMax ?? null,
+    );
+    filled += this.applyMeasurementImport(
+      'height',
+      data.heightMmMin ?? null,
+      data.heightMmMax ?? null,
+    );
+    filled += this.applyMeasurementImport(
+      'weight',
+      data.weightGramsMin ?? null,
+      data.weightGramsMax ?? null,
+    );
+    filled += this.applyMeasurementImport(
+      'lifespan',
+      data.lifespanMonthsMin ?? null,
+      data.lifespanMonthsMax ?? null,
+    );
     if (data.sourceUrl) this.form.controls.sourceUrl.setValue(data.sourceUrl);
     const firstRow = this.imageRows.at(0);
     const imageControl = firstRow.get('url');
@@ -645,10 +663,15 @@ export class AnimalForm {
     max: number | null,
   ): number {
     const config = MEASUREMENTS[kind];
-    for (const [key, value] of [[config.min, min], [config.max, max]] as const) {
+    for (const [key, value] of [
+      [config.min, min],
+      [config.max, max],
+    ] as const) {
       if (value === null && this.importedValues.has(key)) {
         const previous = this.importedValues.get(key) as number;
-        const displayedPrevious = roundInputValue(fromCanonical(previous, kind, this.activeUnits[kind]));
+        const displayedPrevious = roundInputValue(
+          fromCanonical(previous, kind, this.activeUnits[kind]),
+        );
         const control = this.form.get(key);
         if (this.sameValue(control?.value, displayedPrevious)) control?.setValue(null);
         this.importedValues.delete(key);
@@ -660,7 +683,10 @@ export class AnimalForm {
     this.form.get(config.unit)?.setValue(unit);
     this.changeUnit(kind);
     let filled = 0;
-    for (const [key, value] of [[config.min, min], [config.max, max]] as const) {
+    for (const [key, value] of [
+      [config.min, min],
+      [config.max, max],
+    ] as const) {
       if (value !== null) {
         this.form.get(key)?.setValue(roundInputValue(fromCanonical(value, kind, unit)));
         this.importedValues.set(key, value);
@@ -670,7 +696,11 @@ export class AnimalForm {
     return filled;
   }
 
-  private setMeasurementValues(kind: MeasurementKind, min: number | null, max: number | null): void {
+  private setMeasurementValues(
+    kind: MeasurementKind,
+    min: number | null,
+    max: number | null,
+  ): void {
     const config = MEASUREMENTS[kind];
     const unit = chooseDisplayUnit(kind, min, max);
     this.form.get(config.unit)?.setValue(unit);
@@ -679,7 +709,11 @@ export class AnimalForm {
     this.form.get(config.max)?.setValue(roundInputValue(fromCanonical(max, kind, unit)));
   }
 
-  private canonical(value: number | null, kind: MeasurementKind, unit: MeasurementUnit): number | null {
+  private canonical(
+    value: number | null,
+    kind: MeasurementKind,
+    unit: MeasurementUnit,
+  ): number | null {
     return value === null ? null : toCanonical(value, kind, unit);
   }
 
@@ -729,9 +763,9 @@ export class AnimalForm {
   private focusReviewPanel(): void {
     afterNextRender(
       () => {
-        const panel = this.elementRef.nativeElement.querySelector('.plausibility-panel') as
-          | HTMLElement
-          | null;
+        const panel = this.elementRef.nativeElement.querySelector(
+          '.plausibility-panel',
+        ) as HTMLElement | null;
         panel?.scrollIntoView?.({ block: 'center' });
         panel?.focus();
       },
@@ -761,16 +795,18 @@ export class AnimalForm {
     });
     const urlControl = row.get('url');
     let previousUrl = String(urlControl?.value ?? '');
-    urlControl?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: string | null) => {
-      const url = value ?? '';
-      this.failedPreviews.update((failed) => {
-        const updated = new Set(failed);
-        updated.delete(previousUrl);
-        updated.delete(url);
-        return updated;
+    urlControl?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value: string | null) => {
+        const url = value ?? '';
+        this.failedPreviews.update((failed) => {
+          const updated = new Set(failed);
+          updated.delete(previousUrl);
+          updated.delete(url);
+          return updated;
+        });
+        previousUrl = url;
       });
-      previousUrl = url;
-    });
     return row;
   }
 
@@ -858,7 +894,8 @@ export class AnimalForm {
 
   private scrollImageDragViewport(delta: number, view: Window): void {
     let remaining = delta;
-    let ancestor = this.elementRef.nativeElement.querySelector('fieldset.images')?.parentElement ?? null;
+    let ancestor =
+      this.elementRef.nativeElement.querySelector('fieldset.images')?.parentElement ?? null;
 
     while (ancestor && Math.abs(remaining) > 0) {
       const style = view.getComputedStyle(ancestor);
@@ -919,7 +956,7 @@ export class AnimalForm {
           iucnStatus: animal.iucnStatus ?? '',
           iucnTaxonId: animal.iucnTaxonId ?? null,
           habitat: animal.habitat ?? '',
-          habitatType: animal.habitatType ?? '',
+          habitatTypes: [...(animal.habitatTypes ?? [])],
           rangeRegion: animal.rangeRegion ?? '',
           profile: animal.profile ?? '',
           sourceUrl: animal.sourceUrl ?? '',
@@ -1005,5 +1042,4 @@ export class AnimalForm {
     const trimmed = (value ?? '').trim();
     return trimmed.length > 0 ? trimmed : null;
   }
-
 }

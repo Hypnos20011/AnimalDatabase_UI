@@ -77,24 +77,36 @@ describe('AnimalForm Wikipedia lookup', () => {
   });
 
   it('fills canonical measurements including height in appropriate display units', () => {
-    const form = setup(shoebill({
-      lengthMmMin: 1000,
-      lengthMmMax: 1400,
-      heightMmMin: 500,
-      heightMmMax: 800,
-      weightGramsMin: 2,
-      weightGramsMax: 5,
-      lifespanMonthsMin: 6,
-      lifespanMonthsMax: 18,
-    }));
+    const form = setup(
+      shoebill({
+        lengthMmMin: 1000,
+        lengthMmMax: 1400,
+        heightMmMin: 500,
+        heightMmMax: 800,
+        weightGramsMin: 2,
+        weightGramsMax: 5,
+        lifespanMonthsMin: 6,
+        lifespanMonthsMax: 18,
+      }),
+    );
     form.wikiUrl.set('Shoebill');
     form.importFromWikipedia();
-    expect(form.form.getRawValue()).toEqual(expect.objectContaining({
-      lengthMin: 1, lengthMax: 1.4, lengthUnit: 'm',
-      heightMin: 50, heightMax: 80, heightUnit: 'cm',
-      weightMin: 2, weightMax: 5, weightUnit: 'g',
-      lifespanMin: 6, lifespanMax: 18, lifespanUnit: 'month',
-    }));
+    expect(form.form.getRawValue()).toEqual(
+      expect.objectContaining({
+        lengthMin: 1,
+        lengthMax: 1.4,
+        lengthUnit: 'm',
+        heightMin: 50,
+        heightMax: 80,
+        heightUnit: 'cm',
+        weightMin: 2,
+        weightMax: 5,
+        weightUnit: 'g',
+        lifespanMin: 6,
+        lifespanMax: 18,
+        lifespanUnit: 'month',
+      }),
+    );
     expect(form.importMessage()).toContain('Filled in 19 fields');
   });
   it('fills image credit fields from the lookup', () => {
@@ -154,37 +166,66 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
   it('preserves manually edited bounds when a partial lookup selects different units', () => {
     const { form, create } = setup(
       shoebill({
-        lengthMmMin: 1000, lengthMmMax: null,
-        heightMmMin: 1000, heightMmMax: null,
-        weightGramsMin: 1000, weightGramsMax: null,
-        lifespanMonthsMin: 24, lifespanMonthsMax: null,
+        lengthMmMin: 1000,
+        lengthMmMax: null,
+        heightMmMin: 1000,
+        heightMmMax: null,
+        weightGramsMin: 1000,
+        weightGramsMax: null,
+        lifespanMonthsMin: 24,
+        lifespanMonthsMax: null,
       }),
       shoebill({
-        lengthMmMin: null, lengthMmMax: 500,
-        heightMmMin: null, heightMmMax: 500,
-        weightGramsMin: null, weightGramsMax: 500,
-        lifespanMonthsMin: null, lifespanMonthsMax: 18,
+        lengthMmMin: null,
+        lengthMmMax: 500,
+        heightMmMin: null,
+        heightMmMax: 500,
+        weightGramsMin: null,
+        weightGramsMax: 500,
+        lifespanMonthsMin: null,
+        lifespanMonthsMax: 18,
       }),
     );
     lookUp(form, 'first');
-    expect(form.form.getRawValue()).toEqual(expect.objectContaining({
-      lengthUnit: 'm', heightUnit: 'm', weightUnit: 'kg', lifespanUnit: 'year',
-    }));
+    expect(form.form.getRawValue()).toEqual(
+      expect.objectContaining({
+        lengthUnit: 'm',
+        heightUnit: 'm',
+        weightUnit: 'kg',
+        lifespanUnit: 'year',
+      }),
+    );
     form.form.patchValue({ lengthMin: 0.2, heightMin: 0.3, weightMin: 0.2, lifespanMin: 1 });
     lookUp(form, 'second');
-    expect(form.form.getRawValue()).toEqual(expect.objectContaining({
-      lengthMin: 20, lengthMax: 50, lengthUnit: 'cm',
-      heightMin: 30, heightMax: 50, heightUnit: 'cm',
-      weightMin: 200, weightMax: 500, weightUnit: 'g',
-      lifespanMin: 12, lifespanMax: 18, lifespanUnit: 'month',
-    }));
+    expect(form.form.getRawValue()).toEqual(
+      expect.objectContaining({
+        lengthMin: 20,
+        lengthMax: 50,
+        lengthUnit: 'cm',
+        heightMin: 30,
+        heightMax: 50,
+        heightUnit: 'cm',
+        weightMin: 200,
+        weightMax: 500,
+        weightUnit: 'g',
+        lifespanMin: 12,
+        lifespanMax: 18,
+        lifespanUnit: 'month',
+      }),
+    );
     form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({
-      lengthMmMin: 200, lengthMmMax: 500,
-      heightMmMin: 300, heightMmMax: 500,
-      weightGramsMin: 200, weightGramsMax: 500,
-      lifespanMonthsMin: 12, lifespanMonthsMax: 18,
-    }));
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lengthMmMin: 200,
+        lengthMmMax: 500,
+        heightMmMin: 300,
+        heightMmMax: 500,
+        weightGramsMin: 200,
+        weightGramsMax: 500,
+        lifespanMonthsMin: 12,
+        lifespanMonthsMax: 18,
+      }),
+    );
   });
 
   it('clears an unchanged imported bound when comparing its rounded display value', () => {
@@ -245,10 +286,16 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
   it('adds and removes the selected image row with the styled controls', () => {
     const { fixture, form } = setup();
     const element = fixture.nativeElement as HTMLElement;
-    const urls = ['https://example.com/first.jpg', 'https://example.com/second.jpg', 'https://example.com/third.jpg'];
+    const urls = [
+      'https://example.com/first.jpg',
+      'https://example.com/second.jpg',
+      'https://example.com/third.jpg',
+    ];
     form.imageRows.at(0).get('url')?.setValue(urls[0]);
 
-    const addButton = element.querySelector('.image-actions button.btn-secondary') as HTMLButtonElement;
+    const addButton = element.querySelector(
+      '.image-actions button.btn-secondary',
+    ) as HTMLButtonElement;
     expect(element.querySelectorAll('.image-row')).toHaveLength(1);
     addButton.click();
     fixture.detectChanges();
@@ -257,7 +304,9 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
     fixture.detectChanges();
     form.imageRows.at(2).get('url')?.setValue(urls[2]);
 
-    const removeButton = element.querySelectorAll('.image-row')[1].querySelector('button.btn-danger');
+    const removeButton = element
+      .querySelectorAll('.image-row')[1]
+      .querySelector('button.btn-danger');
     expect(removeButton).not.toBeNull();
     removeButton?.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
@@ -535,7 +584,13 @@ describe('AnimalForm source warnings', () => {
 });
 
 describe('AnimalForm domesticated animals', () => {
-  const dog = { ...emptyMeasurements, id: 2, commonName: 'Dog', isDomesticated: true, iucnStatus: null } as Animal;
+  const dog = {
+    ...emptyMeasurements,
+    id: 2,
+    commonName: 'Dog',
+    isDomesticated: true,
+    iucnStatus: null,
+  } as Animal;
 
   function setup(id?: string) {
     const create = vi.fn(() => of(dog));
@@ -597,17 +652,18 @@ describe('AnimalForm domesticated animals', () => {
   });
 });
 
-describe('AnimalForm habitat type', () => {
+describe('AnimalForm habitat types', () => {
   const okapi = {
     ...emptyMeasurements,
     id: 3,
     commonName: 'Okapi',
     isDomesticated: false,
-    habitatType: 'forest',
+    habitatTypes: ['forest'],
   } as Animal;
 
-  function setup(id?: string) {
+  function setup(id?: string, loadedAnimal: Animal = okapi) {
     const create = vi.fn(() => of(okapi));
+    const update = vi.fn(() => of(loadedAnimal));
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
@@ -616,10 +672,11 @@ describe('AnimalForm habitat type', () => {
           provide: AnimalService,
           useValue: {
             getAll: vi.fn(() => of([])),
-            getById: vi.fn(() => of(okapi)),
+            getById: vi.fn(() => of(loadedAnimal)),
             getImages: vi.fn(() => of([])),
             getTranslation: vi.fn(() => throwError(() => ({ status: 404 }))),
             create,
+            update,
           },
         },
       ],
@@ -628,16 +685,15 @@ describe('AnimalForm habitat type', () => {
     if (id) fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
     const form = fixture.componentInstance;
-    const habitatSelect = (): HTMLSelectElement =>
-      fixture.nativeElement.querySelector('select[formControlName="habitatType"]');
-    return { fixture, form, create, habitatSelect };
+    const habitatCheckboxes = (): HTMLInputElement[] =>
+      Array.from(fixture.nativeElement.querySelectorAll('.habitat-types input[type="checkbox"]'));
+    return { fixture, form, create, update, habitatCheckboxes };
   }
 
-  it('offers Unknown and every habitat type', () => {
-    const { habitatSelect } = setup();
-    const options = Array.from(habitatSelect().options).map((option) => option.value);
+  it('offers a checkbox for each allowed habitat type in order without an Unknown option', () => {
+    const { habitatCheckboxes, fixture } = setup();
+    const options = habitatCheckboxes().map((checkbox) => checkbox.value);
     expect(options).toEqual([
-      '',
       'forest',
       'tropical rainforest',
       'grassland',
@@ -650,39 +706,100 @@ describe('AnimalForm habitat type', () => {
       'deep sea',
       'underground',
     ]);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.habitat-types option[value=""]'),
+    ).toBeNull();
   });
 
-  it('starts as Unknown for a new animal', () => {
-    const { form } = setup();
-    expect(form.form.controls.habitatType.value).toBe('');
-  });
-
-  it('saves the chosen habitat type', () => {
+  it('starts empty and saves an empty array for a new animal', () => {
     const { form, create } = setup();
-    form.form.controls.commonName.setValue('Okapi');
-    form.form.controls.habitatType.setValue('deep sea');
-    form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ habitatType: 'deep sea' }));
-  });
-
-  it('saves no habitat type when Unknown is chosen', () => {
-    const { form, create } = setup();
+    expect(form.form.controls.habitatTypes.value).toEqual([]);
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ habitatType: null }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ habitatTypes: [] }));
   });
 
-  it('shows the saved habitat type when editing', () => {
-    const { fixture, form, habitatSelect } = setup('3');
+  it('appends selected types in order and saves them in that order', () => {
+    const { fixture, form, create, habitatCheckboxes } = setup();
+    form.form.controls.commonName.setValue('Okapi');
+    habitatCheckboxes()
+      .find((checkbox) => checkbox.value === 'deep sea')!
+      .click();
     fixture.detectChanges();
-    expect(form.form.controls.habitatType.value).toBe('forest');
-    expect(habitatSelect().value).toBe('forest');
+    habitatCheckboxes()
+      .find((checkbox) => checkbox.value === 'forest')!
+      .click();
+    fixture.detectChanges();
+    expect(
+      habitatCheckboxes()
+        .filter((checkbox) => checkbox.checked)
+        .map((checkbox) => checkbox.value),
+    ).toEqual(['forest', 'deep sea']);
+    form.submit();
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ habitatTypes: ['deep sea', 'forest'] }),
+    );
+  });
+
+  it('removes an unselected type without changing the order of the others', () => {
+    const { form } = setup();
+    form.toggleHabitatType('forest');
+    form.toggleHabitatType('ocean');
+    form.toggleHabitatType('freshwater');
+    form.toggleHabitatType('ocean');
+    expect(form.form.controls.habitatTypes.value).toEqual(['forest', 'freshwater']);
+  });
+
+  it('disables remaining types at the limit and re-enables them after a removal', () => {
+    const { fixture, form, habitatCheckboxes } = setup();
+    for (const type of ['forest', 'ocean', 'freshwater', 'desert', 'wetland']) {
+      form.toggleHabitatType(type);
+    }
+    fixture.detectChanges();
+    expect(form.habitatTypesFull()).toBe(true);
+    expect(habitatCheckboxes().filter((checkbox) => checkbox.disabled)).toHaveLength(6);
+    form.toggleHabitatType('ocean');
+    fixture.detectChanges();
+    expect(form.habitatTypesFull()).toBe(false);
+    expect(habitatCheckboxes().every((checkbox) => !checkbox.disabled)).toBe(true);
+  });
+
+  it('loads and saves multiple selected types in their stored order', () => {
+    const loaded = { ...okapi, habitatTypes: ['ocean', 'freshwater'] } as Animal;
+    const { fixture, form, update, habitatCheckboxes } = setup('3', loaded);
+    fixture.detectChanges();
+    expect(form.form.controls.habitatTypes.value).toEqual(['ocean', 'freshwater']);
+    expect(
+      habitatCheckboxes()
+        .filter((checkbox) => checkbox.checked)
+        .map((checkbox) => checkbox.value),
+    ).toEqual(['freshwater', 'ocean']);
+    form.submit();
+    expect(update).toHaveBeenCalledWith(
+      3,
+      expect.objectContaining({ habitatTypes: ['ocean', 'freshwater'] }),
+    );
+  });
+
+  it('resets the selected types to an empty array when adding another animal', () => {
+    const { form } = setup();
+    form.toggleHabitatType('forest');
+    form.addAnother();
+    expect(form.form.controls.habitatTypes.value).toEqual([]);
+    form.toggleHabitatType('ocean');
+    form.addAnother();
+    expect(form.form.controls.habitatTypes.value).toEqual([]);
   });
 });
 
 describe('AnimalForm image previews', () => {
   const imageUrl = 'https://upload.wikimedia.org/wikipedia/commons/okapi.jpg';
-  const animal = { ...emptyMeasurements, id: 1, commonName: 'Okapi', isDomesticated: false } as Animal;
+  const animal = {
+    ...emptyMeasurements,
+    id: 1,
+    commonName: 'Okapi',
+    isDomesticated: false,
+  } as Animal;
 
   function setup() {
     TestBed.configureTestingModule({
@@ -712,7 +829,9 @@ describe('AnimalForm image previews', () => {
 
     expect(frame()).not.toBeNull();
     expect(frame().querySelector('img')).toBeNull();
-    expect(frame().textContent).toContain('No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.');
+    expect(frame().textContent).toContain(
+      'No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.',
+    );
     expect(form.canPreviewImage('images.0.url')).toBe(false);
 
     urlControl.setValue('https://');
@@ -778,9 +897,14 @@ describe('AnimalForm image previews', () => {
     fixture.detectChanges();
 
     expect(form.canPreviewImage('images.0.url')).toBe(true);
-    expect((fixture.nativeElement.querySelector('.image-row input[type="url"]') as HTMLInputElement).value).toBe(imageUrl);
+    expect(
+      (fixture.nativeElement.querySelector('.image-row input[type="url"]') as HTMLInputElement)
+        .value,
+    ).toBe(imageUrl);
     expect(form.imageRows.at(0).get('url')!.valid).toBe(true);
-    const image = fixture.nativeElement.querySelector('.preview-frame img') as HTMLImageElement | null;
+    const image = fixture.nativeElement.querySelector(
+      '.preview-frame img',
+    ) as HTMLImageElement | null;
     expect(image).not.toBeNull();
     image?.dispatchEvent(new Event('error'));
     expect(form.previewFailed(imageUrl)).toBe(true);
@@ -839,7 +963,9 @@ describe('AnimalForm image previews', () => {
     const urlControl = form.imageRows.at(0).get('url')!;
     urlControl.setValue(imageUrl);
     fixture.detectChanges();
-    const image = fixture.nativeElement.querySelector('.preview-frame img') as HTMLImageElement | null;
+    const image = fixture.nativeElement.querySelector(
+      '.preview-frame img',
+    ) as HTMLImageElement | null;
     expect(image).not.toBeNull();
     image!.dispatchEvent(new Event('error'));
     expect(form.previewFailed(imageUrl)).toBe(true);
@@ -851,7 +977,9 @@ describe('AnimalForm image previews', () => {
     expect(form.previewFailed(imageUrl)).toBe(false);
     fixture.detectChanges();
 
-    const retriedImage = fixture.nativeElement.querySelector('.preview-frame img') as HTMLImageElement | null;
+    const retriedImage = fixture.nativeElement.querySelector(
+      '.preview-frame img',
+    ) as HTMLImageElement | null;
     expect(form.previewFailed(imageUrl)).toBe(false);
     expect(retriedImage).not.toBeNull();
     expect(retriedImage!.getAttribute('src')).toBe(imageUrl);
@@ -870,7 +998,12 @@ describe('AnimalForm image previews', () => {
 });
 
 describe('AnimalForm image reordering', () => {
-  const animal = { ...emptyMeasurements, id: 1, commonName: 'Okapi', isDomesticated: false } as Animal;
+  const animal = {
+    ...emptyMeasurements,
+    id: 1,
+    commonName: 'Okapi',
+    isDomesticated: false,
+  } as Animal;
   const images = [0, 1, 2].map((index) => ({
     kind: 'unspecified',
     url: `https://example.com/image-${index}.jpg`,
@@ -907,12 +1040,14 @@ describe('AnimalForm image reordering', () => {
   }
 
   const rowUrls = (element: HTMLElement): string[] =>
-    Array.from(element.querySelectorAll<HTMLInputElement>('.image-row input[formControlName="url"]'))
-      .map((input) => input.value);
+    Array.from(
+      element.querySelectorAll<HTMLInputElement>('.image-row input[formControlName="url"]'),
+    ).map((input) => input.value);
 
   const button = (row: Element, label: string): HTMLButtonElement =>
-    Array.from(row.querySelectorAll<HTMLButtonElement>('button'))
-      .find((candidate) => candidate.textContent?.trim() === label)!;
+    Array.from(row.querySelectorAll<HTMLButtonElement>('button')).find(
+      (candidate) => candidate.textContent?.trim() === label,
+    )!;
 
   it('moves complete loaded rows and submits them in the new order', () => {
     const { fixture, form, update, getImages } = setup(images, '1');
@@ -1016,7 +1151,8 @@ describe('AnimalForm image reordering', () => {
     fixture.detectChanges();
     expect(rowUrls(element)).toEqual(urls);
 
-    element.querySelectorAll('.image-row')[2]
+    element
+      .querySelectorAll('.image-row')[2]
       .querySelector<HTMLElement>('.image-drag-handle')!
       .dispatchEvent(createDragEvent('dragstart', transfer));
     element.querySelectorAll('.image-row')[0].dispatchEvent(createDragEvent('dragover'));
@@ -1052,9 +1188,9 @@ describe('AnimalForm image reordering', () => {
     document.dispatchEvent(documentOver);
     expect(documentOver.defaultPrevented).toBe(true);
 
-    fixture.nativeElement.querySelector('.image-row').dispatchEvent(
-      createDragEvent('dragleave', { relatedTarget: null, clientY: 120 }),
-    );
+    fixture.nativeElement
+      .querySelector('.image-row')
+      .dispatchEvent(createDragEvent('dragleave', { relatedTarget: null, clientY: 120 }));
     const afterChildLeave = createDragEvent('dragover', { clientY: 8 });
     document.dispatchEvent(afterChildLeave);
     expect(afterChildLeave.defaultPrevented).toBe(true);
@@ -1065,9 +1201,9 @@ describe('AnimalForm image reordering', () => {
     document.dispatchEvent(afterViewportExit);
     expect(afterViewportExit.defaultPrevented).toBe(false);
 
-    fixture.nativeElement.querySelectorAll('.image-row')[1].dispatchEvent(
-      createDragEvent('dragover', { clientY: 120 }),
-    );
+    fixture.nativeElement
+      .querySelectorAll('.image-row')[1]
+      .dispatchEvent(createDragEvent('dragover', { clientY: 120 }));
     const resumedDocumentOver = createDragEvent('dragover', { clientY: 8 });
     document.dispatchEvent(resumedDocumentOver);
     expect(resumedDocumentOver.defaultPrevented).toBe(true);

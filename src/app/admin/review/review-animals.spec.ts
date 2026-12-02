@@ -9,9 +9,16 @@ import { MissingTranslationCountService } from '../../shared/missing-translation
 import { ReviewAnimals } from './review-animals';
 
 const animal = {
-  id: 1, commonName: 'Okapi', scientificName: 'Okapia johnstoni', family: 'Giraffidae',
-  taxonomicClass: 'mammal', habitatType: 'forest', submittedBy: 'tester', status: 'pending',
-  thumbnailUrl: 'https://example.org/okapi.jpg', createdAt: '2026-01-01T00:00:00Z',
+  id: 1,
+  commonName: 'Okapi',
+  scientificName: 'Okapia johnstoni',
+  family: 'Giraffidae',
+  taxonomicClass: 'mammal',
+  habitatTypes: ['forest'],
+  submittedBy: 'tester',
+  status: 'pending',
+  thumbnailUrl: 'https://example.org/okapi.jpg',
+  createdAt: '2026-01-01T00:00:00Z',
 } as unknown as Animal;
 
 describe('ReviewAnimals', () => {
@@ -24,12 +31,21 @@ describe('ReviewAnimals', () => {
     const refresh = vi.fn();
     TestBed.configureTestingModule({
       imports: [ReviewAnimals],
-      providers: [provideRouter([]), { provide: AnimalService, useValue: api },
-        { provide: MissingTranslationCountService, useValue: { refresh } }],
+      providers: [
+        provideRouter([]),
+        { provide: AnimalService, useValue: api },
+        { provide: MissingTranslationCountService, useValue: { refresh } },
+      ],
     });
     const fixture = TestBed.createComponent(ReviewAnimals);
     fixture.detectChanges();
-    return { fixture, component: fixture.componentInstance, element: fixture.nativeElement as HTMLElement, api, refresh };
+    return {
+      fixture,
+      component: fixture.componentInstance,
+      element: fixture.nativeElement as HTMLElement,
+      api,
+      refresh,
+    };
   }
 
   it('shows loading, then the list with information and links', () => {
@@ -43,7 +59,9 @@ describe('ReviewAnimals', () => {
     expect(element.textContent).toContain('mammal');
     expect(element.textContent).toContain('forest');
     expect(element.textContent).toContain('Submitted by tester');
-    expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe('Okapia johnstoni · Giraffidae · mammal · forest');
+    expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe(
+      'Okapia johnstoni · Giraffidae · mammal · forest',
+    );
     expect(element.querySelector('img')?.getAttribute('alt')).toBe('');
     expect(element.querySelector('a[href="/animals/1"]')).not.toBeNull();
     expect(element.querySelector('a[href="/animals/1/edit"]')).not.toBeNull();
@@ -55,18 +73,22 @@ describe('ReviewAnimals', () => {
       scientificName: null,
       family: 'Giraffidae',
       taxonomicClass: null,
-      habitatType: 'forest',
+      habitatTypes: ['ocean', 'forest'],
       submittedBy: 'admin',
     } as unknown as Animal;
     const { element } = setup(() => of([submittedByAdmin]));
 
-    expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe('Giraffidae · forest');
+    expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe(
+      'Giraffidae · ocean, forest',
+    );
     expect(element.textContent).toContain('Submitted by admin');
   });
 
   it('shows an error with retry and an empty state after retry', () => {
     let attempts = 0;
-    const { fixture, element } = setup(() => ++attempts === 1 ? throwError(() => new Error()) : of([]));
+    const { fixture, element } = setup(() =>
+      ++attempts === 1 ? throwError(() => new Error()) : of([]),
+    );
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
     element.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
     fixture.detectChanges();
@@ -82,7 +104,11 @@ describe('ReviewAnimals', () => {
     fixture.detectChanges();
     expect(api.approve).toHaveBeenCalledTimes(1);
     expect(element.textContent).toContain('Approving...');
-    expect([...element.querySelectorAll<HTMLButtonElement>('.actions button')].every((button) => button.disabled)).toBe(true);
+    expect(
+      [...element.querySelectorAll<HTMLButtonElement>('.actions button')].every(
+        (button) => button.disabled,
+      ),
+    ).toBe(true);
     result.next();
     fixture.detectChanges();
     expect(component.rows()).toEqual([]);
@@ -104,20 +130,21 @@ describe('ReviewAnimals', () => {
     expect(component.rows()).toEqual([]);
   });
 
-  it.each([[404, 'That animal no longer exists.'], [409, 'That animal was already reviewed.']] as const)(
-    'reloads on %s and retains the typed note', (status, message) => {
-      const { fixture, component, element, api } = setup();
-      component.rejecting.set(1);
-      component.setNote(1, 'Keep this');
-      api.reject.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
-      component.reject(1);
-      fixture.detectChanges();
-      expect(api.pendingReview).toHaveBeenCalledTimes(2);
-      expect(element.querySelector('[role="alert"]')?.textContent).toContain(message);
-      expect(element.querySelector('.reject-panel')).toBeNull();
-      expect(component.notes()[1]).toBe('Keep this');
-    },
-  );
+  it.each([
+    [404, 'That animal no longer exists.'],
+    [409, 'That animal was already reviewed.'],
+  ] as const)('reloads on %s and retains the typed note', (status, message) => {
+    const { fixture, component, element, api } = setup();
+    component.rejecting.set(1);
+    component.setNote(1, 'Keep this');
+    api.reject.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+    component.reject(1);
+    fixture.detectChanges();
+    expect(api.pendingReview).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(message);
+    expect(element.querySelector('.reject-panel')).toBeNull();
+    expect(component.notes()[1]).toBe('Keep this');
+  });
 
   it('shows access denied and preserves the note on 403', () => {
     const { fixture, component, element, api } = setup();
@@ -126,13 +153,17 @@ describe('ReviewAnimals', () => {
     api.reject.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
     component.reject(1);
     fixture.detectChanges();
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain(TestBed.inject(LanguageService).t('admin.accessDenied'));
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      TestBed.inject(LanguageService).t('admin.accessDenied'),
+    );
     expect(element.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Keep this');
   });
 
   it('shows the API error for a bad request', () => {
     const { fixture, component, element, api } = setup();
-    api.approve.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad note' })));
+    api.approve.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad note' })),
+    );
     component.approve(1);
     fixture.detectChanges();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Bad note');

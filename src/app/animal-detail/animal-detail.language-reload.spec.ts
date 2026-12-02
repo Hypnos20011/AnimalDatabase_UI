@@ -28,9 +28,11 @@ function axolotl(id: number, language?: string): Animal {
     lifespanMonthsMax: null,
     iucnStatus: 'critically endangered',
     habitat: de ? 'Seen und Kan\u00e4le' : 'Lakes and canals',
-    habitatType: 'freshwater',
+    habitatTypes: ['freshwater'],
     rangeRegion: 'Mexico',
-    profile: de ? 'Ein Schwanzlurch. Fun fact: Er bleibt sein Leben lang Larve.' : 'A salamander. Fun fact: It stays a larva for life.',
+    profile: de
+      ? 'Ein Schwanzlurch. Fun fact: Er bleibt sein Leben lang Larve.'
+      : 'A salamander. Fun fact: It stays a larva for life.',
     thumbnailUrl: null,
     createdAt: '2026-10-08T10:00:00',
     updatedAt: '2026-10-08T10:00:00',
@@ -55,8 +57,14 @@ describe('AnimalDetail language reload', () => {
       imports: [AnimalDetail],
       providers: [
         provideRouter([]),
-        { provide: AnimalService, useValue: { getById, getImages, delete: vi.fn(() => of(undefined)) } },
-        { provide: AdminKeyService, useValue: { key, unlocked: signal(false), role: signal('none') } },
+        {
+          provide: AnimalService,
+          useValue: { getById, getImages, delete: vi.fn(() => of(undefined)) },
+        },
+        {
+          provide: AdminKeyService,
+          useValue: { key, unlocked: signal(false), role: signal('none') },
+        },
       ],
     });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -70,7 +78,14 @@ describe('AnimalDetail language reload', () => {
       await fixture.whenStable();
       fixture.detectChanges();
     };
-    return { fixture, settle, detail: fixture.componentInstance, key, navigate, element: fixture.nativeElement as HTMLElement };
+    return {
+      fixture,
+      settle,
+      detail: fixture.componentInstance,
+      key,
+      navigate,
+      element: fixture.nativeElement as HTMLElement,
+    };
   }
 
   it('loads the animal in the current language', async () => {

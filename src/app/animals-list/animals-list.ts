@@ -96,7 +96,8 @@ export class AnimalsList {
   ];
   recentItems = computed(() => {
     const byId = new Map(this.animals().map((animal) => [animal.id, animal]));
-    return this.recentlyViewed.recent()
+    return this.recentlyViewed
+      .recent()
       .filter((item) => byId.has(item.id))
       .map((item) => ({ id: item.id, commonName: byId.get(item.id)!.commonName }));
   });
@@ -110,7 +111,8 @@ export class AnimalsList {
   });
   compareItems = computed(() => {
     const byId = new Map(this.animals().map((animal) => [animal.id, animal]));
-    return this.compare.selection()
+    return this.compare
+      .selection()
       .filter((item) => byId.has(item.id))
       .map((item) => ({ id: item.id, commonName: byId.get(item.id)!.commonName }));
   });
@@ -183,7 +185,9 @@ export class AnimalsList {
   availableHabitats = computed(() => {
     const set = new Set<string>();
     for (const a of this.animals()) {
-      if (a.habitatType) set.add(a.habitatType);
+      for (const habitat of a.habitatTypes ?? []) {
+        if (habitat) set.add(habitat);
+      }
     }
     return Array.from(set).sort();
   });
@@ -195,10 +199,8 @@ export class AnimalsList {
     const statuses = this.selectedStatuses();
     const habitats = this.selectedHabitats();
     const type = this.filterType();
-    const toMillimeters = (value: number | null) =>
-      convertUnit(value, 'length', 'cm', 'mm');
-    const toGrams = (value: number | null) =>
-      convertUnit(value, 'weight', 'kg', 'g');
+    const toMillimeters = (value: number | null) => convertUnit(value, 'length', 'cm', 'mm');
+    const toGrams = (value: number | null) => convertUnit(value, 'weight', 'kg', 'g');
     const lengthFrom = toMillimeters(this.lengthFrom());
     const lengthTo = toMillimeters(this.lengthTo());
     const weightFrom = toGrams(this.weightFrom());
@@ -214,7 +216,10 @@ export class AnimalsList {
         return false;
       }
 
-      if (habitats.size > 0 && (!animal.habitatType || !habitats.has(animal.habitatType))) {
+      if (
+        habitats.size > 0 &&
+        !(animal.habitatTypes ?? []).some((habitat) => habitats.has(habitat))
+      ) {
         return false;
       }
 
@@ -315,25 +320,28 @@ export class AnimalsList {
     this.animalsRequest?.unsubscribe();
     this.error.set(false);
     this.loading.set(true);
-    this.animalsRequest = this.animalService.getAll(language).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data) => {
-        if (this.admin.key() !== key || this.i18n.language() !== language) return;
-        this.loadedKey.set(key);
-        this.loadedAnimals.set(data);
-        this.loading.set(false);
-        if (!this.restoredScroll) {
-          this.restoredScroll = true;
-          afterNextRender(() => window.scrollTo(0, this.state.scrollY()), {
-            injector: this.injector,
-          });
-        }
-      },
-      error: () => {
-        if (this.admin.key() !== key || this.i18n.language() !== language) return;
-        this.error.set(true);
-        this.loading.set(false);
-      },
-    });
+    this.animalsRequest = this.animalService
+      .getAll(language)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          if (this.admin.key() !== key || this.i18n.language() !== language) return;
+          this.loadedKey.set(key);
+          this.loadedAnimals.set(data);
+          this.loading.set(false);
+          if (!this.restoredScroll) {
+            this.restoredScroll = true;
+            afterNextRender(() => window.scrollTo(0, this.state.scrollY()), {
+              injector: this.injector,
+            });
+          }
+        },
+        error: () => {
+          if (this.admin.key() !== key || this.i18n.language() !== language) return;
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 
   onTopSearchDaysChange(value: string): void {
@@ -413,7 +421,7 @@ export class AnimalsList {
   }
 
   habitatsCount(habitat: string): number {
-    return this.animals().filter((animal) => animal.habitatType === habitat).length;
+    return this.animals().filter((animal) => (animal.habitatTypes ?? []).includes(habitat)).length;
   }
 
   toggleStatus(status: string): void {
@@ -519,7 +527,7 @@ export class AnimalsList {
   previewExtra(animal: Animal): string {
     return [
       animal.family,
-      animal.habitatType ? this.i18n.tValue('habitat', animal.habitatType) : null,
+      (animal.habitatTypes ?? []).map((habitat) => this.i18n.tValue('habitat', habitat)).join(', '),
     ]
       .filter((part) => !!part?.trim())
       .join(' / ');

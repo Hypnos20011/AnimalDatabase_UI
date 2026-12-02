@@ -16,452 +16,478 @@
       </svg>
     </span>
     <h2>Thanks, your animal was submitted</h2>
-    <p>{{ animal.commonName }} is waiting for admin approval. It will appear on the site once it is approved.</p>
+    <p>
+      {{ animal.commonName }} is waiting for admin approval. It will appear on the site once it is
+      approved.
+    </p>
     <div class="submitted-actions">
-      <button type="button" class="btn btn-primary" (click)="addAnother()">Add another animal</button>
+      <button type="button" class="btn btn-primary" (click)="addAnother()">
+        Add another animal
+      </button>
       <a class="btn btn-secondary" routerLink="/">Back to list</a>
     </div>
   </section>
 } @else {
-<h2>{{ editing() ? i18n.t('form.title.edit') : i18n.t('form.title.add') }}</h2>
+  <h2>{{ editing() ? i18n.t('form.title.edit') : i18n.t('form.title.add') }}</h2>
 
-@if (loadingAnimal()) {
-  <p class="hint">{{ i18n.t('form.loading') }}</p>
-}
+  @if (loadingAnimal()) {
+    <p class="hint">{{ i18n.t('form.loading') }}</p>
+  }
 
-<div class="wiki-import">
-  <label>
-    {{ i18n.t('form.wiki.label') }}
-    <input
-      type="text"
-      [placeholder]="i18n.t('form.wiki.placeholder')"
-      [value]="wikiUrl()"
-      (input)="wikiUrl.set($any($event.target).value)"
-      (keydown.enter)="importFromWikipedia()"
-    />
-  </label>
-  <button
-    type="button"
-    class="btn btn-primary"
-    [disabled]="importing() || !wikiUrl().trim()"
-    (click)="importFromWikipedia()"
-  >
-    {{ importing() ? i18n.t('form.wiki.loading') : i18n.t('form.wiki.fill') }}
-  </button>
-  @if (importMessage()) {
-    <p class="hint">{{ importMessage() }}</p>
-  }
-  @if (plausibilityHint('missingAfterImport'); as hint) {
-    <p class="hint">{{ hint.question }}</p>
-  }
-  @if (importWarnings().length > 0) {
-    <ul class="import-warnings">
-      @for (warning of importWarnings(); track warning) {
-        <li>{{ warning }}</li>
-      }
-    </ul>
-  }
-  @if (importError()) {
-    <p class="field-error">{{ importError() }}</p>
-  }
-</div>
-<form [formGroup]="form" (ngSubmit)="submit()">
-  <label>
-    {{ i18n.t('form.commonName') }}
-    <input type="text" formControlName="commonName"/>
-  </label>
-  @if (form.controls.commonName.touched && form.controls.commonName.invalid) {
-    <p class="field-error">{{ i18n.t('form.commonName.required') }}</p>
-  }
-  @if (duplicates().length > 0) {
-    <div class="duplicate-warning">
-      {{ i18n.t('form.duplicates') }}
-      @for (animal of duplicates(); track animal.id) {
-        <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
-        @if (animal.scientificName) {
-          <span class="scientific">({{ animal.scientificName }})</span>
+  <div class="wiki-import">
+    <label>
+      {{ i18n.t('form.wiki.label') }}
+      <input
+        type="text"
+        [placeholder]="i18n.t('form.wiki.placeholder')"
+        [value]="wikiUrl()"
+        (input)="wikiUrl.set($any($event.target).value)"
+        (keydown.enter)="importFromWikipedia()"
+      />
+    </label>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="importing() || !wikiUrl().trim()"
+      (click)="importFromWikipedia()"
+    >
+      {{ importing() ? i18n.t('form.wiki.loading') : i18n.t('form.wiki.fill') }}
+    </button>
+    @if (importMessage()) {
+      <p class="hint">{{ importMessage() }}</p>
+    }
+    @if (plausibilityHint('missingAfterImport'); as hint) {
+      <p class="hint">{{ hint.question }}</p>
+    }
+    @if (importWarnings().length > 0) {
+      <ul class="import-warnings">
+        @for (warning of importWarnings(); track warning) {
+          <li>{{ warning }}</li>
         }
-      }
-    </div>
-  }
-
-  <label>
-    {{ i18n.t('form.scientificName') }}
-    <input type="text" formControlName="scientificName"/>
-  </label>
-
-  <label>
-    {{ i18n.t('form.family') }}
-    <input type="text" formControlName="family"/>
-  </label>
-
-  <label>
-    {{ i18n.t('form.class') }}
-    <select formControlName="taxonomicClass">
-      <option value="">{{ i18n.t('form.unknown') }}</option>
-      @for (cls of classes; track cls) {
-        <option [value]="cls">{{ i18n.tValue('class', cls) }}</option>
-      }
-    </select>
-  </label>
-  @if (plausibilityHint('classMissing'); as hint) {
-    <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
-  }
-
-  <label class="checkbox">
-    <input type="checkbox" formControlName="isDomesticated"/>
-    {{ i18n.t('form.domesticated') }}
-  </label>
-
-  <div class="range">
-    <span>Length</span>
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.min')"
-      formControlName="lengthMin"
-    />
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.max')"
-      formControlName="lengthMax"
-    />
-    <select aria-label="Length unit" formControlName="lengthUnit" (change)="changeUnit('length')">
-      <option value="mm">mm</option>
-      <option value="cm">cm</option>
-      <option value="m">m</option>
-    </select>
+      </ul>
+    }
+    @if (importError()) {
+      <p class="field-error">{{ importError() }}</p>
+    }
   </div>
-  @if (rangeInvalid('lengthMin', 'lengthMax') || rangeReversed('lengthMin')) {
-    <p class="field-error">{{ rangeErrorText('lengthMin', 'lengthMax') }}</p>
-  }
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label>
+      {{ i18n.t('form.commonName') }}
+      <input type="text" formControlName="commonName" />
+    </label>
+    @if (form.controls.commonName.touched && form.controls.commonName.invalid) {
+      <p class="field-error">{{ i18n.t('form.commonName.required') }}</p>
+    }
+    @if (duplicates().length > 0) {
+      <div class="duplicate-warning">
+        {{ i18n.t('form.duplicates') }}
+        @for (animal of duplicates(); track animal.id) {
+          <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
+          @if (animal.scientificName) {
+            <span class="scientific">({{ animal.scientificName }})</span>
+          }
+        }
+      </div>
+    }
 
-  @if (showWingspan()) {
+    <label>
+      {{ i18n.t('form.scientificName') }}
+      <input type="text" formControlName="scientificName" />
+    </label>
+
+    <label>
+      {{ i18n.t('form.family') }}
+      <input type="text" formControlName="family" />
+    </label>
+
+    <label>
+      {{ i18n.t('form.class') }}
+      <select formControlName="taxonomicClass">
+        <option value="">{{ i18n.t('form.unknown') }}</option>
+        @for (cls of classes; track cls) {
+          <option [value]="cls">{{ i18n.tValue('class', cls) }}</option>
+        }
+      </select>
+    </label>
+    @if (plausibilityHint('classMissing'); as hint) {
+      <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
+    }
+
+    <label class="checkbox">
+      <input type="checkbox" formControlName="isDomesticated" />
+      {{ i18n.t('form.domesticated') }}
+    </label>
+
     <div class="range">
-      <span>Wingspan</span>
+      <span>Length</span>
       <input
         type="number"
         min="0"
         step="any"
         [placeholder]="i18n.t('form.min')"
-        formControlName="wingspanMin"
+        formControlName="lengthMin"
       />
       <input
         type="number"
         min="0"
         step="any"
         [placeholder]="i18n.t('form.max')"
-        formControlName="wingspanMax"
+        formControlName="lengthMax"
       />
-      <select
-        aria-label="Wingspan unit"
-        formControlName="wingspanUnit"
-        (change)="changeUnit('wingspan')"
-      >
+      <select aria-label="Length unit" formControlName="lengthUnit" (change)="changeUnit('length')">
         <option value="mm">mm</option>
         <option value="cm">cm</option>
         <option value="m">m</option>
       </select>
     </div>
-    @if (rangeInvalid('wingspanMin', 'wingspanMax') || rangeReversed('wingspanMin')) {
-      <p class="field-error">{{ rangeErrorText('wingspanMin', 'wingspanMax') }}</p>
+    @if (rangeInvalid('lengthMin', 'lengthMax') || rangeReversed('lengthMin')) {
+      <p class="field-error">{{ rangeErrorText('lengthMin', 'lengthMax') }}</p>
     }
-  }
 
-  <div class="range">
-    <span>Height</span>
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.min')"
-      formControlName="heightMin"
-    />
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.max')"
-      formControlName="heightMax"
-    />
-    <select aria-label="Height unit" formControlName="heightUnit" (change)="changeUnit('height')">
-      <option value="mm">mm</option>
-      <option value="cm">cm</option>
-      <option value="m">m</option>
-    </select>
-  </div>
-  @if (rangeInvalid('heightMin', 'heightMax') || rangeReversed('heightMin')) {
-    <p class="field-error">{{ rangeErrorText('heightMin', 'heightMax') }}</p>
-  }
-
-  <div class="range">
-    <span>Weight</span>
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.min')"
-      formControlName="weightMin"
-    />
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.max')"
-      formControlName="weightMax"
-    />
-    <select aria-label="Weight unit" formControlName="weightUnit" (change)="changeUnit('weight')">
-      <option value="g">g</option>
-      <option value="kg">kg</option>
-    </select>
-  </div>
-  @if (rangeInvalid('weightMin', 'weightMax') || rangeReversed('weightMin')) {
-    <p class="field-error">{{ rangeErrorText('weightMin', 'weightMax') }}</p>
-  }
-
-  <div class="range">
-    <span>Lifespan</span>
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.min')"
-      formControlName="lifespanMin"
-    />
-    <input
-      type="number"
-      min="0"
-      step="any"
-      [placeholder]="i18n.t('form.max')"
-      formControlName="lifespanMax"
-    />
-    <select aria-label="Lifespan unit" formControlName="lifespanUnit" (change)="changeUnit('lifespan')">
-      <option value="month">months</option>
-      <option value="year">years</option>
-    </select>
-  </div>
-  @if (rangeInvalid('lifespanMin', 'lifespanMax') || rangeReversed('lifespanMin')) {
-    <p class="field-error">{{ rangeErrorText('lifespanMin', 'lifespanMax') }}</p>
-  }
-  @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
-    <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
-  }
-
-  <label>
-    {{ i18n.t('form.iucnStatus') }}
-    <select formControlName="iucnStatus">
-      <option value="">{{ i18n.t('form.unknown') }}</option>
-      @for (status of statuses; track status) {
-        <option [value]="status">{{ i18n.tValue('iucn', status) }}</option>
+    @if (showWingspan()) {
+      <div class="range">
+        <span>Wingspan</span>
+        <input
+          type="number"
+          min="0"
+          step="any"
+          [placeholder]="i18n.t('form.min')"
+          formControlName="wingspanMin"
+        />
+        <input
+          type="number"
+          min="0"
+          step="any"
+          [placeholder]="i18n.t('form.max')"
+          formControlName="wingspanMax"
+        />
+        <select
+          aria-label="Wingspan unit"
+          formControlName="wingspanUnit"
+          (change)="changeUnit('wingspan')"
+        >
+          <option value="mm">mm</option>
+          <option value="cm">cm</option>
+          <option value="m">m</option>
+        </select>
+      </div>
+      @if (rangeInvalid('wingspanMin', 'wingspanMax') || rangeReversed('wingspanMin')) {
+        <p class="field-error">{{ rangeErrorText('wingspanMin', 'wingspanMax') }}</p>
       }
-    </select>
-  </label>
+    }
 
-  <label>
-    IUCN taxon ID
-    <input type="number" min="1" step="1" formControlName="iucnTaxonId" />
-  </label>
-  @if (form.controls.iucnTaxonId.touched && form.controls.iucnTaxonId.invalid) {
-    <p class="field-error">Enter a whole number greater than 0.</p>
-  }
+    <div class="range">
+      <span>Height</span>
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.min')"
+        formControlName="heightMin"
+      />
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.max')"
+        formControlName="heightMax"
+      />
+      <select aria-label="Height unit" formControlName="heightUnit" (change)="changeUnit('height')">
+        <option value="mm">mm</option>
+        <option value="cm">cm</option>
+        <option value="m">m</option>
+      </select>
+    </div>
+    @if (rangeInvalid('heightMin', 'heightMax') || rangeReversed('heightMin')) {
+      <p class="field-error">{{ rangeErrorText('heightMin', 'heightMax') }}</p>
+    }
 
-  <label>
-    {{ i18n.t('form.habitat') }}
-    <textarea
-      rows="1"
-      class="autogrow"
-      formControlName="habitat"
-      (keydown.enter)="blockNewline($event)"
-    ></textarea>
-  </label>
+    <div class="range">
+      <span>Weight</span>
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.min')"
+        formControlName="weightMin"
+      />
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.max')"
+        formControlName="weightMax"
+      />
+      <select aria-label="Weight unit" formControlName="weightUnit" (change)="changeUnit('weight')">
+        <option value="g">g</option>
+        <option value="kg">kg</option>
+      </select>
+    </div>
+    @if (rangeInvalid('weightMin', 'weightMax') || rangeReversed('weightMin')) {
+      <p class="field-error">{{ rangeErrorText('weightMin', 'weightMax') }}</p>
+    }
 
-  <label>
-    {{ i18n.t('form.habitatType') }}
-    <select formControlName="habitatType">
-      <option value="">{{ i18n.t('form.unknown') }}</option>
-      @for (type of habitatTypes; track type) {
-        <option [value]="type">{{ i18n.tValue('habitat', type) }}</option>
-      }
-    </select>
-  </label>
-
-  <label>
-    {{ i18n.t('form.range') }}
-    <input type="text" formControlName="rangeRegion"/>
-  </label>
-
-  <label>
-    {{ i18n.t('form.profile') }}
-    <textarea rows="5" formControlName="profile"></textarea>
-  </label>
-  @if (imageInvalid('profile')) {
-    <p class="field-error">{{ i18n.t('form.error.profileTooLong') }}</p>
-  }
-
-
-  <label>
-    {{ i18n.t('form.sourceUrl') }}
-    <input type="url" placeholder="https://en.wikipedia.org/wiki/..." formControlName="sourceUrl"/>
-  </label>
-  @if (imageInvalid('sourceUrl')) {
-    <p class="field-error">{{ i18n.t('form.error.httpsLink') }}</p>
-  }
-
-  <fieldset class="images" formArrayName="images">
-    <legend>{{ i18n.t('form.pictures') }}</legend>
-    <p class="hint">{{ i18n.t('form.pictures.hint') }}</p>
-    <p class="hint">The first picture is the main photo on the animal's page. Drag or use the buttons to change the order.</p>
-    @for (row of imageRows.controls; track row; let i = $index) {
-      <div
-        class="image-row"
-        [class.is-drop-target]="dropTargetImageIndex() === i"
-        [formGroupName]="i"
-        (dragover)="imageDragOver($event, i)"
-        (drop)="dropImage($event, i)"
+    <div class="range">
+      <span>Lifespan</span>
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.min')"
+        formControlName="lifespanMin"
+      />
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.max')"
+        formControlName="lifespanMax"
+      />
+      <select
+        aria-label="Lifespan unit"
+        formControlName="lifespanUnit"
+        (change)="changeUnit('lifespan')"
       >
-        @let url = imageUrl('images.' + i + '.url');
-        <label>
-          @if (i === 0) {
-            Main photo
-          } @else {
-            {{ i18n.t('form.image.main') }}
-          }
-          <input
-            formControlName="url"
-            placeholder="https://upload.wikimedia.org/..."
-            type="url"
-          />
-        </label>
-        @if (imageInvalid('images.' + i + '.url')) {
-          <p class="field-error">{{ i18n.t('form.error.imageLink') }}</p>
+        <option value="month">months</option>
+        <option value="year">years</option>
+      </select>
+    </div>
+    @if (rangeInvalid('lifespanMin', 'lifespanMax') || rangeReversed('lifespanMin')) {
+      <p class="field-error">{{ rangeErrorText('lifespanMin', 'lifespanMax') }}</p>
+    }
+    @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
+      <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
+    }
+
+    <label>
+      {{ i18n.t('form.iucnStatus') }}
+      <select formControlName="iucnStatus">
+        <option value="">{{ i18n.t('form.unknown') }}</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ i18n.tValue('iucn', status) }}</option>
         }
-        <label>
-          {{ i18n.t('form.image.attribution') }}
-          <input
-            type="text"
-            maxlength="500"
-            [placeholder]="i18n.t('form.image.attributionPlaceholder')"
-            formControlName="attribution"
-          />
-        </label>
-        <label>
-          {{ i18n.t('form.image.sourcePage') }}
-          <input
-            type="url"
-            placeholder="https://commons.wikimedia.org/wiki/File:..."
-            formControlName="sourcePageUrl"
-          />
-        </label>
-        @if (imageInvalid('images.' + i + '.sourcePageUrl')) {
-          <p class="field-error">{{ i18n.t('form.error.httpsLink') }}</p>
-        }
-        <div class="preview-frame">
-          @if (!url) {
-            <p class="preview-hint">{{ i18n.t('form.image.previewEmpty') }}</p>
-          } @else if (!canPreviewImage('images.' + i + '.url')) {
-            <p class="field-error">{{ i18n.t('form.error.imageLink') }}</p>
-          } @else if (previewFailed(url)) {
-            <p class="field-error">{{ i18n.t('form.image.notFound') }}</p>
-          } @else {
-            @for (previewUrl of [url]; track previewUrl) {
-              <img
-                class="preview"
-                draggable="false"
-                [src]="previewUrl"
-                [alt]="i18n.t('form.image.main')"
-                decoding="async"
-                (error)="markPreviewFailed(previewUrl)"
-              />
-            }
-          }
-        </div>
-        @if (imageRows.length > 1) {
-          <div class="image-row-toolbar">
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm image-drag-handle"
-              draggable="true"
-              tabindex="-1"
-              aria-label="Drag to reorder"
-              (dragstart)="startImageDrag($event, i)"
-              (dragend)="endImageDrag()"
-            >
-              ↕
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm"
-              [disabled]="i === 0"
-              (click)="moveImageRow(i, i - 1)"
-            >
-              Move up
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm"
-              [disabled]="i === imageRows.length - 1"
-              (click)="moveImageRow(i, i + 1)"
-            >
-              Move down
-            </button>
-            @if (i > 0) {
-              <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
-                {{ i18n.t('form.image.remove') }}
-              </button>
-            }
-          </div>
+      </select>
+    </label>
+
+    <label>
+      IUCN taxon ID
+      <input type="number" min="1" step="1" formControlName="iucnTaxonId" />
+    </label>
+    @if (form.controls.iucnTaxonId.touched && form.controls.iucnTaxonId.invalid) {
+      <p class="field-error">Enter a whole number greater than 0.</p>
+    }
+
+    <label>
+      {{ i18n.t('form.habitat') }}
+      <textarea
+        rows="1"
+        class="autogrow"
+        formControlName="habitat"
+        (keydown.enter)="blockNewline($event)"
+      ></textarea>
+    </label>
+
+    <fieldset class="habitat-types">
+      <legend>{{ i18n.t('form.habitatTypes') }}</legend>
+      <div class="habitat-type-options">
+        @for (type of habitatTypes; track type) {
+          <label class="habitat-type-option" [class.is-selected]="isHabitatTypeSelected(type)">
+            <input
+              type="checkbox"
+              [value]="type"
+              [checked]="isHabitatTypeSelected(type)"
+              [disabled]="habitatTypesFull() && !isHabitatTypeSelected(type)"
+              (change)="toggleHabitatType(type)"
+            />
+            <span>{{ i18n.tValue('habitat', type) }}</span>
+          </label>
         }
       </div>
+      <p class="hint">Choose up to {{ maxHabitatTypes }}. The first one is shown first.</p>
+    </fieldset>
+
+    <label>
+      {{ i18n.t('form.range') }}
+      <input type="text" formControlName="rangeRegion" />
+    </label>
+
+    <label>
+      {{ i18n.t('form.profile') }}
+      <textarea rows="5" formControlName="profile"></textarea>
+    </label>
+    @if (imageInvalid('profile')) {
+      <p class="field-error">{{ i18n.t('form.error.profileTooLong') }}</p>
     }
-    <div class="image-actions">
-      <button type="button" class="btn btn-secondary" (click)="addImageRow()">
-        {{ i18n.t('form.image.add') }}
-      </button>
-    </div>
-  </fieldset>
 
-  @if (error()) {
-    <p class="field-error">{{ error() }}</p>
-  }
+    <label>
+      {{ i18n.t('form.sourceUrl') }}
+      <input
+        type="url"
+        placeholder="https://en.wikipedia.org/wiki/..."
+        formControlName="sourceUrl"
+      />
+    </label>
+    @if (imageInvalid('sourceUrl')) {
+      <p class="field-error">{{ i18n.t('form.error.httpsLink') }}</p>
+    }
 
-  @if (review(); as r) {
-    @if (currentReviewWarning(); as warning) {
-      <section
-        class="duplicate-warning plausibility-panel"
-        role="alertdialog"
-        aria-labelledby="plausibility-title"
-        aria-describedby="plausibility-question"
-        tabindex="-1"
-        (keydown.escape)="answerNo()"
-      >
-        <h3 id="plausibility-title">Please double-check</h3>
-        @if (r.queue.length > 1) {
-          <p>Question {{ r.index + 1 }} of {{ r.queue.length }}</p>
-        }
-        <p id="plausibility-question"><strong>{{ warning.question }}</strong></p>
-        <p>{{ warning.detail }}</p>
-        <div class="submitted-actions plausibility-actions">
-          <button type="button" class="btn btn-primary" (click)="answerYes()">
-            {{ r.index + 1 === r.queue.length ? 'Yes, save anyway' : 'Yes, keep it' }}
-          </button>
-          <button type="button" class="btn btn-secondary" (click)="answerNo()">
-            No, go back and fix
-          </button>
+    <fieldset class="images" formArrayName="images">
+      <legend>{{ i18n.t('form.pictures') }}</legend>
+      <p class="hint">{{ i18n.t('form.pictures.hint') }}</p>
+      <p class="hint">
+        The first picture is the main photo on the animal's page. Drag or use the buttons to change
+        the order.
+      </p>
+      @for (row of imageRows.controls; track row; let i = $index) {
+        <div
+          class="image-row"
+          [class.is-drop-target]="dropTargetImageIndex() === i"
+          [formGroupName]="i"
+          (dragover)="imageDragOver($event, i)"
+          (drop)="dropImage($event, i)"
+        >
+          @let url = imageUrl('images.' + i + '.url');
+          <label>
+            @if (i === 0) {
+              Main photo
+            } @else {
+              {{ i18n.t('form.image.main') }}
+            }
+            <input
+              formControlName="url"
+              placeholder="https://upload.wikimedia.org/..."
+              type="url"
+            />
+          </label>
+          @if (imageInvalid('images.' + i + '.url')) {
+            <p class="field-error">{{ i18n.t('form.error.imageLink') }}</p>
+          }
+          <label>
+            {{ i18n.t('form.image.attribution') }}
+            <input
+              type="text"
+              maxlength="500"
+              [placeholder]="i18n.t('form.image.attributionPlaceholder')"
+              formControlName="attribution"
+            />
+          </label>
+          <label>
+            {{ i18n.t('form.image.sourcePage') }}
+            <input
+              type="url"
+              placeholder="https://commons.wikimedia.org/wiki/File:..."
+              formControlName="sourcePageUrl"
+            />
+          </label>
+          @if (imageInvalid('images.' + i + '.sourcePageUrl')) {
+            <p class="field-error">{{ i18n.t('form.error.httpsLink') }}</p>
+          }
+          <div class="preview-frame">
+            @if (!url) {
+              <p class="preview-hint">{{ i18n.t('form.image.previewEmpty') }}</p>
+            } @else if (!canPreviewImage('images.' + i + '.url')) {
+              <p class="field-error">{{ i18n.t('form.error.imageLink') }}</p>
+            } @else if (previewFailed(url)) {
+              <p class="field-error">{{ i18n.t('form.image.notFound') }}</p>
+            } @else {
+              @for (previewUrl of [url]; track previewUrl) {
+                <img
+                  class="preview"
+                  draggable="false"
+                  [src]="previewUrl"
+                  [alt]="i18n.t('form.image.main')"
+                  decoding="async"
+                  (error)="markPreviewFailed(previewUrl)"
+                />
+              }
+            }
+          </div>
+          @if (imageRows.length > 1) {
+            <div class="image-row-toolbar">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm image-drag-handle"
+                draggable="true"
+                tabindex="-1"
+                aria-label="Drag to reorder"
+                (dragstart)="startImageDrag($event, i)"
+                (dragend)="endImageDrag()"
+              >
+                ↕
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="i === 0"
+                (click)="moveImageRow(i, i - 1)"
+              >
+                Move up
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="i === imageRows.length - 1"
+                (click)="moveImageRow(i, i + 1)"
+              >
+                Move down
+              </button>
+              @if (i > 0) {
+                <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
+                  {{ i18n.t('form.image.remove') }}
+                </button>
+              }
+            </div>
+          }
         </div>
-      </section>
-    }
-  }
+      }
+      <div class="image-actions">
+        <button type="button" class="btn btn-secondary" (click)="addImageRow()">
+          {{ i18n.t('form.image.add') }}
+        </button>
+      </div>
+    </fieldset>
 
-  <div class="actions">
-    <button type="submit" class="btn btn-primary" [disabled]="saving() || review() !== null">
-      {{ saving() ? i18n.t('form.saving') : i18n.t('form.save') }}
-    </button>
-    <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : '/'">{{
+    @if (error()) {
+      <p class="field-error">{{ error() }}</p>
+    }
+
+    @if (review(); as r) {
+      @if (currentReviewWarning(); as warning) {
+        <section
+          class="duplicate-warning plausibility-panel"
+          role="alertdialog"
+          aria-labelledby="plausibility-title"
+          aria-describedby="plausibility-question"
+          tabindex="-1"
+          (keydown.escape)="answerNo()"
+        >
+          <h3 id="plausibility-title">Please double-check</h3>
+          @if (r.queue.length > 1) {
+            <p>Question {{ r.index + 1 }} of {{ r.queue.length }}</p>
+          }
+          <p id="plausibility-question">
+            <strong>{{ warning.question }}</strong>
+          </p>
+          <p>{{ warning.detail }}</p>
+          <div class="submitted-actions plausibility-actions">
+            <button type="button" class="btn btn-primary" (click)="answerYes()">
+              {{ r.index + 1 === r.queue.length ? 'Yes, save anyway' : 'Yes, keep it' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="answerNo()">
+              No, go back and fix
+            </button>
+          </div>
+        </section>
+      }
+    }
+
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" [disabled]="saving() || review() !== null">
+        {{ saving() ? i18n.t('form.saving') : i18n.t('form.save') }}
+      </button>
+      <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : '/'">{{
         i18n.t('form.cancel')
       }}</a>
-  </div>
-</form>
+    </div>
+  </form>
 }

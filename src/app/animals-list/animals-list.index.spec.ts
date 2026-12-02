@@ -26,7 +26,7 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     lifespanMonthsMax: null,
     iucnStatus: null,
     habitat: null,
-    habitatType: null,
+    habitatTypes: [],
     rangeRegion: null,
     profile: null,
     thumbnailUrl: null,
@@ -42,7 +42,7 @@ const animals = [
     iucnStatus: 'Endangered',
     family: 'Giraffidae',
     habitat: 'Dense tropical rainforest',
-    habitatType: 'forest',
+    habitatTypes: ['forest'],
   }),
   animal(3, 'Tiger'),
 ];
@@ -114,7 +114,9 @@ describe('AnimalsList index', () => {
     expect(element.querySelector('.preview-extra')!.textContent!.trim()).toBe('Orycteropodidae');
     rows()[1].querySelector('a')!.dispatchEvent(new MouseEvent('mouseenter'));
     fixture.detectChanges();
-    expect(element.querySelector('.preview-extra')!.textContent!.trim()).toBe('Giraffidae / Forest');
+    expect(element.querySelector('.preview-extra')!.textContent!.trim()).toBe(
+      'Giraffidae / Forest',
+    );
   });
 
   it('shows status codes and a dash without a status', async () => {

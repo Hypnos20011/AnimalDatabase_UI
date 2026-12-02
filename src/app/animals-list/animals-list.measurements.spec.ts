@@ -36,7 +36,7 @@ function animal(
     iucnStatus: null,
     iucnTaxonId: null,
     habitat: null,
-    habitatType: null,
+    habitatTypes: [],
     rangeRegion: null,
     profile: null,
     sourceUrl: null,
@@ -54,9 +54,9 @@ function animal(
 const animals = [
   animal(1, 'Zero', 0, 0, 0, 0),
   animal(2, 'Below', 99, 99, 999, 999),
-  animal(3, 'Boundary', 100, 100, 1000, 1000, { habitatType: 'forest' }),
+  animal(3, 'Boundary', 100, 100, 1000, 1000, { habitatTypes: ['forest'] }),
   animal(4, 'Above', 101, 101, 1001, 1001, { isDomesticated: true }),
-  animal(5, 'Range', 90, 110, 900, 1100, { habitatType: 'forest' }),
+  animal(5, 'Range', 90, 110, 900, 1100, { habitatTypes: ['forest'] }),
   animal(6, 'Min', 100, null, 1000, null),
   animal(7, 'Max', null, 100, null, 1000),
   animal(8, 'Unknown', null, null, null, null),
@@ -115,7 +115,14 @@ describe('AnimalsList canonical measurements', () => {
     expect(names(list.filteredAnimals())).toEqual(['Boundary', 'Above', 'Range', 'Min', 'Max']);
     setInput(root, 0, '');
     setInput(root, 1, '10');
-    expect(names(list.filteredAnimals())).toEqual(['Zero', 'Below', 'Boundary', 'Range', 'Min', 'Max']);
+    expect(names(list.filteredAnimals())).toEqual([
+      'Zero',
+      'Below',
+      'Boundary',
+      'Range',
+      'Min',
+      'Max',
+    ]);
     setInput(root, 0, '10');
     expect(names(list.filteredAnimals())).toEqual(['Boundary', 'Range', 'Min', 'Max']);
     expect(list.lengthFrom()).toBe(10);
@@ -134,12 +141,26 @@ describe('AnimalsList canonical measurements', () => {
     expect(names(list.filteredAnimals())).toEqual(['Boundary', 'Above', 'Range', 'Min', 'Max']);
     setInput(root, 2, '');
     setInput(root, 3, '1');
-    expect(names(list.filteredAnimals())).toEqual(['Zero', 'Below', 'Boundary', 'Range', 'Min', 'Max']);
+    expect(names(list.filteredAnimals())).toEqual([
+      'Zero',
+      'Below',
+      'Boundary',
+      'Range',
+      'Min',
+      'Max',
+    ]);
     setInput(root, 2, '1');
     expect(names(list.filteredAnimals())).toEqual(['Boundary', 'Range', 'Min', 'Max']);
     setInput(root, 2, '0.999');
     setInput(root, 3, '1.001');
-    expect(names(list.filteredAnimals())).toEqual(['Below', 'Boundary', 'Above', 'Range', 'Min', 'Max']);
+    expect(names(list.filteredAnimals())).toEqual([
+      'Below',
+      'Boundary',
+      'Above',
+      'Range',
+      'Min',
+      'Max',
+    ]);
     expect(list.weightFrom()).toBe(0.999);
     expect(list.weightTo()).toBe(1.001);
     setInput(root, 2, '1.001');
@@ -168,8 +189,12 @@ describe('AnimalsList canonical measurements', () => {
     fixture.detectChanges();
     expect(list.activeFilterCount()).toBe(0);
     expect(list.filteredAnimals()).toHaveLength(8);
-    expect(Array.from(root.querySelectorAll<HTMLInputElement>('.filter-ranges input'), (input) => input.value))
-      .toEqual(['', '', '', '']);
+    expect(
+      Array.from(
+        root.querySelectorAll<HTMLInputElement>('.filter-ranges input'),
+        (input) => input.value,
+      ),
+    ).toEqual(['', '', '', '']);
   });
 
   it('combines measurement filters with wild-only, search and sorting', async () => {
@@ -191,11 +216,16 @@ describe('AnimalsList canonical measurements', () => {
     ['length-desc', ['Range', 'Above', 'Boundary', 'Max', 'Min', 'Below', 'Zero', 'Unknown']],
     ['weight-asc', ['Zero', 'Below', 'Boundary', 'Max', 'Min', 'Above', 'Range', 'Unknown']],
     ['weight-desc', ['Range', 'Above', 'Boundary', 'Max', 'Min', 'Below', 'Zero', 'Unknown']],
-  ])('sorts %s using canonical values, fallback and name ties with unknowns last', async (sort, expected) => {
-    const fixture = await setup();
-    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('.sort select')!;
-    select.value = sort;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(names(fixture.componentInstance.sortedAnimals())).toEqual(expected);
-  });
+  ])(
+    'sorts %s using canonical values, fallback and name ties with unknowns last',
+    async (sort, expected) => {
+      const fixture = await setup();
+      const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+        '.sort select',
+      )!;
+      select.value = sort;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(names(fixture.componentInstance.sortedAnimals())).toEqual(expected);
+    },
+  );
 });

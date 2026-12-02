@@ -67,7 +67,7 @@ describe('AnimalForm i18n', () => {
     const { element } = setup('en');
     expect(element.querySelector('h2')?.textContent).toBe('Add animal');
     expect(element.textContent).toContain('Scientific name');
-    expect(element.querySelector('legend')?.textContent).toBe('Pictures');
+    expect(element.querySelector('fieldset.images legend')?.textContent).toBe('Pictures');
     expect(element.querySelector('.preview-hint')?.textContent?.trim()).toBe(
       'No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.',
     );
@@ -83,7 +83,7 @@ describe('AnimalForm i18n', () => {
     expect(element.querySelector('.preview-hint')?.textContent?.trim()).toBe(
       'Noch kein Bild. Wenn Wikipedia keines hat, füge eine Bild-URL von Wikimedia Commons ein.',
     );
-    expect(element.querySelector('legend')?.textContent).toBe('Bilder');
+    expect(element.querySelector('fieldset.images legend')?.textContent).toBe('Bilder');
     expect(element.querySelector('button[type=submit]')?.textContent?.trim()).toBe('Speichern');
     expect(element.querySelector('a.btn-secondary')?.textContent).toBe('Abbrechen');
     const wikiInput = element.querySelector('.wiki-import input') as HTMLInputElement;
@@ -106,9 +106,16 @@ describe('AnimalForm i18n', () => {
       ) as HTMLOptionElement;
     expect(option('taxonomicClass', 'mammal').textContent).toBe('Säugetier');
     expect(option('iucnStatus', 'least concern').textContent).toBe('Nicht gefährdet');
-    expect(option('habitatType', 'deep sea').textContent).toBe('Tiefsee');
-    expect(option('habitatType', 'savanna').textContent).toBe('Savanne');
-    expect(option('habitatType', '').textContent).toBe('Unbekannt');
+    expect(element.querySelector('.habitat-types legend')?.textContent?.trim()).toBe(
+      'Lebensraumtypen',
+    );
+    const habitatLabel = (value: string) =>
+      Array.from(element.querySelectorAll<HTMLLabelElement>('.habitat-type-option'))
+        .find((label) => label.querySelector('input')?.value === value)
+        ?.textContent?.trim();
+    expect(habitatLabel('deep sea')).toBe('Tiefsee');
+    expect(habitatLabel('savanna')).toBe('Savanne');
+    expect(element.querySelector('.habitat-types input[value=""]')).toBeNull();
     expect(TestBed.inject(LanguageService).tValue('habitat', 'savanna')).toBe('Savanne');
   });
 

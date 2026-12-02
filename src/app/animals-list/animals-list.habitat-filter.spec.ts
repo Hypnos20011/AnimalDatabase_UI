@@ -7,7 +7,7 @@ import { AnimalService } from '../shared/animal.service';
 import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
 
-function animal(id: number, commonName: string, habitatType: string | null): Animal {
+function animal(id: number, commonName: string, habitatTypes: string[]): Animal {
   return {
     id,
     commonName,
@@ -25,7 +25,7 @@ function animal(id: number, commonName: string, habitatType: string | null): Ani
     lifespanMonthsMax: null,
     iucnStatus: null,
     habitat: null,
-    habitatType,
+    habitatTypes,
     rangeRegion: null,
     profile: null,
     thumbnailUrl: null,
@@ -35,12 +35,12 @@ function animal(id: number, commonName: string, habitatType: string | null): Ani
 }
 
 const animals = [
-  animal(1, 'Okapi', 'forest'),
-  animal(2, 'Anglerfish', 'deep sea'),
-  animal(3, 'Giraffe', 'grassland'),
-  animal(4, 'Tapir', 'forest'),
-  animal(5, 'Mystery', null),
-  animal(6, 'Zebra', 'savanna'),
+  animal(1, 'Okapi', ['forest', 'ocean']),
+  animal(2, 'Anglerfish', ['deep sea']),
+  animal(3, 'Giraffe', ['grassland']),
+  animal(4, 'Tapir', ['forest']),
+  animal(5, 'Mystery', []),
+  animal(6, 'Zebra', ['savanna']),
 ];
 
 describe('AnimalsList habitat filter', () => {
@@ -86,6 +86,7 @@ describe('AnimalsList habitat filter', () => {
       'deep sea',
       'forest',
       'grassland',
+      'ocean',
       'savanna',
     ]);
   });
@@ -97,6 +98,7 @@ describe('AnimalsList habitat filter', () => {
       'Deep sea · 1',
       'Forest · 2',
       'Grassland · 1',
+      'Ocean · 1',
       'Savanna · 1',
     ]);
   });
@@ -110,17 +112,48 @@ describe('AnimalsList habitat filter', () => {
     savanna.click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.filteredAnimals().map((a) => a.commonName)).toEqual([
-      'Zebra',
-    ]);
+    expect(fixture.componentInstance.filteredAnimals().map((a) => a.commonName)).toEqual(['Zebra']);
     expect(savanna.classList.contains('active')).toBe(true);
+  });
+
+  it('counts and filters an animal under each of its habitat types', async () => {
+    const fixture = await setup();
+    const chips = habitatChips(fixture.nativeElement as HTMLElement);
+    const forest = chips.find((chip) => chipText(chip).startsWith('Forest'))!;
+    const ocean = chips.find((chip) => chipText(chip).startsWith('Ocean'))!;
+
+    expect(chipText(forest)).toBe('Forest · 2');
+    expect(chipText(ocean)).toBe('Ocean · 1');
+    ocean.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
+      'Okapi',
+    ]);
+    forest.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
+      'Okapi',
+      'Tapir',
+    ]);
+  });
+
+  it('hides animals with no habitat types after a habitat is selected', async () => {
+    const fixture = await setup();
+    fixture.componentInstance.toggleHabitats('ocean');
+
+    expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
+      'Okapi',
+    ]);
+    expect(
+      fixture.componentInstance.filteredAnimals().some((entry) => entry.commonName === 'Mystery'),
+    ).toBe(false);
   });
 
   it('orders and filters the not evaluated status chip after data deficient', async () => {
     const statusAnimals = [
-      { ...animal(7, 'Endangered', 'forest'), iucnStatus: 'endangered' },
-      { ...animal(8, 'Data deficient', 'forest'), iucnStatus: 'data deficient' },
-      { ...animal(9, 'Not evaluated', 'forest'), iucnStatus: 'not evaluated' },
+      { ...animal(7, 'Endangered', ['forest']), iucnStatus: 'endangered' },
+      { ...animal(8, 'Data deficient', ['forest']), iucnStatus: 'data deficient' },
+      { ...animal(9, 'Not evaluated', ['forest']), iucnStatus: 'not evaluated' },
     ] as Animal[];
     const fixture = await setup(statusAnimals);
     const chips = statusChips(fixture.nativeElement as HTMLElement);
@@ -152,7 +185,12 @@ describe('AnimalsList habitat filter', () => {
     const component = fixture.componentInstance;
     component.toggleHabitats('forest');
     component.toggleHabitats('deep sea');
-    expect(component.filteredAnimals().map((a) => a.id).sort()).toEqual([1, 2, 4]);
+    expect(
+      component
+        .filteredAnimals()
+        .map((a) => a.id)
+        .sort(),
+    ).toEqual([1, 2, 4]);
   });
 
   it('removes a habitat when toggled twice', async () => {
