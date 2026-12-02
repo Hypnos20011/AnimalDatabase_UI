@@ -10,6 +10,7 @@ import {
   buildFactRound,
   matchFactAnimal,
   orderFactCycle,
+  pickChoices,
   matchesFilter,
   mulberry32,
   Quiz,
@@ -212,6 +213,74 @@ describe('buildFactRound', () => {
         () => 0,
       ),
     ).not.toBeNull();
+  });
+
+  it('prefers same-class distractors across random seeds', () => {
+    const scorpion = classed(8, 'Scorpion', 'invertebrate', 'desert');
+    const pool = [...wild, scorpion];
+
+    for (const seed of [1, 7, 42, 2026]) {
+      const round = buildFactRound([testFacts[0]], pool, mulberry32(seed))!;
+      expect(round.choices).toHaveLength(4);
+      expect(round.choices.map((choice) => choice.commonName)).toContain('Okapi');
+      expect(
+        round.choices
+          .filter((choice) => choice.id !== round.answer.id)
+          .every((choice) => choice.taxonomicClass === 'mammal'),
+      ).toBe(true);
+    }
+  });
+
+  it('prefers the answer habitat before other habitats, then falls back within its class', () => {
+    const enoughForest = buildFactRound([testFacts[0]], wild, mulberry32(5))!;
+    expect(enoughForest.choices.map((choice) => choice.id).sort()).toEqual([1, 3, 5, 7]);
+
+    const limitedForest = [wild[0], wild[2], wild[4], wild[5], wild[3]];
+    const fallback = buildFactRound([testFacts[0]], limitedForest, mulberry32(8))!;
+    expect(fallback.choices.map((choice) => choice.id).sort()).toEqual([1, 3, 5, 6]);
+  });
+
+  it('fills from other classes when the answer class has too few animals', () => {
+    const round = buildFactRound([testFacts[1]], wild, mulberry32(19))!;
+
+    expect(round.answer.id).toBe(2);
+    expect(round.choices).toHaveLength(4);
+    expect(new Set(round.choices.map((choice) => choice.commonName)).size).toBe(4);
+    expect(
+      round.choices
+        .filter((choice) => choice.id !== round.answer.id)
+        .every((choice) => choice.taxonomicClass !== 'amphibian'),
+    ).toBe(true);
+  });
+
+  it('uses the whole named pool when class or habitat metadata is missing', () => {
+    for (const taxonomicClass of [null, undefined, ' ']) {
+      const answer = { ...wild[0], taxonomicClass, habitatType: ' ' } as Animal;
+      const pool = [
+        answer,
+        classed(8, 'Forest mammal', 'mammal', 'forest'),
+        classed(9, 'Grassland mammal', 'mammal', 'grassland'),
+        classed(10, 'Bird', 'bird', 'wetland'),
+      ];
+      const choices = pickChoices(answer, pool, mulberry32(23));
+
+      expect(choices).toHaveLength(4);
+      expect(choices?.map((choice) => choice.commonName)).toContain('Bird');
+    }
+  });
+
+  it('treats a blank answer habitat as missing and still prefers its class', () => {
+    const answer = { ...wild[0], habitatType: ' ' };
+    const pool = [
+      answer,
+      classed(8, 'Grassland mammal', 'mammal', 'grassland'),
+      classed(9, 'Scorpion', 'invertebrate', 'desert'),
+      classed(10, 'Bird', 'bird', 'wetland'),
+    ];
+    const choices = pickChoices(answer, pool, mulberry32(29));
+
+    expect(choices).toHaveLength(4);
+    expect(choices?.map((choice) => choice.commonName)).toContain('Grassland mammal');
   });
 
   it('matches a scientific name before the common name', () => {
