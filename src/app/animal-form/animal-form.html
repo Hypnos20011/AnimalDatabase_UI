@@ -51,6 +51,9 @@
   @if (importMessage()) {
     <p class="hint">{{ importMessage() }}</p>
   }
+  @if (plausibilityHint('missingAfterImport'); as hint) {
+    <p class="hint">{{ hint.question }}</p>
+  }
   @if (importWarnings().length > 0) {
     <ul class="import-warnings">
       @for (warning of importWarnings(); track warning) {
@@ -101,6 +104,9 @@
       }
     </select>
   </label>
+  @if (plausibilityHint('classMissing'); as hint) {
+    <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
+  }
 
   <label class="checkbox">
     <input type="checkbox" formControlName="isDomesticated"/>
@@ -207,6 +213,9 @@
   </div>
   @if (rangeInvalid('lifespanMin', 'lifespanMax') || rangeReversed('lifespanMin')) {
     <p class="field-error">{{ rangeErrorText('lifespanMin', 'lifespanMax') }}</p>
+  }
+  @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
+    <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
   }
 
   <label>
@@ -381,8 +390,36 @@
     <p class="field-error">{{ error() }}</p>
   }
 
+  @if (review(); as r) {
+    @if (currentReviewWarning(); as warning) {
+      <section
+        class="duplicate-warning plausibility-panel"
+        role="alertdialog"
+        aria-labelledby="plausibility-title"
+        aria-describedby="plausibility-question"
+        tabindex="-1"
+        (keydown.escape)="answerNo()"
+      >
+        <h3 id="plausibility-title">Please double-check</h3>
+        @if (r.queue.length > 1) {
+          <p>Question {{ r.index + 1 }} of {{ r.queue.length }}</p>
+        }
+        <p id="plausibility-question"><strong>{{ warning.question }}</strong></p>
+        <p>{{ warning.detail }}</p>
+        <div class="submitted-actions plausibility-actions">
+          <button type="button" class="btn btn-primary" (click)="answerYes()">
+            {{ r.index + 1 === r.queue.length ? 'Yes, save anyway' : 'Yes, keep it' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="answerNo()">
+            No, go back and fix
+          </button>
+        </div>
+      </section>
+    }
+  }
+
   <div class="actions">
-    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+    <button type="submit" class="btn btn-primary" [disabled]="saving() || review() !== null">
       {{ saving() ? i18n.t('form.saving') : i18n.t('form.save') }}
     </button>
     <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : '/'">{{

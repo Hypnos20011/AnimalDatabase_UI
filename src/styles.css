@@ -571,6 +571,10 @@ app-animal-detail .review-note {
   .container {
     padding: 0 1rem;
   }
+
+  app-animal-form .plausibility-actions {
+    flex-direction: column;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
