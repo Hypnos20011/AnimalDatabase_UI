@@ -1,80 +1,80 @@
 <section class="quiz" aria-labelledby="quiz-title">
   <div class="quiz-head">
     <h2 id="quiz-title">{{ i18n.t('quiz.title') }}</h2>
-    <div class="quiz-actions">
-      <div class="quiz-modes">
-        <button
-          type="button"
-          class="daily-challenge btn btn-secondary btn-sm"
-          [class.is-active]="dailyMode()"
-          [attr.aria-pressed]="dailyMode()"
-          (click)="setDailyMode(!dailyMode())"
-        >
-          {{ i18n.t('quiz.daily') }}
-        </button>
-        @if (dailyMode()) {
-          @if (dailyBest(); as best) {
-            <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
-          }
+    <div class="quiz-modes">
+      <button
+        type="button"
+        class="daily-challenge btn btn-secondary btn-sm"
+        [class.is-active]="dailyMode()"
+        [attr.aria-pressed]="dailyMode()"
+        (click)="setDailyMode(!dailyMode())"
+      >
+        {{ i18n.t('quiz.daily') }}
+      </button>
+      @if (dailyMode()) {
+        @if (dailyBest(); as best) {
+          <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
         }
-      </div>
-      @if (showFilters()) {
-        <details class="quiz-options" [open]="optionsExpanded()" (toggle)="onOptionsToggle($event)">
-          <summary class="btn btn-secondary btn-sm">{{ i18n.t('quiz.options') }}</summary>
-          <div class="quiz-filters">
-            @if (classes().length > 0) {
-              <label>
-                <span>{{ i18n.t('quiz.filter.class') }}</span>
-                <select
-                  #classSelect
-                  class="filter-class"
-                  (change)="setClassFilter(classSelect.value)"
-                >
-                  <option value="" [selected]="!classFilter()">
-                    {{ i18n.t('quiz.filter.all') }}
-                  </option>
-                  @for (cls of classes(); track cls) {
-                    <option [value]="cls" [selected]="cls === classFilter()">
-                      {{ i18n.tValue('class', cls) }}
-                    </option>
-                  }
-                </select>
-              </label>
-            }
-            @if (habitats().length > 0) {
-              <label>
-                <span>{{ i18n.t('quiz.filter.habitat') }}</span>
-                <select
-                  #habitatSelect
-                  class="filter-habitat"
-                  (change)="setHabitatFilter(habitatSelect.value)"
-                >
-                  <option value="" [selected]="!habitatFilter()">
-                    {{ i18n.t('quiz.filter.all') }}
-                  </option>
-                  @for (habitat of habitats(); track habitat) {
-                    <option [value]="habitat" [selected]="habitat === habitatFilter()">
-                      {{ i18n.tValue('habitat', habitat) }}
-                    </option>
-                  }
-                </select>
-              </label>
-            }
-            @if (missedCount() > 0) {
-              <button
-                type="button"
-                class="practice-missed btn btn-secondary btn-sm"
-                [class.is-active]="practiceMode()"
-                [attr.aria-pressed]="practiceMode()"
-                (click)="setPracticeMode(!practiceMode())"
-              >
-                {{ i18n.t('quiz.practice', { count: missedCount() }) }}
-              </button>
-            }
-          </div>
-        </details>
       }
     </div>
+    @if (showFilters()) {
+      <details class="quiz-options" [open]="optionsExpanded()" (toggle)="onOptionsToggle($event)">
+        <summary #optionsSummary class="btn btn-secondary btn-sm">
+          {{ i18n.t('quiz.options') }}
+        </summary>
+        <div class="quiz-filters">
+          @if (classes().length > 0) {
+            <label>
+              <span>{{ i18n.t('quiz.filter.class') }}</span>
+              <select
+                #classSelect
+                class="filter-class"
+                (change)="setClassFilter(classSelect.value)"
+              >
+                <option value="" [selected]="!classFilter()">
+                  {{ i18n.t('quiz.filter.all') }}
+                </option>
+                @for (cls of classes(); track cls) {
+                  <option [value]="cls" [selected]="cls === classFilter()">
+                    {{ i18n.tValue('class', cls) }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          @if (habitats().length > 0) {
+            <label>
+              <span>{{ i18n.t('quiz.filter.habitat') }}</span>
+              <select
+                #habitatSelect
+                class="filter-habitat"
+                (change)="setHabitatFilter(habitatSelect.value)"
+              >
+                <option value="" [selected]="!habitatFilter()">
+                  {{ i18n.t('quiz.filter.all') }}
+                </option>
+                @for (habitat of habitats(); track habitat) {
+                  <option [value]="habitat" [selected]="habitat === habitatFilter()">
+                    {{ i18n.tValue('habitat', habitat) }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          @if (missedCount() > 0) {
+            <button
+              type="button"
+              class="practice-missed btn btn-secondary btn-sm"
+              [class.is-active]="practiceMode()"
+              [attr.aria-pressed]="practiceMode()"
+              (click)="setPracticeMode(!practiceMode())"
+            >
+              {{ i18n.t('quiz.practice', { count: missedCount() }) }}
+            </button>
+          }
+        </div>
+      </details>
+    }
   </div>
   <p
     class="share-status"
@@ -130,16 +130,14 @@
         </dd>
       </div>
     </dl>
-    @if (progressTotal() > 0) {
+    @if (progressTotal() > 0 && !finished()) {
       <div class="quiz-progress-block quiz-actions">
-        @if (!finished()) {
-          <progress
-            class="quiz-progress"
-            [attr.aria-label]="progressText()"
-            [max]="progressTotal()"
-            [value]="progressValue()"
-          ></progress>
-        }
+        <progress
+          class="quiz-progress"
+          [attr.aria-label]="progressText()"
+          [max]="progressTotal()"
+          [value]="progressValue()"
+        ></progress>
         @if (dailyMode()) {
           <p class="daily-progress" data-daily="progress">{{ progressText() }}</p>
         } @else {
@@ -154,7 +152,7 @@
   } @else if (finished()) {
     <div #resultCard class="quiz-round-done" tabindex="-1">
       @if (dailyMode()) {
-        <p class="state-message" data-daily="done">{{ dailyDoneText() }}</p>
+        <p class="state-message visually-hidden" data-daily="done">{{ dailyDoneText() }}</p>
       }
       <section class="round-summary result-card" aria-labelledby="round-summary-title">
         <h3 id="round-summary-title">{{ i18n.t('quiz.summary.title') }}</h3>
