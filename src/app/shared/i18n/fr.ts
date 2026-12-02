@@ -143,6 +143,7 @@ export const fr: Record<TranslationKey, string> = {
   'compare.ready': 'Comparer {a} et {b}',
   'quiz.title': 'Quiz des faits',
   'quiz.photoAlt': 'Photo de cette question',
+  'quiz.photoQuestion': 'Quel est cet animal ?',
   'quiz.showSolution': 'Voir la solution',
   'quiz.funFact': 'Le saviez-vous',
   'quiz.revealed': 'C’est : {name}.',

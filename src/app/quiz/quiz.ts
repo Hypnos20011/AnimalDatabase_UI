@@ -53,8 +53,11 @@ export const QUIZ_FACTS = new InjectionToken<readonly QuizFact[]>('QUIZ_FACTS', 
   factory: () => QUIZ_FACT_LIST,
 });
 
+export type QuizRoundKind = 'fact' | 'photo';
+
 export interface QuizRound {
-  fact: QuizFact;
+  kind: QuizRoundKind;
+  fact: QuizFact | null;
   answer: Animal;
   choices: Animal[];
 }
@@ -315,10 +318,38 @@ export function buildFactRound(
   const choices = pickChoices(picked.answer, named, random);
   if (!choices) return null;
   return {
+    kind: 'fact',
     fact: picked.fact,
     answer: picked.answer,
     choices,
   };
+}
+
+function photoRoundForAnswer(
+  facts: readonly QuizFact[],
+  answer: Animal,
+  animals: readonly Animal[],
+  random: () => number,
+): QuizRound | null {
+  const named = animals.filter((animal) => animal.commonName?.trim());
+  const choices = pickChoices(answer, named, random);
+  if (!choices) return null;
+  const fact = linkedFacts(facts, named).find((item) => item.answer.id === answer.id)?.fact ?? null;
+  return { kind: 'photo', fact, answer, choices };
+}
+
+export function buildPhotoRound(
+  facts: readonly QuizFact[],
+  animals: readonly Animal[],
+  random: () => number = Math.random,
+  avoid: ReadonlySet<number> = new Set(),
+): QuizRound | null {
+  const named = animals.filter((animal) => animal.commonName?.trim());
+  const candidates = named.filter(hasPhoto);
+  if (candidates.length === 0) return null;
+  const fresh = candidates.filter((animal) => !avoid.has(animal.id));
+  const answer = pick(fresh.length > 0 ? fresh : candidates, random);
+  return photoRoundForAnswer(facts, answer, named, random);
 }
 
 export function buildDailyPlan(
@@ -328,11 +359,6 @@ export function buildDailyPlan(
   count: number = QUIZ_DAILY_ROUNDS,
 ): QuizRound[] | null {
   const stable = [...animals].sort((a, b) => a.id - b.id);
-  const linked = linkedFacts(facts, stable).sort(
-    (a, b) =>
-      a.fact.scientificName.localeCompare(b.fact.scientificName) || a.answer.id - b.answer.id,
-  );
-  if (linked.length < count) return null;
   if (
     new Set(stable.filter((animal) => animal.commonName?.trim()).map(nameKey)).size < QUIZ_CHOICES
   ) {
@@ -341,11 +367,18 @@ export function buildDailyPlan(
   const random = mulberry32(seedFromDate(dateKey));
   const plan: QuizRound[] = [];
   const used = new Set<number>();
-  for (const item of shuffle(linked, random)) {
-    if (plan.length === count) break;
-    if (used.has(item.answer.id)) continue;
-    const round = buildFactRound([item.fact], stable, random, used);
+  for (let index = 0; index < count; index++) {
+    const wanted: QuizRoundKind = index % 2 === 0 ? 'fact' : 'photo';
+    const build = (kind: QuizRoundKind) =>
+      kind === 'fact'
+        ? buildFactRound(facts, stable, random, used)
+        : buildPhotoRound(facts, stable, random, used);
+    let round = build(wanted);
+    if (!round || used.has(round.answer.id)) {
+      round = build(wanted === 'fact' ? 'photo' : 'fact');
+    }
     if (!round) continue;
+    if (used.has(round.answer.id)) continue;
     plan.push(round);
     used.add(round.answer.id);
   }
@@ -379,6 +412,9 @@ export class Quiz {
   private shareLock: 'daily' | 'best' | null = null;
   private factQueue: QuizFact[] = [];
   private factQueueKey = '';
+  private photoQueue: Animal[] = [];
+  private photoQueueKey = '';
+  private lastRoundKind: QuizRoundKind | null = null;
 
   round = signal<QuizRound | null>(null);
   picked = signal<number | null>(null);
@@ -477,7 +513,7 @@ export class Quiz {
     const answer = byId.get(round.answer.id);
     const choices = round.choices.map((choice) => byId.get(choice.id));
     if (!answer || choices.some((choice) => !choice)) return null;
-    return { fact: round.fact, answer, choices: choices as Animal[] };
+    return { kind: round.kind, fact: round.fact, answer, choices: choices as Animal[] };
   }
 
   private keepRound(): boolean {
@@ -564,7 +600,7 @@ export class Quiz {
   clearFilters(): void {
     this.classFilter.set('');
     this.habitatFilter.set('');
-    this.next();
+    this.startRound();
   }
 
   setPracticeMode(active: boolean): void {
@@ -628,7 +664,22 @@ export class Quiz {
     const previous = this.round()?.answer.id;
     this.solutionShown.set(false);
     this.picked.set(null);
-    this.round.set(this.drawFactRound(previous));
+    this.lastRoundKind = null;
+    this.round.set(this.drawRound(previous));
+  }
+
+  private drawRound(previousId?: number): QuizRound | null {
+    const wanted = this.lastRoundKind === null
+      ? 'fact'
+      : this.lastRoundKind === 'fact'
+        ? 'photo'
+        : 'fact';
+    let round = wanted === 'fact' ? this.drawFactRound(previousId) : this.drawPhotoRound(previousId);
+    if (!round) {
+      round = wanted === 'fact' ? this.drawPhotoRound(previousId) : this.drawFactRound(previousId);
+    }
+    this.lastRoundKind = round?.kind ?? null;
+    return round;
   }
 
   private drawFactRound(previousId?: number): QuizRound | null {
@@ -652,6 +703,28 @@ export class Quiz {
     while (this.factQueue.length > 0) {
       const fact = this.factQueue.shift()!;
       const round = buildFactRound([fact], animals, this.random);
+      if (round) return round;
+    }
+    return null;
+  }
+
+  private drawPhotoRound(previousId?: number): QuizRound | null {
+    const animals = this.pool();
+    const candidates = animals.filter((animal) => animal.commonName?.trim() && hasPhoto(animal));
+    const key = candidates
+      .map((animal) => animal.id)
+      .sort((a, b) => a - b)
+      .join(',');
+    if (key !== this.photoQueueKey) {
+      this.photoQueue = [];
+      this.photoQueueKey = key;
+    }
+    if (this.photoQueue.length === 0) {
+      this.photoQueue = orderFactCycle(candidates, this.random, previousId);
+    }
+    while (this.photoQueue.length > 0) {
+      const answer = this.photoQueue.shift()!;
+      const round = photoRoundForAnswer(this.facts, answer, animals, this.random);
       if (round) return round;
     }
     return null;
@@ -699,7 +772,10 @@ export class Quiz {
       this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
       return;
     }
-    this.startRound();
+    const previous = this.round()?.answer.id;
+    this.solutionShown.set(false);
+    this.picked.set(null);
+    this.round.set(this.drawRound(previous));
     this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
   }
 
@@ -712,7 +788,8 @@ export class Quiz {
     this.score.set(0);
     this.played.set(0);
     this.streak.set(0);
-    this.next();
+    this.startRound();
+    this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
   }
 
   showSolution(): void {
@@ -759,11 +836,12 @@ export class Quiz {
   }
 
   questionText(round: QuizRound): string {
-    return quizFactText(round.fact.question, this.i18n.language());
+    if (round.kind === 'photo') return this.i18n.t('quiz.photoQuestion');
+    return round.fact ? quizFactText(round.fact.question, this.i18n.language()) : '';
   }
 
   factText(round: QuizRound): string {
-    return quizFactText(round.fact.fact, this.i18n.language());
+    return round.fact ? quizFactText(round.fact.fact, this.i18n.language()) : '';
   }
 
   photoUrl(round: QuizRound): string | null {

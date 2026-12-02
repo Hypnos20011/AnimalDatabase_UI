@@ -198,17 +198,19 @@
       </div>
     </div>
   } @else if (round(); as r) {
-    @if (photoUrl(r); as src) {
-      <figure class="quiz-photo">
-        <img
-          [src]="src"
-          [attr.srcset]="srcset(src)"
-          sizes="(max-width: 600px) 100vw, 40rem"
-          [alt]="answered() ? r.answer.commonName : i18n.t('quiz.photoAlt')"
-          decoding="async"
-          (error)="photoFailed()"
-        />
-      </figure>
+    @if (r.kind === 'photo') {
+      @if (photoUrl(r); as src) {
+        <figure class="quiz-photo">
+          <img
+            [src]="src"
+            [attr.srcset]="srcset(src)"
+            sizes="(max-width: 600px) 100vw, 40rem"
+            [alt]="answered() ? r.answer.commonName : i18n.t('quiz.photoAlt')"
+            decoding="async"
+            (error)="photoFailed()"
+          />
+        </figure>
+      }
     }
     <p class="quiz-prompt" id="quiz-prompt">{{ questionText(r) }}</p>
     <div class="quiz-choices" role="group" aria-labelledby="quiz-prompt">
@@ -235,13 +237,29 @@
     }
     <div class="quiz-feedback" aria-live="polite">
       @if (answered()) {
+        @if (r.kind === 'fact') {
+          @if (photoUrl(r); as src) {
+            <figure class="quiz-photo">
+              <img
+                [src]="src"
+                [attr.srcset]="srcset(src)"
+                sizes="(max-width: 600px) 100vw, 40rem"
+                [alt]="r.answer.commonName"
+                decoding="async"
+                (error)="photoFailed()"
+              />
+            </figure>
+          }
+        }
         <p class="result" [class.is-correct]="correct()" [class.is-revealed]="picked() === null">
           {{ resultText(r) }}
         </p>
-        <p class="fun-fact">
-          <span class="fun-fact-label">{{ i18n.t('quiz.funFact') }}</span>
-          {{ factText(r) }}
-        </p>
+        @if (r.fact) {
+          <p class="fun-fact">
+            <span class="fun-fact-label">{{ i18n.t('quiz.funFact') }}</span>
+            {{ factText(r) }}
+          </p>
+        }
         <div class="quiz-actions">
           <button #nextButton type="button" class="next btn btn-primary" (click)="next()">
             {{ nextLabel() }}
