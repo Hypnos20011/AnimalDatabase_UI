@@ -264,6 +264,12 @@
                   <dd>{{ bodyLength }}</dd>
                 </div>
               }
+              @if (measurement(animal()!.wingspanMmMin ?? null, animal()!.wingspanMmMax ?? null, 'wingspan'); as wingspan) {
+                <div class="fact">
+                  <dt>{{ i18n.t('detail.wingspan') }}</dt>
+                  <dd>{{ wingspan }}</dd>
+                </div>
+              }
               @if (measurement(animal()!.heightMmMin, animal()!.heightMmMax, 'height'); as shoulderHeight) {
                 <div class="fact">
                   <dt>{{ i18n.t('detail.shoulderHeight') }}</dt>

@@ -21,6 +21,8 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
+    wingspanMmMin: null,
+    wingspanMmMax: null,
     heightMmMin: null,
     heightMmMax: null,
     weightGramsMin: null,
@@ -166,6 +168,58 @@ describe('Compare', () => {
       'Fun fact It cleans its ears with its tongue.',
       'Profile A salamander that keeps its larval features.',
     ]);
+  });
+
+  it('shows a wingspan row with a formatted range and an unknown legacy value', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const legacy: Partial<Animal> = { ...axolotl };
+    delete legacy.wingspanMmMin;
+    delete legacy.wingspanMmMax;
+    const getById = vi.fn((id: number) =>
+      of(id === 1 ? { ...okapi, wingspanMmMin: 2250, wingspanMmMax: 2870 } : legacy as Animal),
+    );
+    const { element, row } = await setup('/compare', getById);
+
+    expect(element.querySelector('tr[data-row="wingspan"] th')?.textContent?.trim()).toBe('Wingspan');
+    expect(row('wingspan')).toEqual(['2.25–2.87 m', 'Unknown']);
+  });
+
+  it('shows the wingspan row when only the second animal has a maximum', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(id === 1 ? okapi : { ...axolotl, wingspanMmMax: 1500 }),
+    );
+    const { row } = await setup('/compare', getById);
+
+    expect(row('wingspan')).toEqual(['Unknown', 'up to 1.5 m']);
+  });
+
+  it('shows the wingspan row when a minimum is zero', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(id === 1 ? { ...okapi, wingspanMmMin: 0 } : axolotl),
+    );
+    const { row } = await setup('/compare', getById);
+
+    expect(row('wingspan')).toEqual(['at least 0 mm', 'Unknown']);
+  });
+
+  it('hides the wingspan row when both animals have null values', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const { element } = await setup();
+
+    expect(element.querySelector('tr[data-row="wingspan"]')).toBeNull();
+  });
+
+  it('hides the wingspan row for missing legacy fields and null values', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const legacy: Partial<Animal> = { ...okapi };
+    delete legacy.wingspanMmMin;
+    delete legacy.wingspanMmMax;
+    const getById = vi.fn((id: number) => of(id === 1 ? legacy as Animal : axolotl));
+    const { element } = await setup('/compare', getById);
+
+    expect(element.querySelector('tr[data-row="wingspan"]')).toBeNull();
   });
 
   it('shows thumbnails contained in a transparent 3:2 frame', async () => {

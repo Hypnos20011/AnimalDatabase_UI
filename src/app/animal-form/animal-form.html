@@ -139,6 +139,38 @@
     <p class="field-error">{{ rangeErrorText('lengthMin', 'lengthMax') }}</p>
   }
 
+  @if (showWingspan()) {
+    <div class="range">
+      <span>Wingspan</span>
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.min')"
+        formControlName="wingspanMin"
+      />
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="i18n.t('form.max')"
+        formControlName="wingspanMax"
+      />
+      <select
+        aria-label="Wingspan unit"
+        formControlName="wingspanUnit"
+        (change)="changeUnit('wingspan')"
+      >
+        <option value="mm">mm</option>
+        <option value="cm">cm</option>
+        <option value="m">m</option>
+      </select>
+    </div>
+    @if (rangeInvalid('wingspanMin', 'wingspanMax') || rangeReversed('wingspanMin')) {
+      <p class="field-error">{{ rangeErrorText('wingspanMin', 'wingspanMax') }}</p>
+    }
+  }
+
   <div class="range">
     <span>Height</span>
     <input

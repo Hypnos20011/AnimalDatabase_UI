@@ -4,6 +4,7 @@ import {
   convertUnit,
   formatMeasurementRange,
   fromCanonical,
+  maxInUnit,
   toCanonical,
 } from './unit-conversion';
 
@@ -20,6 +21,12 @@ describe('unit conversion', () => {
     expect(convertUnit(2, 'weight', 'g', 'kg')).toBe(0.002);
     expect(convertUnit(0.002, 'weight', 'kg', 'g')).toBe(2);
     expect(convertUnit(1.001, 'weight', 'kg', 'g')).toBe(1001);
+    expect(toCanonical(225.005, 'wingspan', 'cm')).toBe(2250.05);
+    expect(toCanonical(2.5, 'wingspan', 'm')).toBe(2500);
+    expect(fromCanonical(2870, 'wingspan', 'cm')).toBe(287);
+    expect(toCanonical(9999999.99, 'wingspan', 'mm')).toBe(9999999.99);
+    expect(maxInUnit('wingspan', 'mm')).toBe(9999999.99);
+    expect(maxInUnit('wingspan', 'cm')).toBe(999999.999);
   });
 
   it('rounds each canonical measurement away from zero at the required precision', () => {
@@ -34,6 +41,9 @@ describe('unit conversion', () => {
 
   it('chooses a unit from the largest present canonical value', () => {
     expect(chooseDisplayUnit('length', 4, 2500)).toBe('m');
+    expect(chooseDisplayUnit('wingspan', 4, 2500)).toBe('m');
+    expect(chooseDisplayUnit('wingspan', 4, 500)).toBe('cm');
+    expect(chooseDisplayUnit('wingspan', 4, 9.99)).toBe('mm');
     expect(chooseDisplayUnit('weight', 2, 1000)).toBe('kg');
     expect(chooseDisplayUnit('lifespan', 18, null)).toBe('month');
     expect(chooseDisplayUnit('lifespan', 24, null)).toBe('year');
@@ -54,6 +64,7 @@ describe('unit conversion', () => {
     expect(formatMeasurementRange(2, 2, 'weight', 'en', units)).toBe('2 g');
     expect(formatMeasurementRange(136000000, 136000000, 'weight', 'en', units)).toBe('136,000 kg');
     expect(formatMeasurementRange(4, 4, 'length', 'en', units)).toBe('4 mm');
+    expect(formatMeasurementRange(2250, 2870, 'wingspan', 'en', units)).toBe('2.25–2.87 m');
     expect(formatMeasurementRange(2500, 2500, 'length', 'en', units)).toBe('2.5 m');
     expect(formatMeasurementRange(18, 18, 'lifespan', 'en', units)).toBe('18 months');
     expect(formatMeasurementRange(25, 25, 'lifespan', 'en', units)).toBe('25 months');

@@ -10,6 +10,8 @@ export interface Animal {
   isDomesticated: boolean;
   lengthMmMin: number | null;
   lengthMmMax: number | null;
+  wingspanMmMin: number | null;
+  wingspanMmMax: number | null;
   heightMmMin: number | null;
   heightMmMax: number | null;
   weightGramsMin: number | null;

@@ -18,6 +18,8 @@ const base = {
   isDomesticated: false,
   lengthMmMin: null,
   lengthMmMax: null,
+  wingspanMmMin: null,
+  wingspanMmMax: null,
   heightMmMin: null,
   heightMmMax: null,
   weightGramsMin: null,

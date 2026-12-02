@@ -25,6 +25,8 @@ function animal(
     isDomesticated: false,
     lengthMmMin,
     lengthMmMax,
+    wingspanMmMin: null,
+    wingspanMmMax: null,
     heightMmMin: null,
     heightMmMax: null,
     weightGramsMin,
