@@ -54,6 +54,7 @@ describe('French', () => {
     expect(i18n.tValue('class', 'bird')).toBe('Oiseau');
     expect(i18n.tValue('habitat', 'deep sea')).toBe('Grands fonds');
     expect(i18n.tValue('habitat', 'tropical rainforest')).toBe('Forêt tropicale humide');
+    expect(i18n.tValue('habitat', 'savanna')).toBe('Savane');
     expect(i18n.tValue('iucn', 'endangered')).toBe('En danger');
   });
 

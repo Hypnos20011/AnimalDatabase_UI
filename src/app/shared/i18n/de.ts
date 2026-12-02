@@ -218,6 +218,7 @@ export const de: Record<TranslationKey, string> = {
   'habitat.forest': 'Wald',
   'habitat.tropical rainforest': 'Tropischer Regenwald',
   'habitat.grassland': 'Grasland',
+  'habitat.savanna': 'Savanne',
   'habitat.desert': 'Wüste',
   'habitat.mountains': 'Gebirge',
   'habitat.wetland': 'Feuchtgebiet',

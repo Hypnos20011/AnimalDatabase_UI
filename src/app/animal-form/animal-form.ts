@@ -162,6 +162,7 @@ export class AnimalForm {
     'forest',
     'tropical rainforest',
     'grassland',
+    'savanna',
     'desert',
     'mountains',
     'wetland',

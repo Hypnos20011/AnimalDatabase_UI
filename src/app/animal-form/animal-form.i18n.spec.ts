@@ -107,7 +107,9 @@ describe('AnimalForm i18n', () => {
     expect(option('taxonomicClass', 'mammal').textContent).toBe('Säugetier');
     expect(option('iucnStatus', 'least concern').textContent).toBe('Nicht gefährdet');
     expect(option('habitatType', 'deep sea').textContent).toBe('Tiefsee');
+    expect(option('habitatType', 'savanna').textContent).toBe('Savanne');
     expect(option('habitatType', '').textContent).toBe('Unbekannt');
+    expect(TestBed.inject(LanguageService).tValue('habitat', 'savanna')).toBe('Savanne');
   });
 
   it('shows general validation errors in German and measurement errors in English', () => {

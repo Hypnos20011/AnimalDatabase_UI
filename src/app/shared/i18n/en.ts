@@ -213,6 +213,7 @@ export const en = {
   'habitat.forest': 'Forest',
   'habitat.tropical rainforest': 'Tropical rainforest',
   'habitat.grassland': 'Grassland',
+  'habitat.savanna': 'Savanna',
   'habitat.desert': 'Desert',
   'habitat.mountains': 'Mountains',
   'habitat.wetland': 'Wetland',

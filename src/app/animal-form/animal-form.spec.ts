@@ -641,6 +641,7 @@ describe('AnimalForm habitat type', () => {
       'forest',
       'tropical rainforest',
       'grassland',
+      'savanna',
       'desert',
       'mountains',
       'wetland',
