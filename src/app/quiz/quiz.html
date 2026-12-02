@@ -66,11 +66,6 @@
       {{ i18n.t('quiz.daily') }}
     </button>
     @if (dailyMode()) {
-      @if (!dailyFinished() && dailyPlan()) {
-        <p class="daily-progress" data-daily="progress">
-          {{ i18n.t('quiz.daily.progress', { current: dailyQuestion(), total: dailyTotal }) }}
-        </p>
-      }
       @if (dailyBest(); as best) {
         <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
       }
@@ -123,79 +118,116 @@
     </div>
   }
 
+  @if (progressTotal() > 0 && !finished()) {
+    <div class="quiz-progress-block">
+      <progress
+        class="quiz-progress"
+        [attr.aria-label]="progressText()"
+        [max]="progressTotal()"
+        [value]="progressValue()"
+      ></progress>
+      @if (dailyMode()) {
+        <p class="daily-progress" data-daily="progress">{{ progressText() }}</p>
+      } @else {
+        <p class="daily-progress round-progress" data-round="progress">{{ progressText() }}</p>
+      }
+    </div>
+  }
+
   @if (error()) {
     <p class="error-message" role="alert">{{ i18n.t('quiz.loadError') }}</p>
-  } @else if (dailyMode() && dailyFinished()) {
-    <div class="quiz-daily-done">
-      <p class="state-message" data-daily="done">{{ dailyDoneText() }}</p>
-      <article
-        #resultCard
-        class="result-card"
-        data-share="card"
-        tabindex="-1"
-        aria-labelledby="daily-card-title"
-      >
-        <p class="kicker" id="daily-card-title">{{ i18n.t('quiz.share.cardTitle') }}</p>
-        <p class="date" data-share="date">{{ dailyDateLabel() }}</p>
-        <p class="stat" data-share="score">
-          <span class="value">{{ score() }}/{{ dailyTotal }}</span>
-          <span class="label">{{ i18n.t('quiz.score') }}</span>
-        </p>
-        <p class="stat" data-share="streak">
-          <span class="value">{{ runBestStreak() }}</span>
-          <span class="label">{{ i18n.t('quiz.streak') }}</span>
-        </p>
-        <a class="link" data-share="link" routerLink="/quiz">{{ quizLink() }}</a>
-        <button
-          type="button"
-          class="share-result btn btn-secondary btn-sm"
-          [attr.aria-label]="i18n.t('quiz.share.result')"
-          (click)="shareDaily()"
-        >
-          <svg
-            aria-hidden="true"
-            focusable="false"
-            viewBox="0 0 24 24"
-            width="1em"
-            height="1em"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
-            <path d="M12 3v12" />
-            <path d="M7 8l5-5 5 5" />
-          </svg>
-          {{ i18n.t('quiz.share.result') }}
-        </button>
-        <p
-          class="share-status"
-          data-share-status="daily"
-          [class.is-error]="dailyShareStatus() === 'error'"
-          [hidden]="!dailyShareMessage()"
-          role="status"
-          aria-live="polite"
-        >
-          {{ dailyShareMessage() }}
-        </p>
-      </article>
-      @if (dailyBest(); as best) {
-        <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
+  } @else if (finished()) {
+    <div #resultCard class="quiz-round-done" tabindex="-1">
+      @if (dailyMode()) {
+        <p class="state-message" data-daily="done">{{ dailyDoneText() }}</p>
       }
-      <div class="quiz-actions">
-        <button type="button" class="daily-again btn btn-primary" (click)="restart()">
-          {{ i18n.t('quiz.daily.again') }}
+      <section class="round-summary result-card" aria-labelledby="round-summary-title">
+        <h3 id="round-summary-title">{{ i18n.t('quiz.summary.title') }}</h3>
+        <p>{{ i18n.t('quiz.summary.score', { score: score(), total: progressTotal() }) }}</p>
+        @if (runBestStreak() > 0) {
+          <p>{{ i18n.t('quiz.streak') }}: {{ runBestStreak() }}</p>
+        }
+        @if (summaryMisses().length === 0) {
+          <p>{{ i18n.t('quiz.summary.perfect') }}</p>
+        } @else {
+          <h4>{{ i18n.t('quiz.summary.missed') }}</h4>
+          <ul class="round-missed-list">
+            @for (animal of summaryMisses(); track animal.id) {
+              <li>
+                <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+      @if (dailyMode()) {
+        <article class="result-card" data-share="card" aria-labelledby="daily-card-title">
+          <p class="kicker" id="daily-card-title">{{ i18n.t('quiz.share.cardTitle') }}</p>
+          <p class="date" data-share="date">{{ dailyDateLabel() }}</p>
+          <p class="stat" data-share="score">
+            <span class="value">{{ score() }}/{{ progressTotal() }}</span>
+            <span class="label">{{ i18n.t('quiz.score') }}</span>
+          </p>
+          <p class="stat" data-share="streak">
+            <span class="value">{{ runBestStreak() }}</span>
+            <span class="label">{{ i18n.t('quiz.streak') }}</span>
+          </p>
+          <a class="link" data-share="link" routerLink="/quiz">{{ quizLink() }}</a>
+          <button
+            type="button"
+            class="share-result btn btn-secondary btn-sm"
+            [attr.aria-label]="i18n.t('quiz.share.result')"
+            (click)="shareDaily()"
+          >
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 24 24"
+              width="1em"
+              height="1em"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
+              <path d="M12 3v12" />
+              <path d="M7 8l5-5 5 5" />
+            </svg>
+            {{ i18n.t('quiz.share.result') }}
+          </button>
+          <p
+            class="share-status"
+            data-share-status="daily"
+            [class.is-error]="dailyShareStatus() === 'error'"
+            [hidden]="!dailyShareMessage()"
+            role="status"
+            aria-live="polite"
+          >
+            {{ dailyShareMessage() }}
+          </p>
+        </article>
+        @if (dailyBest(); as best) {
+          <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
+        }
+        <div class="quiz-actions">
+          <button type="button" class="daily-again btn btn-primary" (click)="restart()">
+            {{ i18n.t('quiz.daily.again') }}
+          </button>
+          <button
+            type="button"
+            class="daily-exit btn btn-secondary btn-sm"
+            (click)="setDailyMode(false)"
+          >
+            {{ i18n.t('quiz.daily.exit') }}
+          </button>
+        </div>
+      } @else {
+        <button type="button" class="round-again btn btn-primary" (click)="restart()">
+          {{ i18n.t('quiz.summary.again') }}
         </button>
-        <button
-          type="button"
-          class="daily-exit btn btn-secondary btn-sm"
-          (click)="setDailyMode(false)"
-        >
-          {{ i18n.t('quiz.daily.exit') }}
-        </button>
-      </div>
+      }
     </div>
   } @else if (round(); as r) {
     @if (r.kind === 'photo') {
