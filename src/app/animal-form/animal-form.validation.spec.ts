@@ -263,13 +263,13 @@ describe('AnimalForm number checks', () => {
 });
 
 describe('AnimalForm canonical edit', () => {
-  it('loads 2500 mm as 2.5 m and saves canonical measurements unchanged', () => {
+  it('loads 2500 mm as 2.5 m and representable lifespan years unchanged', () => {
     const animal = {
       id: 1, commonName: 'Okapi', isDomesticated: false,
       lengthMmMin: 2500, lengthMmMax: null,
       heightMmMin: 500, heightMmMax: 800,
       weightGramsMin: 2, weightGramsMax: 5,
-      lifespanMonthsMin: 18, lifespanMonthsMax: 30,
+      lifespanMonthsMin: null, lifespanMonthsMax: 50.4,
     } as Animal;
     const update = vi.fn(() => of(animal));
     TestBed.configureTestingModule({
@@ -293,7 +293,7 @@ describe('AnimalForm canonical edit', () => {
       lengthMin: 2.5, lengthMax: null, lengthUnit: 'm',
       heightMin: 50, heightMax: 80, heightUnit: 'cm',
       weightMin: 2, weightMax: 5, weightUnit: 'g',
-      lifespanMin: 1.5, lifespanMax: 2.5, lifespanUnit: 'year',
+      lifespanMin: null, lifespanMax: 4.2, lifespanUnit: 'year',
     }));
     form.form.controls.lengthUnit.setValue('mm');
     form.changeUnit('length');
@@ -304,7 +304,7 @@ describe('AnimalForm canonical edit', () => {
       lengthMmMin: 2500, lengthMmMax: null,
       heightMmMin: 500, heightMmMax: 800,
       weightGramsMin: 2, weightGramsMax: 5,
-      lifespanMonthsMin: 18, lifespanMonthsMax: 30,
+      lifespanMonthsMin: null, lifespanMonthsMax: 50.4,
     }));
   });
 

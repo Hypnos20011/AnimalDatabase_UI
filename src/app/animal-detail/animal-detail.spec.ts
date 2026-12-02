@@ -1026,6 +1026,14 @@ describe('AnimalDetail facts', () => {
     expect(monthAnimal.element.querySelector('.facts')?.textContent).toContain('25 months');
   });
 
+  it('shows an exactly representable 50.4-month lifespan in year units', async () => {
+    const animal = await setup({ ...okapi, lifespanMonthsMin: null, lifespanMonthsMax: 50.4 });
+    const facts = animal.element.querySelector('.facts')?.textContent;
+
+    expect(facts).toContain('up to 4.2 years');
+    expect(facts).not.toContain('50.4 months');
+  });
+
   it('hides shoulder height when it is empty', async () => {
     const { element, settle } = await setup({
       ...okapi,
