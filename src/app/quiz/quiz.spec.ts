@@ -9,6 +9,7 @@ import {
   buildDailyPlan,
   buildFactRound,
   buildPhotoRound,
+  buildRoundPlan,
   matchFactAnimal,
   orderFactCycle,
   pickChoices,
@@ -21,6 +22,7 @@ import {
   QUIZ_FACTS,
   QUIZ_MISSED_STORAGE,
   QUIZ_RANDOM,
+  QUIZ_ROUND_LENGTH,
   quizDateKey,
   readBestStreak,
   readDailyBest,
@@ -46,9 +48,20 @@ function testFact(commonName: string): QuizFact {
   };
 }
 
-const testFacts = ['Okapi', 'Axolotl', 'Aye-aye', 'Shoebill', 'Tapir', 'Lion', 'Wolf', 'Kiwi'].map(
-  testFact,
-);
+const testFacts = [
+  'Okapi',
+  'Axolotl',
+  'Aye-aye',
+  'Shoebill',
+  'Tapir',
+  'Lion',
+  'Wolf',
+  'Kiwi',
+  'Cheetah',
+  'Panda',
+  'Falcon',
+  'Cobra',
+].map(testFact);
 
 function animal(id: number, commonName: string, thumbnailUrl: string | null = null): Animal {
   return { id, commonName, thumbnailUrl } as Animal;
@@ -89,6 +102,12 @@ const photos = [
   animal(4, 'Shoebill', 'https://example.org/shoebill.jpg'),
   animal(5, 'Tapir', 'https://example.org/tapir.jpg'),
   animal(6, 'Lion', 'https://example.org/lion.jpg'),
+  animal(7, 'Wolf', 'https://example.org/wolf.jpg'),
+  animal(8, 'Kiwi', 'https://example.org/kiwi.jpg'),
+  animal(9, 'Cheetah', 'https://example.org/cheetah.jpg'),
+  animal(10, 'Panda', 'https://example.org/panda.jpg'),
+  animal(11, 'Falcon', 'https://example.org/falcon.jpg'),
+  animal(12, 'Cobra', 'https://example.org/cobra.jpg'),
 ];
 
 const liveCatalog = [
@@ -333,7 +352,13 @@ describe('buildFactRound', () => {
 
 describe('buildPhotoRound', () => {
   it('picks a photographed answer and includes its matching curated fact when available', () => {
-    const scorpion = classed(8, 'Scorpion', 'invertebrate', 'desert', 'https://example.org/scorpion.jpg');
+    const scorpion = classed(
+      8,
+      'Scorpion',
+      'invertebrate',
+      'desert',
+      'https://example.org/scorpion.jpg',
+    );
     const round = buildPhotoRound(testFacts, [...wild, scorpion], () => 0)!;
 
     expect(round.kind).toBe('photo');
@@ -365,7 +390,12 @@ describe('buildPhotoRound', () => {
   });
 
   it('returns null when no photo candidates or fewer than four distinct names are available', () => {
-    expect(buildPhotoRound(testFacts, wild.map((item) => ({ ...item, thumbnailUrl: null })))).toBeNull();
+    expect(
+      buildPhotoRound(
+        testFacts,
+        wild.map((item) => ({ ...item, thumbnailUrl: null })),
+      ),
+    ).toBeNull();
     expect(buildPhotoRound(testFacts, photos.slice(0, 3))).toBeNull();
     expect(buildPhotoRound(testFacts, [])).toBeNull();
   });
@@ -429,16 +459,57 @@ describe('quiz helpers', () => {
 describe('daily challenge helpers', () => {
   afterEach(() => localStorage.clear());
 
-  const many = [
-    animal(1, 'Okapi', 'https://example.org/okapi.jpg'),
-    animal(2, 'Axolotl', 'https://example.org/axolotl.jpg'),
-    animal(3, 'Aye-aye', 'https://example.org/aye.jpg'),
-    animal(4, 'Shoebill', 'https://example.org/shoebill.jpg'),
-    animal(5, 'Tapir', 'https://example.org/tapir.jpg'),
-    animal(6, 'Lion', 'https://example.org/lion.jpg'),
-    animal(7, 'Wolf', 'https://example.org/wolf.jpg'),
-    animal(8, 'Kiwi', 'https://example.org/kiwi.jpg'),
-  ];
+  const many = photos;
+
+  it('builds unique alternating rounds up to the requested count and prefers unused answers', () => {
+    const plan = buildRoundPlan(testFacts, many, mulberry32(42), 10, new Set([1, 2]));
+
+    expect(plan).toHaveLength(10);
+    expect(plan.map((round) => round.kind)).toEqual([
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+    ]);
+    expect(new Set(plan.map((round) => round.answer.id)).size).toBe(10);
+    expect(plan.every((round) => ![1, 2].includes(round.answer.id))).toBe(true);
+  });
+
+  it('returns a shorter or empty open-play plan when the pool cannot support the requested count', () => {
+    expect(buildRoundPlan(testFacts, many.slice(0, 7), mulberry32(1), 10)).toHaveLength(7);
+    expect(buildRoundPlan(testFacts, [], mulberry32(1), 10)).toEqual([]);
+    expect(buildRoundPlan(testFacts, many.slice(0, 3), mulberry32(1), 10)).toEqual([]);
+  });
+
+  it('falls back to the available kind while keeping answer choices unique', () => {
+    const factsOnly = buildRoundPlan(
+      testFacts,
+      many.map((item) => ({ ...item, thumbnailUrl: null })),
+      mulberry32(5),
+      10,
+    );
+    const photosOnly = buildRoundPlan([], many, mulberry32(5), 10);
+
+    expect(factsOnly).toHaveLength(10);
+    expect(factsOnly.every((round) => round.kind === 'fact')).toBe(true);
+    expect(photosOnly).toHaveLength(10);
+    expect(photosOnly.every((round) => round.kind === 'photo')).toBe(true);
+    expect(new Set(photosOnly.map((round) => round.answer.id)).size).toBe(10);
+  });
+
+  it('uses the remaining question kind when the preferred kind has no unused answers', () => {
+    const plan = buildRoundPlan(testFacts.slice(0, 1), many.slice(0, 6), () => 0, 10);
+    expect(plan).toHaveLength(6);
+    expect(plan[0].kind).toBe('fact');
+    expect(plan.slice(1).every((round) => round.kind === 'photo')).toBe(true);
+    expect(new Set(plan.map((round) => round.answer.id)).size).toBe(6);
+  });
 
   it('builds the same plan for the same date and a different plan for another day', () => {
     const a = buildDailyPlan(testFacts, many, '2026-11-05')!;
@@ -446,7 +517,18 @@ describe('daily challenge helpers', () => {
     const c = buildDailyPlan(testFacts, many, '2026-11-06')!;
 
     expect(a).toHaveLength(QUIZ_DAILY_ROUNDS);
-    expect(a.map((round) => round.kind)).toEqual(['fact', 'photo', 'fact', 'photo', 'fact']);
+    expect(a.map((round) => round.kind)).toEqual([
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+      'fact',
+      'photo',
+    ]);
     expect(a.map((round) => round.answer.id)).toEqual(b.map((round) => round.answer.id));
     expect(a.map((round) => round.kind)).toEqual(b.map((round) => round.kind));
     expect(a.map((round) => round.choices.map((choice) => choice.id))).toEqual(
@@ -488,8 +570,23 @@ describe('daily challenge helpers', () => {
   it("reads only today's daily best", () => {
     const today = quizDateKey();
     expect(readDailyBest(today)).toBeNull();
+    localStorage.setItem(
+      QUIZ_DAILY_STORAGE,
+      JSON.stringify({ date: today, score: 4, streak: 3, total: QUIZ_DAILY_ROUNDS }),
+    );
+    expect(readDailyBest(today)).toEqual({
+      date: today,
+      score: 4,
+      streak: 3,
+      total: QUIZ_DAILY_ROUNDS,
+    });
     localStorage.setItem(QUIZ_DAILY_STORAGE, JSON.stringify({ date: today, score: 4, streak: 3 }));
-    expect(readDailyBest(today)).toEqual({ date: today, score: 4, streak: 3 });
+    expect(readDailyBest(today)).toBeNull();
+    localStorage.setItem(
+      QUIZ_DAILY_STORAGE,
+      JSON.stringify({ date: today, score: 4, streak: 3, total: 5 }),
+    );
+    expect(readDailyBest(today)).toBeNull();
     localStorage.setItem(
       QUIZ_DAILY_STORAGE,
       JSON.stringify({ date: '1999-01-01', score: 5, streak: 5 }),
@@ -553,7 +650,7 @@ describe('Quiz', () => {
 
     expect(getAll).toHaveBeenCalledWith('en');
     expect(element.querySelector('h2')!.textContent).toBe('Fact quiz');
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Axolotl?');
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Okapi?');
     expect(element.querySelector('button.show-solution')!.textContent!.trim()).toBe(
       'Show solution',
     );
@@ -572,11 +669,15 @@ describe('Quiz', () => {
   });
 
   it('excludes pending and rejected animals from the quiz pool', async () => {
-    const { element } = await setup(vi.fn(() => of([
-      ...zoo,
-      { ...animal(6, 'Lion'), status: 'pending' as const },
-      { ...animal(7, 'Wolf'), status: 'rejected' as const },
-    ])));
+    const { element } = await setup(
+      vi.fn(() =>
+        of([
+          ...zoo,
+          { ...animal(6, 'Lion'), status: 'pending' as const },
+          { ...animal(7, 'Wolf'), status: 'rejected' as const },
+        ]),
+      ),
+    );
 
     expect(element.textContent).not.toContain('Lion');
     expect(element.textContent).not.toContain('Wolf');
@@ -588,22 +689,22 @@ describe('Quiz', () => {
     choice(answerName()).click();
     await refresh();
 
-    const revealedPhoto = element.querySelector<HTMLImageElement>('.quiz-feedback .quiz-photo img')!;
-    expect(revealedPhoto.getAttribute('src')).toBe('https://example.org/axolotl.jpg');
+    const revealedPhoto = element.querySelector<HTMLImageElement>(
+      '.quiz-feedback .quiz-photo img',
+    )!;
+    expect(revealedPhoto.getAttribute('src')).toBe('https://example.org/okapi.jpg');
     expect(getComputedStyle(revealedPhoto).objectFit).toBe('contain');
     expect(getComputedStyle(revealedPhoto.closest('figure')!).aspectRatio).toBe('3 / 2');
-    expect(photo().alt).toBe('Axolotl');
-    expect(element.querySelector('.fun-fact')!.textContent).toContain('Axolotl fact.');
+    expect(photo().alt).toBe('Okapi');
+    expect(element.querySelector('.fun-fact')!.textContent).toContain('Okapi fact.');
     expect(element.querySelector('button.show-solution')).toBeNull();
-    expect(element.querySelector('.result')!.textContent!.trim()).toBe(
-      'Correct! It is the Axolotl.',
-    );
-    expect(choice('Axolotl').classList).toContain('is-correct');
+    expect(element.querySelector('.result')!.textContent!.trim()).toBe('Correct! It is the Okapi.');
+    expect(choice('Okapi').classList).toContain('is-correct');
     expect(choices().every((b) => b.disabled)).toBe(true);
     expect(stat('score')).toBe('1/1');
     expect(stat('streak')).toBe('1');
     expect(stat('best')).toBe('1');
-    expect(element.querySelector('a.learn-more')!.getAttribute('href')).toBe('/animals/2');
+    expect(element.querySelector('a.learn-more')!.getAttribute('href')).toBe('/animals/1');
     expect(document.activeElement).toBe(element.querySelector('button.next'));
   });
 
@@ -621,7 +722,9 @@ describe('Quiz', () => {
 
     expect(wrong.classList).toContain('is-wrong');
     expect(choice(expected).classList).toContain('is-correct');
-    expect(element.querySelector('.result')!.textContent).toContain(`Not quite. It is the ${expected}.`);
+    expect(element.querySelector('.result')!.textContent).toContain(
+      `Not quite. It is the ${expected}.`,
+    );
     expect(stat('score')).toBe('1/2');
     expect(stat('streak')).toBe('0');
     expect(stat('best')).toBe('1');
@@ -654,22 +757,159 @@ describe('Quiz', () => {
     expect(element.querySelector('.quiz-photo')).toBeNull();
   });
 
-  it('uses each photo answer once before starting a new photo cycle', async () => {
+  it('uses each answer only once in a round', async () => {
     const { fixture, refresh } = await setup(vi.fn(() => of(photos)));
     const quiz = fixture.componentInstance;
     const seen: number[] = [];
 
-    for (let index = 0; index < photos.length * 2; index++) {
+    for (let index = 0; index < QUIZ_ROUND_LENGTH; index++) {
       const round = quiz.round()!;
-      if (round.kind === 'photo') seen.push(round.answer.id);
+      seen.push(round.answer.id);
       quiz.choose(round.answer);
       await refresh();
       quiz.next();
       await refresh();
     }
 
-    expect(seen).toHaveLength(photos.length);
-    expect(new Set(seen).size).toBe(photos.length);
+    expect(seen).toHaveLength(QUIZ_ROUND_LENGTH);
+    expect(new Set(seen).size).toBe(QUIZ_ROUND_LENGTH);
+    expect(quiz.finished()).toBe(true);
+  });
+
+  it('shows progress through a perfect round and starts another with fresh answers', async () => {
+    const catalog = Array.from({ length: 24 }, (_, i) =>
+      animal(i + 1, `Animal ${i + 1}`, `https://example.org/${i + 1}.jpg`),
+    );
+    const facts = catalog.map((item) => testFact(item.commonName));
+    const { fixture, element, refresh } = await setup(
+      vi.fn(() => of(catalog)),
+      facts,
+    );
+    const quiz = fixture.componentInstance;
+    const previous = new Set(quiz.plan()!.map((item) => item.answer.id));
+    const progress = () => element.querySelector<HTMLProgressElement>('.quiz-progress')!;
+
+    for (let i = 0; i < QUIZ_ROUND_LENGTH; i++) {
+      expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
+        `Question ${i + 1} of 10`,
+      );
+      expect(progress().max).toBe(10);
+      expect(progress().value).toBe(i);
+      quiz.choose(quiz.round()!.answer);
+      await refresh();
+      expect(progress().value).toBe(i + 1);
+      if (i === 9)
+        expect(element.querySelector('button.next')!.textContent).toContain('See results');
+      quiz.next();
+      await refresh();
+    }
+
+    expect(element.querySelector('.round-summary')!.textContent).toContain(
+      'You got 10 of 10 right.',
+    );
+    expect(element.querySelector('.round-summary')!.textContent).toContain(
+      'Perfect round! Every answer was right.',
+    );
+    expect(document.activeElement).toBe(element.querySelector('.quiz-round-done'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+    expect(quiz.played()).toBe(10);
+    element.querySelector<HTMLButtonElement>('.round-again')!.click();
+    await refresh();
+    expect(quiz.plan()).toHaveLength(10);
+    expect(quiz.round()!.kind).toBe('fact');
+    expect(quiz.plan()!.every((item) => !previous.has(item.answer.id))).toBe(true);
+    expect(quiz.score()).toBe(0);
+  });
+
+  it('lists missed animals in order including a revealed solution', async () => {
+    const { fixture, element, refresh } = await setup(vi.fn(() => of(photos)));
+    const quiz = fixture.componentInstance;
+    const missed: Animal[] = [];
+    for (let i = 0; i < QUIZ_ROUND_LENGTH; i++) {
+      const current = quiz.round()!;
+      if (i === 1) {
+        missed.push(current.answer);
+        quiz.showSolution();
+      } else if (i === 3) {
+        missed.push(current.answer);
+        quiz.choose(current.choices.find((choice) => choice.id !== current.answer.id)!);
+      } else {
+        quiz.choose(current.answer);
+      }
+      await refresh();
+      quiz.next();
+      await refresh();
+    }
+    const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('.round-missed-list a'));
+    expect(links.map((link) => link.textContent!.trim())).toEqual(missed.map((a) => a.commonName));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      missed.map((a) => `/animals/${a.id}`),
+    );
+    expect(element.querySelector('.round-summary')!.textContent).toContain(
+      'You got 8 of 10 right.',
+    );
+  });
+
+  it('keeps the planned questions and progress when the language changes', async () => {
+    const german = photos.map((a) => ({ ...a, commonName: `${a.commonName} DE` }));
+    const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : photos));
+    const { fixture, element, refresh } = await setup(getAll);
+    const quiz = fixture.componentInstance;
+    const ids = quiz.plan()!.map((r) => r.answer.id);
+    quiz.choose(quiz.round()!.answer);
+    await refresh();
+    quiz.next();
+    await refresh();
+    TestBed.inject(LanguageService).setLanguage('de');
+    await refresh();
+    expect(quiz.plan()!.map((r) => r.answer.id)).toEqual(ids);
+    expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
+      'Frage 2 von 10',
+    );
+    expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.value).toBe(1);
+    expect(quiz.round()!.answer.commonName).toContain(' DE');
+  });
+
+  it('localizes progress, finish and perfect summary in German and French', async () => {
+    const { fixture, element, refresh } = await setup();
+    const quiz = fixture.componentInstance;
+    const language = TestBed.inject(LanguageService);
+    language.setLanguage('de');
+    await refresh();
+    expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
+      'Frage 1 von 5',
+    );
+    for (let i = 0; i < zoo.length; i++) {
+      quiz.choose(quiz.round()!.answer);
+      await refresh();
+      if (i === zoo.length - 1) {
+        expect(element.querySelector('button.next')!.textContent).toContain('Ergebnis ansehen');
+      }
+      quiz.next();
+      await refresh();
+    }
+    expect(element.querySelector('.round-summary')!.textContent).toContain('Runde abgeschlossen!');
+    expect(element.querySelector('.round-summary')!.textContent).toContain(
+      'Perfekte Runde! Alles richtig.',
+    );
+    language.setLanguage('fr');
+    await refresh();
+    expect(element.querySelector('.round-summary')!.textContent).toContain('Manche terminée !');
+    expect(element.querySelector('.round-summary')!.textContent).toContain(
+      'Manche parfaite ! Tout est juste.',
+    );
+    quiz.restart();
+    await refresh();
+    expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
+      'Question 1 sur 5',
+    );
+    for (let i = 0; i < zoo.length - 1; i++) {
+      quiz.choose(quiz.round()!.answer);
+      quiz.next();
+    }
+    quiz.choose(quiz.round()!.answer);
+    await refresh();
+    expect(element.querySelector('button.next')!.textContent).toContain('Voir les résultats');
   });
 
   it('uses only fact questions when no animal in the pool has a photo', async () => {
@@ -687,7 +927,10 @@ describe('Quiz', () => {
   });
 
   it('uses photo questions without requiring curated facts', async () => {
-    const { element, choices, refresh } = await setup(vi.fn(() => of(photos)), []);
+    const { element, choices, refresh } = await setup(
+      vi.fn(() => of(photos)),
+      [],
+    );
 
     expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which animal is this?');
     expect(element.querySelector<HTMLImageElement>('.quiz-photo img')!.alt).toBe(
@@ -704,7 +947,10 @@ describe('Quiz', () => {
   });
 
   it('reveals a photo-round solution as a miss without requiring a curated fact', async () => {
-    const { fixture, element, stat, refresh } = await setup(vi.fn(() => of(photos)), []);
+    const { fixture, element, stat, refresh } = await setup(
+      vi.fn(() => of(photos)),
+      [],
+    );
     const answerId = fixture.componentInstance.round()!.answer.id;
 
     element.querySelector<HTMLButtonElement>('button.show-solution')!.click();
@@ -785,7 +1031,7 @@ describe('Quiz', () => {
     await refresh();
 
     expect(element.querySelector('.quiz-photo')).toBeNull();
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Axolotl?');
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Okapi?');
     expect(element.querySelectorAll('button.choice')).toHaveLength(4);
   });
 
@@ -795,14 +1041,14 @@ describe('Quiz', () => {
     element.querySelector<HTMLButtonElement>('button.show-solution')!.click();
     await refresh();
 
-    expect(element.querySelector('.result')!.textContent!.trim()).toBe('It is the Axolotl.');
+    expect(element.querySelector('.result')!.textContent!.trim()).toBe('It is the Okapi.');
     expect(element.querySelector<HTMLImageElement>('.quiz-feedback .quiz-photo img')!.alt).toBe(
-      'Axolotl',
+      'Okapi',
     );
-    expect(element.querySelector('.fun-fact')!.textContent).toContain('Axolotl fact.');
+    expect(element.querySelector('.fun-fact')!.textContent).toContain('Okapi fact.');
     expect(stat('score')).toBe('0/1');
     expect(stat('streak')).toBe('0');
-    expect(element.querySelector('button.choice.is-correct')!.textContent).toContain('Axolotl');
+    expect(element.querySelector('button.choice.is-correct')!.textContent).toContain('Okapi');
   });
 
   it('starts over with a clean score', async () => {
@@ -851,9 +1097,7 @@ describe('Quiz', () => {
     expect(element.querySelector('.quiz-photo')).toBeNull();
     expect(choices().every((b) => b.textContent!.includes(' DE'))).toBe(true);
     expect(element.querySelector('h2')!.textContent).toBe('Faktenquiz');
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe(
-      'Welcher Fakt passt zu Axolotl?',
-    );
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Welcher Fakt passt zu Okapi?');
   });
 
   it('uses French labels', async () => {
@@ -868,7 +1112,10 @@ describe('Quiz', () => {
 
   it('localizes the photo question in German and French', async () => {
     localStorage.setItem('language', 'de');
-    const { element, refresh } = await setup(vi.fn(() => of(photos)), []);
+    const { element, refresh } = await setup(
+      vi.fn(() => of(photos)),
+      [],
+    );
 
     expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Welches Tier ist das?');
     TestBed.inject(LanguageService).setLanguage('fr');
@@ -934,7 +1181,7 @@ describe('Quiz', () => {
         .click();
       await refresh();
 
-      expect(JSON.parse(localStorage.getItem(QUIZ_MISSED_STORAGE)!)).toEqual([2]);
+      expect(JSON.parse(localStorage.getItem(QUIZ_MISSED_STORAGE)!)).toEqual([1]);
       expect(practice()!.textContent!.trim()).toBe('Practice missed (1)');
       expect(practice()!.getAttribute('aria-pressed')).toBe('false');
     });
@@ -970,7 +1217,7 @@ describe('Quiz', () => {
       choice(answerName()).click();
       await refresh();
 
-      expect(JSON.parse(localStorage.getItem(QUIZ_MISSED_STORAGE)!)).toEqual([1]);
+      expect(JSON.parse(localStorage.getItem(QUIZ_MISSED_STORAGE)!)).toEqual([2]);
       expect(practice()!.textContent!.trim()).toBe('Practice missed (1)');
     });
 
@@ -995,9 +1242,34 @@ describe('Quiz', () => {
           .sort(),
       ).toEqual(['Axolotl', 'Aye-aye', 'Okapi', 'Shoebill']);
       expect(stat('score')).toBe('0/0');
+      expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
+        'Question 1 of 4',
+      );
     });
 
-    it('keeps the streak when entering practice mode', async () => {
+    it('finishes the planned practice round before leaving practice after the last miss clears', async () => {
+      localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
+      const { fixture, refresh } = await setup(vi.fn(() => of(photos)));
+      const quiz = fixture.componentInstance;
+      quiz.setPracticeMode(true);
+      await refresh();
+      expect(quiz.plan()).toHaveLength(4);
+      for (let i = 0; i < 4; i++) {
+        quiz.choose(quiz.round()!.answer);
+        await refresh();
+        expect(quiz.practiceMode()).toBe(true);
+        quiz.next();
+        await refresh();
+      }
+      expect(quiz.finished()).toBe(true);
+      expect(quiz.practiceMode()).toBe(false);
+      expect(quiz.missedIds()).toEqual([]);
+      quiz.restart();
+      await refresh();
+      expect(quiz.plan()).toHaveLength(10);
+    });
+
+    it('starts a new score and streak when entering practice mode', async () => {
       localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
       const { choice, practice, refresh, stat, answerName } = await setup(vi.fn(() => of(photos)));
       choice(answerName()).click();
@@ -1007,8 +1279,8 @@ describe('Quiz', () => {
       practice()!.click();
       await refresh();
 
-      expect(stat('streak')).toBe('1');
-      expect(stat('score')).toBe('1/1');
+      expect(stat('streak')).toBe('0');
+      expect(stat('score')).toBe('0/0');
     });
 
     it('shows an empty state when practice has too few animals', async () => {
@@ -1031,7 +1303,7 @@ describe('Quiz', () => {
     });
 
     it('clears the last missed id and hides the practice control', async () => {
-      localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([2]));
+      localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1]));
       const { choice, practice, refresh, answerName } = await setup(vi.fn(() => of(photos)));
       expect(practice()!.textContent!.trim()).toBe('Practice missed (1)');
       choice(answerName()).click();
@@ -1085,31 +1357,21 @@ describe('Quiz', () => {
   });
 
   describe('daily challenge', () => {
-    const many = [
-      animal(1, 'Okapi', 'https://example.org/okapi.jpg'),
-      animal(2, 'Axolotl', 'https://example.org/axolotl.jpg'),
-      animal(3, 'Aye-aye', 'https://example.org/aye.jpg'),
-      animal(4, 'Shoebill', 'https://example.org/shoebill.jpg'),
-      animal(5, 'Tapir', 'https://example.org/tapir.jpg'),
-      animal(6, 'Lion', 'https://example.org/lion.jpg'),
-      animal(7, 'Wolf', 'https://example.org/wolf.jpg'),
-      animal(8, 'Kiwi', 'https://example.org/kiwi.jpg'),
-    ];
+    const many = photos;
 
     const dailyBtn = (element: HTMLElement) =>
       element.querySelector<HTMLButtonElement>('button.daily-challenge')!;
 
     it('enters daily mode with a seeded progress label and hides filters', async () => {
-      const catalog = [
-        classed(1, 'Okapi', 'mammal', 'forest', 'https://example.org/okapi.jpg'),
-        classed(2, 'Axolotl', 'amphibian', 'freshwater', 'https://example.org/axolotl.jpg'),
-        classed(3, 'Aye-aye', 'mammal', 'forest', 'https://example.org/aye.jpg'),
-        classed(4, 'Shoebill', 'bird', 'wetland', 'https://example.org/shoebill.jpg'),
-        classed(5, 'Tapir', 'mammal', 'forest', 'https://example.org/tapir.jpg'),
-        classed(6, 'Lion', 'mammal', 'grassland', 'https://example.org/lion.jpg'),
-        classed(7, 'Wolf', 'mammal', 'forest', 'https://example.org/wolf.jpg'),
-        classed(8, 'Kiwi', 'bird', 'forest', 'https://example.org/kiwi.jpg'),
-      ];
+      const catalog = photos.map((item, index) =>
+        classed(
+          item.id,
+          item.commonName,
+          index % 2 === 0 ? 'mammal' : 'bird',
+          index % 2 === 0 ? 'forest' : 'wetland',
+          item.thumbnailUrl,
+        ),
+      );
       const { element, choices, refresh } = await setup(vi.fn(() => of(catalog)));
       expect(dailyBtn(element).textContent!.trim()).toBe('Daily challenge');
       expect(element.querySelector('select.filter-class')).not.toBeNull();
@@ -1119,8 +1381,10 @@ describe('Quiz', () => {
 
       expect(dailyBtn(element).classList).toContain('is-active');
       expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
-        'Question 1 of 5',
+        'Question 1 of 10',
       );
+      expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.max).toBe(10);
+      expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.value).toBe(0);
       expect(element.querySelector('select.filter-class')).toBeNull();
       expect(element.querySelector('button.practice-missed')).toBeNull();
       expect(choices()).toHaveLength(4);
@@ -1144,7 +1408,7 @@ describe('Quiz', () => {
       expect(plan[1].kind).toBe('photo');
       expect(photo().getAttribute('src')).toBe(plan[1].answer.thumbnailUrl);
       expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
-        'Question 2 of 5',
+        'Question 2 of 10',
       );
     });
 
@@ -1161,18 +1425,52 @@ describe('Quiz', () => {
         await refresh();
       }
 
-      expect(element.querySelector('[data-daily="done"]')!.textContent).toContain('5/5');
-      expect(stat('score')).toBe('5/5');
+      expect(element.querySelector('[data-daily="done"]')!.textContent).toContain('10/10');
+      expect(stat('score')).toBe('10/10');
       const saved = JSON.parse(localStorage.getItem(QUIZ_DAILY_STORAGE)!);
-      expect(saved).toEqual({ date: quizDateKey(), score: 5, streak: 5 });
+      expect(saved).toEqual({ date: quizDateKey(), score: 10, streak: 10, total: 10 });
       expect(element.querySelector('[data-daily="best"]')!.textContent).toContain(
-        "Today's best: 5/5",
+        "Today's best: 10/10",
       );
+      expect(element.querySelector('.round-summary')!.textContent).toContain(
+        'You got 10 of 10 right.',
+      );
+      expect(element.querySelector('[data-share="score"]')!.textContent).toContain('10/10');
 
       element.querySelector<HTMLButtonElement>('button.daily-exit')!.click();
       await refresh();
       expect(dailyBtn(element).classList).not.toContain('is-active');
       expect(element.querySelector('button.choice')).not.toBeNull();
+    });
+
+    it('shows daily missed animals and retries the same ten-question plan', async () => {
+      const { fixture, element, refresh } = await setup(vi.fn(() => of(many)));
+      const quiz = fixture.componentInstance;
+      dailyBtn(element).click();
+      await refresh();
+      const ids = quiz.plan()!.map((item) => item.answer.id);
+      const first = quiz.round()!.answer;
+      quiz.showSolution();
+      await refresh();
+      quiz.next();
+      await refresh();
+      for (let i = 1; i < QUIZ_DAILY_ROUNDS; i++) {
+        quiz.choose(quiz.round()!.answer);
+        await refresh();
+        quiz.next();
+        await refresh();
+      }
+      const link = element.querySelector<HTMLAnchorElement>('.round-missed-list a')!;
+      expect(link.textContent!.trim()).toBe(first.commonName);
+      expect(link.getAttribute('href')).toBe(`/animals/${first.id}`);
+      expect(element.querySelector('[data-share="score"]')!.textContent).toContain('9/10');
+      element.querySelector<HTMLButtonElement>('.daily-again')!.click();
+      await refresh();
+      expect(quiz.plan()!.map((item) => item.answer.id)).toEqual(ids);
+      expect(quiz.score()).toBe(0);
+      expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
+        'Question 1 of 10',
+      );
     });
 
     it('shows an empty state when daily cannot be built', async () => {
@@ -1213,7 +1511,7 @@ describe('Quiz', () => {
       expect(element.querySelector('.quiz-photo')).toBeNull();
       expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Welcher Fakt/);
       expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
-        'Frage 1 von 5',
+        'Frage 1 von 10',
       );
     });
   });
@@ -1298,7 +1596,7 @@ describe('Quiz', () => {
       expect(element.querySelector('button.reset-filters')).toBeNull();
     });
 
-    it('walks the matching facts once, then starts a new cycle on a different fact', async () => {
+    it('asks each matching fact once, then starts a new round', async () => {
       const noPhotos = zoo.map((item) => ({ ...item, thumbnailUrl: null }));
       const { element, choice, refresh } = await setup(vi.fn(() => of(noPhotos)));
       const prompt = () => element.querySelector('.quiz-prompt')!.textContent!;
@@ -1313,6 +1611,9 @@ describe('Quiz', () => {
         await refresh();
       }
       expect(new Set(seen).size).toBe(zoo.length);
+      expect(element.querySelector('.round-summary')).not.toBeNull();
+      element.querySelector<HTMLButtonElement>('.round-again')!.click();
+      await refresh();
       expect(prompt()).not.toBe(seen[seen.length - 1]);
       expect(seen).toContain(prompt());
     });
@@ -1332,15 +1633,15 @@ describe('Quiz', () => {
       ).toBe(true);
     });
 
-    it('keeps the streak when the filter changes', async () => {
+    it('starts a new score and streak when the filter changes', async () => {
       const { element, choice, stat, refresh, answerName } = await setup(vi.fn(() => of(wild)));
       choice(answerName()).click();
       await refresh();
 
       await change(select(element, 'class'), 'mammal', refresh);
 
-      expect(stat('streak')).toBe('1');
-      expect(stat('score')).toBe('1/1');
+      expect(stat('streak')).toBe('0');
+      expect(stat('score')).toBe('0/0');
       expect(element.querySelector('.result')).toBeNull();
     });
   });

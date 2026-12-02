@@ -33,13 +33,15 @@ import { QUIZ_FACT_LIST, QuizFact, quizFactText } from './quiz-facts';
 
 export const QUIZ_CHOICES = 4;
 
+export const QUIZ_ROUND_LENGTH = 10;
+
 export const QUIZ_BEST_STORAGE = 'animaldb.quiz.bestStreak';
 
 export const QUIZ_MISSED_STORAGE = 'animaldb.quiz.missed';
 
 export const QUIZ_DAILY_STORAGE = 'animaldb.quiz.dailyBest';
 
-export const QUIZ_DAILY_ROUNDS = 5;
+export const QUIZ_DAILY_ROUNDS = 10;
 
 export const QUIZ_DAILY_TZ = 'Europe/Vienna';
 
@@ -71,6 +73,7 @@ export interface DailyBest {
   date: string;
   score: number;
   streak: number;
+  total: number;
 }
 
 export function matchesFilter(animal: Animal, filter: QuizFilter): boolean {
@@ -157,9 +160,11 @@ export function readDailyBest(today: string = quizDateKey()): DailyBest | null {
     if (!parsed || parsed.date !== today) return null;
     const score = Number(parsed.score);
     const streak = Number(parsed.streak);
+    const total = Number(parsed.total);
     if (!Number.isSafeInteger(score) || score < 0) return null;
     if (!Number.isSafeInteger(streak) || streak < 0) return null;
-    return { date: today, score, streak };
+    if (total !== QUIZ_DAILY_ROUNDS) return null;
+    return { date: today, score, streak, total };
   } catch {
     return null;
   }
@@ -352,37 +357,51 @@ export function buildPhotoRound(
   return photoRoundForAnswer(facts, answer, named, random);
 }
 
+export function buildRoundPlan(
+  facts: readonly QuizFact[],
+  animals: readonly Animal[],
+  random: () => number,
+  count: number,
+  avoid: ReadonlySet<number> = new Set(),
+): QuizRound[] {
+  const named = animals.filter((animal) => animal.commonName?.trim());
+  if (new Set(named.map(nameKey)).size < QUIZ_CHOICES) return [];
+  const plan: QuizRound[] = [];
+  const used = new Set<number>();
+  const factsWithAnswers = linkedFacts(facts, named);
+  const candidates = (kind: QuizRoundKind) =>
+    kind === 'fact' ? factsWithAnswers.map((item) => item.answer) : named.filter(hasPhoto);
+  for (let slot = 0; slot < count && plan.length < count; slot++) {
+    const wanted: QuizRoundKind = slot % 2 === 0 ? 'fact' : 'photo';
+    const build = (kind: QuizRoundKind) => {
+      const available = candidates(kind).filter((animal) => !used.has(animal.id));
+      if (available.length === 0) return null;
+      const excluded = available.some((animal) => !avoid.has(animal.id))
+        ? new Set([...avoid, ...used])
+        : used;
+      return kind === 'fact'
+        ? buildFactRound(facts, named, random, excluded)
+        : buildPhotoRound(facts, named, random, excluded);
+    };
+    let round = build(wanted);
+    if (!round) {
+      round = build(wanted === 'fact' ? 'photo' : 'fact');
+    }
+    if (!round) continue;
+    plan.push(round);
+    used.add(round.answer.id);
+  }
+  return plan;
+}
+
 export function buildDailyPlan(
   facts: readonly QuizFact[],
   animals: readonly Animal[],
   dateKey: string,
-  count: number = QUIZ_DAILY_ROUNDS,
 ): QuizRound[] | null {
   const stable = [...animals].sort((a, b) => a.id - b.id);
-  if (
-    new Set(stable.filter((animal) => animal.commonName?.trim()).map(nameKey)).size < QUIZ_CHOICES
-  ) {
-    return null;
-  }
-  const random = mulberry32(seedFromDate(dateKey));
-  const plan: QuizRound[] = [];
-  const used = new Set<number>();
-  for (let index = 0; index < count; index++) {
-    const wanted: QuizRoundKind = index % 2 === 0 ? 'fact' : 'photo';
-    const build = (kind: QuizRoundKind) =>
-      kind === 'fact'
-        ? buildFactRound(facts, stable, random, used)
-        : buildPhotoRound(facts, stable, random, used);
-    let round = build(wanted);
-    if (!round || used.has(round.answer.id)) {
-      round = build(wanted === 'fact' ? 'photo' : 'fact');
-    }
-    if (!round) continue;
-    if (used.has(round.answer.id)) continue;
-    plan.push(round);
-    used.add(round.answer.id);
-  }
-  return plan.length === count ? plan : null;
+  const plan = buildRoundPlan(facts, stable, mulberry32(seedFromDate(dateKey)), QUIZ_DAILY_ROUNDS);
+  return plan.length === QUIZ_DAILY_ROUNDS ? plan : null;
 }
 
 @Component({
@@ -400,7 +419,6 @@ export class Quiz {
   private facts = inject(QUIZ_FACTS);
   protected i18n = inject(LanguageService);
   readonly srcset = wikimediaSrcset;
-  readonly dailyTotal = QUIZ_DAILY_ROUNDS;
 
   private request?: Subscription;
   private animals = signal<Animal[]>([]);
@@ -410,13 +428,11 @@ export class Quiz {
   private resultCard = viewChild<ElementRef<HTMLElement>>('resultCard');
   private shareTimers = new Map<'daily' | 'best', ReturnType<typeof setTimeout>>();
   private shareLock: 'daily' | 'best' | null = null;
-  private factQueue: QuizFact[] = [];
-  private factQueueKey = '';
-  private photoQueue: Animal[] = [];
-  private photoQueueKey = '';
-  private lastRoundKind: QuizRoundKind | null = null;
 
   round = signal<QuizRound | null>(null);
+  plan = signal<QuizRound[] | null>(null);
+  index = signal(0);
+  finished = signal(false);
   picked = signal<number | null>(null);
   loading = signal(true);
   error = signal(false);
@@ -425,11 +441,9 @@ export class Quiz {
   streak = signal(0);
   best = signal(readBestStreak());
   missedIds = signal<number[]>(readMissedIds());
+  roundMissedIds = signal<number[]>([]);
   practiceMode = signal(false);
   dailyMode = signal(false);
-  dailyPlan = signal<QuizRound[] | null>(null);
-  dailyIndex = signal(0);
-  dailyFinished = signal(false);
   dailyBest = signal<DailyBest | null>(readDailyBest());
   runBestStreak = signal(0);
   solutionShown = signal(false);
@@ -455,7 +469,16 @@ export class Quiz {
       this.animals().map((a) => a.habitatType),
     ),
   );
-  dailyQuestion = computed(() => this.dailyIndex() + 1);
+  questionNumber = computed(() => this.index() + 1);
+  progressTotal = computed(() => this.plan()?.length ?? 0);
+  progressValue = computed(() => this.index() + (this.answered() ? 1 : 0));
+  summaryMisses = computed(() => {
+    const missed = new Set(this.roundMissedIds());
+    return (this.plan() ?? [])
+      .slice(0, this.index() + 1)
+      .filter((round) => missed.has(round.answer.id))
+      .map((round) => round.answer);
+  });
   showFilters = computed(
     () =>
       !this.dailyMode() &&
@@ -464,8 +487,12 @@ export class Quiz {
 
   answered = computed(() => this.picked() !== null || this.solutionShown());
   correct = computed(() => this.picked() !== null && this.picked() === this.round()?.answer.id);
-  dailyLast = computed(
-    () => this.dailyMode() && this.dailyIndex() >= (this.dailyPlan()?.length ?? 0) - 1,
+  roundLast = computed(() => this.index() >= (this.plan()?.length ?? 0) - 1);
+  progressText = computed(() =>
+    this.i18n.t(this.dailyMode() ? 'quiz.daily.progress' : 'quiz.progress', {
+      current: this.questionNumber(),
+      total: this.progressTotal(),
+    }),
   );
   dailyShareMessage = computed(() => this.shareMessage(this.dailyShareStatus()));
   bestShareMessage = computed(() => this.shareMessage(this.bestShareStatus()));
@@ -490,11 +517,10 @@ export class Quiz {
         this.loading.set(false);
         this.animals.set(animals.filter(isPublicAnimal));
         this.dropMissingFilters();
-        if (this.dailyMode()) {
-          if (!this.refreshDailyPlan()) this.beginDaily();
-          return;
+        if (!this.refreshPlan()) {
+          if (this.dailyMode()) this.beginDaily();
+          else this.startRound();
         }
-        if (!this.keepRound()) this.startRound();
       },
       error: () => {
         this.loading.set(false);
@@ -516,20 +542,9 @@ export class Quiz {
     return { kind: round.kind, fact: round.fact, answer, choices: choices as Animal[] };
   }
 
-  private keepRound(): boolean {
-    const current = this.round();
+  private refreshPlan(): boolean {
+    const current = this.plan();
     if (!current) return false;
-    const byId = new Map(this.pool().map((animal) => [animal.id, animal]));
-    const remapped = this.remapRound(current, byId);
-    if (!remapped) return false;
-    this.round.set(remapped);
-    return true;
-  }
-
-  private refreshDailyPlan(): boolean {
-    const current = this.dailyPlan();
-    if (!current) return false;
-    if (this.dailyFinished()) return true;
     const byId = new Map(this.withBroken(this.animals()).map((animal) => [animal.id, animal]));
     const remapped: QuizRound[] = [];
     for (const round of current) {
@@ -537,9 +552,9 @@ export class Quiz {
       if (!next) return false;
       remapped.push(next);
     }
-    this.dailyPlan.set(remapped);
-    const active = remapped[this.dailyIndex()];
-    if (!active) return false;
+    this.plan.set(remapped);
+    const active = remapped[this.index()];
+    if (!active) return this.finished();
     this.round.set(active);
     return true;
   }
@@ -578,11 +593,16 @@ export class Quiz {
     this.rememberMissed([...this.missedIds(), id]);
   }
 
+  private recordRoundMiss(id: number): void {
+    if (!this.roundMissedIds().includes(id)) {
+      this.roundMissedIds.update((ids) => [...ids, id]);
+    }
+  }
+
   private clearMissed(id: number): void {
     if (!this.missedIds().includes(id)) return;
     const next = this.missedIds().filter((missed) => missed !== id);
     this.rememberMissed(next);
-    if (this.practiceMode() && next.length === 0) this.practiceMode.set(false);
   }
 
   setClassFilter(value: string): void {
@@ -621,35 +641,43 @@ export class Quiz {
       return;
     }
     this.dailyMode.set(false);
-    this.dailyPlan.set(null);
-    this.dailyFinished.set(false);
-    this.dailyIndex.set(0);
     this.startRound();
   }
 
   private beginDaily(): void {
     const date = quizDateKey();
     this.dailyBest.set(readDailyBest(date));
-    this.dailyFinished.set(false);
-    this.dailyIndex.set(0);
+    const plan = buildDailyPlan(this.facts, this.withBroken(this.animals()), date);
+    this.resetRoundState(plan);
+  }
+
+  private resetRoundState(plan: QuizRound[] | null): void {
+    this.plan.set(plan);
+    this.index.set(0);
+    this.finished.set(false);
     this.score.set(0);
     this.played.set(0);
     this.streak.set(0);
     this.runBestStreak.set(0);
+    this.roundMissedIds.set([]);
     this.solutionShown.set(false);
     this.picked.set(null);
-    const plan = buildDailyPlan(this.facts, this.withBroken(this.animals()), date);
-    this.dailyPlan.set(plan);
     this.round.set(plan?.[0] ?? null);
   }
 
-  private finishDaily(): void {
-    this.dailyFinished.set(true);
+  private finishRound(): void {
+    this.finished.set(true);
+    if (this.practiceMode() && this.missedIds().length === 0) this.practiceMode.set(false);
+    if (!this.dailyMode()) {
+      this.focusLater(() => this.resultCard()?.nativeElement);
+      return;
+    }
     const date = quizDateKey();
     const candidate: DailyBest = {
       date,
       score: this.score(),
       streak: this.runBestStreak(),
+      total: this.progressTotal(),
     };
     if (isBetterDaily(candidate, this.dailyBest())) {
       this.dailyBest.set(candidate);
@@ -661,73 +689,9 @@ export class Quiz {
   }
 
   private startRound(): void {
-    const previous = this.round()?.answer.id;
-    this.solutionShown.set(false);
-    this.picked.set(null);
-    this.lastRoundKind = null;
-    this.round.set(this.drawRound(previous));
-  }
-
-  private drawRound(previousId?: number): QuizRound | null {
-    const wanted = this.lastRoundKind === null
-      ? 'fact'
-      : this.lastRoundKind === 'fact'
-        ? 'photo'
-        : 'fact';
-    let round = wanted === 'fact' ? this.drawFactRound(previousId) : this.drawPhotoRound(previousId);
-    if (!round) {
-      round = wanted === 'fact' ? this.drawPhotoRound(previousId) : this.drawFactRound(previousId);
-    }
-    this.lastRoundKind = round?.kind ?? null;
-    return round;
-  }
-
-  private drawFactRound(previousId?: number): QuizRound | null {
-    const animals = this.pool();
-    const linked = linkedFacts(this.facts, animals);
-    const key = linked
-      .map((item) => item.answer.id)
-      .sort((a, b) => a - b)
-      .join(',');
-    if (key !== this.factQueueKey) {
-      this.factQueue = [];
-      this.factQueueKey = key;
-    }
-    if (this.factQueue.length === 0) {
-      this.factQueue = orderFactCycle(
-        linked.map((item) => ({ id: item.answer.id, fact: item.fact })),
-        this.random,
-        previousId,
-      ).map((item) => item.fact);
-    }
-    while (this.factQueue.length > 0) {
-      const fact = this.factQueue.shift()!;
-      const round = buildFactRound([fact], animals, this.random);
-      if (round) return round;
-    }
-    return null;
-  }
-
-  private drawPhotoRound(previousId?: number): QuizRound | null {
-    const animals = this.pool();
-    const candidates = animals.filter((animal) => animal.commonName?.trim() && hasPhoto(animal));
-    const key = candidates
-      .map((animal) => animal.id)
-      .sort((a, b) => a - b)
-      .join(',');
-    if (key !== this.photoQueueKey) {
-      this.photoQueue = [];
-      this.photoQueueKey = key;
-    }
-    if (this.photoQueue.length === 0) {
-      this.photoQueue = orderFactCycle(candidates, this.random, previousId);
-    }
-    while (this.photoQueue.length > 0) {
-      const answer = this.photoQueue.shift()!;
-      const round = photoRoundForAnswer(this.facts, answer, animals, this.random);
-      if (round) return round;
-    }
-    return null;
+    const previous = new Set((this.plan() ?? []).map((round) => round.answer.id));
+    const plan = buildRoundPlan(this.facts, this.pool(), this.random, QUIZ_ROUND_LENGTH, previous);
+    this.resetRoundState(plan);
   }
 
   private focusLater(target: () => HTMLElement | undefined): void {
@@ -736,7 +700,7 @@ export class Quiz {
 
   choose(choice: Animal): void {
     const round = this.round();
-    if (!round || this.answered() || this.dailyFinished()) return;
+    if (!round || this.answered() || this.finished()) return;
     this.picked.set(choice.id);
     this.played.update((n) => n + 1);
     if (choice.id === round.answer.id) {
@@ -750,66 +714,55 @@ export class Quiz {
       this.clearMissed(round.answer.id);
     } else {
       this.streak.set(0);
+      this.recordRoundMiss(round.answer.id);
       this.addMissed(round.answer.id);
     }
     this.focusLater(() => this.nextButton()?.nativeElement);
   }
 
   next(): void {
-    if (this.dailyMode()) {
-      if (this.dailyFinished()) return;
-      const plan = this.dailyPlan();
-      if (!plan) return;
-      if (this.dailyIndex() >= plan.length - 1) {
-        this.finishDaily();
-        return;
-      }
-      const index = this.dailyIndex() + 1;
-      this.dailyIndex.set(index);
-      this.round.set(plan[index]);
-      this.solutionShown.set(false);
-      this.picked.set(null);
-      this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
+    const plan = this.plan();
+    if (this.finished() || !this.answered() || !plan) return;
+    if (this.roundLast()) {
+      this.finishRound();
       return;
     }
-    const previous = this.round()?.answer.id;
+    const index = this.index() + 1;
+    this.index.set(index);
+    this.round.set(plan[index]);
     this.solutionShown.set(false);
     this.picked.set(null);
-    this.round.set(this.drawRound(previous));
     this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
   }
 
   restart(): void {
     if (this.dailyMode()) {
       this.beginDaily();
-      this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
-      return;
+    } else {
+      this.startRound();
     }
-    this.score.set(0);
-    this.played.set(0);
-    this.streak.set(0);
-    this.startRound();
     this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
   }
 
   showSolution(): void {
     const round = this.round();
-    if (!round || this.answered() || this.dailyFinished()) return;
+    if (!round || this.answered() || this.finished()) return;
     this.solutionShown.set(true);
     this.played.update((n) => n + 1);
     this.streak.set(0);
+    this.recordRoundMiss(round.answer.id);
     this.addMissed(round.answer.id);
     this.focusLater(() => this.nextButton()?.nativeElement);
   }
 
   photoFailed(): void {
     const id = this.round()?.answer.id;
-    if (id == null || this.dailyFinished()) return;
+    if (id == null || this.finished()) return;
     this.brokenPhotos.add(id);
   }
 
   onKey(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || this.answered() || this.dailyFinished()) {
+    if (event.ctrlKey || event.metaKey || event.altKey || this.answered() || this.finished()) {
       return;
     }
     const target = event.target instanceof Element ? event.target : null;
@@ -858,15 +811,17 @@ export class Quiz {
   dailyBestText(): string {
     const best = this.dailyBest();
     if (!best) return '';
-    return this.i18n.t('quiz.daily.best', { score: best.score, total: this.dailyTotal });
+    return this.i18n.t('quiz.daily.best', { score: best.score, total: best.total });
   }
 
   dailyDoneText(): string {
-    return this.i18n.t('quiz.daily.done', { score: this.score(), total: this.dailyTotal });
+    return this.i18n.t('quiz.daily.done', { score: this.score(), total: this.progressTotal() });
   }
 
   nextLabel(): string {
-    if (this.dailyMode() && this.dailyLast()) return this.i18n.t('quiz.daily.finish');
+    if (this.roundLast()) {
+      return this.i18n.t(this.dailyMode() ? 'quiz.daily.finish' : 'quiz.finish');
+    }
     return this.i18n.t('quiz.next');
   }
 
@@ -879,7 +834,7 @@ export class Quiz {
   }
 
   async shareDaily(): Promise<void> {
-    if (this.shareLock || !this.dailyFinished()) return;
+    if (this.shareLock || !this.dailyMode() || !this.finished()) return;
     await this.share(this.dailyShareCard(), 'daily');
   }
 
@@ -897,14 +852,14 @@ export class Quiz {
       text: this.i18n.t('quiz.share.daily.text', {
         date,
         score,
-        total: this.dailyTotal,
+        total: this.progressTotal(),
         streak,
       }),
       url: this.quizLink(),
       kicker: this.i18n.t('quiz.share.cardTitle'),
       date,
       scoreLabel: this.i18n.t('quiz.score'),
-      score: `${score}/${this.dailyTotal}`,
+      score: `${score}/${this.progressTotal()}`,
       streakLabel: this.i18n.t('quiz.streak'),
       streak: String(streak),
       filename: 'unusual-animals-daily.png',

@@ -30,6 +30,10 @@ const many = [
   animal(6, 'Lion', 'https://example.org/lion.jpg'),
   animal(7, 'Wolf', 'https://example.org/wolf.jpg'),
   animal(8, 'Kiwi', 'https://example.org/kiwi.jpg'),
+  animal(9, 'Cheetah', 'https://example.org/cheetah.jpg'),
+  animal(10, 'Panda', 'https://example.org/panda.jpg'),
+  animal(11, 'Falcon', 'https://example.org/falcon.jpg'),
+  animal(12, 'Cobra', 'https://example.org/cobra.jpg'),
 ];
 
 const navigatorKeys = ['share', 'canShare', 'clipboard'] as const;
@@ -47,12 +51,12 @@ function callArg<T>(fn: { mock: { calls: readonly (readonly unknown[])[] } }): T
 function cardFixture(overrides: Partial<QuizShareCard> = {}): QuizShareCard {
   return {
     title: 'Unusual Animals · Daily challenge',
-    text: 'Unusual Animals daily challenge on November 5, 2026: 4/5. Streak 3.',
+    text: 'Unusual Animals daily challenge on November 5, 2026: 4/10. Streak 3.',
     url: 'https://animals.example/quiz',
     kicker: 'Unusual Animals · Daily challenge',
     date: 'November 5, 2026',
     scoreLabel: 'Score',
-    score: '4/5',
+    score: '4/10',
     streakLabel: 'Streak',
     streak: '3',
     filename: 'unusual-animals-daily.png',
@@ -73,8 +77,8 @@ describe('quiz share helpers', () => {
   });
 
   it('adds the quiz link to clipboard text once', () => {
-    expect(shareClipboardText('Score 4/5', 'https://animals.example/quiz')).toBe(
-      'Score 4/5\nhttps://animals.example/quiz',
+    expect(shareClipboardText('Score 4/10', 'https://animals.example/quiz')).toBe(
+      'Score 4/10\nhttps://animals.example/quiz',
     );
     expect(shareClipboardText('https://animals.example/quiz', 'https://animals.example/quiz')).toBe(
       'https://animals.example/quiz',
@@ -91,7 +95,7 @@ describe('quiz share helpers', () => {
 
     expect(share).toHaveBeenCalledWith({
       title: 'Unusual Animals · Daily challenge',
-      text: 'Unusual Animals daily challenge on November 5, 2026: 4/5. Streak 3.\nhttps://animals.example/quiz',
+      text: 'Unusual Animals daily challenge on November 5, 2026: 4/10. Streak 3.\nhttps://animals.example/quiz',
       files: [file],
     });
     expect(writeText).not.toHaveBeenCalled();
@@ -112,7 +116,7 @@ describe('quiz share helpers', () => {
     expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith({
       title: 'Unusual Animals · Daily challenge',
-      text: 'Unusual Animals daily challenge on November 5, 2026: 4/5. Streak 3.',
+      text: 'Unusual Animals daily challenge on November 5, 2026: 4/10. Streak 3.',
       url: 'https://animals.example/quiz',
     });
     expect(writeText).not.toHaveBeenCalled();
@@ -135,7 +139,7 @@ describe('quiz share helpers', () => {
     await expect(shareQuizCard(cardFixture(), null)).resolves.toBe('copied');
 
     expect(writeText).toHaveBeenCalledWith(
-      'Unusual Animals daily challenge on November 5, 2026: 4/5. Streak 3.\nhttps://animals.example/quiz',
+      'Unusual Animals daily challenge on November 5, 2026: 4/10. Streak 3.\nhttps://animals.example/quiz',
     );
   });
 
@@ -204,7 +208,9 @@ describe('Quiz share card', () => {
     await refresh();
     const choices = () => Array.from(element.querySelectorAll<HTMLButtonElement>('button.choice'));
     const choice = (name: string) =>
-      choices().find((button) => button.textContent!.includes(name))!;
+      choices().find(
+        (button) => button.querySelector('.choice-name')!.textContent!.trim() === name,
+      )!;
     const card = () => element.querySelector<HTMLElement>('[data-share="card"]');
     const dailyStatus = () => element.querySelector<HTMLElement>('[data-share-status="daily"]')!;
     const bestStatus = () => element.querySelector<HTMLElement>('[data-share-status="best"]')!;
@@ -226,6 +232,7 @@ describe('Quiz share card', () => {
 
   async function finishDaily(ctx: Awaited<ReturnType<typeof setup>>, missLast = false) {
     const plan = buildDailyPlan(QUIZ_FACT_LIST, many, quizDateKey())!;
+    expect(plan).toHaveLength(10);
     ctx.element.querySelector<HTMLButtonElement>('button.daily-challenge')!.click();
     await ctx.refresh();
     for (let i = 0; i < plan.length; i++) {
@@ -233,7 +240,7 @@ describe('Quiz share card', () => {
       if (missLast && i === plan.length - 1) {
         ctx
           .choices()
-          .find((button) => !button.textContent!.includes(answer))!
+          .find((button) => button.querySelector('.choice-name')!.textContent!.trim() !== answer)!
           .click();
       } else {
         ctx.choice(answer).click();
@@ -253,19 +260,22 @@ describe('Quiz share card', () => {
     const ctx = await setup();
     const plan = await finishDaily(ctx, true);
     const card = ctx.card()!;
+    const result = ctx.element.querySelector<HTMLElement>('.quiz-round-done')!;
+    const missed = plan[plan.length - 1].answer.commonName;
 
     expect(plan).toHaveLength(QUIZ_DAILY_ROUNDS);
-    expect(document.activeElement).toBe(card);
-    expect(card.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(result);
+    expect(result.getAttribute('tabindex')).toBe('-1');
+    expect(result.querySelector('.round-missed-list')!.textContent).toContain(missed);
     expect(card.querySelector('#daily-card-title')!.textContent).toBe(
       'Unusual Animals · Daily challenge',
     );
     expect(card.querySelector('[data-share="date"]')!.textContent).toBe(
       formatQuizDate(quizDateKey(), 'en'),
     );
-    expect(card.querySelector('[data-share="score"]')!.textContent).toContain('4/5');
+    expect(card.querySelector('[data-share="score"]')!.textContent).toContain('9/10');
     expect(card.querySelector('[data-share="score"]')!.textContent).toContain('Score');
-    expect(card.querySelector('[data-share="streak"]')!.textContent).toContain('4');
+    expect(card.querySelector('[data-share="streak"]')!.textContent).toContain('9');
     expect(card.querySelector('[data-share="streak"]')!.textContent).toContain('Streak');
     const link = card.querySelector<HTMLAnchorElement>('[data-share="link"]')!;
     expect(link.textContent!.trim()).toBe(quizShareUrl());
@@ -283,7 +293,7 @@ describe('Quiz share card', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
     await ctx.refresh();
     expect(ctx.card()).not.toBeNull();
-    expect(card.querySelector('[data-share="score"]')!.textContent).toContain('4/5');
+    expect(card.querySelector('[data-share="score"]')!.textContent).toContain('9/10');
   });
 
   it('shares the result image when the platform can share files', async () => {
@@ -292,19 +302,19 @@ describe('Quiz share card', () => {
     const writeText = vi.fn(() => Promise.resolve());
     mockNavigator({ share, canShare: vi.fn(() => true), clipboard: { writeText } });
     const ctx = await setup(vi.fn(() => file));
-    const plan = await finishDaily(ctx);
+    const plan = await finishDaily(ctx, true);
 
     await ctx.component.shareDaily();
     ctx.fixture.detectChanges();
 
     const shared = callArg<QuizShareCard>(ctx.cardFile);
-    expect(shared.score).toBe('5/5');
-    expect(shared.streak).toBe('5');
+    expect(shared.score).toBe('9/10');
+    expect(shared.streak).toBe('9');
     expect(shared.url).toBe(quizShareUrl());
     expect(shared.filename).toBe('unusual-animals-daily.png');
     expect(shared.text).toContain(formatQuizDate(quizDateKey(), 'en'));
     for (const name of names(plan)) {
-      expect(shared.text).not.toContain(name);
+      expect(JSON.stringify(shared)).not.toContain(name);
       expect(JSON.stringify(callArg<ShareData>(share))).not.toContain(name);
     }
     expect(share).toHaveBeenCalledWith(
@@ -340,16 +350,17 @@ describe('Quiz share card', () => {
     const writeText = vi.fn(() => Promise.resolve());
     mockNavigator({ clipboard: { writeText } });
     const ctx = await setup();
-    await finishDaily(ctx);
+    const plan = await finishDaily(ctx, true);
 
     await ctx.component.shareDaily();
     ctx.fixture.detectChanges();
 
     const copied = callArg<string>(writeText);
-    expect(copied).toContain('5/5');
-    expect(copied).toContain('Streak 5');
+    expect(copied).toContain('9/10');
+    expect(copied).toContain('Streak 9');
     expect(copied).toContain(formatQuizDate(quizDateKey(), 'en'));
     expect(copied).toContain(quizShareUrl());
+    for (const name of names(plan)) expect(copied).not.toContain(name);
     expect(ctx.dailyStatus().textContent!.trim()).toBe('Copied to clipboard');
     expect(ctx.dailyStatus().classList).not.toContain('is-error');
   });
