@@ -81,8 +81,7 @@
   padding: 0.75rem 0 0;
 }
 
-.lightbox-toolbar button,
-.lightbox-counter {
+.lightbox-toolbar button {
   background: var(--color-surface);
 }
 

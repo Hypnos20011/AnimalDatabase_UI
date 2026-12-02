@@ -76,7 +76,11 @@
   </div>
   <div class="lightbox-toolbar" role="group">
     @if (imageCount() > 1) {
-      <span class="lightbox-counter btn btn-secondary btn-sm" [attr.aria-label]="counterLabel()">{{ counter() }}</span>
+      <span
+        class="lightbox-counter photo-nav-counter"
+        [attr.aria-label]="counterLabel()"
+        >{{ counter() }}</span
+      >
     }
     <button
       type="button"
