@@ -5,7 +5,9 @@ import {
   DestroyRef,
   effect,
   ElementRef,
+  afterNextRender,
   inject,
+  Injector,
   input,
   signal,
   untracked,
@@ -32,6 +34,12 @@ import { LanguageService } from '../shared/i18n/language.service';
 import { apiErrorMessage } from '../shared/api-error';
 import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
+import {
+  checkAnimalPlausibility,
+  type PlausibilityField,
+  type PlausibilityInput,
+  type PlausibilityWarning,
+} from './animal-plausibility';
 import {
   chooseDisplayUnit,
   convertUnit,
@@ -100,6 +108,7 @@ export class AnimalForm {
 
   private readonly document = inject(DOCUMENT);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private animalService = inject(AnimalService);
@@ -172,6 +181,10 @@ export class AnimalForm {
   importError = signal('');
   importWarnings = signal<string[]>([]);
   error = signal('');
+  importedFromWikipedia = signal(false);
+  review = signal<{ queue: PlausibilityWarning[]; index: number } | null>(null);
+  private confirmedKeys = signal<ReadonlySet<string>>(new Set());
+  private baselineKeys = signal<ReadonlySet<string>>(new Set());
 
   private originalCaptions = new Map<string, string | null>();
   private importedImageUrl = '';
@@ -220,6 +233,9 @@ export class AnimalForm {
   private imageRowsValue = toSignal(this.imageRows.valueChanges, {
     initialValue: this.imageRows.value,
   });
+  private formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
 
   private existingAnimals = signal<Animal[]>([]);
   private commonNameValue = toSignal(this.form.controls.commonName.valueChanges, {
@@ -228,6 +244,22 @@ export class AnimalForm {
   private scientificNameValue = toSignal(this.form.controls.scientificName.valueChanges, {
     initialValue: '',
   });
+
+  plausibility = computed(() => {
+    this.formValue();
+    return checkAnimalPlausibility(this.plausibilityInput());
+  });
+
+  currentReviewWarning(): PlausibilityWarning | null {
+    const review = this.review();
+    return review ? (review.queue[review.index] ?? null) : null;
+  }
+
+  plausibilityHint(code: 'lifespanInMonthsHint' | 'classMissing' | 'missingAfterImport'):
+    | PlausibilityWarning
+    | undefined {
+    return this.plausibility().find((warning) => warning.code === code);
+  }
 
   duplicates = computed(() => {
     const common = this.normalize(this.commonNameValue());
@@ -244,6 +276,9 @@ export class AnimalForm {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.stopImageDragAutoScroll());
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.review()) this.review.set(null);
+    });
     this.animalService.getAll().subscribe({
       next: (animals) => this.existingAnimals.set(animals),
     });
@@ -269,6 +304,45 @@ export class AnimalForm {
       return;
     }
 
+    const pending = this.plausibility().filter(
+      (warning) =>
+        warning.severity === 'warn' &&
+        !this.baselineKeys().has(warning.key) &&
+        !this.confirmedKeys().has(warning.key),
+    );
+    if (pending.length > 0) {
+      this.review.set({ queue: pending, index: 0 });
+      this.focusReviewPanel();
+      return;
+    }
+
+    this.save();
+  }
+
+  answerYes(): void {
+    const review = this.review();
+    const warning = this.currentReviewWarning();
+    if (!review || !warning) return;
+
+    this.confirmedKeys.update((keys) => new Set(keys).add(warning.key));
+    if (review.index + 1 < review.queue.length) {
+      this.review.set({ ...review, index: review.index + 1 });
+      this.focusReviewPanel();
+      return;
+    }
+
+    this.review.set(null);
+    this.save();
+  }
+
+  answerNo(): void {
+    const field = this.currentReviewWarning()?.field;
+    this.review.set(null);
+    const controlName = field ? this.controlForPlausibilityField(field) : null;
+    if (controlName) this.focusControlAfterRender(controlName);
+  }
+
+  private save(): void {
     const v = this.form.getRawValue();
     const animal: NewAnimal = {
       commonName: (v.commonName ?? '').trim(),
@@ -347,6 +421,10 @@ export class AnimalForm {
     this.savedImageUrl = '';
     this.savedScientificName = '';
     this.failedPreviews.set(new Set());
+    this.importedFromWikipedia.set(false);
+    this.confirmedKeys.set(new Set());
+    this.baselineKeys.set(new Set());
+    this.review.set(null);
     this.wikiUrl.set('');
     this.importing.set(false);
     this.importMessage.set('');
@@ -437,7 +515,7 @@ export class AnimalForm {
               ? this.i18n.tPlural('form.wiki.filled', filled)
               : this.i18n.t('form.wiki.nothing'),
           );
-          this.importWarnings.set(data.warnings);
+          this.importWarnings.set(data.warnings ?? []);
           this.importing.set(false);
         },
         error: (err) => {
@@ -531,6 +609,7 @@ export class AnimalForm {
         firstRow.get('sourcePageUrl')?.setValue('');
       }
     }
+    if (filled > 0) this.importedFromWikipedia.set(true);
     return filled;
   }
 
@@ -576,6 +655,72 @@ export class AnimalForm {
 
   private canonical(value: number | null, kind: MeasurementKind, unit: MeasurementUnit): number | null {
     return value === null ? null : toCanonical(value, kind, unit);
+  }
+
+  private plausibilityInput(imported = this.importedFromWikipedia()): PlausibilityInput {
+    const value = this.form.getRawValue();
+    const lengthUnit = value.lengthUnit ?? 'cm';
+    const heightUnit = value.heightUnit ?? 'cm';
+    const weightUnit = value.weightUnit ?? 'kg';
+    const lifespanUnit = value.lifespanUnit ?? 'year';
+    return {
+      taxonomicClass: this.text(value.taxonomicClass),
+      lengthMmMin: this.canonical(value.lengthMin, 'length', lengthUnit),
+      lengthMmMax: this.canonical(value.lengthMax, 'length', lengthUnit),
+      heightMmMin: this.canonical(value.heightMin, 'height', heightUnit),
+      heightMmMax: this.canonical(value.heightMax, 'height', heightUnit),
+      weightGramsMin: this.canonical(value.weightMin, 'weight', weightUnit),
+      weightGramsMax: this.canonical(value.weightMax, 'weight', weightUnit),
+      lifespanMonthsMin: this.canonical(value.lifespanMin, 'lifespan', lifespanUnit),
+      lifespanMonthsMax: this.canonical(value.lifespanMax, 'lifespan', lifespanUnit),
+      lengthUnit: lengthUnit as PlausibilityInput['lengthUnit'],
+      heightUnit: heightUnit as PlausibilityInput['heightUnit'],
+      weightUnit: weightUnit as PlausibilityInput['weightUnit'],
+      lifespanUnit: lifespanUnit as PlausibilityInput['lifespanUnit'],
+      habitat: this.text(value.habitat),
+      rangeRegion: this.text(value.rangeRegion),
+      imported,
+    };
+  }
+
+  private controlForPlausibilityField(field: PlausibilityField): string | null {
+    const controls: Partial<Record<PlausibilityField, string>> = {
+      taxonomicClass: 'taxonomicClass',
+      length: 'lengthMax',
+      height: 'heightMax',
+      weight: 'weightMax',
+      lifespan: 'lifespanMax',
+      habitat: 'habitat',
+      rangeRegion: 'rangeRegion',
+    };
+    return controls[field] ?? null;
+  }
+
+  private focusReviewPanel(): void {
+    afterNextRender(
+      () => {
+        const panel = this.elementRef.nativeElement.querySelector('.plausibility-panel') as
+          | HTMLElement
+          | null;
+        panel?.scrollIntoView?.({ block: 'center' });
+        panel?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private focusControlAfterRender(controlName: string): void {
+    afterNextRender(
+      () => {
+        const control = this.elementRef.nativeElement.querySelector(
+          `[formControlName="${controlName}"]`,
+        ) as HTMLElement | null;
+        control?.scrollIntoView?.({ block: 'center' });
+        control?.focus();
+        if (control instanceof HTMLInputElement) control.select();
+      },
+      { injector: this.injector },
+    );
   }
 
   private createImageRow(): FormGroup {
@@ -753,6 +898,11 @@ export class AnimalForm {
         this.setMeasurementValues('height', animal.heightMmMin, animal.heightMmMax);
         this.setMeasurementValues('weight', animal.weightGramsMin, animal.weightGramsMax);
         this.setMeasurementValues('lifespan', animal.lifespanMonthsMin, animal.lifespanMonthsMax);
+        this.baselineKeys.set(
+          new Set(
+            checkAnimalPlausibility(this.plausibilityInput(false)).map((warning) => warning.key),
+          ),
+        );
         this.originalCaptions.clear();
         this.imageRows.clear();
         for (const image of images) {
