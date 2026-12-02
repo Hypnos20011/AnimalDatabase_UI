@@ -79,7 +79,14 @@ export function chooseDisplayUnit(
     return largest < 10 ? 'mm' : largest < 1000 ? 'cm' : 'm';
   }
   if (kind === 'weight') return largest < 1000 ? 'g' : 'kg';
-  return largest >= 24 && values.every((value) => Number.isInteger(value / 6)) ? 'year' : 'month';
+  return largest >= 24 &&
+    values.every((months) => {
+      const roundedMonths = roundCanonical(months, 'lifespan');
+      const years = roundCanonical(months / 12, 'lifespan');
+      return roundCanonical(years * 12, 'lifespan') === roundedMonths;
+    })
+    ? 'year'
+    : 'month';
 }
 
 export function formatMeasurementRange(

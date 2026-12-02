@@ -37,10 +37,17 @@ describe('unit conversion', () => {
     expect(chooseDisplayUnit('weight', 2, 1000)).toBe('kg');
     expect(chooseDisplayUnit('lifespan', 18, null)).toBe('month');
     expect(chooseDisplayUnit('lifespan', 24, null)).toBe('year');
+    expect(chooseDisplayUnit('lifespan', null, 50.4)).toBe('year');
+    expect(chooseDisplayUnit('lifespan', null, 32.4)).toBe('year');
+    expect(chooseDisplayUnit('lifespan', null, 201.6)).toBe('year');
+    expect(chooseDisplayUnit('lifespan', null, 429.6)).toBe('year');
     expect(chooseDisplayUnit('lifespan', 25, null)).toBe('month');
     expect(chooseDisplayUnit('lifespan', 24, 25)).toBe('month');
     expect(chooseDisplayUnit('lifespan', 24, 30)).toBe('year');
     expect(chooseDisplayUnit('lifespan', 25, 30)).toBe('month');
+    expect(chooseDisplayUnit('lifespan', 25, 50.4)).toBe('month');
+    expect(chooseDisplayUnit('lifespan', 24, 50.4)).toBe('year');
+    expect(chooseDisplayUnit('lifespan', 1.7, null)).toBe('month');
   });
 
   it('formats canonical ranges in readable selected units', () => {
@@ -53,6 +60,9 @@ describe('unit conversion', () => {
     expect(formatMeasurementRange(30, 30, 'lifespan', 'en', units)).toBe('2.5 years');
     expect(formatMeasurementRange(24, 24, 'lifespan', 'en', units)).toBe('2 years');
     expect(formatMeasurementRange(1560, 1560, 'lifespan', 'en', units)).toBe('130 years');
+    expect(formatMeasurementRange(null, 50.4, 'lifespan', 'en', units)).toBe('up to 4.2 years');
+    expect(formatMeasurementRange(32.4, 32.4, 'lifespan', 'en', units)).toBe('2.7 years');
+    expect(formatMeasurementRange(201.6, 201.6, 'lifespan', 'en', units)).toBe('16.8 years');
   });
 
   it('formats localized singular, plural and open ranges without losing canonical precision', () => {
@@ -60,6 +70,18 @@ describe('unit conversion', () => {
     const fr = { month: { one: 'mois', other: 'mois' }, year: { one: 'an', other: 'ans' } };
     expect(formatMeasurementRange(1, 1, 'lifespan', 'de', de)).toBe('1 Monat');
     expect(formatMeasurementRange(18, 18, 'lifespan', 'de', de)).toBe('18 Monate');
+    expect(
+      formatMeasurementRange(null, 50.4, 'lifespan', 'de', de, {
+        upTo: 'bis zu',
+        atLeast: 'mindestens',
+      }),
+    ).toBe('bis zu 4,2 Jahre');
+    expect(
+      formatMeasurementRange(null, 50.4, 'lifespan', 'fr', fr, {
+        upTo: 'jusqu’à',
+        atLeast: 'au moins',
+      }),
+    ).toBe('jusqu’à 4,2 ans');
     expect(formatMeasurementRange(24, 24, 'lifespan', 'fr', fr)).toBe('2 ans');
     expect(formatMeasurementRange(null, 2500, 'length', 'de', de, { upTo: 'bis zu', atLeast: 'mindestens' }))
       .toBe('bis zu 2,5 m');

@@ -208,6 +208,40 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
     expect(form.form.controls.lengthUnit.value).toBe('m');
   });
 
+  it('imports and saves a 50.4-month lifespan in years while preserving canonical months', () => {
+    const { fixture, form, create } = setup(
+      shoebill({ ...emptyMeasurements, lifespanMonthsMax: 50.4 }),
+    );
+
+    lookUp(form, 'Shoebill');
+
+    expect(form.form.controls.lifespanMax.value).toBe(4.2);
+    expect(form.form.controls.lifespanUnit.value).toBe('year');
+
+    const unitSelect = fixture.nativeElement.querySelector(
+      'select[formControlName="lifespanUnit"]',
+    ) as HTMLSelectElement;
+    unitSelect.value = 'month';
+    unitSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(form.form.controls.lifespanMax.value).toBe(50.4);
+    form.submit();
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ lifespanMonthsMin: null, lifespanMonthsMax: 50.4 }),
+    );
+  });
+
+  it('imports a 25-month lifespan in month units', () => {
+    const { form } = setup(shoebill({ ...emptyMeasurements, lifespanMonthsMax: 25 }));
+
+    lookUp(form, 'Shoebill');
+
+    expect(form.form.controls.lifespanMax.value).toBe(25);
+    expect(form.form.controls.lifespanUnit.value).toBe('month');
+  });
+
   it('adds and removes the selected image row with the styled controls', () => {
     const { fixture, form } = setup();
     const element = fixture.nativeElement as HTMLElement;
