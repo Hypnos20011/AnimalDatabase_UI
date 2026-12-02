@@ -303,6 +303,11 @@ describe('AnimalDetail hero', () => {
     expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
+    const galleryCounter = element.querySelector<HTMLElement>('.gallery-counter')!;
+    expect(galleryCounter.classList.contains('photo-nav-counter')).toBe(true);
+    expect(galleryCounter.classList.contains('btn')).toBe(false);
+    expect(galleryCounter.classList.contains('btn-secondary')).toBe(false);
+    expect(galleryCounter.classList.contains('btn-sm')).toBe(false);
     expect(counter()).toBe('1 / 3');
     expect(element.querySelector('.hero-caption')).toBeNull();
     expect(element.querySelector('.image-credit')).toBeNull();
@@ -690,6 +695,11 @@ describe('AnimalDetail hero', () => {
     expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
+    const lightboxCounter = element.querySelector<HTMLElement>('.lightbox-counter')!;
+    expect(lightboxCounter.classList.contains('photo-nav-counter')).toBe(true);
+    expect(lightboxCounter.classList.contains('btn')).toBe(false);
+    expect(lightboxCounter.classList.contains('btn-secondary')).toBe(false);
+    expect(lightboxCounter.classList.contains('btn-sm')).toBe(false);
 
     expect(counter()).toBe('1 / 3');
     expect(dialogCounter()).toBe('1 / 3');
