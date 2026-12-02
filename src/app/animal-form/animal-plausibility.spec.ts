@@ -150,6 +150,79 @@ describe('checkAnimalPlausibility', () => {
     );
   });
 
+  it('keeps warning keys stable across display-unit changes', () => {
+    const cases: Array<[string, Partial<PlausibilityInput>, Partial<PlausibilityInput>]> = [
+      [
+        'lifespanTooLong',
+        { lifespanMonthsMax: 3000, lifespanUnit: 'year' },
+        { lifespanMonthsMax: 3000, lifespanUnit: 'month' },
+      ],
+      [
+        'lifespanLongForSmallAnimal',
+        { lifespanMonthsMax: 700, lifespanUnit: 'year', weightGramsMax: 40, weightUnit: 'kg' },
+        { lifespanMonthsMax: 700, lifespanUnit: 'month', weightGramsMax: 40, weightUnit: 'g' },
+      ],
+      [
+        'lifespanShortForSize',
+        { lifespanMonthsMax: 24, lifespanUnit: 'year', weightGramsMax: 60000, weightUnit: 'kg' },
+        { lifespanMonthsMax: 24, lifespanUnit: 'month', weightGramsMax: 60000, weightUnit: 'g' },
+      ],
+      [
+        'weightOutOfRange',
+        { weightGramsMax: 200000001, weightUnit: 'kg' },
+        { weightGramsMax: 200000001, weightUnit: 'g' },
+      ],
+      [
+        'lengthOutOfRange',
+        { lengthMmMax: 35001, lengthUnit: 'm' },
+        { lengthMmMax: 35001, lengthUnit: 'mm' },
+      ],
+      [
+        'heightTooLarge',
+        { heightMmMax: 6501, heightUnit: 'm' },
+        { heightMmMax: 6501, heightUnit: 'mm' },
+      ],
+      [
+        'sizeMismatch',
+        { lengthMmMax: 1250, lengthUnit: 'cm', weightGramsMax: 2, weightUnit: 'kg' },
+        { lengthMmMax: 1250, lengthUnit: 'mm', weightGramsMax: 2, weightUnit: 'g' },
+      ],
+      [
+        'rangeSpread',
+        { lengthMmMin: 1, lengthMmMax: 16, lengthUnit: 'cm' },
+        { lengthMmMin: 1, lengthMmMax: 16, lengthUnit: 'mm' },
+      ],
+      [
+        'rangeSpread',
+        { heightMmMin: 1, heightMmMax: 16, heightUnit: 'cm' },
+        { heightMmMin: 1, heightMmMax: 16, heightUnit: 'mm' },
+      ],
+      [
+        'rangeSpread',
+        { weightGramsMin: 2, weightGramsMax: 16000, weightUnit: 'kg' },
+        { weightGramsMin: 2, weightGramsMax: 16000, weightUnit: 'g' },
+      ],
+      [
+        'rangeSpread',
+        { lifespanMonthsMin: 1, lifespanMonthsMax: 16, lifespanUnit: 'year' },
+        { lifespanMonthsMin: 1, lifespanMonthsMax: 16, lifespanUnit: 'month' },
+      ],
+    ];
+
+    for (const [code, first, second] of cases) {
+      expect(warningFor(code, first).key).toBe(warningFor(code, second).key);
+    }
+    expect(
+      warningFor('lifespanInMonthsHint', {
+        lifespanMonthsMax: 250,
+        lifespanUnit: 'month',
+      }).key,
+    ).toBe('lifespanInMonthsHint|lifespan|250');
+    expect(warningFor('classMissing', { taxonomicClass: ' ', lengthMmMax: 10 }).key).toBe(
+      warningFor('classMissing', { taxonomicClass: null, lengthMmMax: 10 }).key,
+    );
+  });
+
   it('distinguishes an unusually long lifespan from a likely years-as-months entry', () => {
     expect(warningFor('lifespanTooLong', { lifespanMonthsMax: 3000 }).question).toContain(
       'Did you mean to write 250 years',
@@ -161,8 +234,13 @@ describe('checkAnimalPlausibility', () => {
       warningFor('lifespanInMonthsHint', {
         lifespanMonthsMax: 250,
         lifespanUnit: 'month',
-      }).detail,
-    ).toContain('20.8 years');
+      }),
+    ).toMatchObject({
+      field: 'lifespan',
+      severity: 'hint',
+      question: '250 months is 20.8 years.',
+      detail: '',
+    });
     expect(codes({ lifespanMonthsMax: 24, weightGramsMax: 60000 })).toContain(
       'lifespanShortForSize',
     );
