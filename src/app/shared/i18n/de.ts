@@ -170,6 +170,7 @@ export const de: Record<TranslationKey, string> = {
   'quiz.filter.class': 'Klasse',
   'quiz.filter.habitat': 'Lebensraum',
   'quiz.filter.all': 'Alle',
+  'quiz.options': 'Optionen',
   'quiz.filter.empty':
     'Für diese Auswahl gibt es zu wenige Tiere. Das Quiz braucht vier verschiedene Namen und einen passenden Fakt.',
   'quiz.filter.reset': 'Alle Tiere anzeigen',
