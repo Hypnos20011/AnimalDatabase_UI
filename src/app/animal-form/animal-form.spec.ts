@@ -605,6 +605,7 @@ describe('AnimalForm habitat type', () => {
     expect(options).toEqual([
       '',
       'forest',
+      'tropical rainforest',
       'grassland',
       'desert',
       'mountains',

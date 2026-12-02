@@ -107,6 +107,7 @@ export class AnimalForm {
 
   readonly habitatTypes = [
     'forest',
+    'tropical rainforest',
     'grassland',
     'desert',
     'mountains',

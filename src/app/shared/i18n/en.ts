@@ -202,6 +202,7 @@ export const en = {
   'class.invertebrate': 'Invertebrate',
   'class.unknown': 'Unknown',
   'habitat.forest': 'Forest',
+  'habitat.tropical rainforest': 'Tropical rainforest',
   'habitat.grassland': 'Grassland',
   'habitat.desert': 'Desert',
   'habitat.mountains': 'Mountains',

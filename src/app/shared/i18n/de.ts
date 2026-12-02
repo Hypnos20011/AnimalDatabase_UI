@@ -207,6 +207,7 @@ export const de: Record<TranslationKey, string> = {
   'class.invertebrate': 'Wirbelloses Tier',
   'class.unknown': 'Unbekannt',
   'habitat.forest': 'Wald',
+  'habitat.tropical rainforest': 'Tropischer Regenwald',
   'habitat.grassland': 'Grasland',
   'habitat.desert': 'Wüste',
   'habitat.mountains': 'Gebirge',
