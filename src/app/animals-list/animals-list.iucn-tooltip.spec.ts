@@ -27,14 +27,33 @@ describe('AnimalsList IUCN tooltip', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const codes = (fixture.nativeElement as HTMLElement).querySelectorAll('.code');
-    return Array.from(codes).map((code) => code.getAttribute('title'));
+    return Array.from(codes).map((code) => ({
+      title: code.getAttribute('title'),
+      badge: code.textContent?.trim(),
+    }));
   }
 
   it('explains the code with the full status', async () => {
-    expect(await tooltips([animal(1, 'Okapi', 'endangered')])).toEqual(['Endangered']);
+    expect(await tooltips([animal(1, 'Okapi', 'endangered')])).toEqual([
+      { title: 'Endangered', badge: 'EN' },
+    ]);
+  });
+
+  it('shows the not evaluated label and NE code while retaining the unknown dash', async () => {
+    expect(
+      await tooltips([
+        animal(1, 'Okapi', 'not evaluated'),
+        animal(2, 'Dog', null),
+      ]),
+    ).toEqual([
+      { title: 'Status unknown', badge: '—' },
+      { title: 'Not evaluated', badge: 'NE' },
+    ]);
   });
 
   it('says status unknown when there is no status', async () => {
-    expect(await tooltips([animal(1, 'Dog', null)])).toEqual(['Status unknown']);
+    expect(await tooltips([animal(1, 'Dog', null)])).toEqual([
+      { title: 'Status unknown', badge: '—' },
+    ]);
   });
 });

@@ -466,7 +466,8 @@ fieldset {
   --tone: var(--color-status-bad);
 }
 
-[data-status='data deficient' i] {
+[data-status='data deficient' i],
+[data-status='not evaluated' i] {
   --tone: var(--color-muted);
 }
 

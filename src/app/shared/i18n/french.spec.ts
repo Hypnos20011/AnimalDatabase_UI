@@ -56,6 +56,7 @@ describe('French', () => {
     expect(i18n.tValue('habitat', 'tropical rainforest')).toBe('Forêt tropicale humide');
     expect(i18n.tValue('habitat', 'savanna')).toBe('Savane');
     expect(i18n.tValue('iucn', 'endangered')).toBe('En danger');
+    expect(i18n.tValue('iucn', 'not evaluated')).toBe('Non évalué');
   });
 
   it('has the French locale registered for dates and numbers', () => {

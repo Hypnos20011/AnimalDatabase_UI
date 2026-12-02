@@ -230,6 +230,7 @@ export const en = {
   'iucn.extinct in the wild': 'Extinct in the wild',
   'iucn.extinct': 'Extinct',
   'iucn.data deficient': 'Data deficient',
+  'iucn.not evaluated': 'Not evaluated',
   'iucn.unknown': 'Status unknown',
   'form.title.add': 'Add animal',
   'form.title.edit': 'Edit animal',

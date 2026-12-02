@@ -16,6 +16,7 @@ describe('LanguageService.tValue', () => {
     expect(i18n.tValue('class', 'mammal')).toBe('Mammal');
     expect(i18n.tValue('habitat', 'deep sea')).toBe('Deep sea');
     expect(i18n.tValue('iucn', 'critically endangered')).toBe('Critically endangered');
+    expect(i18n.tValue('iucn', 'not evaluated')).toBe('Not evaluated');
   });
 
   it('translates class, habitat and IUCN values in German', () => {
@@ -24,6 +25,7 @@ describe('LanguageService.tValue', () => {
     expect(i18n.tValue('class', 'invertebrate')).toBe('Wirbelloses Tier');
     expect(i18n.tValue('habitat', 'freshwater')).toBe('Süßwasser');
     expect(i18n.tValue('iucn', 'least concern')).toBe('Nicht gefährdet');
+    expect(i18n.tValue('iucn', 'not evaluated')).toBe('Nicht beurteilt');
   });
 
   it('returns the raw value when there is no translation', () => {
@@ -61,6 +63,7 @@ describe('LanguageService.tValue', () => {
         'extinct in the wild',
         'extinct',
         'data deficient',
+        'not evaluated',
       ].map((v) => ['iucn', v] as ['iucn', string]),
     ];
     i18n.setLanguage('de');

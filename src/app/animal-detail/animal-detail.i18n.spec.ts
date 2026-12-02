@@ -147,6 +147,17 @@ describe('AnimalDetail translation', () => {
     expect(link.getAttribute('aria-label')).toBe('IUCN-Rote-Liste-Seite');
   });
 
+  it('shows not evaluated without a Red List link when there is no taxon ID', async () => {
+    const { element } = await render({
+      animal: { ...okapi, iucnStatus: 'not evaluated', iucnTaxonId: null },
+    });
+    const status = element.querySelector('.facts .fact .status')!;
+
+    expect(status.textContent?.trim()).toBe('Not evaluated');
+    expect(status.getAttribute('data-status')).toBe('not evaluated');
+    expect(status.closest('a')).toBeNull();
+  });
+
   it('shows the German labels when German is stored', async () => {
     localStorage.setItem('language', 'de');
     const { labels, text } = await render();

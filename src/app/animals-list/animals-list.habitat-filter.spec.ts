@@ -44,13 +44,13 @@ const animals = [
 ];
 
 describe('AnimalsList habitat filter', () => {
-  async function setup() {
+  async function setup(data: Animal[] = animals) {
     TestBed.configureTestingModule({
       imports: [AnimalsList],
       providers: [
         provideLockedAdmin(),
         provideRouter([]),
-        { provide: AnimalService, useValue: { getAll: vi.fn(() => of(animals)) } },
+        { provide: AnimalService, useValue: { getAll: vi.fn(() => of(data)) } },
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
       ],
     });
@@ -65,6 +65,13 @@ describe('AnimalsList habitat filter', () => {
   function habitatChips(root: HTMLElement): HTMLButtonElement[] {
     const group = Array.from(root.querySelectorAll('.filter-chips')).find(
       (g) => g.querySelector('.chip-label')?.textContent?.trim() === 'Habitat:',
+    );
+    return Array.from(group?.querySelectorAll<HTMLButtonElement>('button.chip') ?? []);
+  }
+
+  function statusChips(root: HTMLElement): HTMLButtonElement[] {
+    const group = Array.from(root.querySelectorAll('.filter-chips')).find(
+      (g) => g.querySelector('.chip-label')?.textContent?.trim() === 'Status:',
     );
     return Array.from(group?.querySelectorAll<HTMLButtonElement>('button.chip') ?? []);
   }
@@ -107,6 +114,27 @@ describe('AnimalsList habitat filter', () => {
       'Zebra',
     ]);
     expect(savanna.classList.contains('active')).toBe(true);
+  });
+
+  it('orders and filters the not evaluated status chip after data deficient', async () => {
+    const statusAnimals = [
+      { ...animal(7, 'Endangered', 'forest'), iucnStatus: 'endangered' },
+      { ...animal(8, 'Data deficient', 'forest'), iucnStatus: 'data deficient' },
+      { ...animal(9, 'Not evaluated', 'forest'), iucnStatus: 'not evaluated' },
+    ] as Animal[];
+    const fixture = await setup(statusAnimals);
+    const chips = statusChips(fixture.nativeElement as HTMLElement);
+    const labels = chips.map(chipText);
+
+    expect(labels).toEqual(['Endangered · 1', 'Data deficient · 1', 'Not evaluated · 1']);
+
+    chips[2].click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
+      'Not evaluated',
+    ]);
+    expect(chips[2].classList.contains('active')).toBe(true);
   });
 
   it('filters the list to the selected habitat', async () => {
