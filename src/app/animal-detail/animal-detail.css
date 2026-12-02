@@ -40,8 +40,6 @@
 }
 
 .gallery-arrow {
-  font-size: 1.5rem;
-  background: var(--color-surface);
   pointer-events: auto;
 }
 

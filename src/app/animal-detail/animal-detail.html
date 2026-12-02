@@ -34,9 +34,9 @@
                 <div class="gallery-controls">
                   <button
                     type="button"
-                    class="gallery-arrow previous btn btn-secondary btn-sm"
+                    class="gallery-arrow photo-nav-arrow previous"
                     [attr.aria-label]="i18n.t('detail.gallery.previous')"
-                    (click)="showPreviousImage()"
+                    (click)="$event.stopPropagation(); showPreviousImage()"
                   >
                     <span aria-hidden="true">‹</span>
                   </button>
@@ -48,9 +48,9 @@
                   </span>
                   <button
                     type="button"
-                    class="gallery-arrow next btn btn-secondary btn-sm"
+                    class="gallery-arrow photo-nav-arrow next"
                     [attr.aria-label]="i18n.t('detail.gallery.next')"
-                    (click)="showNextImage()"
+                    (click)="$event.stopPropagation(); showNextImage()"
                   >
                     <span aria-hidden="true">›</span>
                   </button>

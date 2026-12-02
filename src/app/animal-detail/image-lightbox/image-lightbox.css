@@ -37,6 +37,7 @@
 }
 
 .lightbox-stage {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -86,7 +87,18 @@
 }
 
 .lightbox-arrow {
-  font-size: 1.5rem;
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
+.lightbox-arrow.previous {
+  left: 0.25rem;
+}
+
+.lightbox-arrow.next {
+  right: 0.25rem;
 }
 
 .lightbox-zoom-level,
@@ -123,5 +135,15 @@
 @media print {
   .lightbox {
     display: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .lightbox-arrow.previous {
+    left: 0.25rem;
+  }
+
+  .lightbox-arrow.next {
+    right: 0.25rem;
   }
 }

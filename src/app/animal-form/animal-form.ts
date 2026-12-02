@@ -1,4 +1,15 @@
-import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import {
@@ -20,6 +31,7 @@ import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
 import { LanguageService } from '../shared/i18n/language.service';
 import { apiErrorMessage } from '../shared/api-error';
 import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
+import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import {
   chooseDisplayUnit,
   convertUnit,
@@ -86,12 +98,44 @@ export class AnimalForm {
   draggedImageIndex = signal<number | null>(null);
   dropTargetImageIndex = signal<number | null>(null);
 
+  private readonly document = inject(DOCUMENT);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private animalService = inject(AnimalService);
   private translationCount = inject(MissingTranslationCountService);
   private router = inject(Router);
   protected i18n = inject(LanguageService);
+  private imageDragFrame: number | null = null;
+  private imageDragClientY: number | null = null;
+  private imageDragListenersActive = false;
+
+  private readonly onImageDragOverDocument = (event: Event): void => {
+    if (this.draggedImageIndex() === null) return;
+    const dragEvent = event as DragEvent;
+    dragEvent.preventDefault();
+    this.imageDragClientY = dragEvent.clientY;
+    this.scheduleImageDragAutoScroll();
+  };
+
+  private readonly onImageDragLeaveDocument = (event: Event): void => {
+    const dragEvent = event as DragEvent;
+    const viewportHeight = this.document.defaultView?.innerHeight ?? 0;
+    const target = dragEvent.target;
+    const documentBoundary =
+      target === this.document ||
+      target === this.document.documentElement ||
+      target === this.document.body;
+    const leftDocument =
+      documentBoundary && (dragEvent as MouseEvent).relatedTarget === null;
+    if (
+      leftDocument ||
+      dragEvent.clientY < 0 ||
+      dragEvent.clientY >= viewportHeight
+    ) {
+      this.stopImageDragAutoScroll();
+    }
+  };
 
   readonly classes = ['mammal', 'bird', 'reptile', 'amphibian', 'fish', 'invertebrate'];
   readonly statuses = [
@@ -199,6 +243,7 @@ export class AnimalForm {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.stopImageDragAutoScroll());
     this.animalService.getAll().subscribe({
       next: (animals) => this.existingAnimals.set(animals),
     });
@@ -581,11 +626,15 @@ export class AnimalForm {
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', String(index));
     this.draggedImageIndex.set(index);
+    this.trackImageDrag(event);
   }
 
   imageDragOver(event: DragEvent, index: number): void {
     event.preventDefault();
-    if (this.draggedImageIndex() !== null) this.dropTargetImageIndex.set(index);
+    if (this.draggedImageIndex() !== null) {
+      this.dropTargetImageIndex.set(index);
+      this.trackImageDrag(event);
+    }
   }
 
   dropImage(event: DragEvent, index: number): void {
@@ -600,8 +649,72 @@ export class AnimalForm {
   }
 
   private clearImageDrag(): void {
+    this.stopImageDragAutoScroll();
     this.draggedImageIndex.set(null);
     this.dropTargetImageIndex.set(null);
+  }
+
+  private trackImageDrag(event: DragEvent): void {
+    this.imageDragClientY = event.clientY;
+    if (!this.imageDragListenersActive) {
+      this.document.addEventListener('dragover', this.onImageDragOverDocument, true);
+      this.document.addEventListener('dragleave', this.onImageDragLeaveDocument, true);
+      this.imageDragListenersActive = true;
+    }
+    this.scheduleImageDragAutoScroll();
+  }
+
+  private scheduleImageDragAutoScroll(): void {
+    const view = this.document.defaultView;
+    if (!view || this.imageDragFrame !== null || this.draggedImageIndex() === null) return;
+
+    this.imageDragFrame = view.requestAnimationFrame(() => {
+      this.imageDragFrame = null;
+      if (this.draggedImageIndex() === null) return;
+
+      if (this.imageDragClientY !== null) {
+        const delta = imageDragAutoScrollDelta(this.imageDragClientY, view.innerHeight);
+        if (delta !== 0) this.scrollImageDragViewport(delta, view);
+      }
+
+      this.scheduleImageDragAutoScroll();
+    });
+  }
+
+  private scrollImageDragViewport(delta: number, view: Window): void {
+    let remaining = delta;
+    let ancestor = this.elementRef.nativeElement.querySelector('fieldset.images')?.parentElement ?? null;
+
+    while (ancestor && Math.abs(remaining) > 0) {
+      const style = view.getComputedStyle(ancestor);
+      const scrollable = /auto|scroll|overlay/.test(`${style.overflow} ${style.overflowY}`);
+      const maxScroll = ancestor.scrollHeight - ancestor.clientHeight;
+      if (scrollable && maxScroll > 0) {
+        const available = remaining < 0 ? ancestor.scrollTop : maxScroll - ancestor.scrollTop;
+        const amount = Math.min(Math.abs(remaining), Math.max(0, available));
+        if (amount > 0) {
+          const movement = Math.sign(remaining) * amount;
+          ancestor.scrollTop += movement;
+          remaining -= movement;
+        }
+      }
+      ancestor = ancestor.parentElement;
+    }
+
+    if (remaining !== 0) view.scrollBy(0, remaining);
+  }
+
+  private stopImageDragAutoScroll(): void {
+    if (this.imageDragListenersActive) {
+      this.document.removeEventListener('dragover', this.onImageDragOverDocument, true);
+      this.document.removeEventListener('dragleave', this.onImageDragLeaveDocument, true);
+      this.imageDragListenersActive = false;
+    }
+
+    const view = this.document.defaultView;
+    if (view && this.imageDragFrame !== null) view.cancelAnimationFrame(this.imageDragFrame);
+    this.imageDragFrame = null;
+    this.imageDragClientY = null;
   }
 
   removeImageRow(index: number): void {
