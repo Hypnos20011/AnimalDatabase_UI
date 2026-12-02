@@ -268,7 +268,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
           'warn',
           `Did you mean to write ${displayMeasurement(lifespanMax, 'lifespan', input.lifespanUnit)} as the lifespan?`,
           detail,
-          [animalClass, lifespanMax, limits.lifespan, input.lifespanUnit],
+          [animalClass, lifespanMax, limits.lifespan],
           1,
         ),
       );
@@ -282,7 +282,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
           'warn',
           `Did you mean to write ${displayMeasurement(lifespanMax, 'lifespan', input.lifespanUnit)} as the lifespan?`,
           `Lifespans over 50 years are unusual for an animal weighing ${displayMeasurement(weightMax, 'weight', input.weightUnit)} or less.`,
-          [animalClass, lifespanMax, weightMax, input.lifespanUnit, input.weightUnit],
+          [animalClass, lifespanMax, weightMax],
           2,
         ),
       );
@@ -302,7 +302,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
           'warn',
           `Did you mean to write ${displayMeasurement(lifespanMax, 'lifespan', input.lifespanUnit)} as the lifespan?`,
           `A ${animalClass} weighing ${displayMeasurement(weightMax, 'weight', input.weightUnit)} with a lifespan under 5 years is unusual; years may have been entered as months.`,
-          [animalClass, lifespanMax, weightMax, input.lifespanUnit, input.weightUnit],
+          [animalClass, lifespanMax, weightMax],
           3,
         ),
       );
@@ -322,7 +322,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
           'warn',
           `Did you mean to write ${displayMeasurement(weightMax, 'weight', input.weightUnit)} as the maximum weight?`,
           detail,
-          [animalClass, weightMax, limits.weight, input.weightUnit],
+          [animalClass, weightMax, limits.weight],
           4,
         ),
       );
@@ -347,7 +347,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
         'warn',
         `Did you mean to write ${displayMeasurement(lengthMax, 'length', input.lengthUnit)} as the maximum length?`,
         detail,
-        [animalClass, lengthMax, limits.length, input.lengthUnit],
+        [animalClass, lengthMax, limits.length],
         5,
       ),
     );
@@ -361,7 +361,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
         'warn',
         `Did you mean to write ${displayMeasurement(heightMax, 'height', input.heightUnit)} as the maximum height?`,
         `That is above the usual maximum height of ${displayMeasurement(limits.height, 'height', input.heightUnit)} for a ${animalClass}.`,
-        [animalClass, heightMax, limits.height, input.heightUnit],
+        [animalClass, heightMax, limits.height],
         5,
       ),
     );
@@ -377,7 +377,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
           'warn',
           `Did you mean to write ${displayMeasurement(weightMax, 'weight', input.weightUnit)} for an animal that is ${displayMeasurement(lengthMax, 'length', input.lengthUnit)} long?`,
           'Weight and length do not fit together; check g vs kg and mm vs cm.',
-          [animalClass, weightMax, input.weightUnit, lengthMax, input.lengthUnit],
+          [animalClass, weightMax, lengthMax],
           6,
         ),
       );
@@ -400,9 +400,9 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
         'lifespanInMonthsHint',
         'lifespan',
         'hint',
-        `Did you mean to write ${displayNumber(lifespanMax, 'lifespan', 'month')} months as the lifespan?`,
-        `That is ${years(lifespanMax)} years.`,
-        [lifespanMax, input.lifespanUnit],
+        `${displayNumber(lifespanMax, 'lifespan', 'month')} months is ${years(lifespanMax)} years.`,
+        '',
+        [lifespanMax],
         8,
       ),
     );
@@ -488,7 +488,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
         'Did you mean to leave the class empty?',
         'Without a class the sizes and lifespan cannot be checked.',
         [
-          input.taxonomicClass,
+          animalClass,
           lengthMin,
           lengthMax,
           heightMin,
@@ -564,7 +564,7 @@ function addSpreadWarning(
       'warn',
       `Did you mean to write ${displayMeasurement(min, kind, unit)} to ${displayMeasurement(max, kind, unit)} as the ${field}?`,
       `The maximum is ${String(Number(ratio.toPrecision(3)))} times the minimum; check the units.`,
-      [min, max, unit, threshold],
+      [min, max, threshold],
       ruleOrder,
     ),
   );

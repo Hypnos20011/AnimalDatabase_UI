@@ -121,6 +121,42 @@ describe('AnimalForm plausibility confirmation', () => {
     expect(create).toHaveBeenCalledOnce();
   });
 
+  it('saves after confirming every warning in the queue', () => {
+    const { fixture, form, create } = setup();
+    setWarning(form);
+    form.form.controls.rangeRegion.setValue('February and March');
+
+    form.submit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Question 1 of 2');
+
+    form.answerYes();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Question 2 of 2');
+    expect(create).not.toHaveBeenCalled();
+
+    form.answerYes();
+    fixture.detectChanges();
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
+  it('closes the confirmation panel when a form value changes', () => {
+    const { fixture, form, create } = setup();
+    setWarning(form);
+    form.submit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+    form.form.controls.lifespanMax.setValue(251);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('keeps confirmations after a failed save so they are not asked twice', () => {
     const { fixture, form, create } = setup({
       create: () => throwError(() => new Error('save failed')),
@@ -187,6 +223,39 @@ describe('AnimalForm plausibility confirmation', () => {
     expect(fixture.nativeElement.querySelector('[role="alertdialog"]')?.textContent).toContain(
       '1700 months',
     );
+  });
+
+  it('does not ask again after changing the display unit without changing canonical values', () => {
+    const animal = {
+      id: 4,
+      commonName: 'Fish',
+      taxonomicClass: 'fish',
+      isDomesticated: false,
+      lengthMmMin: null,
+      lengthMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: 1560,
+    } as Animal;
+    const { fixture, form, update } = setup({ animal });
+
+    form.submit();
+    fixture.detectChanges();
+    expect(update).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeNull();
+
+    form.form.controls.lifespanUnit.setValue('month');
+    form.changeUnit('lifespan');
+    expect(form.form.controls.lifespanMax.value).toBe(1560);
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
   it('shows lifespan hints without blocking', () => {
