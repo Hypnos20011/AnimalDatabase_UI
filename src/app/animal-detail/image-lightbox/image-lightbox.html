@@ -47,22 +47,36 @@
         />
       }
     }
-  </div>
-  <div class="lightbox-toolbar" role="group">
     @if (imageCount() > 1) {
       <button
         type="button"
-        class="lightbox-arrow previous btn btn-secondary btn-sm"
+        class="lightbox-arrow photo-nav-arrow previous"
         [attr.aria-label]="i18n.t('detail.gallery.previous')"
-        (click)="previous.emit()"
+        (pointerdown)="$event.stopPropagation()"
+        (pointermove)="$event.stopPropagation()"
+        (pointerup)="$event.stopPropagation()"
+        (pointercancel)="$event.stopPropagation()"
+        (click)="$event.stopPropagation(); previous.emit()"
+        (dblclick)="$event.stopPropagation()"
+        (wheel)="$event.stopPropagation()"
       ><span aria-hidden="true">‹</span></button>
-      <span class="lightbox-counter btn btn-secondary btn-sm" [attr.aria-label]="counterLabel()">{{ counter() }}</span>
       <button
         type="button"
-        class="lightbox-arrow next btn btn-secondary btn-sm"
+        class="lightbox-arrow photo-nav-arrow next"
         [attr.aria-label]="i18n.t('detail.gallery.next')"
-        (click)="next.emit()"
+        (pointerdown)="$event.stopPropagation()"
+        (pointermove)="$event.stopPropagation()"
+        (pointerup)="$event.stopPropagation()"
+        (pointercancel)="$event.stopPropagation()"
+        (click)="$event.stopPropagation(); next.emit()"
+        (dblclick)="$event.stopPropagation()"
+        (wheel)="$event.stopPropagation()"
       ><span aria-hidden="true">›</span></button>
+    }
+  </div>
+  <div class="lightbox-toolbar" role="group">
+    @if (imageCount() > 1) {
+      <span class="lightbox-counter btn btn-secondary btn-sm" [attr.aria-label]="counterLabel()">{{ counter() }}</span>
     }
     <button
       type="button"

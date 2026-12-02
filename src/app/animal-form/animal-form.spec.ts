@@ -991,6 +991,58 @@ describe('AnimalForm image reordering', () => {
     expect(form.dropTargetImageIndex()).toBeNull();
   });
 
+  it('prevents document dragover while dragging and removes listeners on exit and dragend', () => {
+    const { fixture, form } = setup();
+    for (let index = 0; index < 2; index++) {
+      if (index > 0) form.addImageRow();
+      form.imageRows.at(index).get('url')?.setValue(images[index].url);
+    }
+    fixture.detectChanges();
+
+    const createDragEvent = (type: string, values: Record<string, unknown> = {}): DragEvent => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      for (const [key, value] of Object.entries(values)) {
+        Object.defineProperty(event, key, { value });
+      }
+      return event as DragEvent;
+    };
+    const transfer = { effectAllowed: 'all', setData: vi.fn() } as unknown as DataTransfer;
+    const handle = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '.image-drag-handle',
+    )!;
+    handle.dispatchEvent(createDragEvent('dragstart', { dataTransfer: transfer, clientY: 120 }));
+
+    const documentOver = createDragEvent('dragover', { clientY: 8 });
+    document.dispatchEvent(documentOver);
+    expect(documentOver.defaultPrevented).toBe(true);
+
+    fixture.nativeElement.querySelector('.image-row').dispatchEvent(
+      createDragEvent('dragleave', { relatedTarget: null, clientY: 120 }),
+    );
+    const afterChildLeave = createDragEvent('dragover', { clientY: 8 });
+    document.dispatchEvent(afterChildLeave);
+    expect(afterChildLeave.defaultPrevented).toBe(true);
+
+    document.dispatchEvent(createDragEvent('dragleave', { relatedTarget: null, clientY: 120 }));
+    expect(form.draggedImageIndex()).toBe(0);
+    const afterViewportExit = createDragEvent('dragover', { clientY: 8 });
+    document.dispatchEvent(afterViewportExit);
+    expect(afterViewportExit.defaultPrevented).toBe(false);
+
+    fixture.nativeElement.querySelectorAll('.image-row')[1].dispatchEvent(
+      createDragEvent('dragover', { clientY: 120 }),
+    );
+    const resumedDocumentOver = createDragEvent('dragover', { clientY: 8 });
+    document.dispatchEvent(resumedDocumentOver);
+    expect(resumedDocumentOver.defaultPrevented).toBe(true);
+
+    handle.dispatchEvent(createDragEvent('dragend'));
+    const afterDragEnd = createDragEvent('dragover', { clientY: 8 });
+    document.dispatchEvent(afterDragEnd);
+    expect(afterDragEnd.defaultPrevented).toBe(false);
+    fixture.destroy();
+  });
+
   it('hides reorder controls for one row and prevents removing or moving it', () => {
     const { fixture, form } = setup();
     const element = fixture.nativeElement as HTMLElement;

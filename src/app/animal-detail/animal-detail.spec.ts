@@ -294,9 +294,15 @@ describe('AnimalDetail hero', () => {
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
     const next = () => element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!.click();
     const previous = () => element.querySelector<HTMLButtonElement>('.gallery-arrow.previous')!.click();
+    const nextButton = element.querySelector<HTMLButtonElement>('.gallery-arrow.next')!;
 
     expect(element.querySelector('.hero')?.getAttribute('aria-label')).toBe('Photos');
     expect(image().getAttribute('src')).toBe(photo.url);
+    expect(nextButton.classList.contains('btn')).toBe(false);
+    expect(nextButton.classList.contains('btn-secondary')).toBe(false);
+    expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
+    expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
     expect(counter()).toBe('1 / 3');
     expect(element.querySelector('.hero-caption')).toBeNull();
     expect(element.querySelector('.image-credit')).toBeNull();
@@ -305,6 +311,7 @@ describe('AnimalDetail hero', () => {
     const firstImage = image();
     next();
     await settle();
+    expect(element.querySelector<HTMLDialogElement>('.lightbox')?.open).toBe(false);
     expect(image().getAttribute('src')).toBe(secondPhoto.url);
     expect(image()).not.toBe(firstImage);
     expect(counter()).toBe('2 / 3');
@@ -666,11 +673,54 @@ describe('AnimalDetail hero', () => {
     await settle();
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
     const dialogCounter = () => element.querySelector('.lightbox-counter')?.textContent?.trim();
-    const next = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
+    const nextButton = element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!;
+    const next = () => nextButton.click();
     const previous = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!.click();
+    const toolbar = element.querySelector<HTMLElement>('.lightbox-toolbar')!;
+    const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+
+    expect(toolbar.contains(nextButton)).toBe(false);
+    expect(element.querySelector('.lightbox-toolbar .lightbox-counter')).not.toBeNull();
+    expect(element.querySelector('.lightbox-toolbar .lightbox-zoom')).not.toBeNull();
+    expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-level')).not.toBeNull();
+    expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-reset')).not.toBeNull();
+    expect(nextButton.classList.contains('btn')).toBe(false);
+    expect(nextButton.classList.contains('btn-secondary')).toBe(false);
+    expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
+    expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
 
     expect(counter()).toBe('1 / 3');
     expect(dialogCounter()).toBe('1 / 3');
+
+    Object.defineProperties(stage, {
+      clientWidth: { configurable: true, value: 600 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    Object.defineProperties(image, {
+      clientWidth: { configurable: true, value: 600 },
+      clientHeight: { configurable: true, value: 400 },
+    });
+    element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
+    await settle();
+    const pointer = (type: string, x: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        pointerId: { value: 4 },
+        pointerType: { value: 'mouse' },
+        clientX: { value: x },
+        clientY: { value: 100 },
+      });
+      nextButton.dispatchEvent(event);
+    };
+    const transformBeforeArrowDrag = image.style.transform;
+    pointer('pointerdown', 100);
+    pointer('pointermove', 140);
+    pointer('pointerup', 140);
+    await settle();
+    expect(image.style.transform).toBe(transformBeforeArrowDrag);
+
     next();
     await settle();
     expect(element.querySelector('.lightbox-image')?.getAttribute('src')).toBe(secondPhoto.url);
