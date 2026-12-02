@@ -11,7 +11,6 @@ import {
   buildPhotoRound,
   buildRoundPlan,
   matchFactAnimal,
-  orderFactCycle,
   pickChoices,
   matchesFilter,
   mulberry32,
@@ -398,28 +397,6 @@ describe('buildPhotoRound', () => {
     ).toBeNull();
     expect(buildPhotoRound(testFacts, photos.slice(0, 3))).toBeNull();
     expect(buildPhotoRound(testFacts, [])).toBeNull();
-  });
-});
-
-describe('orderFactCycle', () => {
-  const ids = (n: number) => Array.from({ length: n }, (_, index) => ({ id: index + 1 }));
-
-  it('uses every fact once before the order repeats', () => {
-    const order = orderFactCycle(ids(5), () => 0.4);
-    expect(order.map((item) => item.id).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
-  });
-
-  it('does not start a new cycle with the fact just shown', () => {
-    const identity = orderFactCycle(ids(4), () => 0.999, 1).map((item) => item.id);
-    expect(identity).toEqual([2, 3, 4, 1]);
-    const rotated = orderFactCycle(ids(4), () => 0, 2).map((item) => item.id);
-    expect(rotated[0]).not.toBe(2);
-    expect([...rotated].sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
-  });
-
-  it('keeps a one-fact pool playable', () => {
-    expect(orderFactCycle([{ id: 7 }], () => 0, 7)).toEqual([{ id: 7 }]);
-    expect(orderFactCycle([], () => 0)).toEqual([]);
   });
 });
 
@@ -1447,6 +1424,12 @@ describe('Quiz', () => {
       expect(element.querySelector('.round-summary')!.textContent).toContain(
         'You got 10 of 10 right.',
       );
+      expect(element.querySelector('[data-daily="done"]')!.classList).toContain('visually-hidden');
+      expect(element.querySelector('.round-summary')!.textContent).not.toContain(
+        'Daily challenge complete',
+      );
+      expect(element.querySelector('[data-daily="progress"]')).toBeNull();
+      expect(element.querySelector('.quiz-progress')).toBeNull();
       expect(element.querySelector('[data-share="score"]')!.textContent).toContain('10/10');
 
       element.querySelector<HTMLButtonElement>('button.daily-exit')!.click();
@@ -1560,6 +1543,8 @@ describe('Quiz', () => {
 
       details.querySelector('summary')!.click();
       expect(details.open).toBe(true);
+      expect(getComputedStyle(details).display).toBe('contents');
+      expect(getComputedStyle(element.querySelector('.quiz-filters')!).width).toBe('100%');
     });
 
     it('uses German and French labels', async () => {
@@ -1623,6 +1608,17 @@ describe('Quiz', () => {
       expect(choices()).toHaveLength(4);
       expect(select(element, 'class').value).toBe('');
       expect(element.querySelector('button.reset-filters')).toBeNull();
+      expect(document.activeElement).toBe(choices()[0]);
+    });
+
+    it('focuses the Options summary after clearing filters when no choices are available', async () => {
+      const { fixture, element, refresh } = await setup(vi.fn(() => of(wild.slice(0, 3))));
+
+      fixture.componentInstance.clearFilters();
+      await refresh();
+
+      expect(element.querySelector('button.choice')).toBeNull();
+      expect(document.activeElement).toBe(element.querySelector('details.quiz-options summary'));
     });
 
     it('asks each matching fact once, then starts a new round', async () => {

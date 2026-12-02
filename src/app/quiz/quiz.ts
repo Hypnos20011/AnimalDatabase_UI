@@ -294,19 +294,6 @@ export function pickChoices(
   return choices.size === QUIZ_CHOICES ? shuffle([...choices.values()], random) : null;
 }
 
-export function orderFactCycle<T extends { id: number }>(
-  items: readonly T[],
-  random: () => number,
-  previousId?: number,
-): T[] {
-  if (items.length === 0) return [];
-  const order = shuffle(items, random);
-  if (previousId != null && order.length > 1 && order[0].id === previousId) {
-    order.push(order.shift()!);
-  }
-  return order;
-}
-
 export function buildFactRound(
   facts: readonly QuizFact[],
   animals: readonly Animal[],
@@ -426,6 +413,7 @@ export class Quiz {
   private nextButton = viewChild<ElementRef<HTMLButtonElement>>('nextButton');
   private choiceButtons = viewChildren<ElementRef<HTMLButtonElement>>('choiceButton');
   private resultCard = viewChild<ElementRef<HTMLElement>>('resultCard');
+  private optionsSummary = viewChild<ElementRef<HTMLElement>>('optionsSummary');
   private shareTimers = new Map<'daily' | 'best', ReturnType<typeof setTimeout>>();
   private shareLock: 'daily' | 'best' | null = null;
 
@@ -623,6 +611,9 @@ export class Quiz {
     this.classFilter.set('');
     this.habitatFilter.set('');
     this.startRound();
+    this.focusLater(
+      () => this.choiceButtons()[0]?.nativeElement ?? this.optionsSummary()?.nativeElement,
+    );
   }
 
   setPracticeMode(active: boolean): void {
