@@ -37,7 +37,18 @@ describe('LanguageService.tValue', () => {
     const i18n = TestBed.inject(LanguageService);
     const values: Array<['class' | 'habitat' | 'iucn', string]> = [
       ...['mammal', 'bird', 'reptile', 'amphibian', 'fish', 'invertebrate'].map((v) => ['class', v] as ['class', string]),
-      ...['forest', 'grassland', 'desert', 'mountains', 'wetland', 'freshwater', 'ocean', 'deep sea', 'underground'].map(
+      ...[
+        'forest',
+        'tropical rainforest',
+        'grassland',
+        'desert',
+        'mountains',
+        'wetland',
+        'freshwater',
+        'ocean',
+        'deep sea',
+        'underground',
+      ].map(
         (v) => ['habitat', v] as ['habitat', string],
       ),
       ...[

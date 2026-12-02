@@ -206,6 +206,7 @@ export const fr: Record<TranslationKey, string> = {
   'class.invertebrate': 'Invertébré',
   'class.unknown': 'Inconnue',
   'habitat.forest': 'Forêt',
+  'habitat.tropical rainforest': 'Forêt tropicale humide',
   'habitat.grassland': 'Prairie',
   'habitat.desert': 'Désert',
   'habitat.mountains': 'Montagnes',
