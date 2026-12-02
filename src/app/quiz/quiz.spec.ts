@@ -646,9 +646,12 @@ describe('Quiz', () => {
   }
 
   it('starts with a fact question and keeps its photo hidden until answered', async () => {
-    const { element, choices, stat, getAll } = await setup();
+    const { fixture, element, choices, stat, getAll } = await setup();
 
     expect(getAll).toHaveBeenCalledWith('en');
+    expect(getComputedStyle(fixture.nativeElement).maxWidth).toBe('768px');
+    expect(getComputedStyle(fixture.nativeElement).marginInline).toBe('auto');
+    expect(getComputedStyle(element.querySelector('.quiz-score')!).flexWrap).toBe('wrap');
     expect(element.querySelector('h2')!.textContent).toBe('Fact quiz');
     expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Okapi?');
     expect(element.querySelector('button.show-solution')!.textContent!.trim()).toBe(
@@ -665,6 +668,12 @@ describe('Quiz', () => {
     ]);
     expect(stat('score')).toBe('0/0');
     expect(stat('streak')).toBe('0');
+    expect(stat('best')).toBe('0');
+    const progress = element.querySelector<HTMLProgressElement>('.quiz-progress')!;
+    expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
+      `Question 1 of ${progress.max}`,
+    );
+    expect(progress.value).toBe(0);
     expect(element.querySelector('.result')).toBeNull();
   });
 
@@ -1242,6 +1251,7 @@ describe('Quiz', () => {
           .sort(),
       ).toEqual(['Axolotl', 'Aye-aye', 'Okapi', 'Shoebill']);
       expect(stat('score')).toBe('0/0');
+      expect(element.querySelector<HTMLDetailsElement>('details.quiz-options')!.open).toBe(true);
       expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
         'Question 1 of 4',
       );
@@ -1387,6 +1397,8 @@ describe('Quiz', () => {
       expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.value).toBe(0);
       expect(element.querySelector('select.filter-class')).toBeNull();
       expect(element.querySelector('button.practice-missed')).toBeNull();
+      expect(element.querySelector('details.quiz-options')).toBeNull();
+      expect(dailyBtn(element).closest('details')).toBeNull();
       expect(choices()).toHaveLength(4);
       expect(element.querySelector('.quiz-photo')).toBeNull();
     });
@@ -1527,8 +1539,12 @@ describe('Quiz', () => {
     };
 
     it('lists classes and habitats with translated labels', async () => {
+      localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
       const { element } = await setup(vi.fn(() => of(wild)));
+      const details = element.querySelector<HTMLDetailsElement>('details.quiz-options')!;
 
+      expect(details.open).toBe(false);
+      expect(details.querySelector('summary')!.textContent!.trim()).toBe('Options');
       expect(options(select(element, 'class'))).toEqual(['All', 'Amphibian', 'Bird', 'Mammal']);
       expect(options(select(element, 'habitat'))).toEqual([
         'All',
@@ -1538,11 +1554,20 @@ describe('Quiz', () => {
         'Wetland',
       ]);
       expect(select(element, 'class').value).toBe('');
+      expect(details.contains(select(element, 'class'))).toBe(true);
+      expect(details.contains(select(element, 'habitat'))).toBe(true);
+      expect(details.contains(element.querySelector('button.practice-missed'))).toBe(true);
+
+      details.querySelector('summary')!.click();
+      expect(details.open).toBe(true);
     });
 
     it('uses German and French labels', async () => {
       localStorage.setItem('language', 'de');
       const de = await setup(vi.fn(() => of(wild)));
+      expect(de.element.querySelector('details.quiz-options summary')!.textContent!.trim()).toBe(
+        'Optionen',
+      );
       expect(options(select(de.element, 'class'))).toEqual([
         'Alle',
         'Amphibie',
@@ -1553,6 +1578,9 @@ describe('Quiz', () => {
 
       TestBed.inject(LanguageService).setLanguage('fr');
       await de.refresh();
+      expect(de.element.querySelector('details.quiz-options summary')!.textContent!.trim()).toBe(
+        'Options',
+      );
       expect(options(select(de.element, 'class'))).toEqual([
         'Tous',
         'Amphibien',
@@ -1566,6 +1594,7 @@ describe('Quiz', () => {
       const names = () => choices().map((b) => b.querySelector('.choice-name')!.textContent);
 
       await change(select(element, 'class'), 'mammal', refresh);
+      expect(element.querySelector<HTMLDetailsElement>('details.quiz-options')!.open).toBe(true);
       expect(choices()).toHaveLength(4);
       for (const name of names()) {
         expect(['Okapi', 'Aye-aye', 'Tapir', 'Lion', 'Wolf']).toContain(name);

@@ -166,6 +166,7 @@ export const en = {
   'quiz.filter.class': 'Class',
   'quiz.filter.habitat': 'Habitat',
   'quiz.filter.all': 'All',
+  'quiz.options': 'Options',
   'quiz.filter.empty':
     'Not enough animals for this filter. The quiz needs four different names and a matching fact.',
   'quiz.filter.reset': 'Show all animals',

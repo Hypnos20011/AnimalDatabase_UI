@@ -1,33 +1,43 @@
 :host {
   display: block;
-  max-width: 40rem;
+  max-width: 48rem;
+  margin-inline: auto;
 }
 
 .quiz-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  margin-bottom: 1.25rem;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
 }
 
 .quiz-head h2 {
   margin: 0;
 }
 
-.quiz-modes {
+.quiz-scorebar {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.quiz-score {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin-bottom: 1rem;
-  font-size: 0.85rem;
+  flex: 1 1 100%;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.quiz-score dt {
+  color: var(--color-muted);
 }
 
 .quiz-modes .daily-best {
   margin: 0;
   color: var(--color-muted);
+  font-size: 0.8rem;
 }
 
 .daily-challenge.is-active,
@@ -37,35 +47,24 @@
   gap: 0.75rem;
 }
 
-.quiz-progress {
-  width: 100%;
-  height: 0.4rem;
-  accent-color: var(--color-accent);
-}
-
-.quiz-score {
-  display: flex;
-  gap: 1.25rem;
-  margin: 0;
-  font-size: 0.85rem;
-}
-
-.quiz-score div {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.quiz-score dt {
-  color: var(--color-muted);
-}
-
 .quiz-score dd {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   margin: 0;
+  font-size: 1.25rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.quiz-progress-block {
+  flex: 1 1 100%;
+}
+
+.quiz-progress {
+  width: 100%;
+  height: 0.4rem;
+  accent-color: var(--color-accent);
 }
 
 .share-best {
@@ -178,13 +177,6 @@
 .practice-missed.is-active {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
-}
-
-.quiz-empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
 }
 
 .quiz-photo {
@@ -301,6 +293,11 @@
 }
 
 @media (max-width: 600px) {
+  .quiz-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
   .quiz-choices {
     grid-template-columns: 1fr;
   }

@@ -169,6 +169,7 @@ export const fr: Record<TranslationKey, string> = {
   'quiz.filter.class': 'Classe',
   'quiz.filter.habitat': 'Habitat',
   'quiz.filter.all': 'Tous',
+  'quiz.options': 'Options',
   'quiz.filter.empty':
     'Pas assez d’animaux pour ce filtre. Le quiz a besoin de quatre noms différents et d’un fait correspondant.',
   'quiz.filter.reset': 'Afficher tous les animaux',

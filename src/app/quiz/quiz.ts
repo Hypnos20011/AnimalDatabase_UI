@@ -451,6 +451,7 @@ export class Quiz {
   habitatFilter = signal('');
   dailyShareStatus = signal<'copied' | 'error' | null>(null);
   bestShareStatus = signal<'copied' | 'error' | null>(null);
+  optionsOpen = signal(false);
 
   missedCount = computed(() => this.missedIds().length);
   filterActive = computed(() => !!this.classFilter() || !!this.habitatFilter());
@@ -484,6 +485,7 @@ export class Quiz {
       !this.dailyMode() &&
       (this.classes().length > 0 || this.habitats().length > 0 || this.missedCount() > 0),
   );
+  optionsExpanded = computed(() => this.optionsOpen() || this.poolRestricted());
 
   answered = computed(() => this.picked() !== null || this.solutionShown());
   correct = computed(() => this.picked() !== null && this.picked() === this.round()?.answer.id);
@@ -627,6 +629,15 @@ export class Quiz {
     if (this.dailyMode() || active === this.practiceMode()) return;
     this.practiceMode.set(active);
     this.startRound();
+  }
+
+  onOptionsToggle(event: Event): void {
+    const details = event.currentTarget as HTMLDetailsElement;
+    if (this.poolRestricted()) {
+      details.open = true;
+      return;
+    }
+    this.optionsOpen.set(details.open);
   }
 
   setDailyMode(active: boolean): void {
