@@ -25,13 +25,13 @@ const okapi = {
   lifespanMonthsMax: null,
   iucnStatus: 'endangered',
   habitat: null,
-  habitatType: null,
+  habitatTypes: [],
   rangeRegion: null,
   profile: null,
   thumbnailUrl: null,
   createdAt: '2026-10-08T10:00:00',
   updatedAt: '2026-10-08T10:00:00',
-} as Animal;
+} as unknown as Animal;
 
 describe('AnimalDetail favorite toggle', () => {
   beforeEach(() => localStorage.clear());

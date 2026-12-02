@@ -42,6 +42,10 @@ export class AnimalDetail {
     });
   }
 
+  habitatTypesText(types: string[] | null | undefined): string {
+    return (types ?? []).map((type) => this.i18n.tValue('habitat', type)).join(', ');
+  }
+
   showCaption(img: AnimalImage): boolean {
     const animal = this.animal();
     return (

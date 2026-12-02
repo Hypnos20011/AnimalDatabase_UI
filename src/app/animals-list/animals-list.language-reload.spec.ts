@@ -26,7 +26,7 @@ function animal(id: number, commonName: string): Animal {
     lifespanMonthsMax: null,
     iucnStatus: 'Critically Endangered',
     habitat: null,
-    habitatType: 'freshwater',
+    habitatTypes: ['freshwater'],
     rangeRegion: null,
     profile: null,
     thumbnailUrl: null,

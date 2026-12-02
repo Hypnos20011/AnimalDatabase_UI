@@ -77,9 +77,10 @@ export interface DailyBest {
 }
 
 export function matchesFilter(animal: Animal, filter: QuizFilter): boolean {
+  const habitat = categoryKey(filter.habitatType);
   return (
     (!filter.taxonomicClass || animal.taxonomicClass === filter.taxonomicClass) &&
-    (!filter.habitatType || animal.habitatType === filter.habitatType)
+    (!habitat || (animal.habitatTypes ?? []).some((type) => categoryKey(type) === habitat))
   );
 }
 
@@ -250,6 +251,19 @@ function categoryKey(value: string | null | undefined): string | null {
   return value?.trim().toLowerCase() || null;
 }
 
+export function sharesHabitatType(
+  first: Pick<Animal, 'habitatTypes'>,
+  second: Pick<Animal, 'habitatTypes'>,
+): boolean {
+  const secondTypes = new Set(
+    (second.habitatTypes ?? []).map(categoryKey).filter((type): type is string => type !== null),
+  );
+  return (first.habitatTypes ?? []).some((type) => {
+    const key = categoryKey(type);
+    return key !== null && secondTypes.has(key);
+  });
+}
+
 export function pickChoices(
   answer: Animal,
   pool: readonly Animal[],
@@ -262,20 +276,19 @@ export function pickChoices(
     (animal) => animal.commonName?.trim() && nameKey(animal) !== answerKey,
   );
   const answerClass = categoryKey(answer.taxonomicClass);
-  const answerHabitat = categoryKey(answer.habitatType);
+  const answerHasHabitats = (answer.habitatTypes ?? []).some((habitat) => !!categoryKey(habitat));
   const buckets = answerClass
     ? [
-        answerHabitat
-          ? candidates.filter(
-              (animal) =>
-                categoryKey(animal.taxonomicClass) === answerClass &&
-                categoryKey(animal.habitatType) === answerHabitat,
+        answerHasHabitats
+          ? candidates.filter((animal) =>
+              categoryKey(animal.taxonomicClass) === answerClass &&
+              sharesHabitatType(answer, animal),
             )
           : [],
         candidates.filter(
           (animal) =>
             categoryKey(animal.taxonomicClass) === answerClass &&
-            (!answerHabitat || categoryKey(animal.habitatType) !== answerHabitat),
+            (!answerHasHabitats || !sharesHabitatType(answer, animal)),
         ),
         candidates.filter((animal) => categoryKey(animal.taxonomicClass) !== answerClass),
       ]
@@ -455,7 +468,7 @@ export class Quiz {
   habitats = computed(() =>
     this.sortedLabels(
       'habitat',
-      this.animals().map((a) => a.habitatType),
+      this.animals().flatMap((animal) => animal.habitatTypes ?? []).map(categoryKey),
     ),
   );
   questionNumber = computed(() => this.index() + 1);

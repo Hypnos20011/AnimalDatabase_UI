@@ -31,7 +31,7 @@ const okapi = {
   iucnStatus: 'endangered',
   iucnTaxonId: null,
   habitat: 'Dense rainforest',
-  habitatType: 'forest',
+  habitatTypes: ['forest'],
   rangeRegion: 'Congo',
   profile: 'A shy forest giraffe. Fun fact: It cleans its ears with its tongue.',
   thumbnailUrl: null,
@@ -126,7 +126,7 @@ describe('AnimalDetail translation', () => {
       'IUCN status',
       'Weight',
       'Lifespan',
-      'Habitat type',
+      'Habitat types',
       'Habitat',
       'Range',
     ]);
@@ -167,7 +167,7 @@ describe('AnimalDetail translation', () => {
       'IUCN-Status',
       'Gewicht',
       'Lebensdauer',
-      'Lebensraumtyp',
+      'Lebensraumtypen',
       'Lebensraum',
       'Verbreitung',
     ]);
@@ -297,6 +297,19 @@ describe('AnimalDetail translation', () => {
       dd.textContent!.trim(),
     );
     expect(values).toContain('S\u00e4ugetier');
+  });
+
+  it('renders translated habitat types in stored order', async () => {
+    localStorage.setItem('language', 'de');
+    const { element } = await render({
+      animal: { ...okapi, habitatTypes: ['ocean', 'freshwater'] },
+    });
+    const habitatFact = Array.from(element.querySelectorAll('.facts .fact')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Lebensraumtypen',
+    );
+    expect(habitatFact?.querySelector('dd')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Ozean, Süßwasser',
+    );
   });
 
   it('shows the English values by default', async () => {

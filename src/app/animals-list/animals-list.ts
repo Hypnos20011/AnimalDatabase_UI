@@ -183,7 +183,9 @@ export class AnimalsList {
   availableHabitats = computed(() => {
     const set = new Set<string>();
     for (const a of this.animals()) {
-      if (a.habitatType) set.add(a.habitatType);
+      for (const habitat of a.habitatTypes ?? []) {
+        if (habitat) set.add(habitat);
+      }
     }
     return Array.from(set).sort();
   });
@@ -214,7 +216,10 @@ export class AnimalsList {
         return false;
       }
 
-      if (habitats.size > 0 && (!animal.habitatType || !habitats.has(animal.habitatType))) {
+      if (
+        habitats.size > 0 &&
+        !(animal.habitatTypes ?? []).some((habitat) => habitats.has(habitat))
+      ) {
         return false;
       }
 
@@ -413,7 +418,7 @@ export class AnimalsList {
   }
 
   habitatsCount(habitat: string): number {
-    return this.animals().filter((animal) => animal.habitatType === habitat).length;
+    return this.animals().filter((animal) => (animal.habitatTypes ?? []).includes(habitat)).length;
   }
 
   toggleStatus(status: string): void {
@@ -519,7 +524,7 @@ export class AnimalsList {
   previewExtra(animal: Animal): string {
     return [
       animal.family,
-      animal.habitatType ? this.i18n.tValue('habitat', animal.habitatType) : null,
+      (animal.habitatTypes ?? []).map((habitat) => this.i18n.tValue('habitat', habitat)).join(', '),
     ]
       .filter((part) => !!part?.trim())
       .join(' / ');

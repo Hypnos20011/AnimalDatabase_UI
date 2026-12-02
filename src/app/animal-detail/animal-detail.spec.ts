@@ -30,13 +30,13 @@ const okapi = {
   lifespanMonthsMax: 360,
   iucnStatus: 'endangered',
   habitat: null,
-  habitatType: null,
+  habitatTypes: [],
   rangeRegion: null,
   profile: null,
   thumbnailUrl: null,
   createdAt: '2026-10-08T10:00:00',
   updatedAt: '2026-10-08T10:00:00',
-} as Animal;
+} as unknown as Animal;
 
 describe('AnimalDetail delete confirmation', () => {
   beforeAll(() => {
@@ -1104,22 +1104,22 @@ describe('AnimalDetail habitat', () => {
   it('shows the habitat type and the full habitat text', async () => {
     const { fact } = await setup({
       ...okapi,
-      habitatType: 'forest',
+      habitatTypes: ['forest'],
       habitat: 'Dense tropical rainforest',
     });
-    expect(fact('Habitat type')).toBe('Forest');
+    expect(fact('Habitat types')).toBe('Forest');
     expect(fact('Habitat')).toBe('Dense tropical rainforest');
   });
 
   it('keeps the habitat text when there is no habitat type', async () => {
     const { fact } = await setup({ ...okapi, habitat: 'Dense tropical rainforest' });
-    expect(fact('Habitat type')).toBeUndefined();
+    expect(fact('Habitat types')).toBeUndefined();
     expect(fact('Habitat')).toBe('Dense tropical rainforest');
   });
 
   it('shows the habitat type when there is no habitat text', async () => {
-    const { fact } = await setup({ ...okapi, habitatType: 'deep sea' });
-    expect(fact('Habitat type')).toBe('Deep sea');
+    const { fact } = await setup({ ...okapi, habitatTypes: ['deep sea'] });
+    expect(fact('Habitat types')).toBe('Deep sea');
     expect(fact('Habitat')).toBeUndefined();
   });
 });

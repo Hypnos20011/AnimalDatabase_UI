@@ -33,6 +33,7 @@ import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
 import { LanguageService } from '../shared/i18n/language.service';
 import { apiErrorMessage } from '../shared/api-error';
 import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
+import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import {
   checkAnimalPlausibility,
@@ -161,19 +162,8 @@ export class AnimalForm {
     'not evaluated',
   ];
 
-  readonly habitatTypes = [
-    'forest',
-    'tropical rainforest',
-    'grassland',
-    'savanna',
-    'desert',
-    'mountains',
-    'wetland',
-    'freshwater',
-    'ocean',
-    'deep sea',
-    'underground',
-  ];
+  readonly habitatTypes = HABITAT_TYPES;
+  readonly maxHabitatTypes = MAX_HABITAT_TYPES;
 
   editing = computed(() => !!this.id());
   loadingAnimal = signal(false);
@@ -229,7 +219,10 @@ export class AnimalForm {
       iucnStatus: [''],
       iucnTaxonId: [null as number | null, positiveInteger],
       habitat: ['', Validators.maxLength(255)],
-      habitatType: ['', Validators.maxLength(30)],
+      habitatTypes: this.fb.nonNullable.control<string[]>(
+        [],
+        Validators.maxLength(MAX_HABITAT_TYPES),
+      ),
       rangeRegion: ['', Validators.maxLength(255)],
       profile: ['', Validators.maxLength(20000)],
       sourceUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
@@ -243,6 +236,10 @@ export class AnimalForm {
   });
   private formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
+  });
+  habitatTypesFull = computed(() => {
+    this.formValue();
+    return this.form.controls.habitatTypes.value.length >= MAX_HABITAT_TYPES;
   });
   showWingspan = computed(() => {
     this.formValue();
@@ -282,6 +279,19 @@ export class AnimalForm {
   blockNewline(event: Event): void {
     const keyboardEvent = event as KeyboardEvent;
     if (keyboardEvent.key === 'Enter' && !keyboardEvent.isComposing) keyboardEvent.preventDefault();
+  }
+
+  isHabitatTypeSelected(type: string): boolean {
+    return this.form.controls.habitatTypes.value.includes(type);
+  }
+
+  toggleHabitatType(type: string): void {
+    const selected = this.form.controls.habitatTypes.value;
+    if (selected.includes(type)) {
+      this.form.controls.habitatTypes.setValue(selected.filter((item) => item !== type));
+    } else if (selected.length < MAX_HABITAT_TYPES) {
+      this.form.controls.habitatTypes.setValue([...selected, type]);
+    }
   }
 
   duplicates = computed(() => {
@@ -386,7 +396,7 @@ export class AnimalForm {
       iucnStatus: this.text(v.iucnStatus),
       iucnTaxonId: v.iucnTaxonId === null ? null : Number(v.iucnTaxonId),
       habitat: this.text((v.habitat ?? '').replace(/\s*[\r\n]+\s*/g, ' ')),
-      habitatType: this.text(v.habitatType),
+      habitatTypes: [...(v.habitatTypes ?? [])],
       rangeRegion: this.text(v.rangeRegion),
       profile: this.text(v.profile),
       sourceUrl: this.text(v.sourceUrl),
@@ -919,7 +929,7 @@ export class AnimalForm {
           iucnStatus: animal.iucnStatus ?? '',
           iucnTaxonId: animal.iucnTaxonId ?? null,
           habitat: animal.habitat ?? '',
-          habitatType: animal.habitatType ?? '',
+          habitatTypes: [...(animal.habitatTypes ?? [])],
           rangeRegion: animal.rangeRegion ?? '',
           profile: animal.profile ?? '',
           sourceUrl: animal.sourceUrl ?? '',

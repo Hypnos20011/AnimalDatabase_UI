@@ -49,6 +49,19 @@ describe('French', () => {
     expect(i18n.t('detail.wingspan')).toBe('Envergure');
   });
 
+  it('translates the plural habitat type labels in all supported languages', () => {
+    const i18n = TestBed.inject(LanguageService);
+    i18n.setLanguage('en');
+    expect(i18n.t('form.habitatTypes')).toBe('Habitat types');
+    expect(i18n.t('detail.habitatTypes')).toBe('Habitat types');
+    i18n.setLanguage('de');
+    expect(i18n.t('form.habitatTypes')).toBe('Lebensraumtypen');
+    expect(i18n.t('detail.habitatTypes')).toBe('Lebensraumtypen');
+    i18n.setLanguage('fr');
+    expect(i18n.t('form.habitatTypes')).toBe('Types d’habitat');
+    expect(i18n.t('detail.habitatTypes')).toBe('Types d’habitat');
+  });
+
   it('uses French plural rules', () => {
     localStorage.setItem('language', 'fr');
     const i18n = TestBed.inject(LanguageService);

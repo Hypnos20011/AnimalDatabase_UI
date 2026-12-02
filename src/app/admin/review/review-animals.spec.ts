@@ -10,7 +10,7 @@ import { ReviewAnimals } from './review-animals';
 
 const animal = {
   id: 1, commonName: 'Okapi', scientificName: 'Okapia johnstoni', family: 'Giraffidae',
-  taxonomicClass: 'mammal', habitatType: 'forest', submittedBy: 'tester', status: 'pending',
+  taxonomicClass: 'mammal', habitatTypes: ['forest'], submittedBy: 'tester', status: 'pending',
   thumbnailUrl: 'https://example.org/okapi.jpg', createdAt: '2026-01-01T00:00:00Z',
 } as unknown as Animal;
 
@@ -55,12 +55,14 @@ describe('ReviewAnimals', () => {
       scientificName: null,
       family: 'Giraffidae',
       taxonomicClass: null,
-      habitatType: 'forest',
+      habitatTypes: ['ocean', 'forest'],
       submittedBy: 'admin',
     } as unknown as Animal;
     const { element } = setup(() => of([submittedByAdmin]));
 
-    expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe('Giraffidae · forest');
+    expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe(
+      'Giraffidae · ocean, forest',
+    );
     expect(element.textContent).toContain('Submitted by admin');
   });
 

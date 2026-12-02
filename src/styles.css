@@ -801,6 +801,61 @@ app-animal-detail .review-note {
   background: var(--color-accent);
 }
 
+app-animal-form .habitat-types {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+app-animal-form .habitat-types legend {
+  padding: 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+app-animal-form .habitat-type-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+app-animal-form label.habitat-type-option {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-weight: 500;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+app-animal-form .habitat-type-option.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+app-animal-form .habitat-type-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+app-animal-form .habitat-type-option input {
+  width: 1rem;
+  min-width: 1rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
 app-animal-form .submitted {
   max-width: 32rem;
   margin: 2rem auto;

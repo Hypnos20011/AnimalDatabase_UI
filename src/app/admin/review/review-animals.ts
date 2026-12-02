@@ -27,7 +27,12 @@ export class ReviewAnimals {
   rows = signal<Animal[]>([]);
   displayRows = computed(() => this.rows().map((animal) => ({
     animal,
-    metadata: [animal.scientificName, animal.family, animal.taxonomicClass, animal.habitatType]
+    metadata: [
+      animal.scientificName,
+      animal.family,
+      animal.taxonomicClass,
+      (animal.habitatTypes ?? []).join(', '),
+    ]
       .map((value) => value?.trim())
       .filter(Boolean)
       .join(' · '),

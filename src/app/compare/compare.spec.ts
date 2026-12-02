@@ -32,7 +32,7 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     iucnStatus: null,
     iucnTaxonId: null,
     habitat: null,
-    habitatType: null,
+    habitatTypes: [],
     rangeRegion: null,
     profile: null,
     sourceUrl: null,
@@ -50,7 +50,7 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
 const okapi = animal(1, 'Okapi', {
   scientificName: 'Okapia johnstoni',
   family: 'Giraffidae',
-  habitatType: 'forest',
+  habitatTypes: ['forest'],
   habitat: 'Rainforest',
   rangeRegion: 'DR Congo',
   lengthMmMin: 1900,
@@ -66,7 +66,7 @@ const okapi = animal(1, 'Okapi', {
 const axolotl = animal(2, 'Axolotl', {
   scientificName: 'Ambystoma mexicanum',
   taxonomicClass: 'amphibian',
-  habitatType: 'freshwater',
+  habitatTypes: ['freshwater'],
   rangeRegion: 'Mexico',
   lifespanMonthsMax: 180,
   iucnStatus: 'critically endangered',
@@ -156,7 +156,7 @@ describe('Compare', () => {
     expect(element.querySelector('a.animal-name')!.getAttribute('href')).toBe('/animals/1');
     expect(row('scientificName')).toEqual(['Okapia johnstoni', 'Ambystoma mexicanum']);
     expect(row('class')).toEqual(['Mammal', 'Amphibian']);
-    expect(row('habitatType')).toEqual(['Forest', 'Freshwater']);
+    expect(row('habitatTypes')).toEqual(['Forest', 'Freshwater']);
     expect(row('habitat')).toEqual(['Rainforest', 'Unknown']);
     expect(row('range')).toEqual(['DR Congo', 'Mexico']);
     expect(row('length')).toEqual(['1.9–2.5 m', 'Unknown']);
@@ -168,6 +168,23 @@ describe('Compare', () => {
       'Fun fact It cleans its ears with its tongue.',
       'Profile A salamander that keeps its larval features.',
     ]);
+  });
+
+  it('shows translated habitat types in stored order and unknown for an empty list', async () => {
+    localStorage.setItem('language', 'de');
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(
+        id === 1
+          ? { ...okapi, habitatTypes: ['ocean', 'forest'] }
+          : { ...axolotl, habitatTypes: [] },
+      ),
+    );
+    const { element, row } = await setup('/compare', getById);
+
+    expect(element.querySelector('tr[data-row="habitatTypes"] th')?.textContent?.trim())
+      .toBe('Lebensraumtypen');
+    expect(row('habitatTypes')).toEqual(['Ozean, Wald', 'Unbekannt']);
   });
 
   it('shows a wingspan row with a formatted range and an unknown legacy value', async () => {

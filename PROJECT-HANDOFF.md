@@ -584,6 +584,7 @@ notes, not re-checked today:
   IUCN dropdowns, a Domesticated checkbox, and 4 picture URL fields (Male, Female, Baby, Other)
   with previews and an `http(s)://` check. Existing captions are kept on edit; new images get the
   field label as caption.
+- Habitat types are saved in selection order, with the first selected type as primary.
 - **Duplicate warning** (yellow box under Common name): lists existing animals whose common name
   **or** scientific name equals what's typed, ignoring case and extra spaces. The animal being
   edited is excluded. It's only a warning; saving isn't blocked.

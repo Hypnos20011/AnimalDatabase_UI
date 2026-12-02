@@ -49,6 +49,7 @@ Animal texts (name, habitat, range, profile) are stored in English in `animals` 
 `animal_translations`. The API reads them with `COALESCE(t.field, a.field)`, so any field without a translation in
 the chosen language shows the English text. German translations are entered in the admin form. French has no
 animal translations yet, so French visitors get French menus and labels with English animal texts.
+Animals can have up to five ordered habitat types; the first is the primary type.
 
 To add another language: add the code to `SUPPORTED_LANGUAGES` and to the API's `SupportedLanguages.All`, add a
 dictionary file with every key from `en.ts`, list it in `dictionaries.ts` and register its Angular locale in

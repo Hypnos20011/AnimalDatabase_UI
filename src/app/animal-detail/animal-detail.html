@@ -208,10 +208,10 @@
               <dt>{{ i18n.t('detail.lifespan') }}</dt>
               <dd>{{ lifespan || i18n.t('detail.unknown') }}</dd>
             </div>
-            @if (animal()!.habitatType; as habitat) {
+            @if (animal()!.habitatTypes?.length) {
               <div class="fact">
-                <dt>{{ i18n.t('detail.habitatType') }}</dt>
-                <dd class="habitat-type">{{ i18n.tValue('habitat', habitat) }}</dd>
+                <dt>{{ i18n.t('detail.habitatTypes') }}</dt>
+                <dd class="habitat-type">{{ habitatTypesText(animal()!.habitatTypes) }}</dd>
               </div>
             }
             @if (animal()!.habitat) {

@@ -26,7 +26,7 @@ function animal(id: number, commonName: string): Animal {
     lifespanMonthsMax: null,
     iucnStatus: 'Least Concern',
     habitat: null,
-    habitatType: 'forest',
+    habitatTypes: ['forest'],
     rangeRegion: null,
     profile: null,
     thumbnailUrl: null,
@@ -244,9 +244,13 @@ describe('AnimalsList translation', () => {
 
   it('translates the habitat type in the preview', async () => {
     localStorage.setItem('language', 'de');
-    const okapi = { ...animal(1, 'Okapi'), family: 'Giraffidae' } as Animal;
+    const okapi = {
+      ...animal(1, 'Okapi'),
+      family: 'Giraffidae',
+      habitatTypes: ['forest', 'ocean'],
+    } as Animal;
     const { text } = await render([okapi]);
-    expect(text('.preview-extra')).toBe('Giraffidae / Wald');
+    expect(text('.preview-extra')).toBe('Giraffidae / Wald, Ozean');
   });
 
   it('translates the match hints', async () => {

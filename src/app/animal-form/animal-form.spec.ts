@@ -597,17 +597,18 @@ describe('AnimalForm domesticated animals', () => {
   });
 });
 
-describe('AnimalForm habitat type', () => {
+describe('AnimalForm habitat types', () => {
   const okapi = {
     ...emptyMeasurements,
     id: 3,
     commonName: 'Okapi',
     isDomesticated: false,
-    habitatType: 'forest',
+    habitatTypes: ['forest'],
   } as Animal;
 
-  function setup(id?: string) {
+  function setup(id?: string, loadedAnimal: Animal = okapi) {
     const create = vi.fn(() => of(okapi));
+    const update = vi.fn(() => of(loadedAnimal));
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
@@ -616,10 +617,11 @@ describe('AnimalForm habitat type', () => {
           provide: AnimalService,
           useValue: {
             getAll: vi.fn(() => of([])),
-            getById: vi.fn(() => of(okapi)),
+            getById: vi.fn(() => of(loadedAnimal)),
             getImages: vi.fn(() => of([])),
             getTranslation: vi.fn(() => throwError(() => ({ status: 404 }))),
             create,
+            update,
           },
         },
       ],
@@ -628,16 +630,15 @@ describe('AnimalForm habitat type', () => {
     if (id) fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
     const form = fixture.componentInstance;
-    const habitatSelect = (): HTMLSelectElement =>
-      fixture.nativeElement.querySelector('select[formControlName="habitatType"]');
-    return { fixture, form, create, habitatSelect };
+    const habitatCheckboxes = (): HTMLInputElement[] =>
+      Array.from(fixture.nativeElement.querySelectorAll('.habitat-types input[type="checkbox"]'));
+    return { fixture, form, create, update, habitatCheckboxes };
   }
 
-  it('offers Unknown and every habitat type', () => {
-    const { habitatSelect } = setup();
-    const options = Array.from(habitatSelect().options).map((option) => option.value);
+  it('offers a checkbox for each allowed habitat type in order without an Unknown option', () => {
+    const { habitatCheckboxes, fixture } = setup();
+    const options = habitatCheckboxes().map((checkbox) => checkbox.value);
     expect(options).toEqual([
-      '',
       'forest',
       'tropical rainforest',
       'grassland',
@@ -650,33 +651,81 @@ describe('AnimalForm habitat type', () => {
       'deep sea',
       'underground',
     ]);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.habitat-types option[value=""]'),
+    ).toBeNull();
   });
 
-  it('starts as Unknown for a new animal', () => {
-    const { form } = setup();
-    expect(form.form.controls.habitatType.value).toBe('');
-  });
-
-  it('saves the chosen habitat type', () => {
+  it('starts empty and saves an empty array for a new animal', () => {
     const { form, create } = setup();
-    form.form.controls.commonName.setValue('Okapi');
-    form.form.controls.habitatType.setValue('deep sea');
-    form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ habitatType: 'deep sea' }));
-  });
-
-  it('saves no habitat type when Unknown is chosen', () => {
-    const { form, create } = setup();
+    expect(form.form.controls.habitatTypes.value).toEqual([]);
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ habitatType: null }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ habitatTypes: [] }));
   });
 
-  it('shows the saved habitat type when editing', () => {
-    const { fixture, form, habitatSelect } = setup('3');
+  it('appends selected types in order and saves them in that order', () => {
+    const { fixture, form, create, habitatCheckboxes } = setup();
+    form.form.controls.commonName.setValue('Okapi');
+    habitatCheckboxes().find((checkbox) => checkbox.value === 'deep sea')!.click();
     fixture.detectChanges();
-    expect(form.form.controls.habitatType.value).toBe('forest');
-    expect(habitatSelect().value).toBe('forest');
+    habitatCheckboxes().find((checkbox) => checkbox.value === 'forest')!.click();
+    fixture.detectChanges();
+    expect(
+      habitatCheckboxes().filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value),
+    ).toEqual(['forest', 'deep sea']);
+    form.submit();
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ habitatTypes: ['deep sea', 'forest'] }),
+    );
+  });
+
+  it('removes an unselected type without changing the order of the others', () => {
+    const { form } = setup();
+    form.toggleHabitatType('forest');
+    form.toggleHabitatType('ocean');
+    form.toggleHabitatType('freshwater');
+    form.toggleHabitatType('ocean');
+    expect(form.form.controls.habitatTypes.value).toEqual(['forest', 'freshwater']);
+  });
+
+  it('disables remaining types at the limit and re-enables them after a removal', () => {
+    const { fixture, form, habitatCheckboxes } = setup();
+    for (const type of ['forest', 'ocean', 'freshwater', 'desert', 'wetland']) {
+      form.toggleHabitatType(type);
+    }
+    fixture.detectChanges();
+    expect(form.habitatTypesFull()).toBe(true);
+    expect(habitatCheckboxes().filter((checkbox) => checkbox.disabled)).toHaveLength(6);
+    form.toggleHabitatType('ocean');
+    fixture.detectChanges();
+    expect(form.habitatTypesFull()).toBe(false);
+    expect(habitatCheckboxes().every((checkbox) => !checkbox.disabled)).toBe(true);
+  });
+
+  it('loads and saves multiple selected types in their stored order', () => {
+    const loaded = { ...okapi, habitatTypes: ['ocean', 'freshwater'] } as Animal;
+    const { fixture, form, update, habitatCheckboxes } = setup('3', loaded);
+    fixture.detectChanges();
+    expect(form.form.controls.habitatTypes.value).toEqual(['ocean', 'freshwater']);
+    expect(
+      habitatCheckboxes().filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value),
+    ).toEqual(['freshwater', 'ocean']);
+    form.submit();
+    expect(update).toHaveBeenCalledWith(
+      3,
+      expect.objectContaining({ habitatTypes: ['ocean', 'freshwater'] }),
+    );
+  });
+
+  it('resets the selected types to an empty array when adding another animal', () => {
+    const { form } = setup();
+    form.toggleHabitatType('forest');
+    form.addAnother();
+    expect(form.form.controls.habitatTypes.value).toEqual([]);
+    form.toggleHabitatType('ocean');
+    form.addAnother();
+    expect(form.form.controls.habitatTypes.value).toEqual([]);
   });
 });
 

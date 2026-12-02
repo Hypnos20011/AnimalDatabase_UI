@@ -278,15 +278,24 @@
     ></textarea>
   </label>
 
-  <label>
-    {{ i18n.t('form.habitatType') }}
-    <select formControlName="habitatType">
-      <option value="">{{ i18n.t('form.unknown') }}</option>
+  <fieldset class="habitat-types">
+    <legend>{{ i18n.t('form.habitatTypes') }}</legend>
+    <div class="habitat-type-options">
       @for (type of habitatTypes; track type) {
-        <option [value]="type">{{ i18n.tValue('habitat', type) }}</option>
+        <label class="habitat-type-option" [class.is-selected]="isHabitatTypeSelected(type)">
+          <input
+            type="checkbox"
+            [value]="type"
+            [checked]="isHabitatTypeSelected(type)"
+            [disabled]="habitatTypesFull() && !isHabitatTypeSelected(type)"
+            (change)="toggleHabitatType(type)"
+          />
+          <span>{{ i18n.tValue('habitat', type) }}</span>
+        </label>
       }
-    </select>
-  </label>
+    </div>
+    <p class="hint">Choose up to {{ maxHabitatTypes }}. The first one is shown first.</p>
+  </fieldset>
 
   <label>
     {{ i18n.t('form.range') }}

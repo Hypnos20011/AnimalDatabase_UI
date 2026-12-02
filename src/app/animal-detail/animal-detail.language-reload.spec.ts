@@ -28,7 +28,7 @@ function axolotl(id: number, language?: string): Animal {
     lifespanMonthsMax: null,
     iucnStatus: 'critically endangered',
     habitat: de ? 'Seen und Kan\u00e4le' : 'Lakes and canals',
-    habitatType: 'freshwater',
+    habitatTypes: ['freshwater'],
     rangeRegion: 'Mexico',
     profile: de ? 'Ein Schwanzlurch. Fun fact: Er bleibt sein Leben lang Larve.' : 'A salamander. Fun fact: It stays a larva for life.',
     thumbnailUrl: null,
