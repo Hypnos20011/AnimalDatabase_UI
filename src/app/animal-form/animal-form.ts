@@ -156,6 +156,7 @@ export class AnimalForm {
     'extinct in the wild',
     'extinct',
     'data deficient',
+    'not evaluated',
   ];
 
   readonly habitatTypes = [

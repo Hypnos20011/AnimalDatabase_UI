@@ -235,6 +235,7 @@ export const de: Record<TranslationKey, string> = {
   'iucn.extinct in the wild': 'In der Natur ausgestorben',
   'iucn.extinct': 'Ausgestorben',
   'iucn.data deficient': 'Unzureichende Datenlage',
+  'iucn.not evaluated': 'Nicht beurteilt',
   'iucn.unknown': 'Status unbekannt',
   'form.title.add': 'Tier hinzufügen',
   'form.title.edit': 'Tier bearbeiten',

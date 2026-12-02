@@ -60,6 +60,24 @@ describe('AnimalForm IUCN taxon ID', () => {
     expect(label?.querySelector('[formControlName="iucnTaxonId"]')).not.toBeNull();
   });
 
+  it('offers and saves not evaluated after data deficient', () => {
+    const { fixture, form, create } = setup();
+    const select = fixture.nativeElement.querySelector(
+      'select[formControlName="iucnStatus"]',
+    ) as HTMLSelectElement;
+    const options = Array.from(select.options);
+    const dataDeficientIndex = options.findIndex((option) => option.value === 'data deficient');
+    const notEvaluated = options[dataDeficientIndex + 1];
+
+    expect(notEvaluated.value).toBe('not evaluated');
+    expect(notEvaluated.textContent?.trim()).toBe('Not evaluated');
+
+    form.form.controls.iucnStatus.setValue('not evaluated');
+    form.submit();
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ iucnStatus: 'not evaluated' }));
+  });
+
   it('imports the taxon ID and clears a previous import when a later import omits it', () => {
     const importFromWikipedia = vi
       .fn()

@@ -7,9 +7,20 @@ const CODES: Record<string, string> = {
   'extinct in the wild': 'EW',
   extinct: 'EX',
   'data deficient': 'DD',
+  'not evaluated': 'NE',
 };
 
-export const IUCN_STATUSES_ORDER = ['least concern', 'near threatened', 'vulnerable', 'endangered', 'critically endangered', 'extinct in the wild', 'extinct', 'data deficient'];
+export const IUCN_STATUSES_ORDER = [
+  'least concern',
+  'near threatened',
+  'vulnerable',
+  'endangered',
+  'critically endangered',
+  'extinct in the wild',
+  'extinct',
+  'data deficient',
+  'not evaluated',
+];
 
 export function iucnRank(status: string): number {
   const index = IUCN_STATUSES_ORDER.indexOf(status);

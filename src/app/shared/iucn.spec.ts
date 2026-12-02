@@ -1,4 +1,4 @@
-import { NO_STATUS_CODE, iucnCode, iucnLabel } from './iucn';
+import { IUCN_STATUSES_ORDER, NO_STATUS_CODE, iucnCode, iucnLabel, iucnRank } from './iucn';
 
 describe('iucnCode', () => {
   it('maps every IUCN status to its two-letter code', () => {
@@ -10,6 +10,7 @@ describe('iucnCode', () => {
     expect(iucnCode('extinct in the wild')).toBe('EW');
     expect(iucnCode('extinct')).toBe('EX');
     expect(iucnCode('data deficient')).toBe('DD');
+    expect(iucnCode('not evaluated')).toBe('NE');
   });
 
   it('ignores case and surrounding spaces', () => {
@@ -24,6 +25,11 @@ describe('iucnCode', () => {
 
   it('falls back to the first two letters of an unknown status', () => {
     expect(iucnCode('rare')).toBe('RA');
+  });
+
+  it('orders not evaluated after data deficient and before unknown statuses', () => {
+    expect(iucnRank('not evaluated')).toBe(IUCN_STATUSES_ORDER.indexOf('data deficient') + 1);
+    expect(iucnRank('not evaluated')).toBeLessThan(iucnRank('unrecognised'));
   });
 });
 
