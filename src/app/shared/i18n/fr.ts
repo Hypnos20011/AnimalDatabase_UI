@@ -216,6 +216,7 @@ export const fr: Record<TranslationKey, string> = {
   'habitat.forest': 'Forêt',
   'habitat.tropical rainforest': 'Forêt tropicale humide',
   'habitat.grassland': 'Prairie',
+  'habitat.savanna': 'Savane',
   'habitat.desert': 'Désert',
   'habitat.mountains': 'Montagnes',
   'habitat.wetland': 'Zone humide',

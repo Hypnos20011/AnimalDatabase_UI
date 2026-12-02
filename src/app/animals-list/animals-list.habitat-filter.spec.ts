@@ -40,6 +40,7 @@ const animals = [
   animal(3, 'Giraffe', 'grassland'),
   animal(4, 'Tapir', 'forest'),
   animal(5, 'Mystery', null),
+  animal(6, 'Zebra', 'savanna'),
 ];
 
 describe('AnimalsList habitat filter', () => {
@@ -74,13 +75,38 @@ describe('AnimalsList habitat filter', () => {
 
   it('lists each habitat type once, sorted, without nulls', async () => {
     const fixture = await setup();
-    expect(fixture.componentInstance.availableHabitats()).toEqual(['deep sea', 'forest', 'grassland']);
+    expect(fixture.componentInstance.availableHabitats()).toEqual([
+      'deep sea',
+      'forest',
+      'grassland',
+      'savanna',
+    ]);
   });
 
   it('renders a chip per habitat with its label and count', async () => {
     const fixture = await setup();
     const chips = habitatChips(fixture.nativeElement as HTMLElement).map(chipText);
-    expect(chips).toEqual(['Deep sea · 1', 'Forest · 2', 'Grassland · 1']);
+    expect(chips).toEqual([
+      'Deep sea · 1',
+      'Forest · 2',
+      'Grassland · 1',
+      'Savanna · 1',
+    ]);
+  });
+
+  it('filters animals to the selected savanna habitat', async () => {
+    const fixture = await setup();
+    const savanna = habitatChips(fixture.nativeElement as HTMLElement).find((chip) =>
+      chipText(chip).startsWith('Savanna'),
+    )!;
+
+    savanna.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.filteredAnimals().map((a) => a.commonName)).toEqual([
+      'Zebra',
+    ]);
+    expect(savanna.classList.contains('active')).toBe(true);
   });
 
   it('filters the list to the selected habitat', async () => {
@@ -107,7 +133,7 @@ describe('AnimalsList habitat filter', () => {
     component.toggleHabitats('forest');
     component.toggleHabitats('forest');
     expect(component.isHabitatsActive('forest')).toBe(false);
-    expect(component.filteredAnimals().length).toBe(5);
+    expect(component.filteredAnimals().length).toBe(6);
   });
 
   it('counts selected habitats in the active filter count', async () => {
@@ -124,6 +150,6 @@ describe('AnimalsList habitat filter', () => {
     component.toggleHabitats('forest');
     component.clearAll();
     expect(component.selectedHabitats().size).toBe(0);
-    expect(component.filteredAnimals().length).toBe(5);
+    expect(component.filteredAnimals().length).toBe(6);
   });
 });

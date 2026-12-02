@@ -41,6 +41,7 @@ describe('LanguageService.tValue', () => {
         'forest',
         'tropical rainforest',
         'grassland',
+        'savanna',
         'desert',
         'mountains',
         'wetland',
