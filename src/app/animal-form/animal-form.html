@@ -238,7 +238,12 @@
 
   <label>
     {{ i18n.t('form.habitat') }}
-    <input type="text" formControlName="habitat"/>
+    <textarea
+      rows="1"
+      class="autogrow"
+      formControlName="habitat"
+      (keydown.enter)="blockNewline($event)"
+    ></textarea>
   </label>
 
   <label>
