@@ -238,6 +238,54 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
   return result;
 }
 
+function categoryKey(value: string | null | undefined): string | null {
+  return value?.trim().toLowerCase() || null;
+}
+
+export function pickChoices(
+  answer: Animal,
+  pool: readonly Animal[],
+  random: () => number = Math.random,
+): Animal[] | null {
+  if (!answer.commonName?.trim()) return null;
+  const answerKey = nameKey(answer);
+
+  const candidates = pool.filter(
+    (animal) => animal.commonName?.trim() && nameKey(animal) !== answerKey,
+  );
+  const answerClass = categoryKey(answer.taxonomicClass);
+  const answerHabitat = categoryKey(answer.habitatType);
+  const buckets = answerClass
+    ? [
+        answerHabitat
+          ? candidates.filter(
+              (animal) =>
+                categoryKey(animal.taxonomicClass) === answerClass &&
+                categoryKey(animal.habitatType) === answerHabitat,
+            )
+          : [],
+        candidates.filter(
+          (animal) =>
+            categoryKey(animal.taxonomicClass) === answerClass &&
+            (!answerHabitat || categoryKey(animal.habitatType) !== answerHabitat),
+        ),
+        candidates.filter((animal) => categoryKey(animal.taxonomicClass) !== answerClass),
+      ]
+    : [candidates];
+  const choices = new Map<string, Animal>([[answerKey, answer]]);
+
+  for (const bucket of buckets) {
+    if (choices.size === QUIZ_CHOICES) break;
+    for (const animal of shuffle(bucket, random)) {
+      if (choices.size === QUIZ_CHOICES) break;
+      const key = nameKey(animal);
+      if (!choices.has(key)) choices.set(key, animal);
+    }
+  }
+
+  return choices.size === QUIZ_CHOICES ? shuffle([...choices.values()], random) : null;
+}
+
 export function orderFactCycle<T extends { id: number }>(
   items: readonly T[],
   random: () => number,
@@ -264,16 +312,12 @@ export function buildFactRound(
   const pool = fresh.length > 0 ? fresh : linked;
   if (pool.length === 0) return null;
   const picked = pick(pool, random);
-  const choices = new Map<string, Animal>([[nameKey(picked.answer), picked.answer]]);
-  for (const animal of shuffle(named, random)) {
-    if (choices.size === QUIZ_CHOICES) break;
-    if (!choices.has(nameKey(animal))) choices.set(nameKey(animal), animal);
-  }
-  if (choices.size < QUIZ_CHOICES) return null;
+  const choices = pickChoices(picked.answer, named, random);
+  if (!choices) return null;
   return {
     fact: picked.fact,
     answer: picked.answer,
-    choices: shuffle([...choices.values()], random),
+    choices,
   };
 }
 
