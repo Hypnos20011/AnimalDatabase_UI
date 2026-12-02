@@ -263,6 +263,11 @@ export class AnimalForm {
     return this.plausibility().find((warning) => warning.code === code);
   }
 
+  blockNewline(event: Event): void {
+    const keyboardEvent = event as KeyboardEvent;
+    if (keyboardEvent.key === 'Enter' && !keyboardEvent.isComposing) keyboardEvent.preventDefault();
+  }
+
   duplicates = computed(() => {
     const common = this.normalize(this.commonNameValue());
     const scientific = this.normalize(this.scientificNameValue());
@@ -362,7 +367,7 @@ export class AnimalForm {
       lifespanMonthsMax: this.canonical(v.lifespanMax, 'lifespan', v.lifespanUnit ?? 'year'),
       iucnStatus: this.text(v.iucnStatus),
       iucnTaxonId: v.iucnTaxonId === null ? null : Number(v.iucnTaxonId),
-      habitat: this.text(v.habitat),
+      habitat: this.text((v.habitat ?? '').replace(/\s*[\r\n]+\s*/g, ' ')),
       habitatType: this.text(v.habitatType),
       rangeRegion: this.text(v.rangeRegion),
       profile: this.text(v.profile),
