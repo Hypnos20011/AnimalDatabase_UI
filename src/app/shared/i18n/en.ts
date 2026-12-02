@@ -141,6 +141,7 @@ export const en = {
   'compare.ready': 'Compare {a} and {b}',
   'quiz.title': 'Fact quiz',
   'quiz.photoAlt': 'Photo shown with this question',
+  'quiz.photoQuestion': 'Which animal is this?',
   'quiz.showSolution': 'Show solution',
   'quiz.funFact': 'Fun fact',
   'quiz.revealed': 'It is the {name}.',

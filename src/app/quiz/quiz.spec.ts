@@ -8,6 +8,7 @@ import { QUIZ_FACT_LIST, QuizFact } from './quiz-facts';
 import {
   buildDailyPlan,
   buildFactRound,
+  buildPhotoRound,
   matchFactAnimal,
   orderFactCycle,
   pickChoices,
@@ -202,7 +203,8 @@ describe('buildFactRound', () => {
     const round = buildFactRound(testFacts, zoo, () => 0)!;
 
     expect(round.answer.commonName).toBe('Okapi');
-    expect(round.fact.commonName).toBe('Okapi');
+    expect(round.fact?.commonName).toBe('Okapi');
+    expect(round.kind).toBe('fact');
     expect(round.choices).toHaveLength(4);
     expect(round.choices).toContain(round.answer);
     expect(new Set(round.choices.map((a) => a.commonName)).size).toBe(4);
@@ -329,6 +331,46 @@ describe('buildFactRound', () => {
   });
 });
 
+describe('buildPhotoRound', () => {
+  it('picks a photographed answer and includes its matching curated fact when available', () => {
+    const scorpion = classed(8, 'Scorpion', 'invertebrate', 'desert', 'https://example.org/scorpion.jpg');
+    const round = buildPhotoRound(testFacts, [...wild, scorpion], () => 0)!;
+
+    expect(round.kind).toBe('photo');
+    expect(round.answer.thumbnailUrl).toBeTruthy();
+    expect(round.fact?.commonName).toBe(round.answer.commonName);
+    expect(round.choices).toHaveLength(4);
+    expect(round.choices).toContain(round.answer);
+    expect(new Set(round.choices.map((choice) => choice.commonName)).size).toBe(4);
+    expect(
+      round.choices
+        .filter((choice) => choice.id !== round.answer.id)
+        .every((choice) => choice.taxonomicClass === round.answer.taxonomicClass),
+    ).toBe(true);
+  });
+
+  it('supports an answer without a curated fact and respects avoidance when possible', () => {
+    const first = buildPhotoRound([], photos, () => 0)!;
+    expect(first.fact).toBeNull();
+
+    const avoided = buildPhotoRound(testFacts, photos, () => 0, new Set([photos[0].id]))!;
+    expect(avoided.answer.id).not.toBe(photos[0].id);
+    const allAvoided = buildPhotoRound(
+      testFacts,
+      photos,
+      () => 0,
+      new Set(photos.map((item) => item.id)),
+    );
+    expect(allAvoided).not.toBeNull();
+  });
+
+  it('returns null when no photo candidates or fewer than four distinct names are available', () => {
+    expect(buildPhotoRound(testFacts, wild.map((item) => ({ ...item, thumbnailUrl: null })))).toBeNull();
+    expect(buildPhotoRound(testFacts, photos.slice(0, 3))).toBeNull();
+    expect(buildPhotoRound(testFacts, [])).toBeNull();
+  });
+});
+
 describe('orderFactCycle', () => {
   const ids = (n: number) => Array.from({ length: n }, (_, index) => ({ id: index + 1 }));
 
@@ -404,15 +446,32 @@ describe('daily challenge helpers', () => {
     const c = buildDailyPlan(testFacts, many, '2026-11-06')!;
 
     expect(a).toHaveLength(QUIZ_DAILY_ROUNDS);
+    expect(a.map((round) => round.kind)).toEqual(['fact', 'photo', 'fact', 'photo', 'fact']);
     expect(a.map((round) => round.answer.id)).toEqual(b.map((round) => round.answer.id));
+    expect(a.map((round) => round.kind)).toEqual(b.map((round) => round.kind));
     expect(a.map((round) => round.choices.map((choice) => choice.id))).toEqual(
       b.map((round) => round.choices.map((choice) => choice.id)),
     );
     expect(a.map((round) => round.answer.id)).not.toEqual(c.map((round) => round.answer.id));
+    expect(new Set(a.map((round) => round.answer.id)).size).toBe(a.length);
   });
 
   it('needs enough matching facts for the daily length', () => {
     expect(buildDailyPlan(testFacts, many.slice(0, 4), '2026-11-05')).toBeNull();
+  });
+
+  it('fills alternating daily slots with the other kind when a kind is unavailable', () => {
+    const factOnly = buildDailyPlan(
+      testFacts,
+      many.map((item) => ({ ...item, thumbnailUrl: null })),
+      '2026-11-05',
+    )!;
+    const photoOnly = buildDailyPlan([], many, '2026-11-05')!;
+
+    expect(factOnly.map((round) => round.kind)).toEqual(Array(QUIZ_DAILY_ROUNDS).fill('fact'));
+    expect(photoOnly.map((round) => round.kind)).toEqual(Array(QUIZ_DAILY_ROUNDS).fill('photo'));
+    expect(new Set(factOnly.map((round) => round.answer.id)).size).toBe(QUIZ_DAILY_ROUNDS);
+    expect(new Set(photoOnly.map((round) => round.answer.id)).size).toBe(QUIZ_DAILY_ROUNDS);
   });
 
   it('seeds deterministically from the date key', () => {
@@ -445,14 +504,17 @@ describe('Quiz', () => {
     TestBed.inject(LanguageService).setLanguage('en');
   });
 
-  async function setup(getAll = vi.fn((_lang?: string) => of(zoo))) {
+  async function setup(
+    getAll = vi.fn((_lang?: string) => of(zoo)),
+    facts: readonly QuizFact[] = testFacts,
+  ) {
     TestBed.configureTestingModule({
       imports: [Quiz],
       providers: [
         provideRouter([]),
         { provide: AnimalService, useValue: { getAll } },
         { provide: QUIZ_RANDOM, useValue: () => 0 },
-        { provide: QUIZ_FACTS, useValue: testFacts },
+        { provide: QUIZ_FACTS, useValue: facts },
       ],
     });
     const fixture = TestBed.createComponent(Quiz);
@@ -470,11 +532,7 @@ describe('Quiz', () => {
     const photo = () => element.querySelector<HTMLImageElement>('.quiz-photo img')!;
     const practice = () => element.querySelector<HTMLButtonElement>('button.practice-missed');
     const prompt = () => element.querySelector('.quiz-prompt')!.textContent!.trim();
-    const answerName = () => {
-      const matched = prompt().match(/(?:matches|zu|à) (.+?)\s*\?$/);
-      if (!matched) throw new Error(prompt());
-      return matched[1];
-    };
+    const answerName = () => fixture.componentInstance.round()!.answer.commonName;
     return {
       fixture,
       element,
@@ -490,8 +548,8 @@ describe('Quiz', () => {
     };
   }
 
-  it('shows a clear photo, a fact, and four answers', async () => {
-    const { element, choices, stat, photo, getAll } = await setup();
+  it('starts with a fact question and keeps its photo hidden until answered', async () => {
+    const { element, choices, stat, getAll } = await setup();
 
     expect(getAll).toHaveBeenCalledWith('en');
     expect(element.querySelector('h2')!.textContent).toBe('Fact quiz');
@@ -499,13 +557,8 @@ describe('Quiz', () => {
     expect(element.querySelector('button.show-solution')!.textContent!.trim()).toBe(
       'Show solution',
     );
-    expect(photo().getAttribute('src')).toBe('https://example.org/axolotl.jpg');
-    expect(photo().alt).toBe('Photo shown with this question');
-    expect(getComputedStyle(photo()).objectFit).toBe('contain');
-    const photoFrame = element.querySelector<HTMLElement>('.quiz-photo')!;
-    expect(getComputedStyle(photoFrame).aspectRatio).toBe('3 / 2');
-    expect(getComputedStyle(photoFrame).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(element.querySelector('.quiz-photo')!.classList.contains('is-blurred')).toBe(false);
+    expect(element.querySelector('.quiz-photo')).toBeNull();
+    expect(element.querySelector('.fun-fact')).toBeNull();
     expect(choices().map((b) => b.querySelector('.choice-name')!.textContent)).toHaveLength(4);
     expect(choices().map((b) => b.querySelector('.key')!.textContent)).toEqual([
       '1',
@@ -535,7 +588,10 @@ describe('Quiz', () => {
     choice(answerName()).click();
     await refresh();
 
-    expect(element.querySelector('.quiz-photo')!.classList.contains('is-blurred')).toBe(false);
+    const revealedPhoto = element.querySelector<HTMLImageElement>('.quiz-feedback .quiz-photo img')!;
+    expect(revealedPhoto.getAttribute('src')).toBe('https://example.org/axolotl.jpg');
+    expect(getComputedStyle(revealedPhoto).objectFit).toBe('contain');
+    expect(getComputedStyle(revealedPhoto.closest('figure')!).aspectRatio).toBe('3 / 2');
     expect(photo().alt).toBe('Axolotl');
     expect(element.querySelector('.fun-fact')!.textContent).toContain('Axolotl fact.');
     expect(element.querySelector('button.show-solution')).toBeNull();
@@ -558,37 +614,146 @@ describe('Quiz', () => {
     element.querySelector<HTMLButtonElement>('button.next')!.click();
     await refresh();
 
-    const wrong = choices().find((b) => !b.textContent!.includes(answerName()))!;
+    const expected = answerName();
+    const wrong = choices().find((b) => !b.textContent!.includes(expected))!;
     wrong.click();
     await refresh();
 
     expect(wrong.classList).toContain('is-wrong');
-    expect(choice('Aye-aye').classList).toContain('is-correct');
-    expect(element.querySelector('.result')!.textContent!.trim()).toBe(
-      'Not quite. It is the Aye-aye.',
-    );
+    expect(choice(expected).classList).toContain('is-correct');
+    expect(element.querySelector('.result')!.textContent).toContain(`Not quite. It is the ${expected}.`);
     expect(stat('score')).toBe('1/2');
     expect(stat('streak')).toBe('0');
     expect(stat('best')).toBe('1');
   });
 
-  it('starts a new blurred round with a different animal', async () => {
+  it('alternates from a fact round to a photo round and back to a fact round', async () => {
     const { element, choice, choices, refresh, answerName } = await setup();
+    expect(element.querySelector('.quiz-photo')).toBeNull();
     choice(answerName()).click();
     await refresh();
+    expect(element.querySelector('.quiz-feedback .quiz-photo')).not.toBeNull();
 
     element.querySelector<HTMLButtonElement>('button.next')!.click();
     await refresh();
 
-    expect(element.querySelector('.quiz-photo')).toBeNull();
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Aye-aye?');
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which animal is this?');
+    expect(element.querySelector<HTMLImageElement>('.quiz-photo img')!.alt).toBe(
+      'Photo shown with this question',
+    );
+    expect(element.querySelector('.fun-fact')).toBeNull();
     expect(choices().some((b) => b.disabled)).toBe(false);
     expect(element.querySelector('.result')).toBeNull();
     expect(document.activeElement).toBe(choices()[0]);
+
+    choices()[0].click();
+    await refresh();
+    element.querySelector<HTMLButtonElement>('button.next')!.click();
+    await refresh();
+    expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Which fact matches .+\?$/);
+    expect(element.querySelector('.quiz-photo')).toBeNull();
+  });
+
+  it('uses each photo answer once before starting a new photo cycle', async () => {
+    const { fixture, refresh } = await setup(vi.fn(() => of(photos)));
+    const quiz = fixture.componentInstance;
+    const seen: number[] = [];
+
+    for (let index = 0; index < photos.length * 2; index++) {
+      const round = quiz.round()!;
+      if (round.kind === 'photo') seen.push(round.answer.id);
+      quiz.choose(round.answer);
+      await refresh();
+      quiz.next();
+      await refresh();
+    }
+
+    expect(seen).toHaveLength(photos.length);
+    expect(new Set(seen).size).toBe(photos.length);
+  });
+
+  it('uses only fact questions when no animal in the pool has a photo', async () => {
+    const animals = zoo.map((item) => ({ ...item, thumbnailUrl: null }));
+    const { element, choice, refresh, answerName } = await setup(vi.fn(() => of(animals)));
+
+    expect(element.querySelector('.quiz-photo')).toBeNull();
+    choice(answerName()).click();
+    await refresh();
+    element.querySelector<HTMLButtonElement>('button.next')!.click();
+    await refresh();
+
+    expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Which fact matches .+\?$/);
+    expect(element.querySelector('.quiz-photo')).toBeNull();
+  });
+
+  it('uses photo questions without requiring curated facts', async () => {
+    const { element, choices, refresh } = await setup(vi.fn(() => of(photos)), []);
+
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which animal is this?');
+    expect(element.querySelector<HTMLImageElement>('.quiz-photo img')!.alt).toBe(
+      'Photo shown with this question',
+    );
+    expect(element.querySelector('.fun-fact')).toBeNull();
+    choices()[0].click();
+    await refresh();
+    expect(element.querySelector('.result')).not.toBeNull();
+    expect(element.querySelector('.fun-fact')).toBeNull();
+    element.querySelector<HTMLButtonElement>('button.next')!.click();
+    await refresh();
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which animal is this?');
+  });
+
+  it('reveals a photo-round solution as a miss without requiring a curated fact', async () => {
+    const { fixture, element, stat, refresh } = await setup(vi.fn(() => of(photos)), []);
+    const answerId = fixture.componentInstance.round()!.answer.id;
+
+    element.querySelector<HTMLButtonElement>('button.show-solution')!.click();
+    await refresh();
+
+    expect(element.querySelector('.result')!.textContent).toContain('It is the');
+    expect(element.querySelector('.fun-fact')).toBeNull();
+    expect(stat('score')).toBe('0/1');
+    expect(JSON.parse(localStorage.getItem(QUIZ_MISSED_STORAGE)!)).toContain(answerId);
+  });
+
+  it('restarts with fact questions after restart and filter or practice changes', async () => {
+    localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify(wild.map((item) => item.id)));
+    const { fixture, element, answerName, choice, refresh } = await setup(vi.fn(() => of(wild)));
+    const quiz = fixture.componentInstance;
+
+    choice(answerName()).click();
+    await refresh();
+    quiz.next();
+    await refresh();
+    expect(quiz.round()?.kind).toBe('photo');
+
+    quiz.restart();
+    await refresh();
+    expect(quiz.round()?.kind).toBe('fact');
+
+    choice(answerName()).click();
+    await refresh();
+    quiz.next();
+    await refresh();
+    expect(quiz.round()?.kind).toBe('photo');
+
+    quiz.setClassFilter('mammal');
+    await refresh();
+    expect(quiz.round()?.kind).toBe('fact');
+
+    choice(answerName()).click();
+    await refresh();
+    quiz.next();
+    await refresh();
+    expect(quiz.round()?.kind).toBe('photo');
+    quiz.setPracticeMode(true);
+    await refresh();
+    expect(quiz.round()?.kind).toBe('fact');
+    expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Which fact/);
   });
 
   it('answers with the number keys', async () => {
-    const { choices, stat, refresh } = await setup();
+    const { element, choices, stat, refresh } = await setup();
     const second = choices()[1];
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));
@@ -599,13 +764,22 @@ describe('Quiz', () => {
     );
     expect(stat('score')).toMatch(/\/1$/);
 
+    element.querySelector<HTMLButtonElement>('button.next')!.click();
+    await refresh();
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which animal is this?');
+    const third = choices()[2];
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));
     await refresh();
-    expect(stat('score')).toMatch(/\/1$/);
+    expect(third.classList.contains('is-correct') || third.classList.contains('is-wrong')).toBe(
+      true,
+    );
+    expect(stat('score')).toMatch(/\/2$/);
   });
 
   it('keeps the fact when the photo does not load', async () => {
-    const { element, photo, refresh } = await setup();
+    const { element, photo, choice, refresh, answerName } = await setup();
+    choice(answerName()).click();
+    await refresh();
 
     photo().dispatchEvent(new Event('error'));
     await refresh();
@@ -622,6 +796,9 @@ describe('Quiz', () => {
     await refresh();
 
     expect(element.querySelector('.result')!.textContent!.trim()).toBe('It is the Axolotl.');
+    expect(element.querySelector<HTMLImageElement>('.quiz-feedback .quiz-photo img')!.alt).toBe(
+      'Axolotl',
+    );
     expect(element.querySelector('.fun-fact')!.textContent).toContain('Axolotl fact.');
     expect(stat('score')).toBe('0/1');
     expect(stat('streak')).toBe('0');
@@ -671,7 +848,7 @@ describe('Quiz', () => {
     await refresh();
 
     expect(getAll).toHaveBeenCalledWith('de');
-    expect(photo().getAttribute('src')).toBe('https://example.org/axolotl.jpg');
+    expect(element.querySelector('.quiz-photo')).toBeNull();
     expect(choices().every((b) => b.textContent!.includes(' DE'))).toBe(true);
     expect(element.querySelector('h2')!.textContent).toBe('Faktenquiz');
     expect(element.querySelector('.quiz-prompt')!.textContent).toBe(
@@ -687,6 +864,16 @@ describe('Quiz', () => {
     choice(answerName()).click();
     await refresh();
     expect(element.querySelector('button.next')!.textContent!.trim()).toBe('Animal suivant');
+  });
+
+  it('localizes the photo question in German and French', async () => {
+    localStorage.setItem('language', 'de');
+    const { element, refresh } = await setup(vi.fn(() => of(photos)), []);
+
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Welches Tier ist das?');
+    TestBed.inject(LanguageService).setLanguage('fr');
+    await refresh();
+    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Quel est cet animal ?');
   });
 
   describe('best streak', () => {
@@ -795,13 +982,13 @@ describe('Quiz', () => {
 
     it('narrows the pool to missed animals in practice mode', async () => {
       localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
-      const { choices, practice, photo, refresh, stat } = await setup(vi.fn(() => of(photos)));
+      const { element, choices, practice, refresh, stat } = await setup(vi.fn(() => of(photos)));
       practice()!.click();
       await refresh();
 
       expect(practice()!.classList).toContain('is-active');
       expect(practice()!.getAttribute('aria-pressed')).toBe('true');
-      expect(photo().getAttribute('src')).toBe('https://example.org/aye.jpg');
+      expect(element.querySelector('.quiz-photo')).toBeNull();
       expect(
         choices()
           .map((b) => b.querySelector('.choice-name')!.textContent)
@@ -858,7 +1045,7 @@ describe('Quiz', () => {
       localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
       const german = photos.map((a) => ({ ...a, commonName: `${a.commonName} DE` }));
       const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : photos));
-      const { practice, photo, choices, refresh } = await setup(getAll);
+      const { element, practice, choices, refresh } = await setup(getAll);
       practice()!.click();
       await refresh();
 
@@ -867,7 +1054,7 @@ describe('Quiz', () => {
 
       expect(practice()!.classList).toContain('is-active');
       expect(practice()!.textContent!.trim()).toBe('Fehler üben (4)');
-      expect(photo().getAttribute('src')).toBe('https://example.org/aye.jpg');
+      expect(element.querySelector('.quiz-photo')).toBeNull();
       expect(choices().every((b) => b.textContent!.includes(' DE'))).toBe(true);
     });
 
@@ -937,7 +1124,7 @@ describe('Quiz', () => {
       expect(element.querySelector('select.filter-class')).toBeNull();
       expect(element.querySelector('button.practice-missed')).toBeNull();
       expect(choices()).toHaveLength(4);
-      expect(element.querySelector('.quiz-photo')).not.toBeNull();
+      expect(element.querySelector('.quiz-photo')).toBeNull();
     });
 
     it('plays the same answer order for the same day', async () => {
@@ -946,13 +1133,15 @@ describe('Quiz', () => {
       dailyBtn(element).click();
       await refresh();
 
-      expect(photo().getAttribute('src')).toBe(plan[0].answer.thumbnailUrl);
+      expect(plan[0].kind).toBe('fact');
+      expect(element.querySelector('.quiz-photo')).toBeNull();
 
       choice(plan[0].answer.commonName).click();
       await refresh();
       element.querySelector<HTMLButtonElement>('button.next')!.click();
       await refresh();
 
+      expect(plan[1].kind).toBe('photo');
       expect(photo().getAttribute('src')).toBe(plan[1].answer.thumbnailUrl);
       expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
         'Question 2 of 5',
@@ -1021,7 +1210,8 @@ describe('Quiz', () => {
       await refresh();
 
       expect(dailyBtn(element).classList).toContain('is-active');
-      expect(photo().getAttribute('src')).toBe(plan[0].answer.thumbnailUrl);
+      expect(element.querySelector('.quiz-photo')).toBeNull();
+      expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Welcher Fakt/);
       expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
         'Frage 1 von 5',
       );
@@ -1109,7 +1299,8 @@ describe('Quiz', () => {
     });
 
     it('walks the matching facts once, then starts a new cycle on a different fact', async () => {
-      const { element, choice, refresh } = await setup();
+      const noPhotos = zoo.map((item) => ({ ...item, thumbnailUrl: null }));
+      const { element, choice, refresh } = await setup(vi.fn(() => of(noPhotos)));
       const prompt = () => element.querySelector('.quiz-prompt')!.textContent!;
       const seen: string[] = [];
       for (let i = 0; i < zoo.length; i++) {

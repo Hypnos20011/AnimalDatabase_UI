@@ -144,6 +144,7 @@ export const de: Record<TranslationKey, string> = {
   'compare.ready': '{a} und {b} vergleichen',
   'quiz.title': 'Faktenquiz',
   'quiz.photoAlt': 'Foto zu dieser Frage',
+  'quiz.photoQuestion': 'Welches Tier ist das?',
   'quiz.showSolution': 'Lösung anzeigen',
   'quiz.funFact': 'Wissenswertes',
   'quiz.revealed': 'Das ist: {name}.',
