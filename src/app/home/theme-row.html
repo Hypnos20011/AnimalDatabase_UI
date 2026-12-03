@@ -10,9 +10,10 @@
   <div
     #row
     class="card-row"
+    role="region"
     tabindex="0"
     (keydown)="onRowKeydown($event)"
-    [attr.aria-label]="title()"
+    [attr.aria-labelledby]="titleId()"
   >
     @for (card of cards(); track card.animal.id) {
       <app-animal-card

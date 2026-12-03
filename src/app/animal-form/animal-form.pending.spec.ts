@@ -195,7 +195,7 @@ describe('AnimalForm pending submission', () => {
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
     expect(refresh).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith(['/animals', 1]);
+    expect(navigate).toHaveBeenCalledWith(['/animals', 1], { replaceUrl: true });
   });
 
   it.each([undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, '1'])(
@@ -206,7 +206,7 @@ describe('AnimalForm pending submission', () => {
       form.form.controls.commonName.setValue('Okapi');
       form.submit();
       expect(refresh).toHaveBeenCalledOnce();
-      expect(navigate).toHaveBeenCalledWith(['/animals']);
+      expect(navigate).toHaveBeenCalledWith(['/animals'], { replaceUrl: true });
     },
   );
 
@@ -215,7 +215,7 @@ describe('AnimalForm pending submission', () => {
     form.submit();
     expect(service.update).toHaveBeenCalledOnce();
     expect(refresh).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith(['/animals', '1']);
+    expect(navigate).toHaveBeenCalledWith(['/animals', '1'], { replaceUrl: true });
   });
 
   it('uses the localized access denied message for a 403 instead of the server body', () => {

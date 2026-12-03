@@ -142,6 +142,23 @@ describe('Home', () => {
     expect(getTop).toHaveBeenCalledWith(5, 30);
   });
 
+  it('names horizontal card rows as regions from their visible headings', async () => {
+    const { element } = await setup();
+    const themeRow = element.querySelector<HTMLElement>('.theme-row .card-row')!;
+    const themeHeading = themeRow.closest('.theme-row')?.querySelector('h2')!;
+    const topSearchesRow = element.querySelector<HTMLElement>(
+      '.top-searches [role="tabpanel"] .card-row',
+    )!;
+
+    expect(themeRow.getAttribute('role')).toBe('region');
+    expect(themeRow.getAttribute('aria-labelledby')).toBe(themeHeading.id);
+    expect(themeHeading.textContent).toBe('Most at risk');
+    expect(themeRow.hasAttribute('aria-label')).toBe(false);
+    expect(topSearchesRow.getAttribute('role')).toBe('region');
+    expect(topSearchesRow.getAttribute('aria-labelledby')).toBe('top-searches-title');
+    expect(element.querySelector('#top-searches-title')?.textContent).toBe('Top searches');
+  });
+
   it('announces loading and keeps the skeleton until the catalog arrives', async () => {
     const request = new Subject<Animal[]>();
     const { fixture, element } = await setup({ catalogRequest: request });

@@ -420,6 +420,7 @@ export class AnimalForm {
               : typeof createdId === 'number' && Number.isFinite(createdId) && createdId > 0
                 ? ['/animals', createdId]
                 : ['/animals'],
+            { replaceUrl: true },
           );
         }
       },

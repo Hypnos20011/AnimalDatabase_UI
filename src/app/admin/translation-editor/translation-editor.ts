@@ -13,6 +13,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { catchError, forkJoin, of, Subscription, throwError } from 'rxjs';
 import { AnimalTexts } from '../../animal-model/animal.model';
+import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
 import { LanguageService } from '../../shared/i18n/language.service';
 import { MissingTranslationCountService } from '../../shared/missing-translation-count.service';
@@ -28,6 +29,7 @@ let nextId = 0;
 export class TranslationEditor {
   private fb = inject(FormBuilder);
   private animals = inject(AnimalService);
+  private animalCatalog = inject(AnimalCatalogService);
   private translationCount = inject(MissingTranslationCountService);
   protected i18n = inject(LanguageService);
 
@@ -89,6 +91,7 @@ export class TranslationEditor {
     }).subscribe({
       next: () => {
         this.saving.set(false);
+        this.animalCatalog.invalidate();
         this.saved.emit();
       },
       error: (error: unknown) => {

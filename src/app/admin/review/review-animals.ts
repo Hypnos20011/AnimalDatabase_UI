@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { Animal } from '../../animal-model/animal.model';
 import { apiErrorMessage } from '../../shared/api-error';
+import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
 import { LanguageService } from '../../shared/i18n/language.service';
 import { MissingTranslationCountService } from '../../shared/missing-translation-count.service';
@@ -19,6 +20,7 @@ import { wikimediaSrcset } from '../../shared/wikimedia-image';
 })
 export class ReviewAnimals {
   private animals = inject(AnimalService);
+  private animalCatalog = inject(AnimalCatalogService);
   private translationCount = inject(MissingTranslationCountService);
   private destroyRef = inject(DestroyRef);
   private i18n = inject(LanguageService);
@@ -98,6 +100,7 @@ export class ReviewAnimals {
         this.busy.set(null);
         this.approving.set(null);
         this.rejecting.set(null);
+        this.animalCatalog.invalidate();
         if (action === 'approve') this.translationCount.refresh();
       },
       error: (error: unknown) => {
@@ -118,6 +121,7 @@ export class ReviewAnimals {
         this.approving.set(null);
         if (status === 404 || status === 409) {
           this.rejecting.set(null);
+          this.animalCatalog.invalidate();
           this.load();
         }
       },

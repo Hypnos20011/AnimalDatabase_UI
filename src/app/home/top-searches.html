@@ -47,7 +47,14 @@
           }
         </div>
       } @else {
-        <div #row class="card-row" tabindex="0" (keydown)="onRowKeydown($event)">
+        <div
+          #row
+          class="card-row"
+          role="region"
+          aria-labelledby="top-searches-title"
+          tabindex="0"
+          (keydown)="onRowKeydown($event)"
+        >
           @for (card of cards(); track card.animal.id) {
             <app-animal-card
               [animal]="card.animal"
