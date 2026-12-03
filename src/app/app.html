@@ -11,9 +11,6 @@
         class="nav-link favorites-link"
         routerLink="/"
         [queryParams]="{ favorites: '1' }"
-        routerLinkActive="is-active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
         [attr.aria-label]="
           favorites.favorites().length > 0
             ? i18n.tPlural('nav.favorites.count', favorites.favorites().length)
