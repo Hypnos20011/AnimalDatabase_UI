@@ -4,6 +4,9 @@ import { AnimalCard } from './animal-card';
 import type { AnimalCardAnimal } from './animal-card';
 
 describe('AnimalCard', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
   function setup(patch: Partial<AnimalCardAnimal> = {}) {
     TestBed.configureTestingModule({
       imports: [AnimalCard],
