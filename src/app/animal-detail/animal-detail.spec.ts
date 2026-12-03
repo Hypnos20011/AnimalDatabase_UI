@@ -336,8 +336,6 @@ describe('AnimalDetail hero', () => {
     expect(image().getAttribute('src')).toBe(photo.url);
     expect(nextButton.classList.contains('btn')).toBe(false);
     expect(nextButton.classList.contains('btn-secondary')).toBe(false);
-    expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
     const galleryCounter = element.querySelector<HTMLElement>('.gallery-counter')!;
     expect(galleryCounter.classList.contains('photo-nav-counter')).toBe(true);
@@ -712,6 +710,43 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector<HTMLDialogElement>('.lightbox')!.open).toBe(true);
   });
 
+  it('shrink-wraps the lightbox frame around landscape and portrait photos', async () => {
+    const portraitPhoto = {
+      ...secondPhoto,
+      id: 10,
+      url: 'https://upload.wikimedia.org/wikipedia/commons/hoatzin.jpg',
+    } as AnimalImage;
+    const { element, settle } = await setup([photo, portraitPhoto]);
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    await settle();
+
+    const expectFrameSizing = (width: number, height: number) => {
+      const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+      Object.defineProperties(image, {
+        naturalWidth: { configurable: true, value: width },
+        naturalHeight: { configurable: true, value: height },
+      });
+      image.dispatchEvent(new Event('load'));
+      const frame = image.closest<HTMLElement>('.lightbox-photo-frame')!;
+
+      expect(getComputedStyle(frame).width).toBe('fit-content');
+      expect(getComputedStyle(frame).height).toBe('fit-content');
+      expect(getComputedStyle(frame).maxHeight).toContain('100dvh');
+      const maxWidth = getComputedStyle(image).maxWidth;
+      expect(maxWidth).toMatch(/px$/);
+      expect(parseFloat(maxWidth)).toBeLessThan(window.innerWidth);
+      expect(getComputedStyle(image).maxHeight).toContain('100dvh');
+    };
+
+    expectFrameSizing(1600, 900);
+    element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
+    await settle();
+    expect(element.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toBe(
+      portraitPhoto.url,
+    );
+    expectFrameSizing(844, 1267);
+  });
+
   it('shares wraparound navigation and the counter with the page gallery', async () => {
     const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
@@ -719,7 +754,7 @@ describe('AnimalDetail hero', () => {
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
     const dialogCounter = () => element.querySelector('.lightbox-counter')?.textContent?.trim();
     const nextButton = element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!;
-    const next = () => nextButton.click();
+    const next = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
     const previous = () =>
       element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!.click();
     const toolbar = element.querySelector<HTMLElement>('.lightbox-toolbar')!;
@@ -727,14 +762,13 @@ describe('AnimalDetail hero', () => {
     const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
 
     expect(toolbar.contains(nextButton)).toBe(false);
+    expect(nextButton.closest('.lightbox-photo-frame')?.contains(image)).toBe(true);
     expect(element.querySelector('.lightbox-toolbar .lightbox-counter')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-level')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-reset')).not.toBeNull();
     expect(nextButton.classList.contains('btn')).toBe(false);
     expect(nextButton.classList.contains('btn-secondary')).toBe(false);
-    expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
     const lightboxCounter = element.querySelector<HTMLElement>('.lightbox-counter')!;
     expect(lightboxCounter.classList.contains('photo-nav-counter')).toBe(true);

@@ -19,6 +19,7 @@ import { TopSearchDays } from '../animals-list/top-search-window';
 import { LanguageService } from '../shared/i18n/language.service';
 import { Language } from '../shared/i18n/languages';
 import { SearchService } from '../animals-list/search.service';
+import { scrollCardRow } from '../shared/card-row-scroll';
 import { mapTopSearchCards, TopSearchCard } from './home-data';
 
 const SEARCH_TABS: readonly {
@@ -111,11 +112,8 @@ export class HomeTopSearches {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const distance = (this.row()?.nativeElement.clientWidth ?? 0) * 0.8;
-    this.row()?.nativeElement.scrollBy({
-      left: event.key === 'ArrowRight' ? distance : -distance,
-      behavior: 'smooth',
-    });
+    const row = this.row()?.nativeElement;
+    if (row) scrollCardRow(row, event.key === 'ArrowRight' ? 1 : -1);
   }
 
   protected showAllTime(): void {

@@ -159,6 +159,43 @@ describe('Home', () => {
     expect(element.querySelector('#top-searches-title')?.textContent).toBe('Top searches');
   });
 
+  it('keeps Top searches in a single row and scrolls card rows immediately for reduced motion', async () => {
+    const { element } = await setup();
+    const topSearchesRow = element.querySelector<HTMLElement>(
+      '.top-searches [role="tabpanel"] .card-row',
+    )!;
+    const themeRow = element.querySelector<HTMLElement>('.theme-row .card-row')!;
+    expect(topSearchesRow.classList.contains('card-row--single')).toBe(true);
+
+    const topScroll = vi.fn();
+    const themeScroll = vi.fn();
+    Object.defineProperties(topSearchesRow, {
+      clientWidth: { configurable: true, value: 500 },
+      scrollBy: { configurable: true, value: topScroll },
+    });
+    Object.defineProperties(themeRow, {
+      clientWidth: { configurable: true, value: 400 },
+      scrollBy: { configurable: true, value: themeScroll },
+    });
+    const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({ matches: true }) as MediaQueryList,
+    });
+
+    topSearchesRow.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    );
+    themeRow.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+    );
+
+    expect(topScroll).toHaveBeenCalledWith({ left: 400, behavior: 'auto' });
+    expect(themeScroll).toHaveBeenCalledWith({ left: -320, behavior: 'auto' });
+    if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor);
+    else Reflect.deleteProperty(window, 'matchMedia');
+  });
+
   it('announces loading and keeps the skeleton until the catalog arrives', async () => {
     const request = new Subject<Animal[]>();
     const { fixture, element } = await setup({ catalogRequest: request });

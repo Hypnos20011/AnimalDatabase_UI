@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AnimalCard } from '../shared/animal-card/animal-card';
+import { scrollCardRow } from '../shared/card-row-scroll';
 
 export interface ThemeCard {
   animal: {
@@ -34,8 +35,7 @@ export class HomeThemeRow {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const amount =
-      (event.key === 'ArrowRight' ? 1 : -1) * (this.row()?.nativeElement.clientWidth ?? 0) * 0.8;
-    this.row()?.nativeElement.scrollBy({ left: amount, behavior: 'smooth' });
+    const row = this.row()?.nativeElement;
+    if (row) scrollCardRow(row, event.key === 'ArrowRight' ? 1 : -1);
   }
 }

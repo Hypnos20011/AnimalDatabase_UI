@@ -42,7 +42,7 @@ describe('AnimalDetail list navigation', () => {
     return { router, navigate, back, detail: fixture.componentInstance };
   }
 
-  it('uses browser history when there is a previous in-app navigation', async () => {
+  it('opens the animals list when there is a previous in-app navigation', async () => {
     const { router, navigate, back, detail } = await setup();
     Object.defineProperty(router, 'lastSuccessfulNavigation', {
       configurable: true,
@@ -51,8 +51,23 @@ describe('AnimalDetail list navigation', () => {
 
     detail.onClose();
 
-    expect(back).toHaveBeenCalledOnce();
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/animals']);
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('opens the animals list after navigating between animal details', async () => {
+    const { router, navigate, back, detail } = await setup();
+    Object.defineProperty(router, 'lastSuccessfulNavigation', {
+      configurable: true,
+      value: signal({
+        previousNavigation: { finalUrl: router.parseUrl('/animals/2') },
+      } as unknown as Navigation),
+    });
+
+    detail.onClose();
+
+    expect(navigate).toHaveBeenCalledWith(['/animals']);
+    expect(back).not.toHaveBeenCalled();
   });
 
   it('opens the animals list when there is no previous in-app navigation', async () => {
