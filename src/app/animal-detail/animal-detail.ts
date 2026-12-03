@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
@@ -78,7 +78,6 @@ export class AnimalDetail {
 
   private animalService = inject(AnimalService);
   private router = inject(Router);
-  private location = inject(Location);
   private title = inject(Title);
   private animalRequest?: Subscription;
   private imagesRequest?: Subscription;
@@ -491,10 +490,6 @@ export class AnimalDetail {
   }
 
   onClose(): void {
-    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
-      this.location.back();
-      return;
-    }
     this.router.navigate(['/animals']);
   }
 }
