@@ -30,6 +30,7 @@ import {
   shareQuizCard,
 } from './quiz-share';
 import { QUIZ_FACT_LIST, QuizFact, quizFactText } from './quiz-facts';
+import { viennaDateKey } from '../shared/vienna-date';
 
 export const QUIZ_CHOICES = 4;
 
@@ -124,13 +125,8 @@ function saveMissedIds(ids: number[]): void {
   } catch {}
 }
 
-export function quizDateKey(now: Date = new Date(), timeZone: string = QUIZ_DAILY_TZ): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+export function quizDateKey(now: Date = new Date()): string {
+  return viennaDateKey(now);
 }
 
 export function seedFromDate(dateKey: string): number {

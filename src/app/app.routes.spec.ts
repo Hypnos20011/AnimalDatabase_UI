@@ -4,6 +4,7 @@ import { Review } from './admin/review/review';
 import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
 import { AnimalDetail } from './animal-detail/animal-detail';
 import { AnimalForm } from './animal-form/animal-form';
+import { Home } from './home/home';
 import { Stats } from './animal-stats/stats';
 import { AnimalsList } from './animals-list/animals-list';
 import { Compare } from './compare/compare';
@@ -13,12 +14,13 @@ import { routes } from './app.routes';
 describe('routes', () => {
   const route = (path: string) => routes.find((entry) => entry.path === path)!;
 
-  it('keeps the list on the first screen and the same paths, titles, and guards', () => {
+  it('shows Home first and keeps the existing paths, titles, and guards', () => {
     expect(routes.map((entry) => entry.path)).toEqual([
       '',
       'admin',
       'admin/missing',
       'admin/review',
+      'animals',
       'animals/new',
       'animals/:id/edit',
       'animals/:id',
@@ -27,8 +29,10 @@ describe('routes', () => {
       'quiz',
       '**',
     ]);
-    expect(route('').component).toBe(AnimalsList);
+    expect(route('').component).toBe(Home);
     expect(route('').title).toBe('Unusual Animals');
+    expect(route('animals').component).toBe(AnimalsList);
+    expect(route('animals').title).toBe('Animals · Unusual Animals');
     expect(route('admin').title).toBe('Admin · Unusual Animals');
     expect(route('admin').canActivate).toEqual([adminPageGuard]);
     expect(route('admin').data).toEqual({ keyHolderOnly: true });

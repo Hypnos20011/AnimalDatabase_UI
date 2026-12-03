@@ -1,0 +1,62 @@
+@if (!failed()) {
+  <section class="top-searches" aria-labelledby="top-searches-title">
+    <header class="section-head">
+      <div class="section-head-copy">
+        <h2 id="top-searches-title">{{ i18n.t('home.top.title') }}</h2>
+        <p>{{ i18n.t('home.top.subtitle') }}</p>
+      </div>
+      <div class="tabs" role="tablist" [attr.aria-label]="i18n.t('home.top.title')">
+        @for (tab of searchTabs; track tab.days) {
+          <button
+            #tab
+            type="button"
+            role="tab"
+            [id]="'home-top-tab-' + tab.days"
+            [attr.data-days]="tab.days"
+            [attr.aria-selected]="days() === tab.days"
+            [attr.aria-controls]="'home-top-panel'"
+            [attr.tabindex]="days() === tab.days ? 0 : -1"
+            (click)="selectDays(tab.days)"
+            (keydown)="onTabKeydown($event, tab.days)"
+          >
+            {{ tabLabel(tab.days) }}
+          </button>
+        }
+      </div>
+    </header>
+    <div
+      id="home-top-panel"
+      class="panel"
+      role="tabpanel"
+      [attr.aria-labelledby]="'home-top-tab-' + days()"
+      tabindex="0"
+    >
+      @if (loading()) {
+        <div class="card-row" aria-hidden="true">
+          @for (placeholder of [1, 2, 3, 4, 5]; track placeholder) {
+            <div class="top-skeleton"></div>
+          }
+        </div>
+      } @else if (low()) {
+        <div class="low-state">
+          <p>{{ i18n.t('home.top.low') }}</p>
+          @if (days() !== 0) {
+            <button type="button" class="ghost-button" (click)="showAllTime()">
+              {{ i18n.t('home.top.showAll') }}
+            </button>
+          }
+        </div>
+      } @else {
+        <div #row class="card-row" tabindex="0" (keydown)="onRowKeydown($event)">
+          @for (card of cards(); track card.animal.id) {
+            <app-animal-card
+              [animal]="card.animal"
+              [line]="searchCount(card.searchCount)"
+              [rank]="card.rank"
+            />
+          }
+        </div>
+      }
+    </div>
+  </section>
+}

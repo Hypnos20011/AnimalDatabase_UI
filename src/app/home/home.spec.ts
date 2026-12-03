@@ -1,0 +1,328 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, Routes, provideRouter } from '@angular/router';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { Animal } from '../animal-model/animal.model';
+import { TopSearch } from '../animal-model/top-search.model';
+import { AnimalListState } from '../animals-list/animal-list-state';
+import { FavoriteItem, FavoritesService } from '../animals-list/favorites.service';
+import { RecentlyViewedItem, RecentlyViewedService } from '../animals-list/recently-viewed.service';
+import { LanguageService } from '../shared/i18n/language.service';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { SearchService } from '../animals-list/search.service';
+import { TopSearchDays } from '../animals-list/top-search-window';
+import { Home } from './home';
+
+const catalogAnimals = [
+  animal(1, {
+    commonName: 'Aye-aye',
+    scientificName: 'Daubentonia madagascariensis',
+    iucnStatus: 'critically endangered',
+    taxonomicClass: 'mammal',
+    habitatTypes: ['forest'],
+    lengthMmMax: 400,
+    lifespanMonthsMax: 240,
+    profile: 'Fun fact: It taps on trees.\n\nIt lives in Madagascar.',
+  }),
+  animal(2, {
+    commonName: 'Axolotl',
+    iucnStatus: 'endangered',
+    taxonomicClass: 'amphibian',
+    habitatTypes: ['freshwater'],
+    lengthMmMax: 300,
+    lifespanMonthsMax: 180,
+  }),
+  animal(3, {
+    commonName: 'Okapi',
+    iucnStatus: 'vulnerable',
+    taxonomicClass: 'mammal',
+    habitatTypes: ['forest'],
+    lengthMmMax: 2500,
+    lifespanMonthsMax: 300,
+  }),
+  animal(4, {
+    commonName: 'Shoebill',
+    iucnStatus: 'least concern',
+    taxonomicClass: 'bird',
+    habitatTypes: ['wetland'],
+    lengthMmMax: 1500,
+    lifespanMonthsMax: 500,
+  }),
+];
+
+const topSearches: TopSearch[] = catalogAnimals.slice(0, 3).map((item, index) => ({
+  animalId: item.id,
+  commonName: `English ${item.commonName}`,
+  thumbnailUrl: item.thumbnailUrl,
+  searchCount: 20 - index,
+}));
+
+function animal(id: number, patch: Partial<Animal> = {}): Animal {
+  return {
+    id,
+    commonName: `Animal ${id}`,
+    scientificName: null,
+    taxonomicClass: null,
+    habitatTypes: [],
+    iucnStatus: null,
+    lengthMmMin: null,
+    lengthMmMax: null,
+    lifespanMonthsMin: null,
+    lifespanMonthsMax: null,
+    thumbnailUrl: `https://upload.wikimedia.org/example-${id}.jpg`,
+    profile: 'A short profile sentence.',
+    status: 'approved',
+    createdAt: '2020-01-01T00:00:00',
+    ...patch,
+  } as unknown as Animal;
+}
+
+describe('Home', () => {
+  const recent = { recent: signal<RecentlyViewedItem[]>([]) };
+  const favoriteItems = { favorites: signal<FavoriteItem[]>([]) };
+
+  beforeEach(() => {
+    localStorage.clear();
+    recent.recent.set([]);
+    favoriteItems.favorites.set([]);
+  });
+
+  async function setup(
+    options: {
+      animals?: Animal[];
+      catalogRequest?: Observable<Animal[]>;
+      topSearchRequest?: Observable<TopSearch[]>;
+      topSearches?: TopSearch[];
+      routes?: Routes;
+    } = {},
+  ) {
+    const animals = options.animals ?? catalogAnimals;
+    const publicAnimals = vi.fn(() => options.catalogRequest ?? of(animals));
+    const getTop = vi.fn(() => options.topSearchRequest ?? of(options.topSearches ?? topSearches));
+    const days = signal<TopSearchDays>(30);
+    TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [
+        provideRouter(options.routes ?? []),
+        { provide: AnimalCatalogService, useValue: { publicAnimals } },
+        { provide: SearchService, useValue: { getTop } },
+        { provide: AnimalListState, useValue: { topSearchDays: days } },
+        { provide: FavoritesService, useValue: favoriteItems },
+        { provide: RecentlyViewedService, useValue: recent },
+      ],
+    });
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return {
+      fixture,
+      element: fixture.nativeElement as HTMLElement,
+      publicAnimals,
+      getTop,
+      days,
+      router: TestBed.inject(Router),
+      i18n: TestBed.inject(LanguageService),
+    };
+  }
+
+  it('renders the headline, featured cards, top searches, themed rows and browse sections', async () => {
+    const { element, getTop } = await setup();
+
+    expect(element.querySelector('h2')?.textContent).toContain(
+      "Meet the world's strangest animals.",
+    );
+    expect(element.querySelectorAll('.featured .size-hero')).toHaveLength(1);
+    expect(element.querySelectorAll('.featured .size-side')).toHaveLength(2);
+    expect(element.querySelector('.top-searches')).not.toBeNull();
+    expect(element.querySelectorAll('.theme-row')).toHaveLength(3);
+    expect(element.querySelector('#kinds')).not.toBeNull();
+    expect(element.querySelector('#habitats')).not.toBeNull();
+    expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 4 animals');
+    expect(getTop).toHaveBeenCalledWith(5, 30);
+  });
+
+  it('announces loading and keeps the skeleton until the catalog arrives', async () => {
+    const request = new Subject<Animal[]>();
+    const { fixture, element } = await setup({ catalogRequest: request });
+
+    expect(element.querySelector('.home-loading[aria-live="polite"]')).not.toBeNull();
+    expect(element.querySelector('.skeleton-featured')).not.toBeNull();
+    expect(element.textContent).toContain('Loading...');
+
+    request.next(catalogAnimals);
+    request.complete();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.querySelector('.home-loading')).toBeNull();
+    expect(element.querySelector('.featured')).not.toBeNull();
+  });
+
+  it('navigates a submitted home search to the filtered animal list', async () => {
+    const { element, router } = await setup();
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const input = element.querySelector<HTMLInputElement>('#home-search-input')!;
+    input.value = '  aye-aye  ';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    element
+      .querySelector('form.home-search')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(navigate).toHaveBeenCalledWith(['/animals'], { queryParams: { q: 'aye-aye' } });
+  });
+
+  it('shows recent and favorite rows only for catalog animals in service order', async () => {
+    const recentItems = signal<RecentlyViewedItem[]>([
+      { id: 4, commonName: 'Old name' },
+      { id: 99, commonName: 'Gone' },
+    ]);
+    const favoriteList = signal<FavoriteItem[]>([
+      { id: 3, commonName: 'Okapi', starredAt: '2026-01-01' },
+    ]);
+    recent.recent = recentItems;
+    favoriteItems.favorites = favoriteList;
+    const { element } = await setup();
+
+    expect(element.textContent).toContain('Recently viewed');
+    expect(element.textContent).toContain('Your favorites');
+    expect(
+      element.querySelector('#recent-heading')?.parentElement?.nextElementSibling?.textContent,
+    ).toContain('Shoebill');
+    expect(
+      element.querySelector('#favorites-heading')?.parentElement?.nextElementSibling?.textContent,
+    ).toContain('Okapi');
+    expect(element.textContent).not.toContain('Gone');
+  });
+
+  it('omits empty recent and favorite sections', async () => {
+    const { element } = await setup();
+    expect(element.textContent).not.toContain('Recently viewed');
+    expect(element.textContent).not.toContain('Your favorites');
+  });
+
+  it('loads the selected top-search window and supports tab keyboard navigation', async () => {
+    const { fixture, element, getTop, days } = await setup();
+    const tab = (value: number) =>
+      element.querySelector<HTMLButtonElement>(`[role="tab"][data-days="${value}"]`)!;
+
+    expect(tab(30).getAttribute('aria-selected')).toBe('true');
+    tab(7).click();
+    fixture.detectChanges();
+    expect(days()).toBe(7);
+    expect(getTop).toHaveBeenLastCalledWith(5, 7);
+
+    tab(7).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(days()).toBe(30);
+    expect(document.activeElement).toBe(tab(30));
+    tab(30).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    fixture.detectChanges();
+    expect(days()).toBe(0);
+    expect(document.activeElement).toBe(tab(0));
+  });
+
+  it('shows the low-search state and hides the section after a top-search error', async () => {
+    const { fixture, element, getTop, days } = await setup({ topSearches: [] });
+    expect(element.textContent).toContain('Not enough searches in this period yet.');
+    element.querySelector<HTMLButtonElement>('.low-state button')!.click();
+    fixture.detectChanges();
+    expect(days()).toBe(0);
+    expect(getTop).toHaveBeenLastCalledWith(5, 0);
+
+    TestBed.resetTestingModule();
+    const failed = await setup({ topSearchRequest: throwError(() => new Error('offline')) });
+    expect(failed.element.querySelector('.top-searches')).toBeNull();
+  });
+
+  it('shows a loading skeleton and retries a failed catalog request', async () => {
+    const catalog = {
+      publicAnimals: vi
+        .fn()
+        .mockReturnValueOnce(throwError(() => new Error('offline')))
+        .mockReturnValue(of(catalogAnimals)),
+    };
+    TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [
+        provideRouter([]),
+        { provide: AnimalCatalogService, useValue: catalog },
+        { provide: SearchService, useValue: { getTop: vi.fn(() => of(topSearches)) } },
+        { provide: AnimalListState, useValue: { topSearchDays: signal<TopSearchDays>(30) } },
+        { provide: FavoritesService, useValue: favoriteItems },
+        { provide: RecentlyViewedService, useValue: recent },
+      ],
+    });
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not load the animals.',
+    );
+    expect(element.querySelector('.top-searches')).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('.home-error button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(catalog.publicAnimals).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('.featured')).not.toBeNull();
+  });
+
+  it('keeps featured ids while reloading the catalog for a language change', async () => {
+    const { element, fixture, i18n, publicAnimals } = await setup();
+    const ids = Array.from(element.querySelectorAll('.featured a.animal-card')).map((link) =>
+      link.getAttribute('href'),
+    );
+    i18n.setLanguage('de');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(publicAnimals).toHaveBeenCalledWith('en');
+    expect(publicAnimals).toHaveBeenCalledWith('de');
+    expect(i18n.language()).toBe('de');
+    const updatedElement = fixture.nativeElement as HTMLElement;
+    expect(
+      Array.from(updatedElement.querySelectorAll('.featured a.animal-card')).map((link) =>
+        link.getAttribute('href'),
+      ),
+    ).toEqual(ids);
+  });
+
+  it('scrolls and focuses a fragment target, clears it, and can repeat the same navigation', async () => {
+    const { fixture, router, element } = await setup({
+      routes: [{ path: '', component: Home }],
+    });
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+
+    try {
+      await router.navigateByUrl('/#kinds');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(element.querySelector('#kinds-heading'));
+      expect(router.url).toBe('/');
+
+      await router.navigateByUrl('/#kinds');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
+      else delete (HTMLElement.prototype as { scrollIntoView?: () => void }).scrollIntoView;
+    }
+  });
+});

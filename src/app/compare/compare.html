@@ -22,7 +22,7 @@
       } @else {
         <p class="state-message">{{ i18n.t('compare.empty') }}</p>
       }
-      <a class="browse btn btn-primary" routerLink="/">{{ i18n.t('compare.browse') }}</a>
+      <a class="browse btn btn-primary" routerLink="/animals">{{ i18n.t('compare.browse') }}</a>
     </div>
   } @else if (error()) {
     <p class="error-message" role="alert">{{ i18n.t('compare.loadError') }}</p>

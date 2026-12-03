@@ -1,0 +1,41 @@
+import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AnimalCard } from '../shared/animal-card/animal-card';
+
+export interface ThemeCard {
+  animal: {
+    id: number;
+    commonName: string;
+    thumbnailUrl: string | null;
+    scientificName?: string | null;
+  };
+  line: string;
+  badge?: string;
+  badgeStatus?: string | null;
+}
+
+@Component({
+  selector: 'app-home-theme-row',
+  imports: [AnimalCard, RouterLink],
+  templateUrl: './theme-row.html',
+  styleUrl: './theme-row.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class HomeThemeRow {
+  readonly title = input.required<string>();
+  readonly titleId = input.required<string>();
+  readonly cards = input<ThemeCard[]>([]);
+  readonly seeAllUrl = input<string | null>(null);
+  readonly queryParams = input<Record<string, string> | null>(null);
+  readonly seeAllText = input('');
+  private readonly row = viewChild<ElementRef<HTMLElement>>('row');
+
+  protected onRowKeydown(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const amount =
+      (event.key === 'ArrowRight' ? 1 : -1) * (this.row()?.nativeElement.clientWidth ?? 0) * 0.8;
+    this.row()?.nativeElement.scrollBy({ left: amount, behavior: 'smooth' });
+  }
+}

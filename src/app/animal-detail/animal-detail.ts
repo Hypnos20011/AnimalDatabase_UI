@@ -9,7 +9,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
@@ -28,6 +28,7 @@ import { FavoritesService } from '../animals-list/favorites.service';
 import { splitProfile } from '../shared/profile';
 import { CompareService } from '../compare/compare.service';
 import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { ImageLightbox } from './image-lightbox/image-lightbox';
 
@@ -73,6 +74,7 @@ export class AnimalDetail {
 
   private animalService = inject(AnimalService);
   private router = inject(Router);
+  private location = inject(Location);
   private title = inject(Title);
   private animalRequest?: Subscription;
   private imagesRequest?: Subscription;
@@ -85,6 +87,7 @@ export class AnimalDetail {
   private favorites = inject(FavoritesService);
   protected compare = inject(CompareService);
   private translationCount = inject(MissingTranslationCountService);
+  private animalCatalog = inject(AnimalCatalogService);
   private lightbox = viewChild<ImageLightbox>('lightbox');
 
   animal = signal<Animal | null>(null);
@@ -263,7 +266,7 @@ export class AnimalDetail {
         this.title.setTitle('Unusual Animals');
         this.loading.set(false);
         if (keyChangedForSameAnimal && error instanceof HttpErrorResponse && error.status === 404) {
-          this.router.navigate(['/'], { replaceUrl: true });
+          this.router.navigate(['/animals'], { replaceUrl: true });
         }
       },
     });
@@ -448,8 +451,9 @@ export class AnimalDetail {
       next: () => {
         if (!this.isCurrentView(animal.id, key)) return;
         this.translationCount.refresh();
+        this.animalCatalog.invalidate();
         this.confirmOpen.set(false);
-        this.router.navigate(['/']);
+        this.router.navigate(['/animals']);
       },
       error: (error: unknown) => {
         if (!this.isCurrentView(animal.id, key)) return;
@@ -466,6 +470,10 @@ export class AnimalDetail {
   }
 
   onClose(): void {
-    this.router.navigate(['/']);
+    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
+      this.location.back();
+      return;
+    }
+    this.router.navigate(['/animals']);
   }
 }

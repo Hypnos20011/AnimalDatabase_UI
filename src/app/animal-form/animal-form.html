@@ -24,7 +24,7 @@
       <button type="button" class="btn btn-primary" (click)="addAnother()">
         Add another animal
       </button>
-      <a class="btn btn-secondary" routerLink="/">Back to list</a>
+      <a class="btn btn-secondary" routerLink="/animals">Back to list</a>
     </div>
   </section>
 } @else {
@@ -485,7 +485,7 @@
       <button type="submit" class="btn btn-primary" [disabled]="saving() || review() !== null">
         {{ saving() ? i18n.t('form.saving') : i18n.t('form.save') }}
       </button>
-      <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : '/'">{{
+      <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : ['/animals']">{{
         i18n.t('form.cancel')
       }}</a>
     </div>

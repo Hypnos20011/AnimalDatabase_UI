@@ -164,14 +164,14 @@ describe('AnimalDetail language reload', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('redirects to the list when locking makes the same pending animal return 404', async () => {
+  it('redirects to the animals list when locking makes the same pending animal return 404', async () => {
     const { settle, key, navigate } = await render('tester-key');
     getById.mockImplementationOnce(() => throwError(() => new HttpErrorResponse({ status: 404 })));
 
     key.set(null);
     await settle();
 
-    expect(navigate).toHaveBeenCalledWith(['/'], { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith(['/animals'], { replaceUrl: true });
   });
 
   it('stays on an approved animal after locking', async () => {

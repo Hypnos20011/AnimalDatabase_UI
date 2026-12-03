@@ -65,16 +65,20 @@ describe('App', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Unusual Animals');
   });
 
-  it('shows Random animal, Favorites and Quiz in the top bar while locked', async () => {
+  it('shows Kinds, Habitats, Quiz, Random animal and Favorites while locked', async () => {
     const { navLinks } = await render();
     const links = navLinks();
 
     expect(links.map((link) => link.textContent!.trim())).toEqual([
+      'Kinds',
+      'Habitats',
+      'Quiz',
       'Random animal',
       'Favorites',
-      'Quiz',
     ]);
-    links[0].click();
+    expect(links[0].getAttribute('href')).toBe('/#kinds');
+    expect(links[1].getAttribute('href')).toBe('/#habitats');
+    links[3].click();
     expect(open).toHaveBeenCalledTimes(1);
   });
 
@@ -85,12 +89,14 @@ describe('App', () => {
     const links = navLinks();
 
     expect(links.map((link) => link.textContent!.trim())).toEqual([
+      'Kinds',
+      'Habitats',
+      'Quiz',
       'Random animal',
       'Favorites',
       'Add animal',
-      'Quiz',
     ]);
-    expect(links[2].getAttribute('href')).toBe('/animals/new');
+    expect(links[5].getAttribute('href')).toBe('/animals/new');
   });
 
   it('adds Add animal to the top bar for testers', async () => {
@@ -104,7 +110,7 @@ describe('App', () => {
   it('links Favorites to the filtered list and announces a saved count', async () => {
     const { fixture, element, navLinks } = await render();
     const link = element.querySelector<HTMLAnchorElement>('.favorites-link')!;
-    expect(link.getAttribute('href')).toBe('/?favorites=1');
+    expect(link.getAttribute('href')).toBe('/animals?favorites=1');
     expect(link.getAttribute('aria-label')).toBe('Favorites');
     expect(link.querySelector('.nav-count')).toBeNull();
     expect(navLinks().map((item) => item.textContent!.trim())).toContain('Favorites');
@@ -248,9 +254,11 @@ describe('App', () => {
       expect(button(element).getAttribute('aria-label')).toBe('Language, English');
       expect(items(element)[0].getAttribute('aria-checked')).toBe('true');
       expect(navLinks().map((l) => l.textContent!.trim())).toEqual([
+        'Kinds',
+        'Habitats',
+        'Quiz',
         'Random animal',
         'Favorites',
-        'Quiz',
       ]);
     });
 
@@ -261,9 +269,11 @@ describe('App', () => {
       fixture.detectChanges();
 
       expect(navLinks().map((l) => l.textContent!.trim())).toEqual([
+        'Tierklassen',
+        'Lebensräume',
+        'Quiz',
         'Zufälliges Tier',
         'Favoriten',
-        'Quiz',
       ]);
       expect(element.querySelector('.site-nav')!.getAttribute('aria-label')).toBe('Schnellzugriff');
       expect(button(element).getAttribute('aria-label')).toBe('Sprache, Deutsch');
@@ -281,9 +291,11 @@ describe('App', () => {
       expect(button(element).getAttribute('aria-label')).toBe('Sprache, Deutsch');
       expect(items(element)[1].getAttribute('aria-checked')).toBe('true');
       expect(navLinks().map((l) => l.textContent!.trim())).toEqual([
+        'Tierklassen',
+        'Lebensräume',
+        'Quiz',
         'Zufälliges Tier',
         'Favoriten',
-        'Quiz',
       ]);
     });
 

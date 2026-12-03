@@ -75,7 +75,7 @@ describe('AnimalForm pending submission', () => {
     expect(element.querySelector('.submitted-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(element.querySelector('.submitted-actions .btn-primary')?.textContent).toContain('Add another animal');
     expect(element.querySelector('.submitted-actions a')?.textContent).toContain('Back to list');
-    expect(element.querySelector('.submitted-actions a')?.getAttribute('href')).toBe('/');
+    expect(element.querySelector('.submitted-actions a')?.getAttribute('href')).toBe('/animals');
   });
 
   it('starts another submission with default values and clears import and image state', () => {
@@ -174,7 +174,7 @@ describe('AnimalForm pending submission', () => {
       form.form.controls.commonName.setValue('Okapi');
       form.submit();
       expect(refresh).toHaveBeenCalledOnce();
-      expect(navigate).toHaveBeenCalledWith(['/']);
+      expect(navigate).toHaveBeenCalledWith(['/animals']);
     },
   );
 

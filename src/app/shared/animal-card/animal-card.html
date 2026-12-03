@@ -1,0 +1,43 @@
+<a
+  class="animal-card"
+  [class.size-hero]="size() === 'hero'"
+  [class.size-side]="size() === 'side'"
+  [class.size-row]="size() === 'row'"
+  [routerLink]="['/animals', animal().id]"
+>
+  <span class="image-frame" aria-hidden="true">
+    @if (showImage()) {
+      <img
+        [src]="imageUrl()"
+        [attr.srcset]="imageSrcset()"
+        [sizes]="size() === 'hero' ? '(max-width: 700px) 100vw, 66vw' : '320px'"
+        alt=""
+        [attr.loading]="size() === 'hero' ? 'eager' : 'lazy'"
+        decoding="async"
+        (error)="failedUrl.set(imageUrl())"
+      />
+    }
+  </span>
+  @if (rank(); as cardRank) {
+    <span class="rank" aria-hidden="true">{{ cardRank }}</span>
+    <span class="visually-hidden">{{ i18n.t('home.rank', { rank: cardRank }) }}</span>
+  }
+  <span class="card-content">
+    @if (kicker()) {
+      <span class="card-kicker">{{ kicker() }}</span>
+    }
+    <h3 class="card-name">{{ animal().commonName }}</h3>
+    @if (size() === 'hero' && animal().scientificName) {
+      <em class="scientific-name">{{ animal().scientificName }}</em>
+    }
+    @if (badge()) {
+      <span class="card-badge" [attr.data-status]="badgeStatus()">{{ badge() }}</span>
+    }
+    @if (line()) {
+      <span class="card-line">{{ line() }}</span>
+    }
+    @if (readMore()) {
+      <span class="read-more">{{ readMore() }} <span aria-hidden="true">→</span></span>
+    }
+  </span>
+</a>

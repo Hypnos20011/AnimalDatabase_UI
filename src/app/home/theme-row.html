@@ -1,0 +1,26 @@
+<section class="theme-row" [attr.aria-labelledby]="titleId()">
+  <header class="section-head">
+    <h2 [id]="titleId()">{{ title() }}</h2>
+    @if (seeAllUrl()) {
+      <a class="ghost-button see-all" [routerLink]="seeAllUrl()" [queryParams]="queryParams()">
+        {{ seeAllText() }} <span aria-hidden="true">→</span>
+      </a>
+    }
+  </header>
+  <div
+    #row
+    class="card-row"
+    tabindex="0"
+    (keydown)="onRowKeydown($event)"
+    [attr.aria-label]="title()"
+  >
+    @for (card of cards(); track card.animal.id) {
+      <app-animal-card
+        [animal]="card.animal"
+        [line]="card.line"
+        [badge]="card.badge ?? null"
+        [badgeStatus]="card.badgeStatus ?? null"
+      />
+    }
+  </div>
+</section>

@@ -26,6 +26,7 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AnimalService } from '../shared/animal.service';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -112,6 +113,7 @@ export class AnimalForm {
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private animalService = inject(AnimalService);
+  private animalCatalog = inject(AnimalCatalogService);
   private translationCount = inject(MissingTranslationCountService);
   private router = inject(Router);
   protected i18n = inject(LanguageService);
@@ -404,6 +406,7 @@ export class AnimalForm {
     request.subscribe({
       next: (result) => {
         this.translationCount.refresh();
+        this.animalCatalog.invalidate();
         if (!id && result?.status === 'pending') {
           this.cancelImports.next();
           this.importing.set(false);
@@ -416,7 +419,7 @@ export class AnimalForm {
               ? ['/animals', id]
               : typeof createdId === 'number' && Number.isFinite(createdId) && createdId > 0
                 ? ['/animals', createdId]
-                : ['/'],
+                : ['/animals'],
           );
         }
       },

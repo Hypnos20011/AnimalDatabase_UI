@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -7,6 +8,14 @@ import { AnimalService } from '../shared/animal.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { Animal } from '../animal-model/animal.model';
 import { it } from 'vitest';
+
+@Component({ standalone: true, template: '' })
+class TestRoute {}
+
+const testRoutes = [
+  { path: 'animals', component: TestRoute },
+  { path: 'animals/:id', component: TestRoute },
+];
 
 function shoebill(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
   return {
@@ -52,7 +61,7 @@ describe('AnimalForm Wikipedia lookup', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter(testRoutes),
         {
           provide: AnimalService,
           useValue: {
@@ -146,7 +155,7 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter(testRoutes),
         {
           provide: AnimalService,
           useValue: { getAll: vi.fn(() => of([])), importFromWikipedia: lookup, create },
@@ -404,7 +413,7 @@ describe('AnimalForm lookup rate limit', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter(testRoutes),
         {
           provide: AnimalService,
           useValue: {
@@ -476,7 +485,7 @@ describe('AnimalForm lookup', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter(testRoutes),
         {
           provide: AnimalService,
           useValue: {
@@ -530,7 +539,7 @@ describe('AnimalForm source warnings', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter(testRoutes),
         {
           provide: AnimalService,
           useValue: { getAll: vi.fn(() => of([])), importFromWikipedia: lookup },

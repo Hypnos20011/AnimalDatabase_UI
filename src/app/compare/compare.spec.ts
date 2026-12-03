@@ -132,7 +132,7 @@ describe('Compare', () => {
     const { element, getById } = await setup();
 
     expect(element.querySelector('.state-message')!.textContent).toContain('Pick two animals');
-    expect(element.querySelector('a.browse')!.getAttribute('href')).toBe('/');
+    expect(element.querySelector('a.browse')!.getAttribute('href')).toBe('/animals');
     expect(element.querySelector('table')).toBeNull();
     expect(getById).not.toHaveBeenCalled();
   });

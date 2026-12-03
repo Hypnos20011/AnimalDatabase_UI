@@ -1,0 +1,21 @@
+.theme-row {
+  margin-block: 2.5rem;
+}
+
+.theme-row .section-head {
+  margin-block-end: 1rem;
+}
+
+.theme-row h2 {
+  font-size: 1.65rem;
+}
+
+.see-all {
+  min-height: 36px;
+  padding-inline: 0.4rem;
+  color: var(--color-accent);
+}
+
+.card-row {
+  grid-auto-columns: minmax(15rem, 1fr);
+}
