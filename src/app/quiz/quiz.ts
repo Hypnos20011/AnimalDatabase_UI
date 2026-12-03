@@ -644,14 +644,13 @@ export class Quiz {
   toggleOptions(): void {
     const open = !this.optionsOpen();
     this.optionsOpen.set(open);
-    if (!open) this.optionsButton()?.nativeElement.focus();
   }
 
   onOptionsDocumentClick(event: MouseEvent): void {
     if (!this.optionsExpanded()) return;
     const root = this.optionsRoot()?.nativeElement;
     if (event.target instanceof Node && root?.contains(event.target)) return;
-    this.closeOptions();
+    this.optionsOpen.set(false);
   }
 
   private closeOptions(): void {

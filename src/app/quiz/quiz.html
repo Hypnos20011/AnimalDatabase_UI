@@ -23,13 +23,12 @@
           >
             <span>{{ i18n.t('quiz.options') }}</span>
             @if (classFilter()) {
-              <span>{{ i18n.tValue('class', classFilter()) }}</span>
-            }
-            @if (habitatFilter() && classFilter()) {
-              <span>·</span>
+              <span class="badge quiz-filter-badge">{{ i18n.tValue('class', classFilter()) }}</span>
             }
             @if (habitatFilter()) {
-              <span>{{ i18n.tValue('habitat', habitatFilter()) }}</span>
+              <span class="badge quiz-filter-badge">{{
+                i18n.tValue('habitat', habitatFilter())
+              }}</span>
             }
           </button>
           <div id="quiz-options-panel" class="quiz-options-panel" [hidden]="!optionsExpanded()">

@@ -1629,7 +1629,6 @@ describe('Quiz', () => {
       button.click();
       fixture.detectChanges();
       expect(button.getAttribute('aria-expanded')).toBe('false');
-      expect(document.activeElement).toBe(button);
     });
 
     it('uses the same compact control group for Daily and Options', async () => {
@@ -1642,7 +1641,7 @@ describe('Quiz', () => {
       expect(getComputedStyle(controls).gap).toBe('0.5rem');
     });
 
-    it('closes the Options popover on Escape and outside click and returns focus', async () => {
+    it('returns focus after Escape but not after an outside click', async () => {
       const { element, fixture } = await setup(vi.fn(() => of(wild)));
       const button = element.querySelector<HTMLButtonElement>('button.quiz-options')!;
 
@@ -1655,10 +1654,13 @@ describe('Quiz', () => {
 
       button.click();
       fixture.detectChanges();
-      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const outside = element.querySelector<HTMLElement>('.quiz-scorebar')!;
+      outside.tabIndex = 0;
+      outside.focus();
+      outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       fixture.detectChanges();
       expect(button.getAttribute('aria-expanded')).toBe('false');
-      expect(document.activeElement).toBe(button);
+      expect(document.activeElement).toBe(outside);
     });
 
     it('shows a selected filter on the closed Options button', async () => {
@@ -1669,6 +1671,9 @@ describe('Quiz', () => {
       await change(select(element, 'class'), 'mammal', refresh);
       expect(button.getAttribute('aria-expanded')).toBe('true');
       expect(button.textContent).toContain('Mammal');
+      const badge = button.querySelector('.quiz-filter-badge');
+      expect(badge?.classList).toContain('badge');
+      expect(badge?.textContent).toContain('Mammal');
 
       document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       fixture.detectChanges();
