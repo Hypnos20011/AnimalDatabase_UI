@@ -12,62 +12,80 @@
         {{ i18n.t('quiz.daily') }}
       </button>
       @if (showFilters()) {
-        <details class="quiz-options" [open]="optionsExpanded()" (toggle)="onOptionsToggle($event)">
-          <summary #optionsSummary class="btn btn-secondary btn-sm">
-            {{ i18n.t('quiz.options') }}
-          </summary>
-          <div class="quiz-filters">
-            @if (classes().length > 0) {
-              <label>
-                <span>{{ i18n.t('quiz.filter.class') }}</span>
-                <select
-                  #classSelect
-                  class="filter-class"
-                  (change)="setClassFilter(classSelect.value)"
-                >
-                  <option value="" [selected]="!classFilter()">
-                    {{ i18n.t('quiz.filter.all') }}
-                  </option>
-                  @for (cls of classes(); track cls) {
-                    <option [value]="cls" [selected]="cls === classFilter()">
-                      {{ i18n.tValue('class', cls) }}
+        <div #optionsRoot class="quiz-options-root">
+          <button
+            #optionsButton
+            type="button"
+            class="quiz-options btn btn-secondary btn-sm"
+            aria-controls="quiz-options-panel"
+            [attr.aria-expanded]="optionsExpanded()"
+            (click)="toggleOptions()"
+          >
+            <span>{{ i18n.t('quiz.options') }}</span>
+            @if (classFilter()) {
+              <span>{{ i18n.tValue('class', classFilter()) }}</span>
+            }
+            @if (habitatFilter() && classFilter()) {
+              <span>·</span>
+            }
+            @if (habitatFilter()) {
+              <span>{{ i18n.tValue('habitat', habitatFilter()) }}</span>
+            }
+          </button>
+          <div id="quiz-options-panel" class="quiz-options-panel" [hidden]="!optionsExpanded()">
+            <div class="quiz-filters">
+              @if (classes().length > 0) {
+                <label>
+                  <span>{{ i18n.t('quiz.filter.class') }}</span>
+                  <select
+                    #classSelect
+                    class="filter-class"
+                    (change)="setClassFilter(classSelect.value)"
+                  >
+                    <option value="" [selected]="!classFilter()">
+                      {{ i18n.t('quiz.filter.all') }}
                     </option>
-                  }
-                </select>
-              </label>
-            }
-            @if (habitats().length > 0) {
-              <label>
-                <span>{{ i18n.t('quiz.filter.habitat') }}</span>
-                <select
-                  #habitatSelect
-                  class="filter-habitat"
-                  (change)="setHabitatFilter(habitatSelect.value)"
-                >
-                  <option value="" [selected]="!habitatFilter()">
-                    {{ i18n.t('quiz.filter.all') }}
-                  </option>
-                  @for (habitat of habitats(); track habitat) {
-                    <option [value]="habitat" [selected]="habitat === habitatFilter()">
-                      {{ i18n.tValue('habitat', habitat) }}
+                    @for (cls of classes(); track cls) {
+                      <option [value]="cls" [selected]="cls === classFilter()">
+                        {{ i18n.tValue('class', cls) }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (habitats().length > 0) {
+                <label>
+                  <span>{{ i18n.t('quiz.filter.habitat') }}</span>
+                  <select
+                    #habitatSelect
+                    class="filter-habitat"
+                    (change)="setHabitatFilter(habitatSelect.value)"
+                  >
+                    <option value="" [selected]="!habitatFilter()">
+                      {{ i18n.t('quiz.filter.all') }}
                     </option>
-                  }
-                </select>
-              </label>
-            }
-            @if (missedCount() > 0) {
-              <button
-                type="button"
-                class="practice-missed btn btn-secondary btn-sm"
-                [class.is-active]="practiceMode()"
-                [attr.aria-pressed]="practiceMode()"
-                (click)="setPracticeMode(!practiceMode())"
-              >
-                {{ i18n.t('quiz.practice', { count: missedCount() }) }}
-              </button>
-            }
+                    @for (habitat of habitats(); track habitat) {
+                      <option [value]="habitat" [selected]="habitat === habitatFilter()">
+                        {{ i18n.tValue('habitat', habitat) }}
+                      </option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (missedCount() > 0) {
+                <button
+                  type="button"
+                  class="practice-missed btn btn-secondary btn-sm"
+                  [class.is-active]="practiceMode()"
+                  [attr.aria-pressed]="practiceMode()"
+                  (click)="setPracticeMode(!practiceMode())"
+                >
+                  {{ i18n.t('quiz.practice', { count: missedCount() }) }}
+                </button>
+              }
+            </div>
           </div>
-        </details>
+        </div>
       }
       @if (dailyMode()) {
         @if (dailyBest(); as best) {
