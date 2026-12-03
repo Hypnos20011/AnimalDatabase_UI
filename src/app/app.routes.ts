@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { AnimalsList } from './animals-list/animals-list';
-import { adminGuard, adminOnlyGuard, adminPageGuard } from './admin/admin.guard';
+import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
 
 export const routes: Routes = [
   { path: '', component: AnimalsList, title: 'Unusual Animals' },
@@ -13,8 +13,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin/missing',
-    loadComponent: () =>
-      import('./admin/missing-translations').then((m) => m.MissingTranslations),
+    loadComponent: () => import('./admin/missing-translations').then((m) => m.MissingTranslations),
     canActivate: [adminOnlyGuard],
     title: 'Missing translations · Unusual Animals',
     data: { keyHolderOnly: true },
@@ -48,7 +47,9 @@ export const routes: Routes = [
   {
     path: 'stats',
     loadComponent: () => import('./animal-stats/stats').then((m) => m.Stats),
+    canActivate: [keyHolderGuard],
     title: 'Stats - Unusual Animals',
+    data: { keyHolderOnly: true },
   },
   {
     path: 'compare',

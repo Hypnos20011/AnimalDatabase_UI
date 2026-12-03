@@ -31,12 +31,12 @@ describe('LanguageService.t', () => {
   });
 
   it('returns the English text by default', () => {
-    expect(TestBed.inject(LanguageService).t('nav.stats')).toBe('Stats');
+    expect(TestBed.inject(LanguageService).t('nav.random')).toBe('Random animal');
   });
 
   it('returns the German text when German is stored', () => {
     localStorage.setItem('language', 'de');
-    expect(TestBed.inject(LanguageService).t('nav.stats')).toBe('Statistik');
+    expect(TestBed.inject(LanguageService).t('nav.random')).toBe('Zufälliges Tier');
   });
 
   it('switches text right after setLanguage', () => {

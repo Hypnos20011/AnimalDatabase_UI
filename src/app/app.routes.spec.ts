@@ -1,7 +1,7 @@
 import { AdminUnlock } from './admin/admin-unlock';
 import { MissingTranslations } from './admin/missing-translations';
 import { Review } from './admin/review/review';
-import { adminGuard, adminOnlyGuard, adminPageGuard } from './admin/admin.guard';
+import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
 import { AnimalDetail } from './animal-detail/animal-detail';
 import { AnimalForm } from './animal-form/animal-form';
 import { Stats } from './animal-stats/stats';
@@ -47,6 +47,8 @@ describe('routes', () => {
     expect(route('animals/:id').title).toBe('Unusual Animals');
     expect(route('animals/:id').data).toBeUndefined();
     expect(route('stats').title).toBe('Stats - Unusual Animals');
+    expect(route('stats').canActivate).toEqual([keyHolderGuard]);
+    expect(route('stats').data).toEqual({ keyHolderOnly: true });
     expect(route('compare').title).toBe('Compare · Unusual Animals');
     expect(route('quiz').title).toBe('Quiz · Unusual Animals');
     expect(route('quiz').data).toBeUndefined();
