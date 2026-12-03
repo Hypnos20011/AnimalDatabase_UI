@@ -11,9 +11,17 @@ import { MissingTranslationCountService } from '../shared/missing-translation-co
 
 describe('AnimalForm pending submission', () => {
   const animal = {
-    id: 1, commonName: 'Okapi', isDomesticated: false,
-    lengthMmMin: null, lengthMmMax: null, heightMmMin: null, heightMmMax: null,
-    weightGramsMin: null, weightGramsMax: null, lifespanMonthsMin: null, lifespanMonthsMax: null,
+    id: 1,
+    commonName: 'Okapi',
+    isDomesticated: false,
+    lengthMmMin: null,
+    lengthMmMax: null,
+    heightMmMin: null,
+    heightMmMax: null,
+    weightGramsMin: null,
+    weightGramsMax: null,
+    lifespanMonthsMin: null,
+    lifespanMonthsMax: null,
   } as Animal;
   const pending = { ...animal, status: 'pending' as const };
   const approved = { ...animal, status: 'approved' as const };
@@ -22,8 +30,14 @@ describe('AnimalForm pending submission', () => {
     scientificName: 'Okapia johnstoni',
     imageUrl: 'https://example.com/okapi.jpg',
     warnings: ['Warning'],
-    lengthMmMin: null, lengthMmMax: null, heightMmMin: null, heightMmMax: null,
-    weightGramsMin: null, weightGramsMax: null, lifespanMonthsMin: null, lifespanMonthsMax: null,
+    lengthMmMin: null,
+    lengthMmMax: null,
+    heightMmMin: null,
+    heightMmMax: null,
+    weightGramsMin: null,
+    weightGramsMax: null,
+    lifespanMonthsMin: null,
+    lifespanMonthsMax: null,
   } as WikipediaImport;
 
   beforeEach(() => {
@@ -56,7 +70,15 @@ describe('AnimalForm pending submission', () => {
     const fixture = TestBed.createComponent(AnimalForm);
     if (id) fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
-    return { fixture, form: fixture.componentInstance, element: fixture.nativeElement as HTMLElement, service, refresh, navigate, i18n };
+    return {
+      fixture,
+      form: fixture.componentInstance,
+      element: fixture.nativeElement as HTMLElement,
+      service,
+      refresh,
+      navigate,
+      i18n,
+    };
   }
 
   it('shows the pending confirmation without navigating', () => {
@@ -70,10 +92,16 @@ describe('AnimalForm pending submission', () => {
     expect(form.saving()).toBe(false);
     expect(element.querySelector('form')).toBeNull();
     expect(element.querySelector('.wiki-import')).toBeNull();
-    expect(element.querySelector('.submitted h2')?.textContent).toBe('Thanks, your animal was submitted');
-    expect(element.textContent).toContain('Okapi is waiting for admin approval. It will appear on the site once it is approved.');
+    expect(element.querySelector('.submitted h2')?.textContent).toBe(
+      'Thanks, your animal was submitted',
+    );
+    expect(element.textContent).toContain(
+      'Okapi is waiting for admin approval. It will appear on the site once it is approved.',
+    );
     expect(element.querySelector('.submitted-icon')?.getAttribute('aria-hidden')).toBe('true');
-    expect(element.querySelector('.submitted-actions .btn-primary')?.textContent).toContain('Add another animal');
+    expect(element.querySelector('.submitted-actions .btn-primary')?.textContent).toContain(
+      'Add another animal',
+    );
     expect(element.querySelector('.submitted-actions a')?.textContent).toContain('Back to list');
     expect(element.querySelector('.submitted-actions a')?.getAttribute('href')).toBe('/animals');
   });
@@ -117,13 +145,15 @@ describe('AnimalForm pending submission', () => {
     expect(form.previewFailed('https://example.com/okapi.jpg')).toBe(false);
 
     form.form.controls.scientificName.setValue('Okapia johnstoni');
-    service.importFromWikipedia.mockReturnValueOnce(of({
-      ...importData,
-      commonName: null,
-      scientificName: null,
-      imageUrl: null,
-      warnings: [],
-    }));
+    service.importFromWikipedia.mockReturnValueOnce(
+      of({
+        ...importData,
+        commonName: null,
+        scientificName: null,
+        imageUrl: null,
+        warnings: [],
+      }),
+    );
     form.wikiUrl.set('Second');
     form.importFromWikipedia();
     expect(form.form.controls.scientificName.value).toBe('Okapia johnstoni');
@@ -134,7 +164,9 @@ describe('AnimalForm pending submission', () => {
     expect(form.form.controls.weightMin.value).toBe(2);
     form.submit();
     fixture.detectChanges();
-    expect(service.create).toHaveBeenLastCalledWith(expect.objectContaining({ commonName: 'Second', images: [] }));
+    expect(service.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ commonName: 'Second', images: [] }),
+    );
     expect(service.create).toHaveBeenLastCalledWith(expect.objectContaining({ weightGramsMin: 2 }));
     expect(element.textContent).toContain('Thanks, your animal was submitted');
   });
@@ -187,13 +219,17 @@ describe('AnimalForm pending submission', () => {
   });
 
   it('uses the localized access denied message for a 403 instead of the server body', () => {
-    const { fixture, form, element, navigate, i18n } = setup(throwError(() => new HttpErrorResponse({ status: 403, error: 'Server message' })));
+    const { fixture, form, element, navigate, i18n } = setup(
+      throwError(() => new HttpErrorResponse({ status: 403, error: 'Server message' })),
+    );
     i18n.setLanguage('de');
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
     fixture.detectChanges();
     expect(form.error()).toBe(i18n.t('admin.accessDenied'));
-    expect(element.querySelector('.field-error')?.textContent?.trim()).toBe(i18n.t('admin.accessDenied'));
+    expect(element.querySelector('.field-error')?.textContent?.trim()).toBe(
+      i18n.t('admin.accessDenied'),
+    );
     expect(form.saving()).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -208,7 +244,9 @@ describe('AnimalForm pending submission', () => {
   });
 
   it('preserves other server errors', () => {
-    const { form, navigate } = setup(throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad request' })));
+    const { form, navigate } = setup(
+      throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad request' })),
+    );
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
     expect(form.error()).toBe('Bad request');
