@@ -1,0 +1,106 @@
+<div class="home-page">
+  <header class="home-intro">
+    <h2>{{ i18n.t('home.headline') }}</h2>
+    <form class="home-search" role="search" (submit)="submitSearch($event)">
+      <label class="visually-hidden" for="home-search-input">{{
+        i18n.t('home.search.label')
+      }}</label>
+      <input
+        id="home-search-input"
+        type="search"
+        [value]="searchText()"
+        [placeholder]="i18n.t('home.search.placeholder')"
+        (input)="setSearchText($event)"
+      />
+      <button type="submit" class="ghost-button">{{ i18n.t('home.search.label') }}</button>
+    </form>
+  </header>
+
+  @if (loading()) {
+    <div class="home-loading" aria-busy="true" aria-live="polite">
+      <span class="visually-hidden">{{ i18n.t('list.loading') }}</span>
+      <div class="skeleton-featured"></div>
+      <div class="skeleton-heading"></div>
+      <div class="skeleton-cards"></div>
+      <div class="skeleton-heading"></div>
+      <div class="skeleton-cards"></div>
+    </div>
+  } @else if (failed()) {
+    <div class="home-error" role="alert">
+      <p>{{ i18n.t('list.loadError') }}</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">
+        {{ i18n.t('home.retry') }}
+      </button>
+    </div>
+  } @else {
+    <app-home-hero [animals]="featured()" [i18n]="i18n" />
+    <app-home-top-searches [animals]="animals()" />
+
+    @if (recentItems().length > 0) {
+      <app-home-theme-row
+        titleId="recent-heading"
+        [title]="rowTitle('home.recent')"
+        [cards]="recentCards()"
+      />
+    }
+
+    @if (atRisk().length > 0) {
+      <app-home-theme-row
+        titleId="risk-heading"
+        [title]="rowTitle('home.atRisk')"
+        [cards]="atRisk()"
+        seeAllUrl="/animals"
+        [queryParams]="riskQuery()"
+        [seeAllText]="seeAll()"
+      />
+    }
+    @if (tiniest().length > 0) {
+      <app-home-theme-row
+        titleId="tiny-heading"
+        [title]="rowTitle('home.tiny')"
+        [cards]="tiniest()"
+        seeAllUrl="/animals"
+        [queryParams]="{ sort: 'length-asc' }"
+        [seeAllText]="seeAll()"
+      />
+    }
+    @if (longest().length > 0) {
+      <app-home-theme-row
+        titleId="longest-heading"
+        [title]="rowTitle('home.longest')"
+        [cards]="longest()"
+        seeAllUrl="/animals"
+        [seeAllText]="seeAll()"
+      />
+    }
+
+    @if (favoriteItems().length > 0) {
+      <app-home-theme-row
+        titleId="favorites-heading"
+        [title]="rowTitle('home.favorites')"
+        [cards]="favoriteCards()"
+        seeAllUrl="/animals"
+        [queryParams]="{ favorites: '1' }"
+        [seeAllText]="seeAll()"
+      />
+    }
+
+    <div #kindsSection>
+      <app-home-chip-section
+        sectionId="kinds"
+        [title]="rowTitle('home.kinds')"
+        group="class"
+        [counts]="kinds()"
+      />
+    </div>
+    <div #habitatsSection>
+      <app-home-chip-section
+        sectionId="habitats"
+        [title]="rowTitle('home.habitats')"
+        group="habitat"
+        [counts]="habitats()"
+      />
+    </div>
+    <a class="browse-all btn btn-secondary" [routerLink]="browseUrl()">{{ browseText() }}</a>
+  }
+</div>

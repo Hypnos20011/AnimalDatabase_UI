@@ -1,0 +1,19 @@
+<section class="featured" aria-labelledby="featured-heading">
+  <h2 class="visually-hidden" id="featured-heading">{{ i18n().t('home.featured') }}</h2>
+  @if (animals()[0]; as hero) {
+    <div class="featured-grid">
+      <app-animal-card
+        [animal]="hero"
+        [line]="line(hero)"
+        [size]="'hero'"
+        [kicker]="featuredLabel()"
+        [readMore]="readMoreLabel()"
+      />
+      <div class="featured-side">
+        @for (animal of animals().slice(1); track animal.id) {
+          <app-animal-card [animal]="animal" [line]="line(animal)" [size]="'side'" />
+        }
+      </div>
+    </div>
+  }
+</section>

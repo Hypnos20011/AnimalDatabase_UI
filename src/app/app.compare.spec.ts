@@ -42,10 +42,12 @@ describe('App compare link', () => {
     const { navLinks } = await render();
 
     expect(navLinks()).toEqual([
-      { text: 'Random animal', href: null },
-      { text: 'Favorites', href: '/?favorites=1' },
-      { text: 'Compare (1/2)', href: '/compare' },
+      { text: 'Kinds', href: '/#kinds' },
+      { text: 'Habitats', href: '/#habitats' },
       { text: 'Quiz', href: '/quiz' },
+      { text: 'Random animal', href: null },
+      { text: 'Favorites', href: '/animals?favorites=1' },
+      { text: 'Compare (1/2)', href: '/compare' },
     ]);
   });
 
@@ -56,10 +58,16 @@ describe('App compare link', () => {
     compare.add(1, 'Okapi');
     compare.add(2, 'Axolotl');
     fixture.detectChanges();
-    expect(navLinks()[2].text).toBe('Compare (2/2)');
+    expect(navLinks()[5].text).toBe('Compare (2/2)');
 
     compare.clear();
     fixture.detectChanges();
-    expect(navLinks().map((link) => link.text)).toEqual(['Random animal', 'Favorites', 'Quiz']);
+    expect(navLinks().map((link) => link.text)).toEqual([
+      'Kinds',
+      'Habitats',
+      'Quiz',
+      'Random animal',
+      'Favorites',
+    ]);
   });
 });

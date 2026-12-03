@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Animal } from '../../animal-model/animal.model';
+import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
 import { LanguageService } from '../../shared/i18n/language.service';
 import { MissingTranslationCountService } from '../../shared/missing-translation-count.service';
@@ -29,10 +30,12 @@ describe('ReviewAnimals', () => {
       reject: vi.fn((_id: number, _note: string): Observable<void> => of(undefined)),
     };
     const refresh = vi.fn();
+    const invalidate = vi.fn();
     TestBed.configureTestingModule({
       imports: [ReviewAnimals],
       providers: [
         provideRouter([]),
+        { provide: AnimalCatalogService, useValue: { invalidate } },
         { provide: AnimalService, useValue: api },
         { provide: MissingTranslationCountService, useValue: { refresh } },
       ],
@@ -45,6 +48,7 @@ describe('ReviewAnimals', () => {
       element: fixture.nativeElement as HTMLElement,
       api,
       refresh,
+      invalidate,
     };
   }
 
@@ -96,7 +100,7 @@ describe('ReviewAnimals', () => {
   });
 
   it('approves once, disables other actions, removes the row and refreshes translations', () => {
-    const { fixture, component, element, api, refresh } = setup();
+    const { fixture, component, element, api, refresh, invalidate } = setup();
     const result = new Subject<void>();
     api.approve.mockReturnValue(result);
     component.approve(1);
@@ -113,10 +117,11 @@ describe('ReviewAnimals', () => {
     fixture.detectChanges();
     expect(component.rows()).toEqual([]);
     expect(refresh).toHaveBeenCalledOnce();
+    expect(invalidate).toHaveBeenCalledOnce();
   });
 
   it.each(['A reason', ''])('rejects with a note of %s', (note) => {
-    const { fixture, component, element, api } = setup();
+    const { fixture, component, element, api, invalidate } = setup();
     component.rejecting.set(1);
     fixture.detectChanges();
     const textarea = element.querySelector<HTMLTextAreaElement>('textarea')!;
@@ -128,13 +133,14 @@ describe('ReviewAnimals', () => {
     component.reject(1);
     expect(api.reject).toHaveBeenCalledWith(1, note);
     expect(component.rows()).toEqual([]);
+    expect(invalidate).toHaveBeenCalledOnce();
   });
 
   it.each([
     [404, 'That animal no longer exists.'],
     [409, 'That animal was already reviewed.'],
   ] as const)('reloads on %s and retains the typed note', (status, message) => {
-    const { fixture, component, element, api } = setup();
+    const { fixture, component, element, api, invalidate } = setup();
     component.rejecting.set(1);
     component.setNote(1, 'Keep this');
     api.reject.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
@@ -144,6 +150,7 @@ describe('ReviewAnimals', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(message);
     expect(element.querySelector('.reject-panel')).toBeNull();
     expect(component.notes()[1]).toBe('Keep this');
+    expect(invalidate).toHaveBeenCalledOnce();
   });
 
   it('shows access denied and preserves the note on 403', () => {
@@ -160,12 +167,13 @@ describe('ReviewAnimals', () => {
   });
 
   it('shows the API error for a bad request', () => {
-    const { fixture, component, element, api } = setup();
+    const { fixture, component, element, api, invalidate } = setup();
     api.approve.mockReturnValue(
       throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad note' })),
     );
     component.approve(1);
     fixture.detectChanges();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Bad note');
+    expect(invalidate).not.toHaveBeenCalled();
   });
 });

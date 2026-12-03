@@ -1,9 +1,10 @@
 import { Routes } from '@angular/router';
+import { Home } from './home/home';
 import { AnimalsList } from './animals-list/animals-list';
 import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
 
 export const routes: Routes = [
-  { path: '', component: AnimalsList, title: 'Unusual Animals' },
+  { path: '', component: Home, title: 'Unusual Animals' },
   {
     path: 'admin',
     loadComponent: () => import('./admin/admin-unlock').then((m) => m.AdminUnlock),
@@ -24,6 +25,12 @@ export const routes: Routes = [
     canActivate: [adminOnlyGuard],
     title: 'Review · Unusual Animals',
     data: { keyHolderOnly: true },
+  },
+  {
+    path: 'animals',
+    component: AnimalsList,
+    pathMatch: 'full',
+    title: 'Animals · Unusual Animals',
   },
   {
     path: 'animals/new',

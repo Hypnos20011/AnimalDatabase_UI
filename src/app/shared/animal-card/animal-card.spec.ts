@@ -1,0 +1,76 @@
+import { provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { AnimalCard } from './animal-card';
+import type { AnimalCardAnimal } from './animal-card';
+
+describe('AnimalCard', () => {
+  function setup(patch: Partial<AnimalCardAnimal> = {}) {
+    TestBed.configureTestingModule({
+      imports: [AnimalCard],
+      providers: [provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(AnimalCard);
+    fixture.componentRef.setInput('animal', {
+      id: 7,
+      commonName: 'Aye-aye',
+      thumbnailUrl:
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/example.jpg/500px-example.jpg',
+      ...patch,
+    });
+    fixture.componentRef.setInput('line', 'A complete one-line fact.');
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('links the whole card to the animal and uses a decorative image', () => {
+    const fixture = setup();
+    const link = fixture.nativeElement.querySelector('a.animal-card') as HTMLAnchorElement;
+    const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+
+    expect(link.getAttribute('href')).toBe('/animals/7');
+    expect(image.alt).toBe('');
+    expect(image.getAttribute('loading')).toBe('lazy');
+    expect(image.getAttribute('decoding')).toBe('async');
+    expect(image.getAttribute('srcset')).toContain('250w');
+    expect(fixture.nativeElement.textContent).toContain('A complete one-line fact.');
+  });
+
+  it('uses eager loading for a hero and displays the optional badge and rank', () => {
+    const fixture = setup({ scientificName: 'Daubentonia madagascariensis' });
+    fixture.componentRef.setInput('size', 'hero');
+    fixture.componentRef.setInput('badge', 'CR');
+    fixture.componentRef.setInput('badgeStatus', 'critically endangered');
+    fixture.componentRef.setInput('rank', 2);
+    fixture.detectChanges();
+    const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+
+    expect(image.getAttribute('loading')).toBe('eager');
+    expect(fixture.nativeElement.querySelector('.scientific-name')?.textContent).toContain(
+      'Daubentonia madagascariensis',
+    );
+    expect(fixture.nativeElement.querySelector('.card-badge')?.getAttribute('data-status')).toBe(
+      'critically endangered',
+    );
+    expect(fixture.nativeElement.querySelector('.rank')?.textContent).toContain('2');
+    expect(fixture.nativeElement.querySelector('.visually-hidden')?.textContent).toContain(
+      'Rank 2',
+    );
+  });
+
+  it('hides an image after it fails and keeps the card link', () => {
+    const fixture = setup();
+    const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    image.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a.animal-card')).not.toBeNull();
+  });
+
+  it('renders without an image URL', () => {
+    const fixture = setup({ thumbnailUrl: null });
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a.animal-card')).not.toBeNull();
+  });
+});

@@ -1,9 +1,18 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService } from '../shared/animal.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
+
+@Component({ standalone: true, template: '' })
+class TestRoute {}
+
+const testRoutes = [
+  { path: 'animals', component: TestRoute },
+  { path: 'animals/:id', component: TestRoute },
+];
 
 const importResult = (iucnTaxonId: number | null): WikipediaImport => ({
   commonName: null,
@@ -36,7 +45,7 @@ describe('AnimalForm IUCN taxon ID', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideRouter([]),
+        provideRouter(testRoutes),
         {
           provide: AnimalService,
           useValue: { getAll: vi.fn(() => of([])), create, importFromWikipedia },

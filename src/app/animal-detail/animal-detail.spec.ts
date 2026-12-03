@@ -129,7 +129,7 @@ describe('AnimalDetail delete confirmation', () => {
 
     expect(service.delete).toHaveBeenCalledTimes(1);
     expect(service.delete).toHaveBeenCalledWith(2);
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigate).toHaveBeenCalledWith(['/animals']);
     expect(refresh).toHaveBeenCalledOnce();
   });
 

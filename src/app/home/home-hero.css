@@ -1,0 +1,23 @@
+.featured-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
+  gap: var(--space-4);
+}
+
+.featured-side {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .featured-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .featured-side {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

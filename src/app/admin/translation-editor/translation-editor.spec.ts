@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AnimalTexts } from '../../animal-model/animal.model';
+import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
 import { TranslationEditor } from './translation-editor';
 import { LanguageService } from '../../shared/i18n/language.service';
@@ -37,8 +38,12 @@ describe('TranslationEditor', () => {
       texts: AnimalTexts,
     ) => Observable<unknown> = vi.fn(() => of(undefined)),
   ) {
+    const invalidate = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: AnimalService, useValue: { getTranslation, saveTranslation } }],
+      providers: [
+        { provide: AnimalCatalogService, useValue: { invalidate } },
+        { provide: AnimalService, useValue: { getTranslation, saveTranslation } },
+      ],
     });
     const fixture: ComponentFixture<TranslationEditor> = TestBed.createComponent(TranslationEditor);
     for (const [key, value] of Object.entries(inputs)) {
@@ -49,7 +54,7 @@ describe('TranslationEditor', () => {
     const element = fixture.nativeElement as HTMLElement;
     const dialog = element.querySelector('dialog') as HTMLDialogElement;
     const cancel = element.querySelector('button') as HTMLButtonElement;
-    return { fixture, element, dialog, cancel, getTranslation, saveTranslation };
+    return { fixture, element, dialog, cancel, getTranslation, saveTranslation, invalidate };
   }
 
   it('stays closed until an animal is selected', async () => {
@@ -130,9 +135,7 @@ describe('TranslationEditor', () => {
       fr: new Subject<AnimalTexts>(),
     };
     const getTranslation = vi.fn((id: number, language: 'de' | 'fr') =>
-      id === 1
-        ? throwError(() => new HttpErrorResponse({ status: 500 }))
-        : translations[language],
+      id === 1 ? throwError(() => new HttpErrorResponse({ status: 500 })) : translations[language],
     );
     const { fixture, element } = await setup({ animalId: 1 }, getTranslation);
     const component = fixture.componentInstance;
@@ -295,7 +298,7 @@ describe('TranslationEditor', () => {
 
   it('saves both translations and converts blank fields to null', async () => {
     const saveTranslation = vi.fn(() => of(undefined));
-    const { fixture } = await setup({ animalId: 0 }, undefined, saveTranslation);
+    const { fixture, invalidate } = await setup({ animalId: 0 }, undefined, saveTranslation);
     const component = fixture.componentInstance;
     const saved = vi.fn();
     component.saved.subscribe(saved);
@@ -330,6 +333,7 @@ describe('TranslationEditor', () => {
     });
     expect(saved).toHaveBeenCalledOnce();
     expect(component.saving()).toBe(false);
+    expect(invalidate).toHaveBeenCalledOnce();
   });
 
   it('disables Save and ignores repeated submissions while both requests are pending', async () => {
@@ -365,7 +369,7 @@ describe('TranslationEditor', () => {
     const saveTranslation = vi.fn((_id: number, language: 'de' | 'fr') =>
       language === 'de' ? throwError(() => new Error('partial failure')) : of(undefined),
     );
-    const { fixture } = await setup({ animalId: 3 }, undefined, saveTranslation);
+    const { fixture, invalidate } = await setup({ animalId: 3 }, undefined, saveTranslation);
     const component = fixture.componentInstance;
     const saved = vi.fn();
     component.saved.subscribe(saved);
@@ -377,12 +381,11 @@ describe('TranslationEditor', () => {
     expect(component.saving()).toBe(false);
     expect(saved).not.toHaveBeenCalled();
     expect(refresh).toHaveBeenCalledOnce();
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it('shows the access-denied message when saving translations returns 403', async () => {
-    const saveTranslation = vi.fn(() =>
-      throwError(() => new HttpErrorResponse({ status: 403 })),
-    );
+    const saveTranslation = vi.fn(() => throwError(() => new HttpErrorResponse({ status: 403 })));
     const { fixture, element } = await setup({ animalId: 3 }, undefined, saveTranslation);
 
     fixture.componentInstance.save();
