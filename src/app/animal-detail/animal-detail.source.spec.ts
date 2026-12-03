@@ -8,6 +8,7 @@ import { AdminKeyService } from '../admin/admin-key.service';
 import { Animal } from '../animal-model/animal.model';
 import { en } from '../shared/i18n/en';
 import { de } from '../shared/i18n/de';
+import { fr } from '../shared/i18n/fr';
 
 const base = {
   id: 2,
@@ -69,25 +70,26 @@ describe('AnimalDetail source link', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('shows a "Read more" link that opens safely in a new tab', async () => {
+  it('shows a localized source link that opens safely in a new tab', async () => {
     const el = await render('https://en.wikipedia.org/wiki/Okapi');
-    const link = el.querySelector('.source a') as HTMLAnchorElement;
+    const link = el.querySelector('.detail-actions a.source') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('https://en.wikipedia.org/wiki/Okapi');
-    expect(link.textContent?.trim()).toBe('Read more');
+    expect(link.textContent?.trim()).toBe('Source');
     expect(link.target).toBe('_blank');
     expect(link.rel).toContain('noopener');
   });
 
   it('hides the link when there is no source', async () => {
-    expect((await render(null)).querySelector('.source')).toBeNull();
+    expect((await render(null)).querySelector('.detail-actions a.source')).toBeNull();
   });
 
   it('hides the link when the source is empty', async () => {
-    expect((await render('')).querySelector('.source')).toBeNull();
+    expect((await render('')).querySelector('.detail-actions a.source')).toBeNull();
   });
 
-  it('has the readMore key in both languages', () => {
-    expect(en['detail.readMore']).toBe('Read more');
-    expect(de['detail.readMore']).toBe('Weiterlesen');
+  it('has the source action key in all languages', () => {
+    expect(en['detail.source']).toBe('Source');
+    expect(de['detail.source']).toBe('Quelle');
+    expect(fr['detail.source']).toBe('Source');
   });
 });

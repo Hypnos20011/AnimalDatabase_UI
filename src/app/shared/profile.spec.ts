@@ -1,4 +1,4 @@
-import { preserveFunFactMarker, profileSnippet, splitProfile } from './profile';
+import { preserveFunFactMarker, profileCardLine, profileSnippet, splitProfile } from './profile';
 
 describe('splitProfile', () => {
   it('splits the fun fact from the profile text', () => {
@@ -51,5 +51,14 @@ describe('profileSnippet', () => {
     const snippet = profileSnippet(text, 50);
     expect(snippet.endsWith('word…')).toBe(true);
     expect(snippet.length).toBeLessThanOrEqual(51);
+  });
+});
+
+describe('profileCardLine', () => {
+  it('prefers the fun fact and falls back to the first profile sentence', () => {
+    expect(profileCardLine('First sentence. Fun fact: A surprising fact.', 150)).toBe(
+      'A surprising fact.',
+    );
+    expect(profileCardLine('First sentence. Another sentence.', 150)).toBe('First sentence.');
   });
 });

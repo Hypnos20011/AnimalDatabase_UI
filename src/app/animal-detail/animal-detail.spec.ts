@@ -253,10 +253,10 @@ describe('AnimalDetail hero', () => {
     };
     await settle();
     const intro = () => element.querySelector('.intro') as HTMLElement;
-    return { fixture, element, intro, settle };
+    return { fixture, element, intro, settle, component: fixture.componentInstance };
   }
 
-  it('uses the same layout for every photo, with the photo before the name and facts', async () => {
+  it('keeps text before the photo in the DOM while preserving the layout', async () => {
     const { element, intro } = await setup([photo]);
 
     expect(intro().classList).not.toContain('no-photo');
@@ -264,7 +264,7 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.hero .hero-image')).not.toBeNull();
     expect(element.querySelector('.hero .detail-header')).toBeNull();
     const children = Array.from(intro().children).map((child) => child.className);
-    expect(children).toEqual(['hero', 'intro-text']);
+    expect(children).toEqual(['intro-text', 'hero']);
   });
 
   it('shows a single photo with its caption and credit but no gallery controls', async () => {
@@ -281,6 +281,41 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.image-credit')?.textContent).toContain('Forest photographer');
     expect(element.querySelector('.gallery-arrow')).toBeNull();
     expect(element.querySelector('.gallery-counter')).toBeNull();
+    expect(element.querySelector('.gallery-thumbnails')).toBeNull();
+  });
+
+  it('renders selectable thumbnails in order and removes failed photos from the strip', async () => {
+    const images = [
+      { ...photo, caption: null, attribution: null, sourcePageUrl: null },
+      secondPhoto,
+      thirdPhoto,
+    ];
+    const { fixture, element, component, settle } = await setup(images);
+    const thumbnails = () => element.querySelectorAll<HTMLButtonElement>('.gallery-thumbnail');
+    const strip = element.querySelector<HTMLElement>('.thumbnail-strip');
+
+    expect(element.querySelector('nav.thumbnail-strip')).toBeNull();
+    expect(strip?.getAttribute('role')).toBe('group');
+    expect(thumbnails()).toHaveLength(3);
+    expect(thumbnails()[0].getAttribute('aria-current')).toBe('true');
+    expect(thumbnails()[0].getAttribute('aria-label')).toBe('Photo 1 of 3');
+    expect(thumbnails()[1].getAttribute('aria-label')).toBe('Photo 2 of 3');
+    expect(thumbnails()[0].querySelector('img')?.getAttribute('sizes')).toBe('72px');
+    expect(thumbnails()[0].tabIndex).toBe(0);
+
+    thumbnails()[1].focus();
+    thumbnails()[1].click();
+    await settle();
+
+    expect(thumbnails()[1].getAttribute('aria-current')).toBe('true');
+    expect(element.querySelector<HTMLImageElement>('.hero-image')?.src).toBe(secondPhoto.url);
+    expect(element.querySelector('.hero-caption')?.textContent?.trim()).toBe('Okapi in the forest');
+    expect(element.querySelector('.image-credit')?.textContent).toContain('Forest photographer');
+
+    component.onHeroError(secondPhoto.id);
+    await settle();
+    expect(thumbnails()).toHaveLength(2);
+    expect(thumbnails()[0].getAttribute('aria-label')).toBe('Photo 1 of 2');
   });
 
   it('navigates through photos in API order, wraps both ways and updates caption and credit', async () => {
@@ -1040,9 +1075,10 @@ describe('AnimalDetail facts', () => {
   it('shows real lifespan', async () => {
     const { element } = await setup(okapi);
 
-    const facts = element.querySelector('.facts')?.textContent;
-    expect(facts).toContain('years');
-    expect(facts).not.toContain('Unknown');
+    const lifespan = Array.from(element.querySelectorAll('.facts .fact')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Lifespan',
+    );
+    expect(lifespan?.textContent).toContain('years');
   });
 
   it('shows a 25-month lifespan in month units', async () => {
@@ -1068,9 +1104,9 @@ describe('AnimalDetail facts', () => {
     (element.querySelector('.more') as HTMLButtonElement).click();
     await settle();
 
-    const extra = element.querySelector('.facts.extra')?.textContent;
-    expect(extra).toContain('Body length');
-    expect(extra).not.toContain('Shoulder height');
+    const stats = element.querySelector('.stats-grid')?.textContent;
+    expect(stats).toContain('Body length');
+    expect(stats).not.toContain('Shoulder height');
   });
 
   it('shows shoulder height when it is filled', async () => {
@@ -1079,9 +1115,46 @@ describe('AnimalDetail facts', () => {
     (element.querySelector('.more') as HTMLButtonElement).click();
     await settle();
 
-    const extra = element.querySelector('.facts.extra')?.textContent;
-    expect(extra).toContain('Shoulder height');
-    expect(extra).toContain('1.4–1.7 m');
+    const stats = element.querySelector('.stats-grid')?.textContent;
+    expect(stats).toContain('Shoulder height');
+    expect(stats).toContain('1.4–1.7 m');
+  });
+
+  it('keeps length, wingspan, height and habitat chips in the flat stats without duplicates', async () => {
+    const { element, settle } = await setup({
+      ...okapi,
+      wingspanMmMin: 2250,
+      wingspanMmMax: 2870,
+      habitatTypes: ['ocean', 'freshwater'],
+    });
+    const labels = (selector: string) =>
+      Array.from(element.querySelectorAll(`${selector} dt`)).map((item) =>
+        item.textContent?.trim(),
+      );
+
+    expect(labels('.stats-grid')).toEqual([
+      'IUCN status',
+      'Body length',
+      'Wingspan',
+      'Shoulder height',
+      'Weight',
+      'Lifespan',
+      'Habitat types',
+    ]);
+    expect(
+      Array.from(element.querySelectorAll('.habitat-chip')).map((chip) => chip.textContent?.trim()),
+    ).toEqual(['Ocean', 'Freshwater']);
+    expect(
+      Array.from(element.querySelectorAll('.habitat-chip')).map((chip) =>
+        chip.getAttribute('href'),
+      ),
+    ).toEqual(['/animals?habitat=ocean', '/animals?habitat=freshwater']);
+
+    (element.querySelector('.more') as HTMLButtonElement).click();
+    await settle();
+    expect(labels('.facts.extra')).not.toContain('Body length');
+    expect(labels('.facts.extra')).not.toContain('Wingspan');
+    expect(labels('.facts.extra')).not.toContain('Shoulder height');
   });
 });
 
@@ -1112,27 +1185,34 @@ describe('AnimalDetail habitat', () => {
         .find((f) => f.querySelector('dt')?.textContent?.trim() === label)
         ?.querySelector('dd')
         ?.textContent?.trim();
-    return { fact };
+    const openDetails = () => {
+      (element.querySelector('.more') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    };
+    return { fact, openDetails };
   }
 
   it('shows the habitat type and the full habitat text', async () => {
-    const { fact } = await setup({
+    const { fact, openDetails } = await setup({
       ...okapi,
       habitatTypes: ['forest'],
       habitat: 'Dense tropical rainforest',
     });
+    openDetails();
     expect(fact('Habitat types')).toBe('Forest');
     expect(fact('Habitat')).toBe('Dense tropical rainforest');
   });
 
   it('keeps the habitat text when there is no habitat type', async () => {
-    const { fact } = await setup({ ...okapi, habitat: 'Dense tropical rainforest' });
-    expect(fact('Habitat types')).toBeUndefined();
+    const { fact, openDetails } = await setup({ ...okapi, habitat: 'Dense tropical rainforest' });
+    openDetails();
+    expect(fact('Habitat types')).toBe('Unknown');
     expect(fact('Habitat')).toBe('Dense tropical rainforest');
   });
 
   it('shows the habitat type when there is no habitat text', async () => {
-    const { fact } = await setup({ ...okapi, habitatTypes: ['deep sea'] });
+    const { fact, openDetails } = await setup({ ...okapi, habitatTypes: ['deep sea'] });
+    openDetails();
     expect(fact('Habitat types')).toBe('Deep sea');
     expect(fact('Habitat')).toBeUndefined();
   });

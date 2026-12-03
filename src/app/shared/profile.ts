@@ -36,3 +36,13 @@ export function profileSnippet(text: string, maxLength = SNIPPET_LENGTH): string
   const space = cut.lastIndexOf(' ');
   return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}…`;
 }
+
+export function profileCardLine(profile: string | null | undefined, maxLength: number): string {
+  const parts = splitProfile(profile);
+  const text = parts.funFact || firstSentence(parts.text);
+  return profileSnippet(text, maxLength);
+}
+
+function firstSentence(value: string): string {
+  return value.split(/(?<=[.!?])\s+/u, 1)[0] ?? '';
+}

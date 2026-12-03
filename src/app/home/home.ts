@@ -20,7 +20,7 @@ import { FavoriteItem, FavoritesService } from '../animals-list/favorites.servic
 import { RecentlyViewedItem, RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { LanguageService } from '../shared/i18n/language.service';
 import { formatMeasurementRange } from '../shared/unit-conversion';
-import { splitProfile, profileSnippet } from '../shared/profile';
+import { profileCardLine } from '../shared/profile';
 import { isPublicAnimal } from '../shared/animal-status';
 import { featuredForDate } from './featured-rotation';
 import {
@@ -179,11 +179,9 @@ export class Home {
   }
 
   private card(animal: Animal, badge?: string, badgeStatus?: string | null): ThemeCard {
-    const profile = splitProfile(animal.profile);
-    const text = profile.funFact || firstSentence(profile.text);
     return {
       animal,
-      line: profileSnippet(text, 150),
+      line: profileCardLine(animal.profile, 150),
       ...(badge ? { badge } : {}),
       ...(badgeStatus ? { badgeStatus } : {}),
     };
@@ -234,8 +232,4 @@ export class Home {
         }),
     );
   }
-}
-
-function firstSentence(value: string): string {
-  return value.split(/(?<=[.!?])\s+/u, 1)[0] ?? '';
 }

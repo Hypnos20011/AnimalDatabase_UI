@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Animal } from '../animal-model/animal.model';
 import { LanguageService } from '../shared/i18n/language.service';
 import { AnimalCard } from '../shared/animal-card/animal-card';
-import { profileSnippet, splitProfile } from '../shared/profile';
+import { profileCardLine } from '../shared/profile';
 
 @Component({
   selector: 'app-home-hero',
@@ -16,9 +16,7 @@ export class HomeHero {
   readonly i18n = input.required<LanguageService>();
 
   protected line(animal: Animal): string {
-    const parts = splitProfile(animal.profile);
-    const value = parts.funFact || firstSentence(parts.text);
-    return profileSnippet(value, 190);
+    return profileCardLine(animal.profile, 190);
   }
 
   protected featuredLabel(): string {
@@ -28,8 +26,4 @@ export class HomeHero {
   protected readMoreLabel(): string {
     return this.i18n().t('home.readMore');
   }
-}
-
-function firstSentence(value: string): string {
-  return value.split(/(?<=[.!?])\s+/u, 1)[0] ?? '';
 }

@@ -246,6 +246,53 @@ app-root .nav-count {
   }
 }
 
+app-animal-detail .thumbnail-strip {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 100%;
+  margin: 0.75rem auto 0;
+  padding: 0.15rem 0.1rem 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+app-animal-detail .gallery-thumbnail {
+  flex: 0 0 4.5rem;
+  width: 4.5rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+  overflow: hidden;
+  scroll-snap-align: center;
+}
+
+app-animal-detail .gallery-thumbnail.is-active {
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
+}
+
+app-animal-detail .gallery-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+app-animal-detail .hero-caption,
+app-animal-detail .image-credit {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+app-animal-detail .image-credit a {
+  color: inherit;
+}
+
 app-root .site-header {
   position: sticky;
   top: 0;
