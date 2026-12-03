@@ -8,6 +8,7 @@ import { AnimalService } from './shared/animal.service';
 import { of } from 'rxjs';
 import { MissingTranslationCountService } from './shared/missing-translation-count.service';
 import { FavoritesService } from './animals-list/favorites.service';
+import { LanguageService } from './shared/i18n/language.service';
 
 describe('App', () => {
   const open = vi.fn();
@@ -61,7 +62,7 @@ describe('App', () => {
   });
 
   it('should render title', async () => {
-    const { element } = await render();
+    const { fixture, element } = await render();
     expect(element.querySelector('h1')?.textContent).toContain('Unusual Animals');
   });
 
@@ -126,15 +127,29 @@ describe('App', () => {
     expect(link.getAttribute('aria-label')).toBe('Favorites, 2 saved');
   });
 
-  it('shows the Commons image link and full licence credits in the footer', async () => {
-    const { element } = await render();
+  it('shows the Commons link and collapsed licence disclosure after the main content', async () => {
+    const { fixture, element } = await render();
     const imageLink = element.querySelector<HTMLAnchorElement>('.footer-images')!;
+    const main = element.querySelector('main')!;
+    const footer = element.querySelector('footer.site-footer')!;
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
     expect(imageLink.textContent?.trim()).toBe('Images from Wikimedia Commons');
     expect(imageLink.getAttribute('href')).toBe('https://commons.wikimedia.org');
     expect(imageLink.getAttribute('target')).toBe('_blank');
     expect(imageLink.getAttribute('rel')).toContain('noopener');
+    expect(main.nextElementSibling).toBe(footer);
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Licences and credits');
     expect(element.querySelector('.site-footer .site-credits')?.textContent).toContain('CC BY-SA');
     expect(element.querySelector('main .site-credits')).toBeNull();
+
+    const i18n = TestBed.inject(LanguageService);
+    i18n.setLanguage('de');
+    fixture.detectChanges();
+    expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Lizenzen und Quellen');
+    i18n.setLanguage('fr');
+    fixture.detectChanges();
+    expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Licences et crédits');
   });
 
   it('has a quiet Admin link in the footer while locked', async () => {

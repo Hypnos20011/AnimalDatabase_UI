@@ -12,7 +12,9 @@
         [placeholder]="i18n.t('home.search.placeholder')"
         (input)="setSearchText($event)"
       />
-      <button type="submit" class="ghost-button">{{ i18n.t('home.search.label') }}</button>
+      <button type="submit" class="btn btn-secondary btn-sm">
+        {{ i18n.t('home.search.label') }}
+      </button>
     </form>
   </header>
 

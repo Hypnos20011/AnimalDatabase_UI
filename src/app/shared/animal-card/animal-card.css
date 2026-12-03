@@ -40,6 +40,29 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: var(--photo-focus, 50% 22%);
+}
+
+.size-row .image-frame {
+  aspect-ratio: 4 / 3;
+}
+
+.image-frame .portrait-backdrop {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  transform: scale(1.12);
+  filter: blur(18px) brightness(0.55);
+}
+
+.image-frame .main-photo {
+  position: relative;
+  z-index: 1;
+}
+
+.image-frame.is-portrait-hero .main-photo {
+  object-fit: contain;
+  object-position: center;
 }
 
 .card-content {
@@ -112,7 +135,7 @@
 }
 
 .size-hero .card-content {
-  min-height: 24rem;
+  min-height: 27.5rem;
   justify-content: flex-end;
   padding: 1.5rem;
 }

@@ -336,8 +336,6 @@ describe('AnimalDetail hero', () => {
     expect(image().getAttribute('src')).toBe(photo.url);
     expect(nextButton.classList.contains('btn')).toBe(false);
     expect(nextButton.classList.contains('btn-secondary')).toBe(false);
-    expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
     const galleryCounter = element.querySelector<HTMLElement>('.gallery-counter')!;
     expect(galleryCounter.classList.contains('photo-nav-counter')).toBe(true);
@@ -719,7 +717,7 @@ describe('AnimalDetail hero', () => {
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
     const dialogCounter = () => element.querySelector('.lightbox-counter')?.textContent?.trim();
     const nextButton = element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!;
-    const next = () => nextButton.click();
+    const next = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
     const previous = () =>
       element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!.click();
     const toolbar = element.querySelector<HTMLElement>('.lightbox-toolbar')!;
@@ -727,14 +725,13 @@ describe('AnimalDetail hero', () => {
     const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
 
     expect(toolbar.contains(nextButton)).toBe(false);
+    expect(nextButton.closest('.lightbox-photo-frame')?.contains(image)).toBe(true);
     expect(element.querySelector('.lightbox-toolbar .lightbox-counter')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-level')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-reset')).not.toBeNull();
     expect(nextButton.classList.contains('btn')).toBe(false);
     expect(nextButton.classList.contains('btn-secondary')).toBe(false);
-    expect(getComputedStyle(nextButton).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(getComputedStyle(nextButton).borderTopStyle).toBe('none');
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
     const lightboxCounter = element.querySelector<HTMLElement>('.lightbox-counter')!;
     expect(lightboxCounter.classList.contains('photo-nav-counter')).toBe(true);

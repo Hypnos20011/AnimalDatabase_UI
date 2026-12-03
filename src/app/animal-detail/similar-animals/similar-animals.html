@@ -1,7 +1,39 @@
 @if (animals().length) {
   <section class="similar-animals" aria-labelledby="similar-animals-title">
-    <h3 id="similar-animals-title">{{ i18n.t('detail.similar') }}</h3>
-    <div class="card-row" role="region" aria-labelledby="similar-animals-title" tabindex="0">
+    <header class="section-head similar-head">
+      <h3 id="similar-animals-title">{{ i18n.t('detail.similar') }}</h3>
+      @if (hasOverflow()) {
+        <div class="similar-controls">
+          <button
+            type="button"
+            class="ghost-button similar-scroll"
+            [attr.aria-label]="i18n.t('detail.similar.previous')"
+            [disabled]="!canScrollPrevious()"
+            (click)="scroll(-1)"
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button
+            type="button"
+            class="ghost-button similar-scroll"
+            [attr.aria-label]="i18n.t('detail.similar.next')"
+            [disabled]="!canScrollNext()"
+            (click)="scroll(1)"
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+      }
+    </header>
+    <div
+      #row
+      class="card-row card-row--carousel"
+      role="region"
+      aria-labelledby="similar-animals-title"
+      tabindex="0"
+      (keydown)="onRowKeydown($event)"
+      (scroll)="updateScrollState()"
+    >
       @for (candidate of animals(); track candidate.id) {
         <app-animal-card
           [animal]="candidate"

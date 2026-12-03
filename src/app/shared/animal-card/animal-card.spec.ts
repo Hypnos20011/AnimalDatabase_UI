@@ -26,8 +26,11 @@ describe('AnimalCard', () => {
     const fixture = setup();
     const link = fixture.nativeElement.querySelector('a.animal-card') as HTMLAnchorElement;
     const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    const frame = fixture.nativeElement.querySelector('.image-frame') as HTMLElement;
 
     expect(link.getAttribute('href')).toBe('/animals/7');
+    expect(link.classList.contains('size-row')).toBe(true);
+    expect(getComputedStyle(frame).aspectRatio).toBe('4 / 3');
     expect(image.alt).toBe('');
     expect(image.getAttribute('loading')).toBe('lazy');
     expect(image.getAttribute('decoding')).toBe('async');
@@ -55,15 +58,60 @@ describe('AnimalCard', () => {
     expect(fixture.nativeElement.querySelector('.visually-hidden')?.textContent).toContain(
       'Rank 2',
     );
+    expect(fixture.nativeElement.querySelector('.size-hero .rank')).not.toBeNull();
+  });
+
+  it('uses a blurred backdrop and contains only portrait hero photos', () => {
+    const fixture = setup();
+    fixture.componentRef.setInput('size', 'hero');
+    fixture.detectChanges();
+    const frame = fixture.nativeElement.querySelector('.image-frame') as HTMLElement;
+    const image = frame.querySelector('.main-photo') as HTMLImageElement;
+    Object.defineProperties(image, {
+      naturalWidth: { configurable: true, value: 320 },
+      naturalHeight: { configurable: true, value: 500 },
+    });
+    image.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    expect(frame.classList.contains('is-portrait-hero')).toBe(true);
+    expect(image.classList.contains('main-photo')).toBe(true);
+    expect(frame.querySelector('.portrait-backdrop')?.getAttribute('alt')).toBe('');
+  });
+
+  it('keeps landscape hero and portrait side images in cover mode', () => {
+    const fixture = setup();
+    fixture.componentRef.setInput('size', 'hero');
+    fixture.detectChanges();
+    const frame = fixture.nativeElement.querySelector('.image-frame') as HTMLElement;
+    const image = frame.querySelector('.main-photo') as HTMLImageElement;
+    Object.defineProperties(image, {
+      naturalWidth: { configurable: true, value: 900 },
+      naturalHeight: { configurable: true, value: 500 },
+    });
+    image.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(frame.classList.contains('is-portrait-hero')).toBe(false);
+    expect(frame.querySelector('.portrait-backdrop')).toBeNull();
+
+    fixture.componentRef.setInput('size', 'side');
+    Object.defineProperties(image, {
+      naturalWidth: { configurable: true, value: 320 },
+      naturalHeight: { configurable: true, value: 500 },
+    });
+    image.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(frame.classList.contains('is-portrait-hero')).toBe(false);
+    expect(frame.querySelector('.portrait-backdrop')).toBeNull();
   });
 
   it('hides an image after it fails and keeps the card link', () => {
     const fixture = setup();
-    const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    const image = fixture.nativeElement.querySelector('.main-photo') as HTMLImageElement;
     image.dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.main-photo')).toBeNull();
     expect(fixture.nativeElement.querySelector('a.animal-card')).not.toBeNull();
   });
 

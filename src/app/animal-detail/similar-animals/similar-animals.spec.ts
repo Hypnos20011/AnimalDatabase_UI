@@ -21,6 +21,7 @@ const animal = (id: number, commonName: string, values: Partial<Animal> = {}): A
   }) as Animal;
 
 describe('SimilarAnimals', () => {
+  beforeEach(() => localStorage.clear());
   async function setup(publicAnimals: ReturnType<typeof vi.fn> = vi.fn(() => of([]))): Promise<{
     fixture: ComponentFixture<SimilarAnimals>;
     element: HTMLElement;
@@ -31,9 +32,9 @@ describe('SimilarAnimals', () => {
       providers: [
         provideRouter([]),
         { provide: AnimalCatalogService, useValue: { publicAnimals } },
-        { provide: LanguageService, useValue: { t: vi.fn(() => 'Similar animals') } },
       ],
     });
+    TestBed.inject(LanguageService).setLanguage('en');
     const fixture = TestBed.createComponent(SimilarAnimals);
     fixture.componentRef.setInput('animal', animal(1, 'Current'));
     fixture.componentRef.setInput('language', 'en');
@@ -76,5 +77,92 @@ describe('SimilarAnimals', () => {
     expect(component.animal().id).toBe(3);
     expect(publicAnimals).toHaveBeenCalledWith('de');
     expect(publicAnimals).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows desktop scroll controls only when the row overflows and disables them at its ends', async () => {
+    const candidate = animal(2, 'Forest mammal', { habitatTypes: ['forest'] });
+    const { fixture, element } = await setup(vi.fn(() => of([candidate])));
+    const row = element.querySelector<HTMLElement>('.card-row')!;
+    const scrollBy = vi.fn();
+    Object.defineProperties(row, {
+      clientWidth: { configurable: true, value: 400 },
+      scrollWidth: { configurable: true, value: 700 },
+      scrollLeft: { configurable: true, writable: true, value: 0 },
+      scrollBy: { configurable: true, value: scrollBy },
+    });
+
+    row.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    const previous = element.querySelector<HTMLButtonElement>(
+      '.similar-scroll[aria-label="Previous animals"]',
+    )!;
+    const next = element.querySelector<HTMLButtonElement>(
+      '.similar-scroll[aria-label="Next animals"]',
+    )!;
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    expect(element.querySelector('.card-row')?.classList.contains('card-row--carousel')).toBe(true);
+
+    const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: () => ({ matches: true }) as MediaQueryList,
+    });
+    next.click();
+    expect(scrollBy).toHaveBeenCalledWith({ left: 320, behavior: 'auto' });
+    if (descriptor) Object.defineProperty(window, 'matchMedia', descriptor);
+    else Reflect.deleteProperty(window, 'matchMedia');
+
+    row.scrollLeft = 300;
+    row.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(previous.disabled).toBe(false);
+    expect(next.disabled).toBe(true);
+
+    Object.defineProperty(row, 'scrollWidth', { configurable: true, value: 400 });
+    row.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(element.querySelector('.similar-controls')).toBeNull();
+  });
+
+  it('supports ArrowLeft and ArrowRight on the row and uses localized control labels', async () => {
+    const candidate = animal(2, 'Forest mammal', { habitatTypes: ['forest'] });
+    const { fixture, element } = await setup(vi.fn(() => of([candidate])));
+    const row = element.querySelector<HTMLElement>('.card-row')!;
+    const scrollBy = vi.fn();
+    Object.defineProperties(row, {
+      clientWidth: { configurable: true, value: 500 },
+      scrollBy: { configurable: true, value: scrollBy },
+    });
+
+    const right = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+    });
+    row.dispatchEvent(right);
+    expect(right.defaultPrevented).toBe(true);
+    expect(scrollBy).toHaveBeenCalledWith({ left: 400, behavior: 'smooth' });
+    const left = new KeyboardEvent('keydown', {
+      key: 'ArrowLeft',
+      bubbles: true,
+      cancelable: true,
+    });
+    row.dispatchEvent(left);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -400, behavior: 'smooth' });
+
+    TestBed.inject(LanguageService).setLanguage('de');
+    fixture.detectChanges();
+    Object.defineProperty(row, 'scrollWidth', { configurable: true, value: 900 });
+    row.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(element.querySelector('.similar-scroll[aria-label="Vorherige Tiere"]')).not.toBeNull();
+    expect(element.querySelector('.similar-scroll[aria-label="Nächste Tiere"]')).not.toBeNull();
+    TestBed.inject(LanguageService).setLanguage('fr');
+    fixture.detectChanges();
+    expect(
+      element.querySelector('.similar-scroll[aria-label="Animaux précédents"]'),
+    ).not.toBeNull();
+    expect(element.querySelector('.similar-scroll[aria-label="Animaux suivants"]')).not.toBeNull();
   });
 });

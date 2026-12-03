@@ -1,6 +1,6 @@
 .featured-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(15rem, 1fr);
   gap: var(--space-4);
 }
 

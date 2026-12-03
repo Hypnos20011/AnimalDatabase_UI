@@ -5,15 +5,27 @@
   [class.size-row]="size() === 'row'"
   [routerLink]="['/animals', animal().id]"
 >
-  <span class="image-frame" aria-hidden="true">
+  <span class="image-frame" [class.is-portrait-hero]="portraitHero()" aria-hidden="true">
+    @if (portraitHero() && imageUrl(); as url) {
+      <img
+        class="portrait-backdrop"
+        [src]="url"
+        alt=""
+        aria-hidden="true"
+        [attr.loading]="size() === 'hero' ? 'eager' : 'lazy'"
+        decoding="async"
+      />
+    }
     @if (showImage()) {
       <img
+        class="main-photo"
         [src]="imageUrl()"
         [attr.srcset]="imageSrcset()"
         [sizes]="size() === 'hero' ? '(max-width: 700px) 100vw, 66vw' : '320px'"
         alt=""
         [attr.loading]="size() === 'hero' ? 'eager' : 'lazy'"
         decoding="async"
+        (load)="onImageLoad($event)"
         (error)="failedUrl.set(imageUrl())"
       />
     }

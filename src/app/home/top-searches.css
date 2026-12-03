@@ -52,10 +52,6 @@
   margin: 0;
 }
 
-.card-row {
-  grid-auto-columns: minmax(12rem, 1fr);
-}
-
 @media (max-width: 600px) {
   .section-head {
     align-items: flex-start;

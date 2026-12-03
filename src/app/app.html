@@ -115,7 +115,10 @@
       >
         {{ i18n.t('footer.images') }}
       </a>
-      <p class="site-credits">{{ i18n.t('footer.credits') }}</p>
+      <details class="footer-licences">
+        <summary>{{ i18n.t('footer.licences') }}</summary>
+        <p class="site-credits">{{ i18n.t('footer.credits') }}</p>
+      </details>
     </div>
     <nav class="footer-links" [attr.aria-label]="i18n.t('footer.links')">
       @if (admin.role() !== 'tester') {
