@@ -256,7 +256,7 @@ describe('AnimalDetail hero', () => {
     return { fixture, element, intro, settle, component: fixture.componentInstance };
   }
 
-  it('uses the same layout for every photo, with the photo before the name and facts', async () => {
+  it('keeps text before the photo in the DOM while preserving the layout', async () => {
     const { element, intro } = await setup([photo]);
 
     expect(intro().classList).not.toContain('no-photo');
@@ -264,7 +264,7 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.hero .hero-image')).not.toBeNull();
     expect(element.querySelector('.hero .detail-header')).toBeNull();
     const children = Array.from(intro().children).map((child) => child.className);
-    expect(children).toEqual(['hero', 'intro-text']);
+    expect(children).toEqual(['intro-text', 'hero']);
   });
 
   it('shows a single photo with its caption and credit but no gallery controls', async () => {
@@ -292,7 +292,10 @@ describe('AnimalDetail hero', () => {
     ];
     const { fixture, element, component, settle } = await setup(images);
     const thumbnails = () => element.querySelectorAll<HTMLButtonElement>('.gallery-thumbnail');
+    const strip = element.querySelector<HTMLElement>('.thumbnail-strip');
 
+    expect(element.querySelector('nav.thumbnail-strip')).toBeNull();
+    expect(strip?.getAttribute('role')).toBe('group');
     expect(thumbnails()).toHaveLength(3);
     expect(thumbnails()[0].getAttribute('aria-current')).toBe('true');
     expect(thumbnails()[0].getAttribute('aria-label')).toBe('Photo 1 of 3');
