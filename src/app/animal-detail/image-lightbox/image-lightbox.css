@@ -52,20 +52,19 @@
 
 .lightbox-photo-frame {
   position: relative;
-  display: inline-grid;
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
+  display: block;
+  width: fit-content;
+  height: fit-content;
   max-width: 100%;
-  max-height: 100%;
-  place-items: center;
+  max-height: calc(100dvh - 11rem);
 }
 
 .lightbox-image {
   display: block;
   width: auto;
   height: auto;
-  max-width: 100%;
-  max-height: 100%;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 11rem);
   object-fit: contain;
   -webkit-user-drag: none;
   user-select: none;

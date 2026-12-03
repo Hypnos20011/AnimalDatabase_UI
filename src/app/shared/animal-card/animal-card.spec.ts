@@ -77,6 +77,9 @@ describe('AnimalCard', () => {
     expect(frame.classList.contains('is-portrait-hero')).toBe(true);
     expect(image.classList.contains('main-photo')).toBe(true);
     expect(frame.querySelector('.portrait-backdrop')?.getAttribute('alt')).toBe('');
+    expect(
+      fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
+    ).toBe(true);
   });
 
   it('keeps landscape hero and portrait side images in cover mode', () => {
@@ -92,6 +95,9 @@ describe('AnimalCard', () => {
     image.dispatchEvent(new Event('load'));
     fixture.detectChanges();
     expect(frame.classList.contains('is-portrait-hero')).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
+    ).toBe(false);
     expect(frame.querySelector('.portrait-backdrop')).toBeNull();
 
     fixture.componentRef.setInput('size', 'side');

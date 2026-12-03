@@ -710,6 +710,43 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector<HTMLDialogElement>('.lightbox')!.open).toBe(true);
   });
 
+  it('shrink-wraps the lightbox frame around landscape and portrait photos', async () => {
+    const portraitPhoto = {
+      ...secondPhoto,
+      id: 10,
+      url: 'https://upload.wikimedia.org/wikipedia/commons/hoatzin.jpg',
+    } as AnimalImage;
+    const { element, settle } = await setup([photo, portraitPhoto]);
+    element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
+    await settle();
+
+    const expectFrameSizing = (width: number, height: number) => {
+      const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+      Object.defineProperties(image, {
+        naturalWidth: { configurable: true, value: width },
+        naturalHeight: { configurable: true, value: height },
+      });
+      image.dispatchEvent(new Event('load'));
+      const frame = image.closest<HTMLElement>('.lightbox-photo-frame')!;
+
+      expect(getComputedStyle(frame).width).toBe('fit-content');
+      expect(getComputedStyle(frame).height).toBe('fit-content');
+      expect(getComputedStyle(frame).maxHeight).toContain('100dvh');
+      const maxWidth = getComputedStyle(image).maxWidth;
+      expect(maxWidth).toMatch(/px$/);
+      expect(parseFloat(maxWidth)).toBeLessThan(window.innerWidth);
+      expect(getComputedStyle(image).maxHeight).toContain('100dvh');
+    };
+
+    expectFrameSizing(1600, 900);
+    element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
+    await settle();
+    expect(element.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toBe(
+      portraitPhoto.url,
+    );
+    expectFrameSizing(844, 1267);
+  });
+
   it('shares wraparound navigation and the counter with the page gallery', async () => {
     const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
