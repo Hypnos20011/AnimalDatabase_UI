@@ -59,17 +59,17 @@ describe('AnimalDetail favorite toggle', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const button = () =>
-      element.querySelector<HTMLButtonElement>('.detail-header .favorite-toggle')!;
+      element.querySelector<HTMLButtonElement>('.detail-actions .favorite-toggle')!;
     return { fixture, element, button, favorites: TestBed.inject(FavoritesService) };
   }
 
-  it('shows an unpressed star next to the title', async () => {
+  it('shows an unpressed favorite action', async () => {
     const { element, button } = await setup();
 
-    expect(element.querySelector('.title-row h2')!.textContent).toContain('Okapi');
+    expect(element.querySelector('.detail-header h2')!.textContent).toContain('Okapi');
     expect(button().getAttribute('aria-pressed')).toBe('false');
     expect(button().getAttribute('aria-label')).toBe('Add Okapi to favorites');
-    expect(button().textContent!.trim()).toBe('☆');
+    expect(button().textContent!.trim()).toBe('♡ Favorite');
   });
 
   it('adds and removes the animal from favorites', async () => {
@@ -84,7 +84,7 @@ describe('AnimalDetail favorite toggle', () => {
     expect(JSON.parse(localStorage.getItem(FAVORITES_STORAGE)!)[0].id).toBe(2);
     expect(button().getAttribute('aria-pressed')).toBe('true');
     expect(button().getAttribute('aria-label')).toBe('Remove Okapi from favorites');
-    expect(button().textContent!.trim()).toBe('★');
+    expect(button().textContent!.trim()).toBe('♥ Saved');
 
     button().click();
     fixture.detectChanges();

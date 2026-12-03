@@ -1,9 +1,12 @@
 import {
   Component,
+  afterNextRender,
   computed,
   DestroyRef,
+  ElementRef,
   effect,
   inject,
+  Injector,
   input,
   signal,
   untracked,
@@ -31,12 +34,13 @@ import { MissingTranslationCountService } from '../shared/missing-translation-co
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { ImageLightbox } from './image-lightbox/image-lightbox';
+import { SimilarAnimals } from './similar-animals/similar-animals';
 
 export const SHARE_STATUS_MS = 3000;
 
 @Component({
   selector: 'app-animal-detail',
-  imports: [CommonModule, RouterLink, ConfirmDialog, ImageLightbox],
+  imports: [CommonModule, RouterLink, ConfirmDialog, ImageLightbox, SimilarAnimals],
   templateUrl: './animal-detail.html',
   styleUrl: './animal-detail.css',
 })
@@ -88,6 +92,8 @@ export class AnimalDetail {
   protected compare = inject(CompareService);
   private translationCount = inject(MissingTranslationCountService);
   private animalCatalog = inject(AnimalCatalogService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject(ElementRef<HTMLElement>);
   private lightbox = viewChild<ImageLightbox>('lightbox');
 
   animal = signal<Animal | null>(null);
@@ -113,7 +119,7 @@ export class AnimalDetail {
   loading = signal(true);
   images = signal<AnimalImage[]>([]);
   private failedImageIds = signal<Set<number>>(new Set());
-  private galleryIndex = signal(0);
+  protected galleryIndex = signal(0);
   galleryImages = computed(() =>
     this.images().filter((image) => !this.failedImageIds().has(image.id)),
   );
@@ -323,6 +329,22 @@ export class AnimalDetail {
     this.moveGallery(1);
   }
 
+  showImage(index: number): void {
+    const images = this.galleryImages();
+    if (!Number.isInteger(index) || index < 0 || index >= images.length) return;
+    this.lightbox()?.resetView();
+    this.galleryIndex.set(index);
+    afterNextRender(
+      () => {
+        const host = this.host.nativeElement as HTMLElement;
+        host
+          .querySelector<HTMLElement>('.gallery-thumbnail.is-active')
+          ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      },
+      { injector: this.injector },
+    );
+  }
+
   onGalleryKeydown(event: KeyboardEvent): void {
     if (
       this.lightbox()?.isOpen() ||
@@ -357,8 +379,7 @@ export class AnimalDetail {
   private moveGallery(direction: -1 | 1): void {
     const count = this.galleryImages().length;
     if (count < 2) return;
-    this.lightbox()?.resetView();
-    this.galleryIndex.update((index) => (index + direction + count) % count);
+    this.showImage((this.galleryIndex() + direction + count) % count);
   }
 
   openLightbox(opener: HTMLElement): void {

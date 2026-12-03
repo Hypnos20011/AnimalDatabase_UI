@@ -71,8 +71,8 @@ describe('AnimalDetail share button', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const button = () => element.querySelector<HTMLButtonElement>('.detail-header .share-toggle')!;
-    const status = () => element.querySelector<HTMLElement>('.detail-header .share-status')!;
+    const button = () => element.querySelector<HTMLButtonElement>('.detail-actions .share-toggle')!;
+    const status = () => element.querySelector<HTMLElement>('.share-status')!;
     const click = async () => {
       button().click();
       await fixture.whenStable();
@@ -82,11 +82,11 @@ describe('AnimalDetail share button', () => {
     return { fixture, element, button, status, click, component: fixture.componentInstance };
   }
 
-  it('renders an accessible share button next to the favorite star', async () => {
+  it('renders an accessible share button in the action row', async () => {
     const { element, button, status } = await setup();
 
-    const toggles = element.querySelectorAll('.title-row button');
-    expect(toggles[0].classList).toContain('favorite-toggle');
+    const toggles = element.querySelectorAll('.detail-actions button');
+    expect(toggles[0].classList).toContain('compare-toggle');
     expect(toggles[1]).toBe(button());
     expect(button().getAttribute('type')).toBe('button');
     expect(button().getAttribute('aria-label')).toBe('Share Okapi');

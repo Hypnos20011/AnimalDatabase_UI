@@ -1,0 +1,14 @@
+@if (animals().length) {
+  <section class="similar-animals" aria-labelledby="similar-animals-title">
+    <h3 id="similar-animals-title">{{ i18n.t('detail.similar') }}</h3>
+    <div class="card-row" role="region" aria-labelledby="similar-animals-title" tabindex="0">
+      @for (candidate of animals(); track candidate.id) {
+        <app-animal-card
+          [animal]="candidate"
+          [line]="profileCardLine(candidate.profile, 150)"
+          size="row"
+        />
+      }
+    </div>
+  </section>
+}

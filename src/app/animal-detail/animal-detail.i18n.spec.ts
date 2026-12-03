@@ -9,6 +9,10 @@ import { AnimalService } from '../shared/animal.service';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { AdminKeyService } from '../admin/admin-key.service';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { en } from '../shared/i18n/en';
+import { de } from '../shared/i18n/de';
+import { fr } from '../shared/i18n/fr';
 import { LanguageService } from '../shared/i18n/language.service';
 
 const okapi = {
@@ -102,6 +106,7 @@ describe('AnimalDetail translation', () => {
           provide: AdminKeyService,
           useValue: { key: signal(null), unlocked: signal(false), role: signal('none') },
         },
+        { provide: AnimalCatalogService, useValue: { publicAnimals: vi.fn(() => of([])) } },
       ],
     });
     const fixture = TestBed.createComponent(AnimalDetail);
@@ -124,14 +129,70 @@ describe('AnimalDetail translation', () => {
     const { labels, text } = await render();
     expect(labels()).toEqual([
       'IUCN status',
+      'Body length',
+      'Shoulder height',
       'Weight',
       'Lifespan',
       'Habitat types',
-      'Habitat',
-      'Range',
     ]);
     expect(text('.more')).toBe('More details');
     expect(text('.back')).toBe('Back to list');
+  });
+
+  for (const { language, compare, share, source, favorite, saved, thumbnails } of [
+    {
+      language: 'en',
+      compare: 'Compare',
+      share: 'Share',
+      source: 'Source',
+      favorite: 'Favorite',
+      saved: 'Saved',
+      thumbnails: 'All photos',
+    },
+    {
+      language: 'de',
+      compare: 'Vergleichen',
+      share: 'Teilen',
+      source: 'Quelle',
+      favorite: 'Favorit',
+      saved: 'Gespeichert',
+      thumbnails: 'Alle Bilder',
+    },
+    {
+      language: 'fr',
+      compare: 'Comparer',
+      share: 'Partager',
+      source: 'Source',
+      favorite: 'Favori',
+      saved: 'Enregistré',
+      thumbnails: 'Toutes les photos',
+    },
+  ]) {
+    it(`localizes the redesigned actions and thumbnail label in ${language}`, async () => {
+      localStorage.setItem('language', language);
+      const { fixture, element } = await render({
+        animal: { ...okapi, sourceUrl: 'https://en.wikipedia.org/wiki/Okapi' },
+        images: pictures,
+      });
+      const favoriteButton = element.querySelector<HTMLButtonElement>('.favorite-toggle')!;
+
+      expect(element.querySelector('.compare-toggle')?.textContent).toContain(compare);
+      expect(element.querySelector('.share-toggle')?.textContent).toContain(share);
+      expect(element.querySelector('.source')?.textContent).toContain(source);
+      expect(favoriteButton.textContent).toContain(favorite);
+      expect(element.querySelector('.thumbnail-strip')?.getAttribute('aria-label')).toBe(
+        thumbnails,
+      );
+      favoriteButton.click();
+      fixture.detectChanges();
+      expect(favoriteButton.textContent).toContain(saved);
+    });
+  }
+
+  it('defines the similar-animals heading in every language', () => {
+    expect(en['detail.similar']).toBe('Similar animals');
+    expect(de['detail.similar']).toBe('Ähnliche Tiere');
+    expect(fr['detail.similar']).toBe('Animaux similaires');
   });
 
   it('links the IUCN status to the taxon page with a localized accessible label', async () => {
@@ -165,11 +226,11 @@ describe('AnimalDetail translation', () => {
     const { labels, text } = await render();
     expect(labels()).toEqual([
       'IUCN-Status',
+      'Körperlänge',
+      'Schulterhöhe',
       'Gewicht',
       'Lebensdauer',
       'Lebensraumtypen',
-      'Lebensraum',
-      'Verbreitung',
     ]);
     expect(text('.more')).toBe('Mehr Details');
     expect(text('.back')).toBe('Zur\u00fcck zur Liste');
@@ -187,8 +248,8 @@ describe('AnimalDetail translation', () => {
         'Familie',
         'Klasse',
         'Typ',
-        'K\u00f6rperl\u00e4nge',
-        'Schulterh\u00f6he',
+        'Lebensraum',
+        'Verbreitung',
         'Zuletzt aktualisiert',
       ]),
     );
@@ -221,7 +282,7 @@ describe('AnimalDetail translation', () => {
         animal: { ...okapi, wingspanMmMin: 2250, wingspanMmMax: 2870 },
       });
       openDetails();
-      const facts = Array.from(element.querySelectorAll('.extra .fact')).filter(
+      const facts = Array.from(element.querySelectorAll('.facts .fact')).filter(
         (fact) => fact.querySelector('dt')?.textContent?.trim() === label,
       );
       expect(facts).toHaveLength(1);
@@ -232,7 +293,7 @@ describe('AnimalDetail translation', () => {
       localStorage.setItem('language', language);
       const { element, openDetails } = await render();
       openDetails();
-      const labels = Array.from(element.querySelectorAll('.extra dt')).map((dt) =>
+      const labels = Array.from(element.querySelectorAll('.facts dt')).map((dt) =>
         dt.textContent?.trim(),
       );
       expect(labels.length).toBeGreaterThan(0);
@@ -285,10 +346,10 @@ describe('AnimalDetail translation', () => {
 
   it('updates the labels when the language is switched', async () => {
     const { fixture, labels, text } = await render();
-    expect(labels()[1]).toBe('Weight');
+    expect(labels()[3]).toBe('Weight');
     TestBed.inject(LanguageService).setLanguage('de');
     fixture.detectChanges();
-    expect(labels()[1]).toBe('Gewicht');
+    expect(labels()[3]).toBe('Gewicht');
     expect(text('.more')).toBe('Mehr Details');
   });
 
@@ -297,9 +358,9 @@ describe('AnimalDetail translation', () => {
     const { element, text, openDetails } = await render();
     expect(text('.status')).toBe('Stark gef\u00e4hrdet');
     expect(element.querySelector('.status')!.getAttribute('data-status')).toBe('endangered');
-    expect(text('.habitat-type')).toBe('Wald');
+    expect(text('.habitat-chip')).toBe('Wald');
     openDetails();
-    const values = Array.from(element.querySelectorAll('.extra dd')).map((dd) =>
+    const values = Array.from(element.querySelectorAll('.facts dd, .extra dd')).map((dd) =>
       dd.textContent!.trim(),
     );
     expect(values).toContain('S\u00e4ugetier');
@@ -321,7 +382,7 @@ describe('AnimalDetail translation', () => {
   it('shows the English values by default', async () => {
     const { text, element, openDetails } = await render();
     expect(text('.status')).toBe('Endangered');
-    expect(text('.habitat-type')).toBe('Forest');
+    expect(text('.habitat-chip')).toBe('Forest');
     openDetails();
     const values = Array.from(element.querySelectorAll('.extra dd')).map((dd) =>
       dd.textContent!.trim(),
@@ -392,7 +453,7 @@ describe('AnimalDetail translation', () => {
       animal: { ...okapi, lengthMmMin: 5, lengthMmMax: 15 },
     });
     openDetails();
-    const values = Array.from(element.querySelectorAll('.extra dd')).map((dd) =>
+    const values = Array.from(element.querySelectorAll('.facts dd')).map((dd) =>
       dd.textContent!.trim(),
     );
     expect(values).toContain('0,5\u20131,5 cm');
@@ -461,10 +522,11 @@ describe('AnimalDetail translation', () => {
     });
     openDetails();
     const labels = Array.from(element.querySelectorAll('dt')).map((dt) => dt.textContent!.trim());
-    expect(labels).not.toContain('Weight');
-    expect(labels).not.toContain('Body length');
+    expect(labels).toContain('Weight');
+    expect(labels).toContain('Body length');
     expect(labels).not.toContain('Shoulder height');
-    expect(element.querySelector('.facts')!.textContent).toContain('Unknown');
+    expect(labels).toContain('Lifespan');
+    expect(element.querySelector('.stats-grid')!.textContent).toContain('Unknown');
   });
 
   it('puts the label before the value in every fact', async () => {

@@ -60,34 +60,33 @@ describe('AnimalDetail print button', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const button = () => element.querySelector<HTMLButtonElement>('.detail-header .print-toggle')!;
+    const button = () => element.querySelector<HTMLButtonElement>('.detail-actions .print-toggle')!;
     return { fixture, element, button };
   }
 
-  it('renders an accessible print button right after the share button', async () => {
+  it('renders an accessible print button at the end of the action row', async () => {
     const { element, button } = await setup();
 
-    const toggles = element.querySelectorAll('.title-row button');
+    const toggles = element.querySelectorAll('.detail-actions button');
+    expect(toggles[0].classList).toContain('compare-toggle');
     expect(toggles[1].classList).toContain('share-toggle');
-    expect(toggles[2]).toBe(button());
+    expect(toggles[2].classList).toContain('favorite-toggle');
+    expect(toggles[3]).toBe(button());
     expect(button().getAttribute('type')).toBe('button');
     expect(button().getAttribute('aria-label')).toBe('Print Okapi');
     expect(button().getAttribute('title')).toBe('Print Okapi');
   });
 
-  it('groups favorite, share, print and compare in one labelled toolbar', async () => {
+  it('orders compare, share, favorite and print in the action row', async () => {
     const { element, button } = await setup();
 
-    const toolbar = element.querySelector('.title-row .detail-toolbar')!;
-    expect(toolbar.getAttribute('role')).toBe('group');
-    expect(toolbar.getAttribute('aria-label')).toBe('Actions');
-    const buttons = toolbar.querySelectorAll('button');
+    const actions = element.querySelector('.detail-actions')!;
+    const buttons = actions.querySelectorAll('button');
     expect(buttons.length).toBe(4);
-    expect(buttons[0].classList).toContain('favorite-toggle');
+    expect(buttons[0].classList).toContain('compare-toggle');
     expect(buttons[1].classList).toContain('share-toggle');
-    expect(buttons[2]).toBe(button());
-    expect(buttons[3].classList).toContain('compare-toggle');
-    expect(element.querySelector('.title-row > h2 + .detail-toolbar')).toBe(toolbar);
+    expect(buttons[2].classList).toContain('favorite-toggle');
+    expect(buttons[3]).toBe(button());
   });
 
   it('opens the browser print dialog when clicked', async () => {

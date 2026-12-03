@@ -60,7 +60,7 @@ describe('AnimalDetail compare button', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const button = () =>
-      element.querySelector<HTMLButtonElement>('.detail-toolbar button.compare-toggle')!;
+      element.querySelector<HTMLButtonElement>('.detail-actions button.compare-toggle')!;
     const hint = () => element.querySelector<HTMLElement>('.compare-hint');
     const click = () => {
       button().click();
@@ -69,7 +69,7 @@ describe('AnimalDetail compare button', () => {
     return { fixture, element, button, hint, click, compare: TestBed.inject(CompareService) };
   }
 
-  it('renders an accessible compare toggle in the toolbar', async () => {
+  it('renders an accessible compare toggle in the action row', async () => {
     const { button, hint } = await setup();
 
     expect(button().getAttribute('type')).toBe('button');
