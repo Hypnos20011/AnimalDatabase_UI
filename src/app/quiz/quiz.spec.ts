@@ -1599,11 +1599,26 @@ describe('Quiz', () => {
       expect(details.contains(select(element, 'class'))).toBe(true);
       expect(details.contains(select(element, 'habitat'))).toBe(true);
       expect(details.contains(element.querySelector('button.practice-missed'))).toBe(true);
+      expect(details.closest('.quiz-control-group')).toBe(
+        element.querySelector('button.daily-challenge')!.closest('.quiz-control-group'),
+      );
+      expect(details.querySelector('summary')!.classList).toContain('btn-sm');
+      expect(element.querySelector('button.daily-challenge')!.classList).toContain('btn-sm');
 
       details.querySelector('summary')!.click();
       expect(details.open).toBe(true);
       expect(getComputedStyle(details).display).toBe('contents');
       expect(getComputedStyle(element.querySelector('.quiz-filters')!).width).toBe('100%');
+    });
+
+    it('uses the same compact control group for Daily and Options', async () => {
+      const { element } = await setup(vi.fn(() => of(wild)));
+      const controls = element.querySelector('.quiz-control-group')!;
+
+      expect(controls.querySelector('button.daily-challenge')).not.toBeNull();
+      expect(controls.querySelector('details.quiz-options summary')).not.toBeNull();
+      expect(getComputedStyle(controls).display).toBe('flex');
+      expect(getComputedStyle(controls).gap).toBe('0.5rem');
     });
 
     it('flattens, normalizes, deduplicates and sorts habitat options', async () => {

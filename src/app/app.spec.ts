@@ -7,6 +7,7 @@ import { AdminKeyService } from './admin/admin-key.service';
 import { AnimalService } from './shared/animal.service';
 import { of } from 'rxjs';
 import { MissingTranslationCountService } from './shared/missing-translation-count.service';
+import { FavoritesService } from './animals-list/favorites.service';
 
 describe('App', () => {
   const open = vi.fn();
@@ -64,14 +65,14 @@ describe('App', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Unusual Animals');
   });
 
-  it('shows Random animal, Quiz and Stats in the top bar while locked', async () => {
+  it('shows Random animal, Favorites and Quiz in the top bar while locked', async () => {
     const { navLinks } = await render();
     const links = navLinks();
 
     expect(links.map((link) => link.textContent!.trim())).toEqual([
       'Random animal',
+      'Favorites',
       'Quiz',
-      'Stats',
     ]);
     links[0].click();
     expect(open).toHaveBeenCalledTimes(1);
@@ -85,11 +86,11 @@ describe('App', () => {
 
     expect(links.map((link) => link.textContent!.trim())).toEqual([
       'Random animal',
+      'Favorites',
       'Add animal',
       'Quiz',
-      'Stats',
     ]);
-    expect(links[1].getAttribute('href')).toBe('/animals/new');
+    expect(links[2].getAttribute('href')).toBe('/animals/new');
   });
 
   it('adds Add animal to the top bar for testers', async () => {
@@ -100,6 +101,36 @@ describe('App', () => {
     expect(navLinks().map((link) => link.textContent!.trim())).toContain('Add animal');
   });
 
+  it('links Favorites to the filtered list and announces a saved count', async () => {
+    const { fixture, element, navLinks } = await render();
+    const link = element.querySelector<HTMLAnchorElement>('.favorites-link')!;
+    expect(link.getAttribute('href')).toBe('/?favorites=1');
+    expect(link.getAttribute('aria-label')).toBe('Favorites');
+    expect(link.querySelector('.nav-count')).toBeNull();
+    expect(navLinks().map((item) => item.textContent!.trim())).toContain('Favorites');
+
+    const favorites = TestBed.inject(FavoritesService);
+    favorites.add(1, 'Okapi');
+    fixture.detectChanges();
+    expect(link.querySelector('.nav-count')?.textContent?.trim()).toBe('1');
+    expect(link.getAttribute('aria-label')).toBe('Favorites, 1 saved');
+    favorites.add(2, 'Shoebill');
+    fixture.detectChanges();
+    expect(link.querySelector('.nav-count')?.textContent?.trim()).toBe('2');
+    expect(link.getAttribute('aria-label')).toBe('Favorites, 2 saved');
+  });
+
+  it('shows the Commons image link and full licence credits in the footer', async () => {
+    const { element } = await render();
+    const imageLink = element.querySelector<HTMLAnchorElement>('.footer-images')!;
+    expect(imageLink.textContent?.trim()).toBe('Images from Wikimedia Commons');
+    expect(imageLink.getAttribute('href')).toBe('https://commons.wikimedia.org');
+    expect(imageLink.getAttribute('target')).toBe('_blank');
+    expect(imageLink.getAttribute('rel')).toContain('noopener');
+    expect(element.querySelector('.site-footer .site-credits')?.textContent).toContain('CC BY-SA');
+    expect(element.querySelector('main .site-credits')).toBeNull();
+  });
+
   it('has a quiet Admin link in the footer while locked', async () => {
     const { element } = await render();
     const link = element.querySelector<HTMLAnchorElement>('.site-footer .admin')!;
@@ -107,6 +138,7 @@ describe('App', () => {
     expect(link.textContent!.trim()).toBe('Admin');
     expect(link.getAttribute('href')).toBe('/admin');
     expect(element.querySelector('.site-footer .lock')).toBeNull();
+    expect(element.querySelector('.site-footer .stats')).toBeNull();
   });
 
   it('keeps the Admin footer link and shows Lock once unlocked', async () => {
@@ -117,6 +149,9 @@ describe('App', () => {
 
     expect(lockButton.textContent!.trim()).toBe('Lock');
     expect(element.querySelector('.site-footer .admin')?.getAttribute('href')).toBe('/admin');
+    expect(element.querySelector('.site-footer .stats')?.textContent?.trim()).toBe('Stats');
+    expect(element.querySelector('.site-footer .stats')?.getAttribute('href')).toBe('/stats');
+    expect(element.querySelector('.site-footer .stats')?.getAttribute('aria-current')).toBeNull();
     lockButton.click();
     expect(lock).toHaveBeenCalledTimes(1);
   });
@@ -127,9 +162,11 @@ describe('App', () => {
     const { element } = await render();
 
     expect(element.querySelector('.site-footer .admin')).toBeNull();
-    expect(element.querySelector<HTMLButtonElement>('.site-footer .lock')?.textContent?.trim()).toBe(
-      'Lock',
-    );
+    expect(element.querySelector('.site-footer .stats')?.textContent?.trim()).toBe('Stats');
+    expect(element.querySelector('.site-footer .stats')?.getAttribute('href')).toBe('/stats');
+    expect(
+      element.querySelector<HTMLButtonElement>('.site-footer .lock')?.textContent?.trim(),
+    ).toBe('Lock');
   });
 
   it('shows the unlocked missing-translation badge only for positive counts', async () => {
@@ -212,8 +249,8 @@ describe('App', () => {
       expect(items(element)[0].getAttribute('aria-checked')).toBe('true');
       expect(navLinks().map((l) => l.textContent!.trim())).toEqual([
         'Random animal',
+        'Favorites',
         'Quiz',
-        'Stats',
       ]);
     });
 
@@ -225,8 +262,8 @@ describe('App', () => {
 
       expect(navLinks().map((l) => l.textContent!.trim())).toEqual([
         'Zufälliges Tier',
+        'Favoriten',
         'Quiz',
-        'Statistik',
       ]);
       expect(element.querySelector('.site-nav')!.getAttribute('aria-label')).toBe('Schnellzugriff');
       expect(button(element).getAttribute('aria-label')).toBe('Sprache, Deutsch');
@@ -245,8 +282,8 @@ describe('App', () => {
       expect(items(element)[1].getAttribute('aria-checked')).toBe('true');
       expect(navLinks().map((l) => l.textContent!.trim())).toEqual([
         'Zufälliges Tier',
+        'Favoriten',
         'Quiz',
-        'Statistik',
       ]);
     });
 

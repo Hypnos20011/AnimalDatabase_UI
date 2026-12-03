@@ -6,13 +6,15 @@ import { AdminKeyService } from './admin-key.service';
 export const adminGuard: CanActivateFn = (_route, state) => {
   const admin = inject(AdminKeyService);
   const router = inject(Router);
-  return admin.waitForInitialCheck().pipe(
-    map(() =>
-      admin.unlocked()
-        ? true
-        : router.createUrlTree(['/admin'], { queryParams: { returnUrl: state.url } }),
-    ),
-  );
+  return admin
+    .waitForInitialCheck()
+    .pipe(
+      map(() =>
+        admin.unlocked()
+          ? true
+          : router.createUrlTree(['/admin'], { queryParams: { returnUrl: state.url } }),
+      ),
+    );
 };
 
 export const adminOnlyGuard: CanActivateFn = (_route, state) => {
@@ -30,7 +32,15 @@ export const adminOnlyGuard: CanActivateFn = (_route, state) => {
 export const adminPageGuard: CanActivateFn = () => {
   const admin = inject(AdminKeyService);
   const router = inject(Router);
-  return admin.waitForInitialCheck().pipe(
-    map(() => admin.role() === 'tester' ? router.createUrlTree(['/']) : true),
-  );
+  return admin
+    .waitForInitialCheck()
+    .pipe(map(() => (admin.role() === 'tester' ? router.createUrlTree(['/']) : true)));
+};
+
+export const keyHolderGuard: CanActivateFn = () => {
+  const admin = inject(AdminKeyService);
+  const router = inject(Router);
+  return admin
+    .waitForInitialCheck()
+    .pipe(map(() => (admin.unlocked() ? true : router.createUrlTree(['/']))));
 };

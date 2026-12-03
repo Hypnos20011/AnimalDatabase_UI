@@ -27,7 +27,7 @@ describe('French', () => {
   it('returns French UI text when French is stored', () => {
     localStorage.setItem('language', 'fr');
     const i18n = TestBed.inject(LanguageService);
-    expect(i18n.t('nav.stats')).toBe('Statistiques');
+    expect(i18n.t('nav.random')).toBe('Animal au hasard');
     expect(i18n.t('form.save')).not.toBe('Save');
   });
 

@@ -1,5 +1,6 @@
 <div class="page-head">
-  <h2>{{ i18n.t('list.title') }}
+  <h2>
+    {{ i18n.t('list.title') }}
     @if (!loading()) {
       <span class="count" aria-hidden="true">{{ countDigits() }}</span>
       <span class="visually-hidden">({{ countText() }})</span>
@@ -50,8 +51,8 @@
   </div>
 
   <div class="filter-bar">
-    <button type="button" class="filter-toggle btn btn-secondary"
-            (click)="filtersOpen.set(true)">{{ i18n.t('list.filters') }}
+    <button type="button" class="filter-toggle btn btn-secondary" (click)="filtersOpen.set(true)">
+      {{ i18n.t('list.filters') }}
       @if (activeFilterCount() > 0) {
         <span class="badge">{{ activeFilterCount() }}</span>
       }
@@ -62,9 +63,13 @@
       [class.active]="favoritesOnly()"
       [attr.aria-pressed]="favoritesOnly()"
       (click)="toggleFavoritesOnly()"
-    >{{ i18n.t('list.filter.favoritesOnly') }}</button>
+    >
+      {{ i18n.t('list.filter.favoritesOnly') }}
+    </button>
     @if (activeFilterCount() > 0) {
-      <button type="button" class="chip clear" (click)="clearAll()">{{ i18n.t('list.clearAll') }}</button>
+      <button type="button" class="chip clear" (click)="clearAll()">
+        {{ i18n.t('list.clearAll') }}
+      </button>
     }
     <label class="sort">
       <span class="visually-hidden">{{ i18n.t('list.sortBy') }}</span>
@@ -90,7 +95,12 @@
     >
       <div class="modal-header">
         <h3 id="filters-title">{{ i18n.t('list.filters') }}</h3>
-        <button type="button" class="close" [attr.aria-label]="i18n.t('list.close')" (click)="filtersOpen.set(false)">
+        <button
+          type="button"
+          class="close"
+          [attr.aria-label]="i18n.t('list.close')"
+          (click)="filtersOpen.set(false)"
+        >
           &times;
         </button>
       </div>
@@ -143,7 +153,8 @@
             class="chip"
             [class.active]="filterType() === 'wild'"
             (click)="toggleType()"
-          >{{ i18n.t('list.filter.wildOnly') }}
+          >
+            {{ i18n.t('list.filter.wildOnly') }}
           </button>
         </div>
 
@@ -188,7 +199,9 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="chip" (click)="clearAll()">{{ i18n.t('list.clearAll') }}</button>
+        <button type="button" class="chip" (click)="clearAll()">
+          {{ i18n.t('list.clearAll') }}
+        </button>
         <button type="button" class="apply btn btn-primary" (click)="filtersOpen.set(false)">
           {{ showAnimalsLabel() }}
         </button>
@@ -259,7 +272,9 @@
     @if (compare.ready() && compareItems().length === compare.count()) {
       <a class="compare-now" routerLink="/compare">{{ i18n.t('compare.now') }}</a>
     }
-    <button type="button" class="chip compare-clear" (click)="compare.clear()">{{ i18n.t('compare.clear') }}</button>
+    <button type="button" class="chip compare-clear" (click)="compare.clear()">
+      {{ i18n.t('compare.clear') }}
+    </button>
   </section>
 }
 
@@ -284,7 +299,13 @@
 }
 
 @if (!loading() && !error() && filteredAnimals().length === 0) {
-  <p class="state-message">{{ i18n.t('list.empty') }}</p>
+  <p class="state-message">
+    {{
+      favoritesOnly() && favoriteIds().size === 0
+        ? i18n.t('list.favorites.empty')
+        : i18n.t('list.empty')
+    }}
+  </p>
 }
 
 @if (filteredAnimals().length > 0) {
@@ -316,7 +337,11 @@
             <span class="title">
               <span class="name">{{ animal.commonName }}</span>
               @if (admin.unlocked() && animalStatusLabel(animal.status); as statusLabel) {
-                &nbsp;<span class="review-status status-badge" [class.is-rejected]="animal.status === 'rejected'">{{ statusLabel }}</span>
+                &nbsp;<span
+                  class="review-status status-badge"
+                  [class.is-rejected]="animal.status === 'rejected'"
+                  >{{ statusLabel }}</span
+                >
               }
               @if (matchHint(animal); as hint) {
                 <span class="match-hint">{{ hint }}</span>
@@ -330,12 +355,16 @@
                 <span class="cls">{{ i18n.tValue('class', animal.taxonomicClass) }}</span>
               }
             </span>
-            <span class="code" [attr.data-status]="animal.iucnStatus"
-                  [attr.title]="i18n.tValue('iucn', iucnLabel(animal.iucnStatus))"
-                  aria-hidden="true">{{
-                iucnCode(animal.iucnStatus)
-              }}</span>
-            <span class="visually-hidden">, {{ i18n.tValue('iucn', iucnLabel(animal.iucnStatus)) }}</span>
+            <span
+              class="code"
+              [attr.data-status]="animal.iucnStatus"
+              [attr.title]="i18n.tValue('iucn', iucnLabel(animal.iucnStatus))"
+              aria-hidden="true"
+              >{{ iucnCode(animal.iucnStatus) }}</span
+            >
+            <span class="visually-hidden"
+              >, {{ i18n.tValue('iucn', iucnLabel(animal.iucnStatus)) }}</span
+            >
           </a>
           <button
             type="button"
@@ -357,7 +386,18 @@
             [attr.title]="compareLabel(animal)"
             (click)="toggleCompare(animal)"
           >
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 24 24"
+              width="1em"
+              height="1em"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <path d="M7 4L3 8l4 4" />
               <path d="M3 8h14" />
               <path d="M17 12l4 4-4 4" />

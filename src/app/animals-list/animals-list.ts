@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NavigationStart, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationStart, Router, RouterLink } from '@angular/router';
 import { AnimalService } from '../shared/animal.service';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalListState, SortOption } from './animal-list-state';
@@ -35,6 +35,7 @@ import { RandomAnimalService } from '../shared/random-animal.service';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { convertUnit } from '../shared/unit-conversion';
+import { parseListQueryParams } from './list-query-params';
 
 @Component({
   selector: 'app-animals-list',
@@ -48,6 +49,7 @@ import { convertUnit } from '../shared/unit-conversion';
 })
 export class AnimalsList {
   private animalService = inject(AnimalService);
+  private route = inject(ActivatedRoute);
   private router = inject(Router);
   private state = inject(AnimalListState);
   private searchService = inject(SearchService);
@@ -134,6 +136,7 @@ export class AnimalsList {
   private topRequest?: Subscription;
   private animalsRequest?: Subscription;
   private restoredScroll = false;
+  private skipNextScrollCapture = false;
 
   activeFilterCount = computed(
     () =>
@@ -292,12 +295,36 @@ export class AnimalsList {
   readonly animalStatusLabel = animalStatusLabel;
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const filters = parseListQueryParams(params);
+      if (!filters) return;
+
+      this.query.set('');
+      this.clearAll();
+      this.sortBy.set('relevance');
+      if (filters.query !== undefined) this.query.set(filters.query);
+      if (filters.classes) this.selectedClasses.set(new Set(filters.classes));
+      if (filters.habitats) this.selectedHabitats.set(new Set(filters.habitats));
+      if (filters.statuses) this.selectedStatuses.set(new Set(filters.statuses));
+      if (filters.favoritesOnly) this.favoritesOnly.set(true);
+      if (filters.sortBy) this.sortBy.set(filters.sortBy);
+      this.state.scrollY.set(0);
+      this.skipNextScrollCapture = true;
+      void this.router.navigate([], { queryParams: {}, replaceUrl: true }).then(
+        () => (this.skipNextScrollCapture = false),
+        () => (this.skipNextScrollCapture = false),
+      );
+    });
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationStart),
         takeUntilDestroyed(),
       )
       .subscribe(() => {
+        if (this.skipNextScrollCapture) {
+          this.skipNextScrollCapture = false;
+          return;
+        }
         this.state.scrollY.set(window.scrollY);
       });
     effect(() => {

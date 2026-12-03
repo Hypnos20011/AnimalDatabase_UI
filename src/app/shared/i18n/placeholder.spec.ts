@@ -16,7 +16,9 @@ describe('LanguageService.t placeholders', () => {
   });
 
   it('fills a string into the placeholder', () => {
-    expect(TestBed.inject(LanguageService).t('list.count.other', { count: 'many' })).toBe('many animals');
+    expect(TestBed.inject(LanguageService).t('list.count.other', { count: 'many' })).toBe(
+      'many animals',
+    );
   });
 
   it('fills the placeholder in the German text', () => {
@@ -37,6 +39,6 @@ describe('LanguageService.t placeholders', () => {
   });
 
   it('ignores params the text does not use', () => {
-    expect(TestBed.inject(LanguageService).t('nav.stats', { count: 5 })).toBe('Stats');
+    expect(TestBed.inject(LanguageService).t('nav.quiz', { count: 5 })).toBe('Quiz');
   });
 });

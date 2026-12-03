@@ -18,6 +18,7 @@ import { Language, SUPPORTED_LANGUAGES } from './shared/i18n/languages';
 import { TranslationKey } from './shared/i18n/en';
 import { CompareService } from './compare/compare.service';
 import { MissingTranslationCountService } from './shared/missing-translation-count.service';
+import { FavoritesService } from './animals-list/favorites.service';
 
 @Component({
   selector: 'app-root',
@@ -36,6 +37,7 @@ export class App {
   protected i18n = inject(LanguageService);
   protected compare = inject(CompareService);
   protected translationCount = inject(MissingTranslationCountService);
+  protected favorites = inject(FavoritesService);
   protected readonly languages = SUPPORTED_LANGUAGES;
   protected readonly title = signal('Unusual Animals');
   protected languageOpen = signal(false);
