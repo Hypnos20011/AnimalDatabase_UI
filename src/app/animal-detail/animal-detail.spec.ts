@@ -765,7 +765,7 @@ describe('AnimalDetail hero', () => {
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
     await settle();
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
-    const dialogCounter = () => element.querySelector('.lightbox-counter')?.textContent?.trim();
+    const dialogCounter = () => element.querySelector('.photo-nav-counter')?.textContent?.trim();
     const nextButton = element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!;
     const next = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
     const previous = () =>
@@ -780,14 +780,14 @@ describe('AnimalDetail hero', () => {
     expect(stage.contains(nextButton)).toBe(false);
     expect(nextButton.closest('.lightbox-photo-frame')).toBeNull();
     expect(stage.querySelector('.lightbox-image')).toBe(image);
-    expect(element.querySelector('.lightbox-toolbar .lightbox-counter')).not.toBeNull();
+    expect(element.querySelector('.lightbox-toolbar .photo-nav-counter')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-level')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-reset')).not.toBeNull();
     expect(nextButton.classList.contains('btn')).toBe(false);
     expect(nextButton.classList.contains('btn-secondary')).toBe(false);
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
-    const lightboxCounter = element.querySelector<HTMLElement>('.lightbox-counter')!;
+    const lightboxCounter = element.querySelector<HTMLElement>('.photo-nav-counter')!;
     expect(lightboxCounter.classList.contains('photo-nav-counter')).toBe(true);
     expect(lightboxCounter.classList.contains('btn')).toBe(false);
     expect(lightboxCounter.classList.contains('btn-secondary')).toBe(false);
@@ -851,7 +851,7 @@ describe('AnimalDetail hero', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('.lightbox-arrow')).toBeNull();
-    expect(element.querySelector('.lightbox-counter')).toBeNull();
+    expect(element.querySelector('.photo-nav-counter')).toBeNull();
     element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
     fixture.detectChanges();
     fixture.componentInstance.showNextImage();
