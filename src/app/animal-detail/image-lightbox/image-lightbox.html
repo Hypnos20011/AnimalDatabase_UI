@@ -18,71 +18,75 @@
   >
     <span aria-hidden="true">×</span>
   </button>
-  <div
-    #stage
-    class="lightbox-stage"
-    (click)="onStageClick($event)"
-    (wheel)="onWheel($event)"
-    (pointerdown)="onPointerDown($event)"
-    (pointermove)="onPointerMove($event)"
-    (pointerup)="onPointerUp($event)"
-    (pointercancel)="onPointerCancel($event)"
-    (dblclick)="onDoubleClick($event)"
-  >
-    @if (image(); as current) {
-      @for (photo of [current]; track photo.id) {
-        <div class="lightbox-photo-frame">
-          <img
-            #imageElement
-            class="lightbox-image"
-            draggable="false"
-            [src]="photo.url"
-            [attr.srcset]="srcset(photo.url)"
-            sizes="100vw"
-            [alt]="photo.caption ?? animalName()"
-            [class.is-zoomed]="zoom() > 1"
-            [style.transform]="imageTransform()"
-            decoding="async"
-            (dragstart)="onDragStart($event)"
-            (error)="imageError.emit(photo.id)"
-          />
-          @if (imageCount() > 1) {
-            <button
-              type="button"
-              class="lightbox-arrow photo-nav-arrow previous"
-              [attr.aria-label]="i18n.t('detail.gallery.previous')"
-              (pointerdown)="$event.stopPropagation()"
-              (pointermove)="$event.stopPropagation()"
-              (pointerup)="$event.stopPropagation()"
-              (pointercancel)="$event.stopPropagation()"
-              (click)="$event.stopPropagation(); previous.emit()"
-              (dblclick)="$event.stopPropagation()"
-              (wheel)="$event.stopPropagation()"
-            >
-              <span aria-hidden="true">‹</span>
-            </button>
-            <button
-              type="button"
-              class="lightbox-arrow photo-nav-arrow next"
-              [attr.aria-label]="i18n.t('detail.gallery.next')"
-              (pointerdown)="$event.stopPropagation()"
-              (pointermove)="$event.stopPropagation()"
-              (pointerup)="$event.stopPropagation()"
-              (pointercancel)="$event.stopPropagation()"
-              (click)="$event.stopPropagation(); next.emit()"
-              (dblclick)="$event.stopPropagation()"
-              (wheel)="$event.stopPropagation()"
-            >
-              <span aria-hidden="true">›</span>
-            </button>
-          }
-        </div>
+  <div class="lightbox-viewer">
+    @if (imageCount() > 1) {
+      <button
+        type="button"
+        class="lightbox-arrow photo-nav-arrow previous"
+        [attr.aria-label]="i18n.t('detail.gallery.previous')"
+        (pointerdown)="$event.stopPropagation()"
+        (pointermove)="$event.stopPropagation()"
+        (pointerup)="$event.stopPropagation()"
+        (pointercancel)="$event.stopPropagation()"
+        (click)="$event.stopPropagation(); previous.emit()"
+        (dblclick)="$event.stopPropagation()"
+        (wheel)="$event.stopPropagation()"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+    }
+    <div
+      #stage
+      class="lightbox-stage"
+      (click)="onStageClick($event)"
+      (wheel)="onWheel($event)"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerCancel($event)"
+      (dblclick)="onDoubleClick($event)"
+    >
+      @if (image(); as current) {
+        @for (photo of [current]; track photo.id) {
+          <div class="lightbox-photo-frame">
+            <img
+              #imageElement
+              class="lightbox-image"
+              draggable="false"
+              [src]="photo.url"
+              [attr.srcset]="srcset(photo.url)"
+              sizes="100vw"
+              [alt]="photo.caption ?? animalName()"
+              [class.is-zoomed]="zoom() > 1"
+              [style.transform]="imageTransform()"
+              decoding="async"
+              (dragstart)="onDragStart($event)"
+              (error)="imageError.emit(photo.id)"
+            />
+          </div>
+        }
       }
+    </div>
+    @if (imageCount() > 1) {
+      <button
+        type="button"
+        class="lightbox-arrow photo-nav-arrow next"
+        [attr.aria-label]="i18n.t('detail.gallery.next')"
+        (pointerdown)="$event.stopPropagation()"
+        (pointermove)="$event.stopPropagation()"
+        (pointerup)="$event.stopPropagation()"
+        (pointercancel)="$event.stopPropagation()"
+        (click)="$event.stopPropagation(); next.emit()"
+        (dblclick)="$event.stopPropagation()"
+        (wheel)="$event.stopPropagation()"
+      >
+        <span aria-hidden="true">›</span>
+      </button>
     }
   </div>
   <div class="lightbox-toolbar" role="group">
     @if (imageCount() > 1) {
-      <span class="lightbox-counter photo-nav-counter" [attr.aria-label]="counterLabel()">{{
+      <span class="photo-nav-counter" [attr.aria-label]="counterLabel()">{{
         counter()
       }}</span>
     }

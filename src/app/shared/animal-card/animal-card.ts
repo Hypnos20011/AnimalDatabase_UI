@@ -3,6 +3,9 @@ import { RouterLink } from '@angular/router';
 import { LanguageService } from '../i18n/language.service';
 import { wikimediaSrcset } from '../wikimedia-image';
 
+const PORTRAIT_ASPECT_RATIO = 0.85;
+const WIDE_ASPECT_RATIO = 1.7;
+
 export interface AnimalCardAnimal {
   id: number;
   commonName: string;
@@ -35,20 +38,29 @@ export class AnimalCard {
   protected readonly showImage = computed(
     () => !!this.imageUrl() && this.failedUrl() !== this.imageUrl(),
   );
-  protected readonly loadedImage = signal<{ url: string; portrait: boolean } | null>(null);
+  protected readonly loadedImage = signal<{ url: string; aspectRatio: number } | null>(null);
+  protected readonly containedImage = computed(() => {
+    const image = this.loadedImage();
+    const aspectRatio = image?.aspectRatio;
+    return (
+      this.showImage() &&
+      image?.url === this.imageUrl() &&
+      aspectRatio !== undefined &&
+      (aspectRatio < PORTRAIT_ASPECT_RATIO || aspectRatio > WIDE_ASPECT_RATIO)
+    );
+  });
   protected readonly portraitHero = computed(
     () =>
       this.size() === 'hero' &&
-      this.showImage() &&
-      this.loadedImage()?.url === this.imageUrl() &&
-      this.loadedImage()?.portrait === true,
+      this.containedImage() &&
+      (this.loadedImage()?.aspectRatio ?? 0) < PORTRAIT_ASPECT_RATIO,
   );
   protected readonly imageSrcset = computed(() => wikimediaSrcset(this.imageUrl()));
 
   protected onImageLoad(event: Event): void {
     const image = event.target as HTMLImageElement;
     const url = this.imageUrl();
-    if (!url || image.naturalHeight === 0) return;
-    this.loadedImage.set({ url, portrait: image.naturalWidth / image.naturalHeight < 0.85 });
+    if (!url || image.naturalWidth === 0 || image.naturalHeight === 0) return;
+    this.loadedImage.set({ url, aspectRatio: image.naturalWidth / image.naturalHeight });
   }
 }

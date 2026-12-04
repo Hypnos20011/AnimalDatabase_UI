@@ -655,12 +655,16 @@ describe('AnimalDetail hero', () => {
 
     const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
     const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+    const viewer = element.querySelector<HTMLElement>('.lightbox-viewer')!;
+    const viewerStyle = getComputedStyle(viewer);
     const stageStyle = getComputedStyle(stage);
-    expect(stageStyle.flexGrow).toBe('1');
-    expect(stageStyle.flexShrink).toBe('1');
-    expect(stageStyle.flexBasis).toBe('0px');
+    expect(viewerStyle.flexGrow).toBe('1');
+    expect(viewerStyle.flexShrink).toBe('1');
+    expect(viewerStyle.flexBasis).toBe('0px');
     expect(stageStyle.minHeight).toBe('0px');
     expect(stageStyle.minWidth).toBe('0px');
+    expect(stageStyle.width).toBe('100%');
+    expect(stageStyle.height).toBe('100%');
     expect(stageStyle.gridTemplateRows).toMatch(/^minmax\(0(?:px)?, 1fr\)$/);
     expect(stageStyle.gridTemplateColumns).toMatch(/^minmax\(0(?:px)?, 1fr\)$/);
     expect(image.draggable).toBe(false);
@@ -710,7 +714,7 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector<HTMLDialogElement>('.lightbox')!.open).toBe(true);
   });
 
-  it('shrink-wraps the lightbox frame around landscape and portrait photos', async () => {
+  it('keeps the lightbox arrows fixed outside the stage for landscape and portrait photos', async () => {
     const portraitPhoto = {
       ...secondPhoto,
       id: 10,
@@ -720,31 +724,40 @@ describe('AnimalDetail hero', () => {
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
     await settle();
 
-    const expectFrameSizing = (width: number, height: number) => {
-      const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
-      Object.defineProperties(image, {
-        naturalWidth: { configurable: true, value: width },
-        naturalHeight: { configurable: true, value: height },
-      });
-      image.dispatchEvent(new Event('load'));
-      const frame = image.closest<HTMLElement>('.lightbox-photo-frame')!;
-
-      expect(getComputedStyle(frame).width).toBe('fit-content');
-      expect(getComputedStyle(frame).height).toBe('fit-content');
-      expect(getComputedStyle(frame).maxHeight).toContain('100dvh');
-      const maxWidth = getComputedStyle(image).maxWidth;
-      expect(maxWidth).toMatch(/px$/);
-      expect(parseFloat(maxWidth)).toBeLessThan(window.innerWidth);
-      expect(getComputedStyle(image).maxHeight).toContain('100dvh');
+    const viewer = element.querySelector<HTMLElement>('.lightbox-viewer')!;
+    const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
+    const previous = element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!;
+    const next = element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!;
+    const bounds = (item: HTMLElement) => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return [x, y, width, height];
     };
+    const landscapeArrows = [bounds(previous), bounds(next)];
 
-    expectFrameSizing(1600, 900);
-    element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
+    expect(viewer.contains(stage)).toBe(true);
+    expect(viewer.contains(previous)).toBe(true);
+    expect(viewer.contains(next)).toBe(true);
+    expect(stage.contains(previous)).toBe(false);
+    expect(stage.contains(next)).toBe(false);
+    expect(previous.closest('.lightbox-photo-frame')).toBeNull();
+    expect(next.closest('.lightbox-photo-frame')).toBeNull();
+    expect(getComputedStyle(viewer).display).toBe('grid');
+    expect(getComputedStyle(viewer).gridTemplateColumns).toContain('70rem');
+    expect(getComputedStyle(stage).width).toBe('100%');
+    expect(getComputedStyle(stage).height).toBe('100%');
+    expect(getComputedStyle(image).objectFit).toBe('contain');
+    expect(getComputedStyle(image).position).toBe('absolute');
+
+    next.click();
     await settle();
     expect(element.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toBe(
       portraitPhoto.url,
     );
-    expectFrameSizing(844, 1267);
+    const portraitArrows = [bounds(previous), bounds(next)];
+    if (landscapeArrows.flat().some(Boolean) || portraitArrows.flat().some(Boolean)) {
+      expect(portraitArrows).toEqual(landscapeArrows);
+    }
   });
 
   it('shares wraparound navigation and the counter with the page gallery', async () => {
@@ -752,25 +765,29 @@ describe('AnimalDetail hero', () => {
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
     await settle();
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();
-    const dialogCounter = () => element.querySelector('.lightbox-counter')?.textContent?.trim();
+    const dialogCounter = () => element.querySelector('.photo-nav-counter')?.textContent?.trim();
     const nextButton = element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!;
     const next = () => element.querySelector<HTMLButtonElement>('.lightbox-arrow.next')!.click();
     const previous = () =>
       element.querySelector<HTMLButtonElement>('.lightbox-arrow.previous')!.click();
     const toolbar = element.querySelector<HTMLElement>('.lightbox-toolbar')!;
     const stage = element.querySelector<HTMLElement>('.lightbox-stage')!;
+    const viewer = element.querySelector<HTMLElement>('.lightbox-viewer')!;
     const image = element.querySelector<HTMLImageElement>('.lightbox-image')!;
 
     expect(toolbar.contains(nextButton)).toBe(false);
-    expect(nextButton.closest('.lightbox-photo-frame')?.contains(image)).toBe(true);
-    expect(element.querySelector('.lightbox-toolbar .lightbox-counter')).not.toBeNull();
+    expect(viewer.contains(nextButton)).toBe(true);
+    expect(stage.contains(nextButton)).toBe(false);
+    expect(nextButton.closest('.lightbox-photo-frame')).toBeNull();
+    expect(stage.querySelector('.lightbox-image')).toBe(image);
+    expect(element.querySelector('.lightbox-toolbar .photo-nav-counter')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-level')).not.toBeNull();
     expect(element.querySelector('.lightbox-toolbar .lightbox-zoom-reset')).not.toBeNull();
     expect(nextButton.classList.contains('btn')).toBe(false);
     expect(nextButton.classList.contains('btn-secondary')).toBe(false);
     expect(nextButton.classList.contains('photo-nav-arrow')).toBe(true);
-    const lightboxCounter = element.querySelector<HTMLElement>('.lightbox-counter')!;
+    const lightboxCounter = element.querySelector<HTMLElement>('.photo-nav-counter')!;
     expect(lightboxCounter.classList.contains('photo-nav-counter')).toBe(true);
     expect(lightboxCounter.classList.contains('btn')).toBe(false);
     expect(lightboxCounter.classList.contains('btn-secondary')).toBe(false);
@@ -834,7 +851,7 @@ describe('AnimalDetail hero', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('.lightbox-arrow')).toBeNull();
-    expect(element.querySelector('.lightbox-counter')).toBeNull();
+    expect(element.querySelector('.photo-nav-counter')).toBeNull();
     element.querySelector<HTMLButtonElement>('.lightbox-zoom[aria-label="Zoom in"]')!.click();
     fixture.detectChanges();
     fixture.componentInstance.showNextImage();

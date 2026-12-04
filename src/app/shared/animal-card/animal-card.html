@@ -5,10 +5,10 @@
   [class.size-row]="size() === 'row'"
   [routerLink]="['/animals', animal().id]"
 >
-  <span class="image-frame" [class.is-portrait-hero]="portraitHero()" aria-hidden="true">
-    @if (portraitHero() && imageUrl(); as url) {
+  <span class="image-frame" [class.is-contained-image]="containedImage()" aria-hidden="true">
+    @if (containedImage() && imageUrl(); as url) {
       <img
-        class="portrait-backdrop"
+        class="image-backdrop"
         [src]="url"
         alt=""
         aria-hidden="true"
