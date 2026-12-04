@@ -1089,6 +1089,7 @@ describe('AnimalDetail while locked', () => {
 
 describe('AnimalDetail facts', () => {
   async function setup(animal: Animal) {
+    const unlocked = signal(true);
     const service = {
       getById: vi.fn(() => of(animal)),
       getImages: vi.fn(() => of([])),
@@ -1100,7 +1101,7 @@ describe('AnimalDetail facts', () => {
         { provide: AnimalService, useValue: service },
         {
           provide: AdminKeyService,
-          useValue: { key: signal('key'), unlocked: signal(true), role: signal('admin') },
+          useValue: { key: signal('key'), unlocked, role: signal('admin') },
         },
       ],
     });
@@ -1113,14 +1114,29 @@ describe('AnimalDetail facts', () => {
       fixture.detectChanges();
     };
     await settle();
-    return { fixture, element, settle };
+    return { fixture, element, settle, unlocked };
   }
 
-  it('shows unknown when the lifespan is missing', async () => {
-    const { element } = await setup({ ...okapi, lifespanMonthsMin: null, lifespanMonthsMax: null });
+  it('hides an empty lifespan for visitors and shows it dimmed to key holders', async () => {
+    const { element, settle, unlocked } = await setup({
+      ...okapi,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+    });
+    const lifespan = () =>
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Lifespan',
+      );
 
-    const facts = element.querySelector('.facts')?.textContent;
-    expect(facts).toContain('Unknown');
+    unlocked.set(false);
+    await settle();
+    expect(lifespan()).toBeUndefined();
+    expect(element.querySelector('.stats-grid')?.textContent).not.toContain('Unknown');
+
+    unlocked.set(true);
+    await settle();
+    expect(lifespan()?.classList.contains('is-empty')).toBe(true);
+    expect(lifespan()?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
   });
 
   it('shows real lifespan', async () => {
@@ -1145,19 +1161,211 @@ describe('AnimalDetail facts', () => {
     expect(facts).not.toContain('50.4 months');
   });
 
-  it('hides shoulder height when it is empty', async () => {
-    const { element, settle } = await setup({
+  it('hides empty measurements from visitors but shows them to key holders', async () => {
+    const { element, settle, unlocked } = await setup({
       ...okapi,
       heightMmMin: null,
       heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
     });
 
-    (element.querySelector('.more') as HTMLButtonElement).click();
-    await settle();
+    const fact = (label: string) =>
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (item) => item.querySelector('dt')?.textContent?.trim() === label,
+      );
 
-    const stats = element.querySelector('.stats-grid')?.textContent;
-    expect(stats).toContain('Body length');
-    expect(stats).not.toContain('Shoulder height');
+    expect(fact('Shoulder height')?.classList.contains('is-empty')).toBe(true);
+    expect(fact('Shoulder height')?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
+    expect(fact('Weight')?.classList.contains('is-empty')).toBe(true);
+
+    unlocked.set(false);
+    await settle();
+    expect(fact('Shoulder height')).toBeUndefined();
+    expect(fact('Weight')).toBeUndefined();
+    expect(fact('Body length')).not.toBeUndefined();
+  });
+
+  it('shows filled moth stats to visitors and dimmed empty stats to key holders', async () => {
+    const moth = {
+      ...okapi,
+      iucnStatus: 'not evaluated',
+      lengthMmMin: null,
+      lengthMmMax: null,
+      wingspanMmMin: 40,
+      wingspanMmMax: 50,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: 12,
+      lifespanMonthsMax: 12,
+      habitatTypes: ['forest'],
+    };
+    const { element, settle, unlocked } = await setup(moth);
+    const facts = () => element.querySelector('.stats-grid');
+    const fact = (label: string) =>
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (item) => item.querySelector('dt')?.textContent?.trim() === label,
+      );
+    const labels = () =>
+      Array.from(element.querySelectorAll('.stats-grid dt')).map((dt) => dt.textContent?.trim());
+
+    unlocked.set(false);
+    await settle();
+    expect(labels()).toEqual(['IUCN status', 'Wingspan', 'Lifespan', 'Habitat types']);
+    expect(facts()?.textContent).toContain('Not evaluated');
+    expect(facts()?.textContent).not.toContain('Unknown');
+
+    unlocked.set(true);
+    await settle();
+    expect(labels()).toEqual([
+      'IUCN status',
+      'Body length',
+      'Wingspan',
+      'Shoulder height',
+      'Weight',
+      'Lifespan',
+      'Habitat types',
+    ]);
+    expect(fact('Body length')?.classList.contains('is-empty')).toBe(true);
+    expect(fact('Body length')?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
+    expect(fact('Shoulder height')?.classList.contains('is-empty')).toBe(true);
+    expect(fact('Weight')?.classList.contains('is-empty')).toBe(true);
+    expect(fact('Weight')?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
+    expect(fact('IUCN status')?.classList.contains('is-empty')).toBe(false);
+    expect(fact('IUCN status')?.textContent).toContain('Not evaluated');
+  });
+
+  it('renders only the IUCN tile when all other visitor stats are empty', async () => {
+    const { element, unlocked, settle } = await setup({
+      ...okapi,
+      iucnStatus: 'not evaluated',
+      lengthMmMin: null,
+      lengthMmMax: null,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      habitatTypes: [],
+    });
+    unlocked.set(false);
+    await settle();
+    const grid = element.querySelector('.stats-grid');
+
+    expect(grid).not.toBeNull();
+    expect(grid?.querySelectorAll('.fact')).toHaveLength(1);
+    expect(grid?.textContent).toContain('Not evaluated');
+    expect(grid?.textContent).not.toContain('Unknown');
+  });
+
+  it('omits empty visitor stats and exposes all empty tiles to key holders', async () => {
+    const { element, unlocked, settle } = await setup({
+      ...okapi,
+      iucnStatus: null,
+      lengthMmMin: null,
+      lengthMmMax: null,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      habitatTypes: [],
+    });
+    unlocked.set(false);
+    await settle();
+    const more = element.querySelector('.more');
+
+    expect(element.querySelector('.stats-grid')).toBeNull();
+    expect(more).not.toBeNull();
+    expect(more?.previousElementSibling?.classList.contains('stats-grid')).toBe(false);
+
+    unlocked.set(true);
+    await settle();
+    const facts = Array.from(element.querySelectorAll('.stats-grid .fact'));
+
+    expect(
+      Array.from(element.querySelectorAll('.stats-grid dt')).map((dt) => dt.textContent?.trim()),
+    ).toEqual([
+      'IUCN status',
+      'Body length',
+      'Wingspan',
+      'Shoulder height',
+      'Weight',
+      'Lifespan',
+      'Habitat types',
+    ]);
+    expect(facts).toHaveLength(7);
+    expect(facts.every((fact) => fact.classList.contains('is-empty'))).toBe(true);
+    expect(
+      facts.every((fact) => fact.querySelector('dd')?.textContent?.trim() === 'Not filled in'),
+    ).toBe(true);
+  });
+
+  it('keeps one-sided measurement ranges visible to visitors', async () => {
+    const ranges = await setup({
+      ...okapi,
+      iucnStatus: null,
+      lengthMmMin: 0,
+      lengthMmMax: null,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: 1500,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      habitatTypes: [],
+    });
+    const fact = (element: HTMLElement, label: string) =>
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (item) => item.querySelector('dt')?.textContent?.trim() === label,
+      );
+
+    ranges.unlocked.set(false);
+    await ranges.settle();
+    expect(fact(ranges.element, 'Body length')?.querySelector('dd')?.textContent).toContain(
+      'at least 0 mm',
+    );
+    expect(fact(ranges.element, 'Weight')?.querySelector('dd')?.textContent).toContain(
+      'up to 1.5 kg',
+    );
+  });
+
+  it('keeps a zero measurement visible to visitors', async () => {
+    const zero = await setup({
+      ...okapi,
+      iucnStatus: null,
+      lengthMmMin: 0,
+      lengthMmMax: 0,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      habitatTypes: [],
+    });
+    const fact = (element: HTMLElement, label: string) =>
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (item) => item.querySelector('dt')?.textContent?.trim() === label,
+      );
+
+    zero.unlocked.set(false);
+    await zero.settle();
+    expect(fact(zero.element, 'Body length')?.querySelector('dd')?.textContent?.trim()).toBe(
+      '0 mm',
+    );
   });
 
   it('shows shoulder height when it is filled', async () => {
@@ -1257,7 +1465,7 @@ describe('AnimalDetail habitat', () => {
   it('keeps the habitat text when there is no habitat type', async () => {
     const { fact, openDetails } = await setup({ ...okapi, habitat: 'Dense tropical rainforest' });
     openDetails();
-    expect(fact('Habitat types')).toBe('Unknown');
+    expect(fact('Habitat types')).toBe('Not filled in');
     expect(fact('Habitat')).toBe('Dense tropical rainforest');
   });
 

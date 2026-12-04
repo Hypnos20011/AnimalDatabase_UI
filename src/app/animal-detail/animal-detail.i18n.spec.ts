@@ -89,7 +89,9 @@ describe('AnimalDetail translation', () => {
     localStorage.clear();
   });
 
-  async function render(options: { animal?: Animal; images?: AnimalImage[]; fail?: boolean } = {}) {
+  async function render(
+    options: { animal?: Animal; images?: AnimalImage[]; fail?: boolean; unlocked?: boolean } = {},
+  ) {
     const service = {
       getById: vi.fn(() =>
         options.fail ? throwError(() => new Error('not found')) : of(options.animal ?? okapi),
@@ -104,7 +106,11 @@ describe('AnimalDetail translation', () => {
         { provide: AnimalService, useValue: service },
         {
           provide: AdminKeyService,
-          useValue: { key: signal(null), unlocked: signal(false), role: signal('none') },
+          useValue: {
+            key: signal(options.unlocked ? 'key' : null),
+            unlocked: signal(options.unlocked ?? false),
+            role: signal(options.unlocked ? 'admin' : 'none'),
+          },
         },
         { provide: AnimalCatalogService, useValue: { publicAnimals: vi.fn(() => of([])) } },
       ],
@@ -303,16 +309,40 @@ describe('AnimalDetail translation', () => {
     });
   }
 
-  it('translates the unknown lifespan', async () => {
+  it('hides an empty lifespan for visitors instead of translating unknown', async () => {
     localStorage.setItem('language', 'de');
     const { element } = await render({
       animal: { ...okapi, lifespanMonthsMin: null, lifespanMonthsMax: null },
     });
-    const values = Array.from(element.querySelectorAll('.facts dd')).map((dd) =>
-      dd.textContent!.trim(),
+    const labels = Array.from(element.querySelectorAll('.stats-grid dt')).map((dt) =>
+      dt.textContent!.trim(),
     );
-    expect(values).toContain('Unbekannt');
+    const stats = element.querySelector('.stats-grid')?.textContent ?? '';
+
+    expect(labels).not.toContain('Lebensdauer');
+    expect(stats).not.toContain('Unknown');
+    expect(stats).not.toContain('Unbekannt');
+    expect(stats).not.toContain('Inconnu');
   });
+
+  for (const { language, label } of [
+    { language: 'de', label: 'Körperlänge' },
+    { language: 'fr', label: 'Longueur du corps' },
+  ]) {
+    it(`keeps the key-holder empty label in English in ${language}`, async () => {
+      localStorage.setItem('language', language);
+      const { element } = await render({
+        animal: { ...okapi, lengthMmMin: null, lengthMmMax: null },
+        unlocked: true,
+      });
+      const fact = Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (item) => item.querySelector('dt')?.textContent?.trim() === label,
+      );
+
+      expect(fact?.classList.contains('is-empty')).toBe(true);
+      expect(fact?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
+    });
+  }
 
   it('translates the gallery region, controls and position label', async () => {
     localStorage.setItem('language', 'de');
@@ -506,7 +536,7 @@ describe('AnimalDetail translation', () => {
     expect(values).toContain('2,5 Jahre');
   });
 
-  it('hides missing optional measurements', async () => {
+  it('hides all empty measurements from visitors without an Unknown fallback', async () => {
     const { element, openDetails } = await render({
       animal: {
         ...okapi,
@@ -522,11 +552,11 @@ describe('AnimalDetail translation', () => {
     });
     openDetails();
     const labels = Array.from(element.querySelectorAll('dt')).map((dt) => dt.textContent!.trim());
-    expect(labels).toContain('Weight');
-    expect(labels).toContain('Body length');
+    expect(labels).not.toContain('Weight');
+    expect(labels).not.toContain('Body length');
     expect(labels).not.toContain('Shoulder height');
-    expect(labels).toContain('Lifespan');
-    expect(element.querySelector('.stats-grid')!.textContent).toContain('Unknown');
+    expect(labels).not.toContain('Lifespan');
+    expect(element.querySelector('.stats-grid')!.textContent).not.toContain('Unknown');
   });
 
   it('puts the label before the value in every fact', async () => {

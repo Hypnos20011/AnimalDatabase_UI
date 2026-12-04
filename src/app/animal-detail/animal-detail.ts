@@ -64,6 +64,22 @@ export class AnimalDetail {
     );
   }
 
+  hasMeasurement(min: number | null, max: number | null, kind: MeasurementKind): boolean {
+    return this.measurement(min, max, kind) !== '';
+  }
+
+  hasAnyStats(animal: Animal): boolean {
+    return (
+      !!animal.iucnStatus?.trim() ||
+      this.hasMeasurement(animal.lengthMmMin, animal.lengthMmMax, 'length') ||
+      this.hasMeasurement(animal.wingspanMmMin ?? null, animal.wingspanMmMax ?? null, 'wingspan') ||
+      this.hasMeasurement(animal.heightMmMin, animal.heightMmMax, 'height') ||
+      this.hasMeasurement(animal.weightGramsMin, animal.weightGramsMax, 'weight') ||
+      this.hasMeasurement(animal.lifespanMonthsMin, animal.lifespanMonthsMax, 'lifespan') ||
+      !!animal.habitatTypes?.length
+    );
+  }
+
   habitatTypesText(types: string[] | null | undefined): string {
     return (types ?? []).map((type) => this.i18n.tValue('habitat', type)).join(', ');
   }
