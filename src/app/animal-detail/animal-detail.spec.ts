@@ -1176,9 +1176,7 @@ describe('AnimalDetail facts', () => {
       );
 
     expect(fact('Shoulder height')?.classList.contains('is-empty')).toBe(true);
-    expect(fact('Shoulder height')?.querySelector('dd')?.textContent?.trim()).toBe(
-      'Not filled in',
-    );
+    expect(fact('Shoulder height')?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
     expect(fact('Weight')?.classList.contains('is-empty')).toBe(true);
 
     unlocked.set(false);
@@ -1240,23 +1238,21 @@ describe('AnimalDetail facts', () => {
   });
 
   it('renders only the IUCN tile when all other visitor stats are empty', async () => {
-    const { element, unlocked, settle } = await setup(
-      {
-        ...okapi,
-        iucnStatus: 'not evaluated',
-        lengthMmMin: null,
-        lengthMmMax: null,
-        wingspanMmMin: null,
-        wingspanMmMax: null,
-        heightMmMin: null,
-        heightMmMax: null,
-        weightGramsMin: null,
-        weightGramsMax: null,
-        lifespanMonthsMin: null,
-        lifespanMonthsMax: null,
-        habitatTypes: [],
-      },
-    );
+    const { element, unlocked, settle } = await setup({
+      ...okapi,
+      iucnStatus: 'not evaluated',
+      lengthMmMin: null,
+      lengthMmMax: null,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      habitatTypes: [],
+    });
     unlocked.set(false);
     await settle();
     const grid = element.querySelector('.stats-grid');
@@ -1267,24 +1263,22 @@ describe('AnimalDetail facts', () => {
     expect(grid?.textContent).not.toContain('Unknown');
   });
 
-  it('omits the visitor stats grid when every tile is empty', async () => {
-    const { element, unlocked, settle } = await setup(
-      {
-        ...okapi,
-        iucnStatus: null,
-        lengthMmMin: null,
-        lengthMmMax: null,
-        wingspanMmMin: null,
-        wingspanMmMax: null,
-        heightMmMin: null,
-        heightMmMax: null,
-        weightGramsMin: null,
-        weightGramsMax: null,
-        lifespanMonthsMin: null,
-        lifespanMonthsMax: null,
-        habitatTypes: [],
-      },
-    );
+  it('omits empty visitor stats and exposes all empty tiles to key holders', async () => {
+    const { element, unlocked, settle } = await setup({
+      ...okapi,
+      iucnStatus: null,
+      lengthMmMin: null,
+      lengthMmMax: null,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      habitatTypes: [],
+    });
     unlocked.set(false);
     await settle();
     const more = element.querySelector('.more');
@@ -1292,6 +1286,27 @@ describe('AnimalDetail facts', () => {
     expect(element.querySelector('.stats-grid')).toBeNull();
     expect(more).not.toBeNull();
     expect(more?.previousElementSibling?.classList.contains('stats-grid')).toBe(false);
+
+    unlocked.set(true);
+    await settle();
+    const facts = Array.from(element.querySelectorAll('.stats-grid .fact'));
+
+    expect(
+      Array.from(element.querySelectorAll('.stats-grid dt')).map((dt) => dt.textContent?.trim()),
+    ).toEqual([
+      'IUCN status',
+      'Body length',
+      'Wingspan',
+      'Shoulder height',
+      'Weight',
+      'Lifespan',
+      'Habitat types',
+    ]);
+    expect(facts).toHaveLength(7);
+    expect(facts.every((fact) => fact.classList.contains('is-empty'))).toBe(true);
+    expect(
+      facts.every((fact) => fact.querySelector('dd')?.textContent?.trim() === 'Not filled in'),
+    ).toBe(true);
   });
 
   it('keeps one-sided measurement ranges visible to visitors', async () => {
