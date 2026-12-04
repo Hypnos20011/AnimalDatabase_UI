@@ -152,6 +152,25 @@ describe('App', () => {
     expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Licences et crédits');
   });
 
+  it('uses a decorative chevron that follows the native licence disclosure', async () => {
+    const { fixture, element } = await render();
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    const summary = disclosure.querySelector('summary')!;
+    const chevron = summary.querySelector<SVGElement>('.footer-licences-chevron')!;
+
+    expect(chevron.getAttribute('aria-hidden')).toBe('true');
+    expect(element.querySelector('.site-footer')?.textContent).not.toMatch(/[⌄⌃]/);
+    expect(disclosure.open).toBe(false);
+
+    summary.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(true);
+
+    summary.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(false);
+  });
+
   it('has a quiet Admin link in the footer while locked', async () => {
     const { element } = await render();
     const link = element.querySelector<HTMLAnchorElement>('.site-footer .admin')!;
