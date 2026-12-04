@@ -442,7 +442,7 @@ app-root .footer-licences {
 
 app-root .footer-licences summary {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 0.4rem;
   color: var(--color-dim);
@@ -450,19 +450,32 @@ app-root .footer-licences summary {
   list-style: none;
 }
 
+app-root .footer-licences summary::marker {
+  content: none;
+}
+
 app-root .footer-licences summary::-webkit-details-marker {
   display: none;
 }
 
-app-root .footer-licences summary::after {
+app-root .footer-licences summary:hover,
+app-root .footer-licences summary:focus-visible,
+app-root .footer-licences[open] summary {
   color: var(--color-accent);
-  content: '⌄';
-  font-size: 1rem;
-  line-height: 1;
 }
 
-app-root .footer-licences[open] summary::after {
-  content: '⌃';
+app-root .footer-licences-chevron {
+  width: 0.9em;
+  height: 0.9em;
+  flex-shrink: 0;
+  transform-origin: center;
+  transition: transform 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-root .footer-licences-chevron {
+    transition: none;
+  }
 }
 
 app-root .site-credits {

@@ -10,6 +10,15 @@ import { MissingTranslationCountService } from './shared/missing-translation-cou
 import { FavoritesService } from './animals-list/favorites.service';
 import { LanguageService } from './shared/i18n/language.service';
 
+function activateSummaryWithKeyboard(summary: HTMLElement, key: 'Enter' | ' '): void {
+  const eventType = key === 'Enter' ? 'keydown' : 'keyup';
+  const event = new KeyboardEvent(eventType, { key, bubbles: true, cancelable: true });
+  const notCanceled = summary.dispatchEvent(event) && !event.defaultPrevented;
+
+  // JSDOM does not perform the browser's native keyboard activation for <summary>.
+  if (notCanceled) summary.click();
+}
+
 describe('App', () => {
   const open = vi.fn();
   const lock = vi.fn();
@@ -150,6 +159,46 @@ describe('App', () => {
     i18n.setLanguage('fr');
     fixture.detectChanges();
     expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Licences et crédits');
+    i18n.setLanguage('en');
+  });
+
+  it('uses a decorative chevron that follows the native licence disclosure', async () => {
+    const { fixture, element } = await render();
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    const summary = disclosure.querySelector('summary')!;
+    const chevron = summary.querySelector<SVGElement>('.footer-licences-chevron')!;
+
+    expect(chevron.getAttribute('aria-hidden')).toBe('true');
+    expect(element.querySelector('.site-footer')?.textContent).not.toMatch(/[⌄⌃]/);
+    expect(disclosure.open).toBe(false);
+    expect(getComputedStyle(chevron).transform).toBe('none');
+
+    summary.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(true);
+    expect(getComputedStyle(chevron).transform).toBe('rotate(180deg)');
+
+    summary.click();
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(false);
+    expect(getComputedStyle(chevron).transform).toBe('none');
+  });
+
+  it('toggles the licence disclosure with Enter and Space activation', async () => {
+    const { fixture, element } = await render();
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    const summary = disclosure.querySelector('summary')!;
+
+    expect(summary.tagName).toBe('SUMMARY');
+    expect(disclosure.open).toBe(false);
+
+    activateSummaryWithKeyboard(summary, 'Enter');
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(true);
+
+    activateSummaryWithKeyboard(summary, ' ');
+    fixture.detectChanges();
+    expect(disclosure.open).toBe(false);
   });
 
   it('has a quiet Admin link in the footer while locked', async () => {
