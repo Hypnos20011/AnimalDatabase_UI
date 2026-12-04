@@ -436,7 +436,7 @@
 
     <div class="actions detail-end-actions">
       <button type="button" class="back btn btn-secondary" (click)="onClose()">
-        {{ i18n.t('detail.back') }}
+        {{ backLabel() }}
       </button>
       @if (canEdit()) {
         <a class="edit btn btn-primary" [routerLink]="['/animals', animal()!.id, 'edit']">{{
@@ -474,7 +474,7 @@
   } @else {
     <p class="state-message">{{ i18n.t('detail.notFound') }}</p>
     <button type="button" class="back btn btn-secondary" (click)="onClose()">
-      {{ i18n.t('detail.back') }}
+      {{ backLabel() }}
     </button>
   }
 }

@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { RandomAnimalService } from './shared/random-animal.service';
+import { BackToOriginService } from './shared/back-to-origin.service';
 import { AdminKeyService } from './admin/admin-key.service';
 import { LanguageService } from './shared/i18n/language.service';
 import { Language, SUPPORTED_LANGUAGES } from './shared/i18n/languages';
@@ -32,6 +33,7 @@ import { FavoritesService } from './animals-list/favorites.service';
 })
 export class App {
   private random = inject(RandomAnimalService);
+  private readonly backToOrigin = inject(BackToOriginService);
   private injector = inject(Injector);
   protected admin = inject(AdminKeyService);
   protected i18n = inject(LanguageService);

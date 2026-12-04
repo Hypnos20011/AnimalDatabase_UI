@@ -19,6 +19,7 @@ import { Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
+import { BackToOriginService } from '../shared/back-to-origin.service';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { formatMeasurementRange, MeasurementKind } from '../shared/unit-conversion';
 import { ConfirmDialog } from '../shared/confirm-dialog/confirm-dialog';
@@ -26,6 +27,7 @@ import { sameName, wikimediaSrcset } from '../shared/wikimedia-image';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { Language } from '../shared/i18n/languages';
 import { LanguageService } from '../shared/i18n/language.service';
+import type { TranslationKey } from '../shared/i18n/en';
 import { RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { FavoritesService } from '../animals-list/favorites.service';
 import { splitProfile } from '../shared/profile';
@@ -37,6 +39,12 @@ import { ImageLightbox } from './image-lightbox/image-lightbox';
 import { SimilarAnimals } from './similar-animals/similar-animals';
 
 export const SHARE_STATUS_MS = 3000;
+
+const COLLECTION_TITLE_KEYS: Record<string, TranslationKey> = {
+  'at-risk': 'home.atRisk',
+  tiny: 'home.tiny',
+  longest: 'home.longest',
+};
 
 @Component({
   selector: 'app-animal-detail',
@@ -94,6 +102,7 @@ export class AnimalDetail {
 
   private animalService = inject(AnimalService);
   private router = inject(Router);
+  private readonly backToOrigin = inject(BackToOriginService);
   private title = inject(Title);
   private animalRequest?: Subscription;
   private imagesRequest?: Subscription;
@@ -109,6 +118,25 @@ export class AnimalDetail {
   private animalCatalog = inject(AnimalCatalogService);
   private readonly injector = inject(Injector);
   private readonly host = inject(ElementRef<HTMLElement>);
+  readonly backLabel = computed(() => {
+    const origin = this.backToOrigin.origin();
+    if (!origin) return this.i18n.t('detail.back.home');
+
+    const segments = this.backToOrigin.pathSegments(origin);
+    if (segments.length === 0) return this.i18n.t('detail.back.home');
+    if (segments.length === 1 && segments[0] === 'animals') return this.i18n.t('detail.back');
+
+    if (segments[0] === 'collections') {
+      const titleKey = COLLECTION_TITLE_KEYS[segments[1] ?? ''];
+      return titleKey
+        ? this.i18n.t('detail.back.theme', { name: this.i18n.t(titleKey) })
+        : this.i18n.t('detail.back.generic');
+    }
+
+    if (segments[0] === 'quiz') return this.i18n.t('detail.back.quiz');
+    if (segments[0] === 'compare') return this.i18n.t('detail.back.compare');
+    return this.i18n.t('detail.back.generic');
+  });
   private lightbox = viewChild<ImageLightbox>('lightbox');
 
   animal = signal<Animal | null>(null);
@@ -506,6 +534,18 @@ export class AnimalDetail {
   }
 
   onClose(): void {
-    this.router.navigate(['/animals']);
+    const origin = this.backToOrigin.origin();
+    if (!origin || origin === '/') {
+      this.router.navigate(['/']);
+      return;
+    }
+
+    const segments = this.backToOrigin.pathSegments(origin);
+    if (segments.length === 1 && segments[0] === 'animals') {
+      this.router.navigate(['/animals']);
+      return;
+    }
+
+    this.router.navigateByUrl(this.router.parseUrl(origin));
   }
 }
