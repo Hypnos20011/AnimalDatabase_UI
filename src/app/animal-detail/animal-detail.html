@@ -145,106 +145,106 @@
             <p class="no-images">{{ i18n.t('detail.noImages') }}</p>
           }
 
-          <dl class="facts stats-grid">
-            <div class="fact stat">
-              <dt>{{ i18n.t('detail.iucnStatus') }}</dt>
-              <dd>
-                @if (animal()!.iucnStatus; as status) {
-                  @if (animal()!.iucnTaxonId !== null && animal()!.iucnTaxonId !== undefined) {
-                    <a
-                      class="status"
-                      [attr.data-status]="status"
-                      [href]="'https://www.iucnredlist.org/species/' + animal()!.iucnTaxonId"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      [attr.aria-label]="i18n.t('detail.iucnRedList')"
-                      >{{ i18n.tValue('iucn', status) }}</a
-                    >
-                  } @else {
-                    <span class="status" [attr.data-status]="status">{{
-                      i18n.tValue('iucn', status)
-                    }}</span>
-                  }
-                } @else {
-                  <span class="status">{{ i18n.t('detail.unknown') }}</span>
-                }
-              </dd>
-            </div>
-            <div class="fact stat">
-              <dt>{{ i18n.t('detail.bodyLength') }}</dt>
-              <dd>
-                {{
-                  measurement(animal()!.lengthMmMin, animal()!.lengthMmMax, 'length') ||
-                    i18n.t('detail.unknown')
-                }}
-              </dd>
-            </div>
-            @if (
-              measurement(
-                animal()!.wingspanMmMin ?? null,
-                animal()!.wingspanMmMax ?? null,
-                'wingspan'
-              );
-              as wingspan
-            ) {
-              <div class="fact stat">
-                <dt>{{ i18n.t('detail.wingspan') }}</dt>
-                <dd>{{ wingspan }}</dd>
-              </div>
-            }
-            @if (
-              measurement(animal()!.heightMmMin, animal()!.heightMmMax, 'height');
-              as shoulderHeight
-            ) {
-              <div class="fact stat">
-                <dt>{{ i18n.t('detail.shoulderHeight') }}</dt>
-                <dd>{{ shoulderHeight }}</dd>
-              </div>
-            }
-            <div class="fact stat">
-              <dt>{{ i18n.t('detail.weight') }}</dt>
-              <dd>
-                {{
-                  measurement(animal()!.weightGramsMin, animal()!.weightGramsMax, 'weight') ||
-                    i18n.t('detail.unknown')
-                }}
-              </dd>
-            </div>
-            <div class="fact stat">
-              <dt>{{ i18n.t('detail.lifespan') }}</dt>
-              <dd>
-                {{
-                  measurement(
-                    animal()!.lifespanMonthsMin,
-                    animal()!.lifespanMonthsMax,
-                    'lifespan'
-                  ) || i18n.t('detail.unknown')
-                }}
-              </dd>
-            </div>
-            <div class="fact stat stat-habitats">
-              <dt>{{ i18n.t('detail.habitatTypes') }}</dt>
-              <dd>
-                @if (animal()!.habitatTypes?.length) {
-                  <div class="habitat-chips">
-                    @for (type of animal()!.habitatTypes; track type; let last = $last) {
-                      <a
-                        class="habitat-chip"
-                        [routerLink]="['/animals']"
-                        [queryParams]="{ habitat: type }"
-                        >{{ i18n.tValue('habitat', type) }}</a
-                      >
-                      @if (!last) {
-                        <span>, </span>
+          @let detailAnimal = animal()!;
+          @let iucnStatus = detailAnimal.iucnStatus?.trim() ?? '';
+          @let bodyLength = measurement(detailAnimal.lengthMmMin, detailAnimal.lengthMmMax, 'length');
+          @let wingspan = measurement(
+            detailAnimal.wingspanMmMin ?? null,
+            detailAnimal.wingspanMmMax ?? null,
+            'wingspan'
+          );
+          @let shoulderHeight = measurement(detailAnimal.heightMmMin, detailAnimal.heightMmMax, 'height');
+          @let weight = measurement(detailAnimal.weightGramsMin, detailAnimal.weightGramsMax, 'weight');
+          @let lifespan = measurement(
+            detailAnimal.lifespanMonthsMin,
+            detailAnimal.lifespanMonthsMax,
+            'lifespan'
+          );
+          @let habitatTypes = detailAnimal.habitatTypes ?? [];
+          @if (admin.unlocked() || hasAnyStats(detailAnimal)) {
+            <dl class="facts stats-grid">
+              @if (admin.unlocked() || iucnStatus) {
+                <div class="fact stat" [class.is-empty]="!iucnStatus">
+                  <dt>{{ i18n.t('detail.iucnStatus') }}</dt>
+                  <dd>
+                    @if (iucnStatus) {
+                      @if (detailAnimal.iucnTaxonId !== null && detailAnimal.iucnTaxonId !== undefined) {
+                        <a
+                          class="status"
+                          [attr.data-status]="iucnStatus"
+                          [href]="'https://www.iucnredlist.org/species/' + detailAnimal.iucnTaxonId"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          [attr.aria-label]="i18n.t('detail.iucnRedList')"
+                          >{{ i18n.tValue('iucn', iucnStatus) }}</a
+                        >
+                      } @else {
+                        <span class="status" [attr.data-status]="iucnStatus">{{
+                          i18n.tValue('iucn', iucnStatus)
+                        }}</span>
                       }
+                    } @else {
+                      Not filled in
                     }
-                  </div>
-                } @else {
-                  {{ i18n.t('detail.unknown') }}
-                }
-              </dd>
-            </div>
-          </dl>
+                  </dd>
+                </div>
+              }
+              @if (admin.unlocked() || bodyLength) {
+                <div class="fact stat" [class.is-empty]="!bodyLength">
+                  <dt>{{ i18n.t('detail.bodyLength') }}</dt>
+                  <dd>{{ bodyLength || 'Not filled in' }}</dd>
+                </div>
+              }
+              @if (admin.unlocked() || wingspan) {
+                <div class="fact stat" [class.is-empty]="!wingspan">
+                  <dt>{{ i18n.t('detail.wingspan') }}</dt>
+                  <dd>{{ wingspan || 'Not filled in' }}</dd>
+                </div>
+              }
+              @if (admin.unlocked() || shoulderHeight) {
+                <div class="fact stat" [class.is-empty]="!shoulderHeight">
+                  <dt>{{ i18n.t('detail.shoulderHeight') }}</dt>
+                  <dd>{{ shoulderHeight || 'Not filled in' }}</dd>
+                </div>
+              }
+              @if (admin.unlocked() || weight) {
+                <div class="fact stat" [class.is-empty]="!weight">
+                  <dt>{{ i18n.t('detail.weight') }}</dt>
+                  <dd>{{ weight || 'Not filled in' }}</dd>
+                </div>
+              }
+              @if (admin.unlocked() || lifespan) {
+                <div class="fact stat" [class.is-empty]="!lifespan">
+                  <dt>{{ i18n.t('detail.lifespan') }}</dt>
+                  <dd>{{ lifespan || 'Not filled in' }}</dd>
+                </div>
+              }
+              @if (admin.unlocked() || habitatTypes.length) {
+                <div class="fact stat stat-habitats" [class.is-empty]="!habitatTypes.length">
+                  <dt>{{ i18n.t('detail.habitatTypes') }}</dt>
+                  <dd>
+                    @if (habitatTypes.length) {
+                      <div class="habitat-chips">
+                        @for (type of habitatTypes; track type; let last = $last) {
+                          <a
+                            class="habitat-chip"
+                            [routerLink]="['/animals']"
+                            [queryParams]="{ habitat: type }"
+                            >{{ i18n.tValue('habitat', type) }}</a
+                          >
+                          @if (!last) {
+                            <span>, </span>
+                          }
+                        }
+                      </div>
+                    } @else {
+                      Not filled in
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
 
           <button type="button" class="more btn btn-secondary btn-sm" (click)="toggleDetails()">
             {{ showDetails() ? i18n.t('detail.hideDetails') : i18n.t('detail.moreDetails') }}
