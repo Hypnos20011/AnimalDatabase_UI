@@ -1,16 +1,23 @@
 import { signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { Navigation, Router, provideRouter } from '@angular/router';
+import { Router, UrlTree, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { AnimalService } from '../shared/animal.service';
+import { BackToOriginService } from '../shared/back-to-origin.service';
+import { LanguageService } from '../shared/i18n/language.service';
 import { AnimalDetail } from './animal-detail';
 
 const animal = { id: 5, commonName: 'Okapi', status: 'approved' } as unknown as Animal;
 
 describe('AnimalDetail list navigation', () => {
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.lang = '';
+  });
+
   async function setup() {
     TestBed.configureTestingModule({
       imports: [AnimalDetail],
@@ -33,49 +40,120 @@ describe('AnimalDetail list navigation', () => {
     const router = TestBed.inject(Router);
     const location = TestBed.inject(Location);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const back = vi.spyOn(location, 'back');
+    const backToOrigin = TestBed.inject(BackToOriginService);
+    const language = TestBed.inject(LanguageService);
     const fixture = TestBed.createComponent(AnimalDetail);
     fixture.componentRef.setInput('id', '5');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    return { router, navigate, back, detail: fixture.componentInstance };
+    return {
+      router,
+      navigate,
+      navigateByUrl,
+      back,
+      backToOrigin,
+      language,
+      detail: fixture.componentInstance,
+    };
   }
 
-  it('opens the animals list when there is a previous in-app navigation', async () => {
-    const { router, navigate, back, detail } = await setup();
-    Object.defineProperty(router, 'lastSuccessfulNavigation', {
-      configurable: true,
-      value: signal({ previousNavigation: {} } as unknown as Navigation),
-    });
+  it('returns to home when there is no recorded origin', async () => {
+    const { navigate, navigateByUrl, back, detail } = await setup();
 
     detail.onClose();
 
-    expect(navigate).toHaveBeenCalledWith(['/animals']);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(detail.backLabel()).toBe('Back to home');
     expect(back).not.toHaveBeenCalled();
   });
 
-  it('opens the animals list after navigating between animal details', async () => {
-    const { router, navigate, back, detail } = await setup();
-    Object.defineProperty(router, 'lastSuccessfulNavigation', {
-      configurable: true,
-      value: signal({
-        previousNavigation: { finalUrl: router.parseUrl('/animals/2') },
-      } as unknown as Navigation),
-    });
+  it('returns to home when home is the recorded origin', async () => {
+    const { navigate, back, backToOrigin, detail } = await setup();
+    backToOrigin.origin.set('/');
 
     detail.onClose();
 
-    expect(navigate).toHaveBeenCalledWith(['/animals']);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(detail.backLabel()).toBe('Back to home');
     expect(back).not.toHaveBeenCalled();
   });
 
-  it('opens the animals list when there is no previous in-app navigation', async () => {
-    const { navigate, back, detail } = await setup();
+  it('preserves a home fragment when returning to its origin', async () => {
+    const { router, navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
+    backToOrigin.origin.set('/#habitats');
+
+    detail.onClose();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe('/#habitats');
+    expect(detail.backLabel()).toBe('Back to home');
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('returns to the animals list without query params', async () => {
+    const { navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
+    backToOrigin.origin.set('/animals');
 
     detail.onClose();
 
     expect(navigate).toHaveBeenCalledWith(['/animals']);
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(detail.backLabel()).toBe('Back to list');
     expect(back).not.toHaveBeenCalled();
+  });
+
+  it('returns to a collection and localizes the theme name', async () => {
+    const { router, navigate, navigateByUrl, back, backToOrigin, language, detail } = await setup();
+    const originUrl = '/collections/tiny?source=home#top';
+    backToOrigin.origin.set(originUrl);
+
+    detail.onClose();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe(originUrl);
+    expect(detail.backLabel()).toBe('Back to Tiny ones');
+
+    language.setLanguage('de');
+    expect(detail.backLabel()).toBe('Zurück zu Winzlinge');
+
+    language.setLanguage('fr');
+    expect(detail.backLabel()).toBe('Retour à Tout petits');
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('returns to a different collection with its translated home title', async () => {
+    const { backToOrigin, detail } = await setup();
+    backToOrigin.origin.set('/collections/at-risk');
+
+    expect(detail.backLabel()).toBe('Back to Most at risk');
+  });
+
+  it('returns to quiz and compare, preserving compare query params', async () => {
+    const { router, navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
+
+    backToOrigin.origin.set('/quiz');
+    detail.onClose();
+    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe('/quiz');
+    expect(detail.backLabel()).toBe('Back to the quiz');
+
+    navigateByUrl.mockClear();
+    backToOrigin.origin.set('/compare?ids=1,2');
+    detail.onClose();
+    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe('/compare?ids=1,2');
+    expect(detail.backLabel()).toBe('Back to compare');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('uses a generic label for other recorded destinations', async () => {
+    const { backToOrigin, detail } = await setup();
+    backToOrigin.origin.set('/stats?class=bird');
+
+    expect(detail.backLabel()).toBe('Back');
   });
 });

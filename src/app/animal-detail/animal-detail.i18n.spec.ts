@@ -10,6 +10,7 @@ import { Animal } from '../animal-model/animal.model';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { BackToOriginService } from '../shared/back-to-origin.service';
 import { en } from '../shared/i18n/en';
 import { de } from '../shared/i18n/de';
 import { fr } from '../shared/i18n/fr';
@@ -142,6 +143,14 @@ describe('AnimalDetail translation', () => {
       'Habitat types',
     ]);
     expect(text('.more')).toBe('More details');
+    expect(text('.back')).toBe('Back to home');
+  });
+
+  it('shows the list label when the animals list is the saved origin', async () => {
+    const { fixture, text } = await render();
+    TestBed.inject(BackToOriginService).origin.set('/animals');
+    fixture.detectChanges();
+
     expect(text('.back')).toBe('Back to list');
   });
 
@@ -201,6 +210,24 @@ describe('AnimalDetail translation', () => {
     expect(fr['detail.similar']).toBe('Animaux similaires');
   });
 
+  it('defines translated labels for every back destination', () => {
+    expect(en['detail.back.home']).toBe('Back to home');
+    expect(de['detail.back.home']).toBe('Zurück zur Startseite');
+    expect(fr['detail.back.home']).toBe("Retour à l'accueil");
+    expect(en['detail.back.theme']).toBe('Back to {name}');
+    expect(de['detail.back.theme']).toBe('Zurück zu {name}');
+    expect(fr['detail.back.theme']).toBe('Retour à {name}');
+    expect(en['detail.back.quiz']).toBe('Back to the quiz');
+    expect(de['detail.back.quiz']).toBe('Zurück zum Quiz');
+    expect(fr['detail.back.quiz']).toBe('Retour au quiz');
+    expect(en['detail.back.compare']).toBe('Back to compare');
+    expect(de['detail.back.compare']).toBe('Zurück zum Vergleich');
+    expect(fr['detail.back.compare']).toBe('Retour à la comparaison');
+    expect(en['detail.back.generic']).toBe('Back');
+    expect(de['detail.back.generic']).toBe('Zurück');
+    expect(fr['detail.back.generic']).toBe('Retour');
+  });
+
   it('links the IUCN status to the taxon page with a localized accessible label', async () => {
     const { fixture, element } = await render({
       animal: { ...okapi, iucnTaxonId: 22697583 },
@@ -239,7 +266,7 @@ describe('AnimalDetail translation', () => {
       'Lebensraumtypen',
     ]);
     expect(text('.more')).toBe('Mehr Details');
-    expect(text('.back')).toBe('Zur\u00fcck zur Liste');
+    expect(text('.back')).toBe('Zur\u00fcck zur Startseite');
   });
 
   it('translates the extra details', async () => {
@@ -371,7 +398,7 @@ describe('AnimalDetail translation', () => {
     localStorage.setItem('language', 'de');
     const { text } = await render({ fail: true });
     expect(text('.state-message')).toBe('Tier nicht gefunden.');
-    expect(text('.back')).toBe('Zur\u00fcck zur Liste');
+    expect(text('.back')).toBe('Zur\u00fcck zur Startseite');
   });
 
   it('updates the labels when the language is switched', async () => {
