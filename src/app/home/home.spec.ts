@@ -276,6 +276,14 @@ describe('Home', () => {
       element.querySelector('#favorites-heading')?.parentElement?.nextElementSibling?.textContent,
     ).toContain('Okapi');
     expect(element.textContent).not.toContain('Gone');
+
+    const recentRow = element.querySelector('#recent-heading')?.parentElement
+      ?.nextElementSibling as HTMLElement;
+    expect(recentRow.classList.contains('card-row')).toBe(true);
+    expect(recentRow.classList.contains('card-row--auto-fill')).toBe(true);
+    expect(recentRow.classList.contains('card-row--single')).toBe(false);
+    expect(recentRow.classList.contains('card-row--carousel')).toBe(false);
+    expect(recentRow.querySelectorAll('app-animal-card')).toHaveLength(1);
   });
 
   it('omits empty recent and favorite sections', async () => {

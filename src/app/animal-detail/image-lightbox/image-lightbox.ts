@@ -1,5 +1,14 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, ElementRef, OnDestroy, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { AnimalImage } from '../../animal-model/animal-image.model';
 import { LanguageService } from '../../shared/i18n/language.service';
 import { wikimediaSrcset } from '../../shared/wikimedia-image';
@@ -82,7 +91,7 @@ export class ImageLightbox implements OnDestroy {
   }
 
   onStageClick(event: MouseEvent): void {
-    if (event.target !== this.stage()?.nativeElement) return;
+    if (event.target === this.imageElement()?.nativeElement) return;
     if (event.detail > 0 && Date.now() <= this.suppressStageClickUntil) {
       this.suppressStageClickUntil = 0;
       return;

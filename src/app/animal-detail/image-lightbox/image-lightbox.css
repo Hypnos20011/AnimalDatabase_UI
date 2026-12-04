@@ -36,12 +36,27 @@
   line-height: 1;
 }
 
+.lightbox-viewer {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 48px minmax(0, 70rem) 48px;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
 .lightbox-stage {
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  grid-column: 2;
+  grid-row: 1;
   min-height: 0;
   min-width: 0;
   place-items: center;
@@ -52,19 +67,23 @@
 
 .lightbox-photo-frame {
   position: relative;
-  display: block;
-  width: fit-content;
-  height: fit-content;
-  max-width: 100%;
-  max-height: calc(100dvh - 11rem);
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  place-items: center;
 }
 
 .lightbox-image {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   display: block;
   width: auto;
   height: auto;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100dvh - 11rem);
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   -webkit-user-drag: none;
   user-select: none;
@@ -95,18 +114,19 @@
 }
 
 .lightbox-arrow {
-  position: absolute;
-  top: 50%;
+  align-self: center;
+  justify-self: center;
   z-index: 1;
-  transform: translateY(-50%);
 }
 
 .lightbox-arrow.previous {
-  left: 0.75rem;
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .lightbox-arrow.next {
-  right: 0.75rem;
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .lightbox-zoom-level,
@@ -147,18 +167,30 @@
 }
 
 @media (max-width: 600px) {
+  .lightbox-viewer {
+    position: relative;
+    display: block;
+  }
+
   .lightbox-arrow {
+    position: absolute;
+    top: 50%;
     width: 44px;
     height: 44px;
     min-width: 44px;
     min-height: 44px;
+    transform: translateY(-50%);
   }
 
   .lightbox-arrow.previous {
     left: 0.5rem;
+    grid-column: auto;
+    grid-row: auto;
   }
 
   .lightbox-arrow.next {
     right: 0.5rem;
+    grid-column: auto;
+    grid-row: auto;
   }
 }

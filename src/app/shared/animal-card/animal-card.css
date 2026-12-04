@@ -47,7 +47,7 @@
   aspect-ratio: 4 / 3;
 }
 
-.image-frame .portrait-backdrop {
+.image-frame .image-backdrop {
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -60,7 +60,7 @@
   z-index: 1;
 }
 
-.image-frame.is-portrait-hero .main-photo {
+.image-frame.is-contained-image .main-photo {
   object-fit: contain;
   object-position: center;
 }

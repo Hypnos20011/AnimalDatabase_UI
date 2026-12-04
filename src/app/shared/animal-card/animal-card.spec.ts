@@ -64,7 +64,7 @@ describe('AnimalCard', () => {
     expect(fixture.nativeElement.querySelector('.size-hero .rank')).not.toBeNull();
   });
 
-  it('uses a blurred backdrop and contains only portrait hero photos', () => {
+  it('uses a blurred backdrop for portrait hero photos', () => {
     const fixture = setup();
     fixture.componentRef.setInput('size', 'hero');
     fixture.detectChanges();
@@ -77,31 +77,79 @@ describe('AnimalCard', () => {
     image.dispatchEvent(new Event('load'));
     fixture.detectChanges();
 
-    expect(frame.classList.contains('is-portrait-hero')).toBe(true);
+    expect(frame.classList.contains('is-contained-image')).toBe(true);
     expect(image.classList.contains('main-photo')).toBe(true);
-    expect(frame.querySelector('.portrait-backdrop')?.getAttribute('alt')).toBe('');
+    expect(frame.querySelector('.image-backdrop')?.getAttribute('alt')).toBe('');
     expect(
       fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
     ).toBe(true);
   });
 
-  it('keeps landscape hero and portrait side images in cover mode', () => {
+  it('contains extreme row photos over a backdrop and keeps ordinary rows in cover mode', () => {
+    const fixture = setup();
+    const frame = fixture.nativeElement.querySelector('.image-frame') as HTMLElement;
+    const image = frame.querySelector('.main-photo') as HTMLImageElement;
+    const loadDimensions = (width: number, height: number) => {
+      Object.defineProperties(image, {
+        naturalWidth: { configurable: true, value: width },
+        naturalHeight: { configurable: true, value: height },
+      });
+      image.dispatchEvent(new Event('load'));
+      fixture.detectChanges();
+    };
+
+    loadDimensions(2000, 800);
+    expect(frame.classList.contains('is-contained-image')).toBe(true);
+    expect(getComputedStyle(image).objectFit).toBe('contain');
+    expect(frame.querySelector('.image-backdrop')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
+    ).toBe(false);
+
+    loadDimensions(844, 1267);
+    expect(frame.classList.contains('is-contained-image')).toBe(true);
+    expect(frame.querySelector('.image-backdrop')).not.toBeNull();
+
+    loadDimensions(1600, 1000);
+    expect(frame.classList.contains('is-contained-image')).toBe(false);
+    expect(getComputedStyle(image).objectFit).toBe('cover');
+    expect(frame.querySelector('.image-backdrop')).toBeNull();
+
+    loadDimensions(1600, 1200);
+    expect(frame.classList.contains('is-contained-image')).toBe(false);
+    expect(frame.querySelector('.image-backdrop')).toBeNull();
+  });
+
+  it('keeps ordinary heroes in cover while containing wide heroes and tall side images', () => {
     const fixture = setup();
     fixture.componentRef.setInput('size', 'hero');
     fixture.detectChanges();
     const frame = fixture.nativeElement.querySelector('.image-frame') as HTMLElement;
     const image = frame.querySelector('.main-photo') as HTMLImageElement;
     Object.defineProperties(image, {
-      naturalWidth: { configurable: true, value: 900 },
-      naturalHeight: { configurable: true, value: 500 },
+      naturalWidth: { configurable: true, value: 1600 },
+      naturalHeight: { configurable: true, value: 1000 },
     });
     image.dispatchEvent(new Event('load'));
     fixture.detectChanges();
-    expect(frame.classList.contains('is-portrait-hero')).toBe(false);
+    expect(frame.classList.contains('is-contained-image')).toBe(false);
     expect(
       fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
     ).toBe(false);
-    expect(frame.querySelector('.portrait-backdrop')).toBeNull();
+    expect(frame.querySelector('.image-backdrop')).toBeNull();
+
+    Object.defineProperties(image, {
+      naturalWidth: { configurable: true, value: 2000 },
+      naturalHeight: { configurable: true, value: 800 },
+    });
+    image.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(frame.classList.contains('is-contained-image')).toBe(true);
+    expect(getComputedStyle(image).objectFit).toBe('contain');
+    expect(frame.querySelector('.image-backdrop')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
+    ).toBe(false);
 
     fixture.componentRef.setInput('size', 'side');
     Object.defineProperties(image, {
@@ -110,8 +158,12 @@ describe('AnimalCard', () => {
     });
     image.dispatchEvent(new Event('load'));
     fixture.detectChanges();
-    expect(frame.classList.contains('is-portrait-hero')).toBe(false);
-    expect(frame.querySelector('.portrait-backdrop')).toBeNull();
+    expect(frame.classList.contains('is-contained-image')).toBe(true);
+    expect(getComputedStyle(image).objectFit).toBe('contain');
+    expect(frame.querySelector('.image-backdrop')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
+    ).toBe(false);
   });
 
   it('hides an image after it fails and keeps the card link', () => {
