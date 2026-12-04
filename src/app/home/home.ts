@@ -19,17 +19,11 @@ import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { FavoriteItem, FavoritesService } from '../animals-list/favorites.service';
 import { RecentlyViewedItem, RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { LanguageService } from '../shared/i18n/language.service';
-import { formatMeasurementRange } from '../shared/unit-conversion';
 import { profileCardLine } from '../shared/profile';
 import { isPublicAnimal } from '../shared/animal-status';
 import { featuredForDate } from './featured-rotation';
-import {
-  classCounts,
-  habitatCounts,
-  longestLivedAnimals,
-  mostAtRisk,
-  tiniestAnimals,
-} from './home-data';
+import { classCounts, habitatCounts } from './home-data';
+import { THEME_REGISTRY } from './themes';
 import { HomeHero } from './home-hero';
 import { HomeTopSearches } from './top-searches';
 import { HomeThemeRow, ThemeCard } from './theme-row';
@@ -49,6 +43,7 @@ export class Home {
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly searchText = signal('');
+  protected readonly themes = THEME_REGISTRY;
   private readonly retryCount = signal(0);
   private readonly catalog = inject(AnimalCatalogService);
   private readonly router = inject(Router);
@@ -64,34 +59,28 @@ export class Home {
 
   protected readonly featured = computed(() => featuredForDate(this.animals(), this.day));
   protected readonly atRisk = computed(() =>
-    mostAtRisk(this.animals(), this.i18n.language())
+    THEME_REGISTRY['at-risk']
+      .selector(this.animals(), this.i18n.language())
       .slice(0, 8)
       .map((animal) =>
-        this.card(animal, this.i18n.tValue('iucn', animal.iucnStatus ?? ''), animal.iucnStatus),
+        this.card(
+          animal,
+          THEME_REGISTRY['at-risk'].formatMetric(animal, this.i18n),
+          animal.iucnStatus,
+        ),
       ),
   );
   protected readonly tiniest = computed(() =>
-    tiniestAnimals(this.animals(), this.i18n.language())
+    THEME_REGISTRY.tiny
+      .selector(this.animals(), this.i18n.language())
       .slice(0, 8)
-      .map((animal) => {
-        const value = animal.lengthMmMax ?? animal.lengthMmMin!;
-        const range = formatMeasurementRange(
-          value,
-          value,
-          'length',
-          this.i18n.language(),
-          this.unitWords(),
-        );
-        return this.card(animal, this.i18n.t('home.tiny.value', { length: range }));
-      }),
+      .map((animal) => this.card(animal, THEME_REGISTRY.tiny.formatMetric(animal, this.i18n))),
   );
   protected readonly longest = computed(() =>
-    longestLivedAnimals(this.animals(), this.i18n.language())
+    THEME_REGISTRY.longest
+      .selector(this.animals(), this.i18n.language())
       .slice(0, 8)
-      .map((animal) => {
-        const months = animal.lifespanMonthsMax ?? animal.lifespanMonthsMin!;
-        return this.card(animal, this.i18n.tPlural('home.longest.value', Math.round(months / 12)));
-      }),
+      .map((animal) => this.card(animal, THEME_REGISTRY.longest.formatMetric(animal, this.i18n))),
   );
   protected readonly kinds = computed(() => classCounts(this.animals(), this.i18n.language()));
   protected readonly habitats = computed(() => habitatCounts(this.animals(), this.i18n.language()));
@@ -101,13 +90,6 @@ export class Home {
   protected readonly favoriteItems = computed(() =>
     this.matchStored(this.favorites.favorites(), (item) => item.id),
   );
-  protected readonly riskQuery = computed(() => {
-    const statuses = ['critically endangered', 'endangered', 'vulnerable'];
-    if (this.animals().some((animal) => animal.iucnStatus === 'extinct in the wild')) {
-      statuses.push('extinct in the wild');
-    }
-    return { status: statuses.join(',') };
-  });
   protected readonly browseText = computed(() =>
     this.i18n.tPlural('home.browseAll', this.animals().length),
   );
@@ -200,13 +182,6 @@ export class Home {
       const animal = byId.get(getId(item));
       return animal ? [animal] : [];
     });
-  }
-
-  private unitWords() {
-    return {
-      month: { one: this.i18n.t('unit.month'), other: this.i18n.t('unit.months') },
-      year: { one: this.i18n.t('unit.year'), other: this.i18n.t('unit.years') },
-    };
   }
 
   private scrollToFragment(fragment: string): void {

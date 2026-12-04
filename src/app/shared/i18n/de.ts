@@ -331,7 +331,7 @@ export const de: Record<TranslationKey, string> = {
   'home.top.showAll': 'Alle Zeiten anzeigen',
   'home.rank': 'Rang {rank}',
   'home.atRisk': 'Am stärksten gefährdet',
-  'home.tiny': 'Die Kleinsten',
+  'home.tiny': 'Winzlinge',
   'home.tiny.value': 'Bis zu {length}',
   'home.longest': 'Am längsten lebend',
   'home.longest.value.one': 'Bis zu {count} Jahr',
@@ -344,4 +344,15 @@ export const de: Record<TranslationKey, string> = {
   'home.browseAll.one': 'Alle {count} Tier ansehen',
   'home.browseAll.other': 'Alle {count} Tiere ansehen',
   'home.retry': 'Erneut versuchen',
+  'collection.atRisk.intro':
+    'Tiere, die auf der Roten Liste der IUCN als stark gefährdet, vom Aussterben bedroht oder in der Natur ausgestorben eingestuft sind.',
+  'collection.tiny.intro': 'Tiere mit einer Körperlänge von höchstens 15 cm, die kürzesten zuerst.',
+  'collection.longest.intro':
+    'Tiere mit einer Lebenserwartung von mindestens 30 Jahren, die längsten zuerst.',
+  'collection.count.one': '{count} Tier',
+  'collection.count.other': '{count} Tiere',
+  'collection.back': 'Zurück zur Startseite',
+  'collection.navigation': 'Sammlungsnavigation',
+  'collection.empty': 'Für diese Sammlung gibt es derzeit keine passenden Tiere.',
+  'collection.title': '{name} · Ungewöhnliche Tiere',
 };

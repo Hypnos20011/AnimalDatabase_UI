@@ -329,7 +329,7 @@ export const fr: Record<TranslationKey, string> = {
   'home.top.showAll': 'Afficher toutes les périodes',
   'home.rank': 'Rang {rank}',
   'home.atRisk': 'Les plus menacés',
-  'home.tiny': 'Les plus petits',
+  'home.tiny': 'Tout petits',
   'home.tiny.value': 'Jusqu’à {length}',
   'home.longest': 'Les plus longévifs',
   'home.longest.value.one': 'Jusqu’à {count} an',
@@ -342,4 +342,16 @@ export const fr: Record<TranslationKey, string> = {
   'home.browseAll.one': 'Voir {count} animal',
   'home.browseAll.other': 'Voir {count} animaux',
   'home.retry': 'Réessayer',
+  'collection.atRisk.intro':
+    'Animaux classés en danger, en danger critique ou éteints à l’état sauvage sur la Liste rouge de l’UICN.',
+  'collection.tiny.intro':
+    'Animaux dont la longueur corporelle ne dépasse pas 15 cm, du plus court au plus long.',
+  'collection.longest.intro':
+    'Animaux dont l’espérance de vie atteint au moins 30 ans, du plus long au plus court.',
+  'collection.count.one': '{count} animal',
+  'collection.count.other': '{count} animaux',
+  'collection.back': 'Retour à l’accueil',
+  'collection.navigation': 'Navigation de la collection',
+  'collection.empty': 'Aucun animal ne correspond actuellement à cette collection.',
+  'collection.title': '{name} · Animaux inhabituels',
 };
