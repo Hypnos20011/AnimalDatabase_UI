@@ -118,10 +118,6 @@
   overflow-wrap: anywhere;
 }
 
-.stat.is-empty dd {
-  color: var(--color-muted);
-}
-
 .habitat-chips {
   display: flex;
   flex-wrap: wrap;

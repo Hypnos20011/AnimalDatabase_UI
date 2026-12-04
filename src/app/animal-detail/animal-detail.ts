@@ -72,7 +72,11 @@ export class AnimalDetail {
     return (
       !!animal.iucnStatus?.trim() ||
       this.hasMeasurement(animal.lengthMmMin, animal.lengthMmMax, 'length') ||
-      this.hasMeasurement(animal.wingspanMmMin ?? null, animal.wingspanMmMax ?? null, 'wingspan') ||
+      this.hasMeasurement(
+        animal.wingspanMmMin ?? null,
+        animal.wingspanMmMax ?? null,
+        'wingspan',
+      ) ||
       this.hasMeasurement(animal.heightMmMin, animal.heightMmMax, 'height') ||
       this.hasMeasurement(animal.weightGramsMin, animal.weightGramsMax, 'weight') ||
       this.hasMeasurement(animal.lifespanMonthsMin, animal.lifespanMonthsMax, 'lifespan') ||

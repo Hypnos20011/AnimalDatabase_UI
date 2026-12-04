@@ -1518,6 +1518,10 @@ app-animal-form .submitted-actions {
   gap: 0.75rem;
 }
 
+app-animal-detail .stat.is-empty dd {
+  color: var(--color-muted);
+}
+
 @media print {
   :root {
     --color-bg: #fff;

@@ -147,19 +147,24 @@
 
           @let detailAnimal = animal()!;
           @let iucnStatus = detailAnimal.iucnStatus?.trim() ?? '';
-          @let bodyLength = measurement(detailAnimal.lengthMmMin, detailAnimal.lengthMmMax, 'length');
-          @let wingspan = measurement(
-            detailAnimal.wingspanMmMin ?? null,
-            detailAnimal.wingspanMmMax ?? null,
-            'wingspan'
-          );
-          @let shoulderHeight = measurement(detailAnimal.heightMmMin, detailAnimal.heightMmMax, 'height');
-          @let weight = measurement(detailAnimal.weightGramsMin, detailAnimal.weightGramsMax, 'weight');
-          @let lifespan = measurement(
-            detailAnimal.lifespanMonthsMin,
-            detailAnimal.lifespanMonthsMax,
-            'lifespan'
-          );
+          @let bodyLength =
+            measurement(detailAnimal.lengthMmMin, detailAnimal.lengthMmMax, 'length');
+          @let wingspan =
+            measurement(
+              detailAnimal.wingspanMmMin ?? null,
+              detailAnimal.wingspanMmMax ?? null,
+              'wingspan'
+            );
+          @let shoulderHeight =
+            measurement(detailAnimal.heightMmMin, detailAnimal.heightMmMax, 'height');
+          @let weight =
+            measurement(detailAnimal.weightGramsMin, detailAnimal.weightGramsMax, 'weight');
+          @let lifespan =
+            measurement(
+              detailAnimal.lifespanMonthsMin,
+              detailAnimal.lifespanMonthsMax,
+              'lifespan'
+            );
           @let habitatTypes = detailAnimal.habitatTypes ?? [];
           @if (admin.unlocked() || hasAnyStats(detailAnimal)) {
             <dl class="facts stats-grid">
@@ -168,7 +173,9 @@
                   <dt>{{ i18n.t('detail.iucnStatus') }}</dt>
                   <dd>
                     @if (iucnStatus) {
-                      @if (detailAnimal.iucnTaxonId !== null && detailAnimal.iucnTaxonId !== undefined) {
+                      @if (
+                        detailAnimal.iucnTaxonId !== null && detailAnimal.iucnTaxonId !== undefined
+                      ) {
                         <a
                           class="status"
                           [attr.data-status]="iucnStatus"

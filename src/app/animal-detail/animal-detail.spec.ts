@@ -1161,7 +1161,7 @@ describe('AnimalDetail facts', () => {
     expect(facts).not.toContain('50.4 months');
   });
 
-  it('shows empty shoulder height to key holders and hides empty measurements from visitors', async () => {
+  it('hides empty measurements from visitors but shows them to key holders', async () => {
     const { element, settle, unlocked } = await setup({
       ...okapi,
       heightMmMin: null,
@@ -1176,7 +1176,9 @@ describe('AnimalDetail facts', () => {
       );
 
     expect(fact('Shoulder height')?.classList.contains('is-empty')).toBe(true);
-    expect(fact('Shoulder height')?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
+    expect(fact('Shoulder height')?.querySelector('dd')?.textContent?.trim()).toBe(
+      'Not filled in',
+    );
     expect(fact('Weight')?.classList.contains('is-empty')).toBe(true);
 
     unlocked.set(false);
