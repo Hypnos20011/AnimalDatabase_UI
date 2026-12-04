@@ -119,7 +119,7 @@ describe('AnimalDetail list navigation', () => {
     expect(detail.backLabel()).toBe('Back to Tiny ones');
 
     language.setLanguage('de');
-    expect(detail.backLabel()).toBe('Zurück zu Winzlinge');
+    expect(detail.backLabel()).toBe('Zurück zur Sammlung „Winzlinge“');
 
     language.setLanguage('fr');
     expect(detail.backLabel()).toBe('Retour à Tout petits');

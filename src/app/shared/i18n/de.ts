@@ -127,7 +127,7 @@ export const de: Record<TranslationKey, string> = {
   'detail.lightbox.zoomReset': 'Zoom zurücksetzen',
   'detail.back': 'Zurück zur Liste',
   'detail.back.home': 'Zurück zur Startseite',
-  'detail.back.theme': 'Zurück zu {name}',
+  'detail.back.theme': 'Zurück zur Sammlung „{name}“',
   'detail.back.quiz': 'Zurück zum Quiz',
   'detail.back.compare': 'Zurück zum Vergleich',
   'detail.back.generic': 'Zurück',
