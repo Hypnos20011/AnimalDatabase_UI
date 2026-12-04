@@ -145,6 +145,7 @@
             <p class="no-images">{{ i18n.t('detail.noImages') }}</p>
           }
 
+          @let emptyStatText = 'Not filled in';
           @let detailAnimal = animal()!;
           @let iucnStatus = detailAnimal.iucnStatus?.trim() ?? '';
           @let bodyLength =
@@ -187,7 +188,7 @@
                         }}</span>
                       }
                     } @else {
-                      Not filled in
+                      {{ emptyStatText }}
                     }
                   </dd>
                 </div>
@@ -195,31 +196,31 @@
               @if (admin.unlocked() || bodyLength) {
                 <div class="fact stat" [class.is-empty]="!bodyLength">
                   <dt>{{ i18n.t('detail.bodyLength') }}</dt>
-                  <dd>{{ bodyLength || 'Not filled in' }}</dd>
+                  <dd>{{ bodyLength || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || wingspan) {
                 <div class="fact stat" [class.is-empty]="!wingspan">
                   <dt>{{ i18n.t('detail.wingspan') }}</dt>
-                  <dd>{{ wingspan || 'Not filled in' }}</dd>
+                  <dd>{{ wingspan || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || shoulderHeight) {
                 <div class="fact stat" [class.is-empty]="!shoulderHeight">
                   <dt>{{ i18n.t('detail.shoulderHeight') }}</dt>
-                  <dd>{{ shoulderHeight || 'Not filled in' }}</dd>
+                  <dd>{{ shoulderHeight || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || weight) {
                 <div class="fact stat" [class.is-empty]="!weight">
                   <dt>{{ i18n.t('detail.weight') }}</dt>
-                  <dd>{{ weight || 'Not filled in' }}</dd>
+                  <dd>{{ weight || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || lifespan) {
                 <div class="fact stat" [class.is-empty]="!lifespan">
                   <dt>{{ i18n.t('detail.lifespan') }}</dt>
-                  <dd>{{ lifespan || 'Not filled in' }}</dd>
+                  <dd>{{ lifespan || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || habitatTypes.length) {
@@ -241,7 +242,7 @@
                         }
                       </div>
                     } @else {
-                      Not filled in
+                      {{ emptyStatText }}
                     }
                   </dd>
                 </div>
