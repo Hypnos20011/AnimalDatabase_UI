@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, Routes, provideRouter } from '@angular/router';
+import { provideRouter, Router, Routes } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { TopSearch } from '../animal-model/top-search.model';
@@ -135,7 +135,7 @@ describe('Home', () => {
     expect(element.querySelectorAll('.featured .size-hero')).toHaveLength(1);
     expect(element.querySelectorAll('.featured .size-side')).toHaveLength(2);
     expect(element.querySelector('.top-searches')).not.toBeNull();
-    expect(element.querySelectorAll('.theme-row')).toHaveLength(3);
+    expect(element.querySelectorAll('.theme-row')).toHaveLength(2);
     expect(element.querySelector('#kinds')).not.toBeNull();
     expect(element.querySelector('#habitats')).not.toBeNull();
     expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 4 animals');
@@ -157,6 +157,35 @@ describe('Home', () => {
     expect(topSearchesRow.getAttribute('role')).toBe('region');
     expect(topSearchesRow.getAttribute('aria-labelledby')).toBe('top-searches-title');
     expect(element.querySelector('#top-searches-title')?.textContent).toBe('Top searches');
+  });
+
+  it('links each themed row to its collection and uses the renamed tiny heading', async () => {
+    const { element } = await setup({
+      animals: [
+        animal(1, {
+          commonName: 'Endangered animal',
+          iucnStatus: 'endangered',
+          lengthMmMax: 151,
+          lifespanMonthsMax: 359,
+        }),
+        animal(2, {
+          commonName: 'Tiny long-lived animal',
+          iucnStatus: 'vulnerable',
+          lengthMmMax: 150,
+          lifespanMonthsMax: 360,
+        }),
+      ],
+    });
+    const seeAll = (headingId: string) =>
+      element.querySelector(`#${headingId}`)?.closest('.theme-row')?.querySelector('.see-all');
+
+    expect(seeAll('risk-heading')?.getAttribute('href')).toBe('/collections/at-risk');
+    expect(seeAll('tiny-heading')?.getAttribute('href')).toBe('/collections/tiny');
+    expect(seeAll('longest-heading')?.getAttribute('href')).toBe('/collections/longest');
+    expect(seeAll('risk-heading')?.getAttribute('href')).not.toContain('?');
+    expect(seeAll('tiny-heading')?.getAttribute('href')).not.toContain('?');
+    expect(seeAll('longest-heading')?.getAttribute('href')).not.toContain('?');
+    expect(element.querySelector('#tiny-heading')?.textContent).toBe('Tiny ones');
   });
 
   it('keeps Top searches in a single row and scrolls card rows immediately for reduced motion', async () => {

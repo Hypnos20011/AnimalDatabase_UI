@@ -1,0 +1,72 @@
+@if (currentTheme(); as theme) {
+  <main class="collection-page">
+    <header class="collection-header">
+      <h1>{{ i18n.t(theme.titleKey) }}</h1>
+      <p>{{ i18n.t(theme.introKey) }}</p>
+    </header>
+
+    @if (loading()) {
+      <p class="collection-state" aria-busy="true" aria-live="polite">
+        {{ i18n.t('list.loading') }}
+      </p>
+    } @else if (failed()) {
+      <div class="collection-state" role="alert">
+        <p>{{ i18n.t('list.loadError') }}</p>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">
+          {{ i18n.t('home.retry') }}
+        </button>
+      </div>
+    } @else {
+      <p class="collection-count" aria-live="polite">{{ countText() }}</p>
+      @if (themeAnimals().length === 0) {
+        <p class="collection-empty">{{ i18n.t('collection.empty') }}</p>
+      } @else {
+        <ol class="collection-list">
+          @for (animal of themeAnimals(); track animal.id; let index = $index) {
+            <li>
+              <a
+                class="collection-row"
+                [class.has-rank]="hasRank(theme)"
+                [routerLink]="['/animals', animal.id]"
+              >
+                @if (hasRank(theme)) {
+                  <span class="collection-rank" aria-hidden="true">{{ index + 1 }}</span>
+                }
+                <span class="collection-thumbnail">
+                  @if (animal.thumbnailUrl && !imageFailed(animal.id)) {
+                    <img
+                      [src]="animal.thumbnailUrl"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      (error)="onImageError(animal.id)"
+                    />
+                  } @else {
+                    <span class="collection-placeholder" aria-hidden="true"></span>
+                  }
+                </span>
+                <span class="collection-copy">
+                  <span class="collection-name">{{ animal.commonName }}</span>
+                  @if (animal.scientificName) {
+                    <em class="collection-scientific">{{ animal.scientificName }}</em>
+                  }
+                </span>
+                <span
+                  class="collection-stat"
+                  [class.status]="status(animal, theme)"
+                  [attr.data-status]="status(animal, theme)"
+                  >{{ formatMetric(animal, theme) }}</span
+                >
+              </a>
+            </li>
+          }
+        </ol>
+      }
+    }
+
+    <nav class="collection-links" [attr.aria-label]="i18n.t('collection.navigation')">
+      <a routerLink="/">{{ i18n.t('collection.back') }}</a>
+      <a routerLink="/animals">{{ browseText() }}</a>
+    </nav>
+  </main>
+}

@@ -1,0 +1,201 @@
+import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { Animal } from '../animal-model/animal.model';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { LanguageService } from '../shared/i18n/language.service';
+import { CollectionPage } from './collection-page';
+
+function animal(id: number, patch: Partial<Animal> = {}): Animal {
+  return {
+    id,
+    commonName: `Animal ${id}`,
+    scientificName: null,
+    lengthMmMin: null,
+    lengthMmMax: null,
+    lifespanMonthsMin: null,
+    lifespanMonthsMax: null,
+    iucnStatus: null,
+    thumbnailUrl: null,
+    status: 'approved',
+    ...patch,
+  } as unknown as Animal;
+}
+
+const animals = [
+  animal(1, {
+    commonName: 'Tiny frog',
+    scientificName: 'Frogus minimus',
+    lengthMmMax: 100,
+    lifespanMonthsMax: 360,
+    iucnStatus: 'endangered',
+    thumbnailUrl: 'https://example.test/tiny-frog.jpg',
+  }),
+  animal(2, {
+    commonName: 'Pocket bird',
+    lengthMmMin: 150,
+    lifespanMonthsMin: 600,
+    iucnStatus: 'critically endangered',
+  }),
+  animal(3, {
+    commonName: 'Long animal',
+    lengthMmMax: 151,
+    lifespanMonthsMax: 359,
+    iucnStatus: 'vulnerable',
+  }),
+  animal(4, {
+    commonName: 'Ordinary animal',
+    lengthMmMax: 200,
+    lifespanMonthsMax: 240,
+    iucnStatus: 'least concern',
+  }),
+];
+
+describe('CollectionPage', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  async function mount(
+    theme: string,
+    publicAnimals: (language: string) => Observable<Animal[]> = () => of(animals),
+  ) {
+    const catalog = { publicAnimals: vi.fn(publicAnimals) };
+    TestBed.configureTestingModule({
+      imports: [CollectionPage],
+      providers: [provideRouter([]), { provide: AnimalCatalogService, useValue: catalog }],
+    });
+    const fixture = TestBed.createComponent(CollectionPage);
+    fixture.componentRef.setInput('theme', theme);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, element: fixture.nativeElement as HTMLElement, catalog };
+  }
+
+  it('renders the tiny collection in order with ranks, stats, images and fallback links', async () => {
+    const { fixture, element } = await mount('tiny');
+    const rows = Array.from(element.querySelectorAll<HTMLAnchorElement>('.collection-row'));
+
+    expect(element.querySelector('h1')?.textContent).toBe('Tiny ones');
+    expect(element.querySelector('.collection-header p')?.textContent).toContain('15 cm or less');
+    expect(element.querySelector('.collection-count')?.textContent).toBe('2 animals');
+    expect(rows.map((row) => row.querySelector('.collection-name')?.textContent)).toEqual([
+      'Tiny frog',
+      'Pocket bird',
+    ]);
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/animals/1', '/animals/2']);
+    expect(rows.map((row) => row.querySelector('.collection-rank')?.textContent)).toEqual([
+      '1',
+      '2',
+    ]);
+    expect(rows[0].querySelector('.collection-scientific')?.textContent).toBe('Frogus minimus');
+    expect(rows[0].querySelector('.collection-stat')?.textContent).toBe('Up to 10 cm');
+    expect(rows[0].querySelector('img')?.getAttribute('alt')).toBe('');
+    expect(rows[0].querySelector('img')?.getAttribute('loading')).toBe('lazy');
+    expect(rows[1].querySelector('.collection-placeholder')).not.toBeNull();
+    expect(element.querySelector('.collection-links a[href="/"]')?.textContent).toContain(
+      'Back to home',
+    );
+    expect(element.querySelector('.collection-links a[href="/animals"]')?.textContent).toContain(
+      'Browse all 4 animals',
+    );
+
+    rows[0].querySelector('img')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(rows[0].querySelector('.collection-placeholder')).not.toBeNull();
+  });
+
+  it('shows only at-risk statuses with their status colours and no rank numbers', async () => {
+    const riskAnimals = [
+      animal(1, { commonName: 'Endangered', iucnStatus: 'endangered' }),
+      animal(2, { commonName: 'Critical', iucnStatus: 'critically endangered' }),
+      animal(3, { commonName: 'Wild extinct', iucnStatus: 'extinct in the wild' }),
+      animal(4, { commonName: 'Vulnerable', iucnStatus: 'vulnerable' }),
+      animal(5, { commonName: 'Pending', iucnStatus: 'endangered', status: 'pending' }),
+    ];
+    const { element } = await mount('at-risk', () => of(riskAnimals));
+    const rows = Array.from(element.querySelectorAll<HTMLElement>('.collection-row'));
+
+    expect(rows.map((row) => row.querySelector('.collection-name')?.textContent)).toEqual([
+      'Wild extinct',
+      'Critical',
+      'Endangered',
+    ]);
+    expect(rows.every((row) => row.querySelector('.collection-rank') === null)).toBe(true);
+    expect(rows[2].querySelector('.collection-stat')?.getAttribute('data-status')).toBe(
+      'endangered',
+    );
+    expect(rows[2].querySelector('.collection-stat')?.classList.contains('status')).toBe(true);
+    expect(rows[2].querySelector('.collection-stat')?.textContent).toBe('Endangered');
+  });
+
+  it('sorts longest-lived animals and localizes the page title and metrics when language changes', async () => {
+    const { fixture, element, catalog } = await mount('tiny');
+    const i18n = TestBed.inject(LanguageService);
+    const title = TestBed.inject(Title);
+
+    expect(title.getTitle()).toBe('Tiny ones · Unusual Animals');
+    i18n.setLanguage('de');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(catalog.publicAnimals).toHaveBeenCalledWith('de');
+    expect(element.querySelector('h1')?.textContent).toBe('Winzlinge');
+    expect(element.querySelector('.collection-stat')?.textContent).toBe('Bis zu 10 cm');
+    expect(title.getTitle()).toBe('Winzlinge · Ungewöhnliche Tiere');
+
+    fixture.componentRef.setInput('theme', 'longest');
+    fixture.detectChanges();
+    expect(title.getTitle()).toBe('Am längsten lebend · Ungewöhnliche Tiere');
+    expect(
+      Array.from(element.querySelectorAll('.collection-name')).map((name) => name.textContent),
+    ).toEqual(['Pocket bird', 'Tiny frog']);
+    expect(element.querySelector('.collection-stat')?.textContent).toBe('Bis zu 50 Jahre');
+
+    fixture.componentRef.setInput('theme', 'at-risk');
+    fixture.detectChanges();
+    expect(element.querySelector('.collection-stat')?.textContent).toBe(
+      i18n.tValue('iucn', 'critically endangered'),
+    );
+  });
+
+  it('shows loading and empty states with both navigation links', async () => {
+    const response = new Subject<Animal[]>();
+    const catalog = { publicAnimals: vi.fn(() => response.asObservable()) };
+    TestBed.configureTestingModule({
+      imports: [CollectionPage],
+      providers: [provideRouter([]), { provide: AnimalCatalogService, useValue: catalog }],
+    });
+    const fixture = TestBed.createComponent(CollectionPage);
+    fixture.componentRef.setInput('theme', 'tiny');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[aria-busy="true"]')?.textContent).toContain('Loading');
+
+    response.next([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.querySelector('.collection-empty')?.textContent).toContain('No animals match');
+    expect(element.querySelectorAll('.collection-links a')).toHaveLength(2);
+  });
+
+  it('shows an error and retries the catalog request', async () => {
+    const requests = [throwError(() => new Error('offline')), of(animals)];
+    const { fixture, element, catalog } = await mount('tiny', () => requests.shift()!);
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not load the animals.',
+    );
+    element.querySelector<HTMLButtonElement>('.collection-state button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(catalog.publicAnimals).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('.collection-row')).not.toBeNull();
+  });
+});

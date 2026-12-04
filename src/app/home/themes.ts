@@ -1,0 +1,143 @@
+import { Animal } from '../animal-model/animal.model';
+import { isPublicAnimal } from '../shared/animal-status';
+import { formatMeasurementRange } from '../shared/unit-conversion';
+import { iucnRank } from '../shared/iucn';
+import { LanguageService } from '../shared/i18n/language.service';
+import { TranslationKey } from '../shared/i18n/en';
+
+export const AT_RISK_STATUSES = new Set([
+  'endangered',
+  'critically endangered',
+  'extinct in the wild',
+]);
+
+export const TINY_LENGTH_MM_MAX = 150;
+export const LONGEST_LIFESPAN_MONTHS_MIN = 360;
+
+export type ThemeSlug = 'at-risk' | 'tiny' | 'longest';
+export type ThemeMetric = 'status' | 'length' | 'lifespan';
+
+export interface ThemeDefinition {
+  slug: ThemeSlug;
+  url: string;
+  selector: (animals: readonly Animal[], language: string) => Animal[];
+  metric: ThemeMetric;
+  formatMetric: (animal: Animal, i18n: LanguageService) => string;
+  showRank: boolean;
+  titleKey: TranslationKey;
+  introKey: TranslationKey;
+}
+
+export function mostAtRisk(animals: readonly Animal[], language: string): Animal[] {
+  return animals
+    .filter(
+      (animal) => isPublicAnimal(animal) && AT_RISK_STATUSES.has(normalize(animal.iucnStatus)),
+    )
+    .sort(
+      (left, right) =>
+        iucnRank(normalize(right.iucnStatus)) - iucnRank(normalize(left.iucnStatus)) ||
+        compareNames(left, right, language),
+    );
+}
+
+export function tiniestAnimals(animals: readonly Animal[], language: string): Animal[] {
+  return animals
+    .filter((animal) => {
+      const length = animal.lengthMmMax ?? animal.lengthMmMin;
+      return isPublicAnimal(animal) && Number.isFinite(length) && length! <= TINY_LENGTH_MM_MAX;
+    })
+    .sort(
+      (left, right) =>
+        representativeLength(left) - representativeLength(right) ||
+        compareNames(left, right, language),
+    );
+}
+
+export function longestLivedAnimals(animals: readonly Animal[], language: string): Animal[] {
+  return animals
+    .filter((animal) => {
+      const lifespan = animal.lifespanMonthsMax ?? animal.lifespanMonthsMin;
+      return (
+        isPublicAnimal(animal) &&
+        Number.isFinite(lifespan) &&
+        lifespan! >= LONGEST_LIFESPAN_MONTHS_MIN
+      );
+    })
+    .sort(
+      (left, right) =>
+        representativeLifespan(right) - representativeLifespan(left) ||
+        compareNames(left, right, language),
+    );
+}
+
+export const THEME_REGISTRY: Record<ThemeSlug, ThemeDefinition> = {
+  'at-risk': {
+    slug: 'at-risk',
+    url: '/collections/at-risk',
+    selector: mostAtRisk,
+    metric: 'status',
+    formatMetric: (animal, i18n) => i18n.tValue('iucn', animal.iucnStatus ?? ''),
+    showRank: false,
+    titleKey: 'home.atRisk',
+    introKey: 'collection.atRisk.intro',
+  },
+  tiny: {
+    slug: 'tiny',
+    url: '/collections/tiny',
+    selector: tiniestAnimals,
+    metric: 'length',
+    formatMetric: formatLength,
+    showRank: true,
+    titleKey: 'home.tiny',
+    introKey: 'collection.tiny.intro',
+  },
+  longest: {
+    slug: 'longest',
+    url: '/collections/longest',
+    selector: longestLivedAnimals,
+    metric: 'lifespan',
+    formatMetric: formatLifespan,
+    showRank: true,
+    titleKey: 'home.longest',
+    introKey: 'collection.longest.intro',
+  },
+};
+
+export function themeForSlug(slug: string): ThemeDefinition | undefined {
+  return Object.prototype.hasOwnProperty.call(THEME_REGISTRY, slug)
+    ? THEME_REGISTRY[slug as ThemeSlug]
+    : undefined;
+}
+
+function formatLength(animal: Animal, i18n: LanguageService): string {
+  const length = animal.lengthMmMax ?? animal.lengthMmMin!;
+  const range = formatMeasurementRange(length, length, 'length', i18n.language(), unitWords(i18n));
+  return i18n.t('home.tiny.value', { length: range });
+}
+
+function formatLifespan(animal: Animal, i18n: LanguageService): string {
+  return i18n.tPlural('home.longest.value', Math.round(representativeLifespan(animal) / 12));
+}
+
+function unitWords(i18n: LanguageService) {
+  return {
+    month: { one: i18n.t('unit.month'), other: i18n.t('unit.months') },
+    year: { one: i18n.t('unit.year'), other: i18n.t('unit.years') },
+  };
+}
+
+function representativeLength(animal: Animal): number {
+  return (animal.lengthMmMax ?? animal.lengthMmMin)!;
+}
+
+function representativeLifespan(animal: Animal): number {
+  return (animal.lifespanMonthsMax ?? animal.lifespanMonthsMin)!;
+}
+
+function compareNames(left: Animal, right: Animal, language: string): number {
+  return left.commonName.localeCompare(right.commonName, language) || left.id - right.id;
+}
+
+function normalize(value: string | null | undefined): string {
+  return value?.trim().toLowerCase() ?? '';
+}

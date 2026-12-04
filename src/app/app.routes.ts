@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { Home } from './home/home';
 import { AnimalsList } from './animals-list/animals-list';
 import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
+import { collectionThemeGuard } from './collections/collection.guard';
 
 export const routes: Routes = [
   { path: '', component: Home, title: 'Unusual Animals' },
@@ -25,6 +26,12 @@ export const routes: Routes = [
     canActivate: [adminOnlyGuard],
     title: 'Review · Unusual Animals',
     data: { keyHolderOnly: true },
+  },
+  {
+    path: 'collections/:theme',
+    loadComponent: () => import('./collections/collection-page').then((m) => m.CollectionPage),
+    canActivate: [collectionThemeGuard],
+    title: 'Collection · Unusual Animals',
   },
   {
     path: 'animals',

@@ -51,8 +51,7 @@
         titleId="risk-heading"
         [title]="rowTitle('home.atRisk')"
         [cards]="atRisk()"
-        seeAllUrl="/animals"
-        [queryParams]="riskQuery()"
+        [seeAllUrl]="themes['at-risk'].url"
         [seeAllText]="seeAll()"
       />
     }
@@ -61,8 +60,7 @@
         titleId="tiny-heading"
         [title]="rowTitle('home.tiny')"
         [cards]="tiniest()"
-        seeAllUrl="/animals"
-        [queryParams]="{ sort: 'length-asc' }"
+        [seeAllUrl]="themes.tiny.url"
         [seeAllText]="seeAll()"
       />
     }
@@ -71,7 +69,7 @@
         titleId="longest-heading"
         [title]="rowTitle('home.longest')"
         [cards]="longest()"
-        seeAllUrl="/animals"
+        [seeAllUrl]="themes.longest.url"
         [seeAllText]="seeAll()"
       />
     }

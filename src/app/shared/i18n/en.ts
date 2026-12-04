@@ -325,7 +325,7 @@ export const en = {
   'home.top.showAll': 'Show all time',
   'home.rank': 'Rank {rank}',
   'home.atRisk': 'Most at risk',
-  'home.tiny': 'The tiny ones',
+  'home.tiny': 'Tiny ones',
   'home.tiny.value': 'Up to {length}',
   'home.longest': 'Living the longest',
   'home.longest.value.one': 'Up to {count} year',
@@ -338,6 +338,16 @@ export const en = {
   'home.browseAll.one': 'Browse all {count} animal',
   'home.browseAll.other': 'Browse all {count} animals',
   'home.retry': 'Try again',
+  'collection.atRisk.intro':
+    'Animals listed as endangered, critically endangered, or extinct in the wild on the IUCN Red List.',
+  'collection.tiny.intro': 'Animals with a body length of 15 cm or less, shortest first.',
+  'collection.longest.intro': 'Animals with a lifespan of 30 years or more, longest first.',
+  'collection.count.one': '{count} animal',
+  'collection.count.other': '{count} animals',
+  'collection.back': 'Back to home',
+  'collection.navigation': 'Collection navigation',
+  'collection.empty': 'No animals match this collection right now.',
+  'collection.title': '{name} · Unusual Animals',
 } as const;
 export type TranslationKey = keyof typeof en;
 export type PluralBase = {

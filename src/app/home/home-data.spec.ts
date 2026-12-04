@@ -1,14 +1,7 @@
 import { Animal } from '../animal-model/animal.model';
 import { TopSearch } from '../animal-model/top-search.model';
-import {
-  classCounts,
-  habitatCounts,
-  longestLivedAnimals,
-  mapTopSearchCards,
-  mostAtRisk,
-  riskBadge,
-  tiniestAnimals,
-} from './home-data';
+import { classCounts, habitatCounts, mapTopSearchCards, riskBadge } from './home-data';
+import { longestLivedAnimals, mostAtRisk, tiniestAnimals } from './themes';
 
 function animal(id: number, patch: Partial<Animal> = {}): Animal {
   return {
@@ -34,34 +27,48 @@ describe('home data selectors', () => {
       animal(2, { commonName: 'Aye-aye', iucnStatus: 'critically endangered' }),
       animal(3, { commonName: 'Axolotl', iucnStatus: 'critically endangered' }),
       animal(4, { iucnStatus: 'least concern' }),
-      animal(5, { iucnStatus: 'vulnerable', status: 'pending' }),
+      animal(5, { commonName: 'Dodo', iucnStatus: 'extinct in the wild' }),
+      animal(6, { iucnStatus: 'vulnerable' }),
+      animal(7, { iucnStatus: 'vulnerable', status: 'pending' }),
+      animal(8, { iucnStatus: 'endangered', status: 'pending' }),
     ];
 
-    expect(mostAtRisk(animals, 'en').map((item) => item.id)).toEqual([3, 2, 1]);
+    expect(mostAtRisk(animals, 'en').map((item) => item.id)).toEqual([5, 3, 2, 1]);
     expect(riskBadge(animals[0])).toBe('EN');
   });
 
-  it('sorts available lengths smallest first and leaves missing measurements out', () => {
+  it('sorts available lengths smallest first and includes 150 mm but not 151 mm', () => {
     const animals = [
       animal(1, { lengthMmMax: null, lengthMmMin: 120 }),
       animal(2, { lengthMmMax: 80, lengthMmMin: 50 }),
       animal(3),
       animal(4, { lengthMmMax: 80, commonName: 'Aardvark' }),
+      animal(5, { lengthMmMax: 150 }),
+      animal(6, { lengthMmMax: 151 }),
+      animal(7, { lengthMmMax: Number.NaN }),
     ];
 
-    expect(tiniestAnimals(animals, 'en').map((item) => item.id)).toEqual([4, 2, 1]);
+    expect(tiniestAnimals(animals, 'en').map((item) => item.id)).toEqual([4, 2, 1, 5]);
   });
 
-  it('sorts longest lifespans first and ignores missing or under-year values', () => {
+  it('sorts longest lifespans first and includes 360 months but not 359 or 12', () => {
     const animals = [
-      animal(1, { lifespanMonthsMax: 24 }),
-      animal(2, { lifespanMonthsMax: 240 }),
-      animal(3, { lifespanMonthsMin: 12 }),
-      animal(4, { lifespanMonthsMax: 11 }),
+      animal(1, { lifespanMonthsMax: 480 }),
+      animal(2, { lifespanMonthsMax: 600 }),
+      animal(3, { commonName: 'Okapi', lifespanMonthsMin: 360 }),
+      animal(4, { lifespanMonthsMax: 359 }),
       animal(5),
+      animal(6, { commonName: 'Axolotl', lifespanMonthsMax: 360 }),
+      animal(7, { lifespanMonthsMax: 12 }),
     ];
 
-    expect(longestLivedAnimals(animals, 'en').map((item) => item.id)).toEqual([2, 1, 3]);
+    expect(longestLivedAnimals(animals, 'en').map((item) => item.id)).toEqual([2, 1, 6, 3]);
+  });
+
+  it('returns empty theme selections for empty input', () => {
+    expect(mostAtRisk([], 'en')).toEqual([]);
+    expect(tiniestAnimals([], 'en')).toEqual([]);
+    expect(longestLivedAnimals([], 'en')).toEqual([]);
   });
 
   it('counts unique classes and habitats across public animals', () => {

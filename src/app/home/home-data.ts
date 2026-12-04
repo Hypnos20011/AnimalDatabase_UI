@@ -1,15 +1,10 @@
 import { Animal } from '../animal-model/animal.model';
 import { TopSearch } from '../animal-model/top-search.model';
-import { iucnCode, iucnRank } from '../shared/iucn';
+import { iucnCode } from '../shared/iucn';
 import { isPublicAnimal } from '../shared/animal-status';
 import { AnimalCardAnimal } from '../shared/animal-card/animal-card';
 
-const AT_RISK_STATUSES = new Set([
-  'extinct in the wild',
-  'critically endangered',
-  'endangered',
-  'vulnerable',
-]);
+export { longestLivedAnimals, mostAtRisk, tiniestAnimals } from './themes';
 
 export interface HomeCount {
   value: string;
@@ -20,45 +15,6 @@ export interface TopSearchCard {
   animal: AnimalCardAnimal;
   searchCount: number;
   rank: number;
-}
-
-export function mostAtRisk(animals: readonly Animal[], language: string): Animal[] {
-  return animals
-    .filter(
-      (animal) => isPublicAnimal(animal) && AT_RISK_STATUSES.has(normalize(animal.iucnStatus)),
-    )
-    .sort(
-      (left, right) =>
-        iucnRank(normalize(right.iucnStatus)) - iucnRank(normalize(left.iucnStatus)) ||
-        compareNames(left, right, language),
-    );
-}
-
-export function tiniestAnimals(animals: readonly Animal[], language: string): Animal[] {
-  return animals
-    .filter(
-      (animal) =>
-        isPublicAnimal(animal) && Number.isFinite(animal.lengthMmMax ?? animal.lengthMmMin),
-    )
-    .sort(
-      (left, right) =>
-        (left.lengthMmMax ?? left.lengthMmMin)! - (right.lengthMmMax ?? right.lengthMmMin)! ||
-        compareNames(left, right, language),
-    );
-}
-
-export function longestLivedAnimals(animals: readonly Animal[], language: string): Animal[] {
-  return animals
-    .filter(
-      (animal) =>
-        isPublicAnimal(animal) && (animal.lifespanMonthsMax ?? animal.lifespanMonthsMin ?? 0) >= 12,
-    )
-    .sort(
-      (left, right) =>
-        (right.lifespanMonthsMax ?? right.lifespanMonthsMin)! -
-          (left.lifespanMonthsMax ?? left.lifespanMonthsMin)! ||
-        compareNames(left, right, language),
-    );
 }
 
 export function classCounts(animals: readonly Animal[], language: string): HomeCount[] {
@@ -114,12 +70,4 @@ function countValues(
     });
   });
   return [...counts].map(([value, count]) => ({ value, count }));
-}
-
-function compareNames(left: Animal, right: Animal, language: string): number {
-  return left.commonName.localeCompare(right.commonName, language) || left.id - right.id;
-}
-
-function normalize(value: string | null | undefined): string {
-  return value?.trim().toLowerCase() ?? '';
 }
