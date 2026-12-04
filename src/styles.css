@@ -472,10 +472,6 @@ app-root .footer-licences-chevron {
   transition: transform 180ms ease;
 }
 
-app-root .footer-licences[open] .footer-licences-chevron {
-  transform: rotate(180deg);
-}
-
 @media (prefers-reduced-motion: reduce) {
   app-root .footer-licences-chevron {
     transition: none;
