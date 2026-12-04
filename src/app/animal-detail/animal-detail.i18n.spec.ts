@@ -215,7 +215,7 @@ describe('AnimalDetail translation', () => {
     expect(de['detail.back.home']).toBe('Zurück zur Startseite');
     expect(fr['detail.back.home']).toBe("Retour à l'accueil");
     expect(en['detail.back.theme']).toBe('Back to {name}');
-    expect(de['detail.back.theme']).toBe('Zurück zu {name}');
+    expect(de['detail.back.theme']).toBe('Zurück zur Sammlung „{name}“');
     expect(fr['detail.back.theme']).toBe('Retour à {name}');
     expect(en['detail.back.quiz']).toBe('Back to the quiz');
     expect(de['detail.back.quiz']).toBe('Zurück zum Quiz');
