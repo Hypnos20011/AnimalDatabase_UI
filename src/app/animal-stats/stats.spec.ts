@@ -18,6 +18,7 @@ describe('Stats', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [Stats],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -25,7 +26,14 @@ describe('Stats', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    try {
+      http.verify();
+    } finally {
+      TestBed.resetTestingModule();
+      localStorage.clear();
+    }
+  });
 
   it('has no stats before the API answers', () => {
     const component = TestBed.createComponent(Stats).componentInstance;
@@ -58,6 +66,7 @@ describe('Stats page', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [Stats],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -65,7 +74,14 @@ describe('Stats page', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    try {
+      http.verify();
+    } finally {
+      TestBed.resetTestingModule();
+      localStorage.clear();
+    }
+  });
 
   function render(stats?: AnimalStats): HTMLElement {
     const fixture = TestBed.createComponent(Stats);
@@ -125,8 +141,12 @@ describe('Stats page translation', () => {
   });
 
   afterEach(() => {
-    http.verify();
-    localStorage.clear();
+    try {
+      http.verify();
+    } finally {
+      TestBed.resetTestingModule();
+      localStorage.clear();
+    }
   });
 
   function render() {

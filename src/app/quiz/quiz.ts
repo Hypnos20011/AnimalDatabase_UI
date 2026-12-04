@@ -406,7 +406,10 @@ export function buildDailyPlan(
   imports: [RouterLink],
   templateUrl: './quiz.html',
   styleUrl: './quiz.css',
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:click)': 'onOptionsDocumentClick($event)',
+  },
 })
 export class Quiz {
   private animalService = inject(AnimalService);
@@ -423,7 +426,8 @@ export class Quiz {
   private nextButton = viewChild<ElementRef<HTMLButtonElement>>('nextButton');
   private choiceButtons = viewChildren<ElementRef<HTMLButtonElement>>('choiceButton');
   private resultCard = viewChild<ElementRef<HTMLElement>>('resultCard');
-  private optionsSummary = viewChild<ElementRef<HTMLElement>>('optionsSummary');
+  private optionsRoot = viewChild<ElementRef<HTMLElement>>('optionsRoot');
+  private optionsButton = viewChild<ElementRef<HTMLButtonElement>>('optionsButton');
   private shareTimers = new Map<'daily' | 'best', ReturnType<typeof setTimeout>>();
   private shareLock: 'daily' | 'best' | null = null;
 
@@ -485,7 +489,7 @@ export class Quiz {
       !this.dailyMode() &&
       (this.classes().length > 0 || this.habitats().length > 0 || this.missedCount() > 0),
   );
-  optionsExpanded = computed(() => this.optionsOpen() || this.poolRestricted());
+  optionsExpanded = computed(() => this.optionsOpen());
 
   answered = computed(() => this.picked() !== null || this.solutionShown());
   correct = computed(() => this.picked() !== null && this.picked() === this.round()?.answer.id);
@@ -610,12 +614,14 @@ export class Quiz {
   setClassFilter(value: string): void {
     if (this.dailyMode() || value === this.classFilter()) return;
     this.classFilter.set(value);
+    if (value) this.optionsOpen.set(true);
     this.startRound();
   }
 
   setHabitatFilter(value: string): void {
     if (this.dailyMode() || value === this.habitatFilter()) return;
     this.habitatFilter.set(value);
+    if (value) this.optionsOpen.set(true);
     this.startRound();
   }
 
@@ -624,23 +630,32 @@ export class Quiz {
     this.habitatFilter.set('');
     this.startRound();
     this.focusLater(
-      () => this.choiceButtons()[0]?.nativeElement ?? this.optionsSummary()?.nativeElement,
+      () => this.choiceButtons()[0]?.nativeElement ?? this.optionsButton()?.nativeElement,
     );
   }
 
   setPracticeMode(active: boolean): void {
     if (this.dailyMode() || active === this.practiceMode()) return;
     this.practiceMode.set(active);
+    if (active) this.optionsOpen.set(true);
     this.startRound();
   }
 
-  onOptionsToggle(event: Event): void {
-    const details = event.currentTarget as HTMLDetailsElement;
-    if (this.poolRestricted()) {
-      details.open = true;
-      return;
-    }
-    this.optionsOpen.set(details.open);
+  toggleOptions(): void {
+    const open = !this.optionsOpen();
+    this.optionsOpen.set(open);
+  }
+
+  onOptionsDocumentClick(event: MouseEvent): void {
+    if (!this.optionsExpanded()) return;
+    const root = this.optionsRoot()?.nativeElement;
+    if (event.target instanceof Node && root?.contains(event.target)) return;
+    this.optionsOpen.set(false);
+  }
+
+  private closeOptions(): void {
+    this.optionsOpen.set(false);
+    this.optionsButton()?.nativeElement.focus();
   }
 
   setDailyMode(active: boolean): void {
@@ -776,6 +791,11 @@ export class Quiz {
   }
 
   onKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.optionsExpanded()) {
+      event.preventDefault();
+      this.closeOptions();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey || this.answered() || this.finished()) {
       return;
     }

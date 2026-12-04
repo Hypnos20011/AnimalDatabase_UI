@@ -740,6 +740,13 @@ describe('Quiz', () => {
     expect(revealedPhoto.getAttribute('src')).toBe('https://example.org/okapi.jpg');
     expect(getComputedStyle(revealedPhoto).objectFit).toBe('contain');
     expect(getComputedStyle(revealedPhoto.closest('figure')!).aspectRatio).toBe('3 / 2');
+    expect(
+      parseFloat(getComputedStyle(revealedPhoto.closest('figure')!).maxHeight),
+    ).toBeLessThanOrEqual(288);
+    expect(getComputedStyle(element.querySelector('.quiz-choices')!).marginBottom).toBe('16px');
+    expect(getComputedStyle(element.querySelector('.quiz-feedback .result')!).marginTop).toBe(
+      '16px',
+    );
     expect(photo().alt).toBe('Okapi');
     expect(element.querySelector('.fun-fact')!.textContent).toContain('Okapi fact.');
     expect(element.querySelector('button.show-solution')).toBeNull();
@@ -1287,7 +1294,11 @@ describe('Quiz', () => {
           .sort(),
       ).toEqual(['Axolotl', 'Aye-aye', 'Okapi', 'Shoebill']);
       expect(stat('score')).toBe('0/0');
-      expect(element.querySelector<HTMLDetailsElement>('details.quiz-options')!.open).toBe(true);
+      expect(
+        element
+          .querySelector<HTMLButtonElement>('button.quiz-options')!
+          .getAttribute('aria-expanded'),
+      ).toBe('true');
       expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
         'Question 1 of 4',
       );
@@ -1433,8 +1444,8 @@ describe('Quiz', () => {
       expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.value).toBe(0);
       expect(element.querySelector('select.filter-class')).toBeNull();
       expect(element.querySelector('button.practice-missed')).toBeNull();
-      expect(element.querySelector('details.quiz-options')).toBeNull();
-      expect(dailyBtn(element).closest('details')).toBeNull();
+      expect(element.querySelector('button.quiz-options')).toBeNull();
+      expect(dailyBtn(element).closest('.quiz-options-root')).toBeNull();
       expect(choices()).toHaveLength(4);
       expect(element.querySelector('.quiz-photo')).toBeNull();
     });
@@ -1580,13 +1591,16 @@ describe('Quiz', () => {
       await refresh();
     };
 
-    it('lists classes and habitats with translated labels', async () => {
+    it('lists translated filters in a closed popover that opens without starting a round', async () => {
       localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
-      const { element } = await setup(vi.fn(() => of(wild)));
-      const details = element.querySelector<HTMLDetailsElement>('details.quiz-options')!;
+      const { element, fixture } = await setup(vi.fn(() => of(wild)));
+      const button = element.querySelector<HTMLButtonElement>('button.quiz-options')!;
+      const panel = element.querySelector<HTMLElement>('.quiz-options-panel')!;
+      const plan = fixture.componentInstance.plan();
 
-      expect(details.open).toBe(false);
-      expect(details.querySelector('summary')!.textContent!.trim()).toBe('Options');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(button.textContent!.trim()).toBe('Options');
+      expect(panel.hidden).toBe(true);
       expect(options(select(element, 'class'))).toEqual(['All', 'Amphibian', 'Bird', 'Mammal']);
       expect(options(select(element, 'habitat'))).toEqual([
         'All',
@@ -1596,19 +1610,25 @@ describe('Quiz', () => {
         'Wetland',
       ]);
       expect(select(element, 'class').value).toBe('');
-      expect(details.contains(select(element, 'class'))).toBe(true);
-      expect(details.contains(select(element, 'habitat'))).toBe(true);
-      expect(details.contains(element.querySelector('button.practice-missed'))).toBe(true);
-      expect(details.closest('.quiz-control-group')).toBe(
-        element.querySelector('button.daily-challenge')!.closest('.quiz-control-group'),
-      );
-      expect(details.querySelector('summary')!.classList).toContain('btn-sm');
+      expect(panel.contains(select(element, 'class'))).toBe(true);
+      expect(panel.contains(select(element, 'habitat'))).toBe(true);
+      expect(panel.contains(element.querySelector('button.practice-missed'))).toBe(true);
+      expect(panel.parentElement?.classList).toContain('quiz-options-root');
+      expect(getComputedStyle(panel).position).toBe('absolute');
+      expect(button.classList).toContain('btn-sm');
       expect(element.querySelector('button.daily-challenge')!.classList).toContain('btn-sm');
 
-      details.querySelector('summary')!.click();
-      expect(details.open).toBe(true);
-      expect(getComputedStyle(details).display).toBe('contents');
-      expect(getComputedStyle(element.querySelector('.quiz-filters')!).width).toBe('100%');
+      button.click();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(panel.hidden).toBe(false);
+      select(element, 'class').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(fixture.componentInstance.plan()).toBe(plan);
+
+      button.click();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('uses the same compact control group for Daily and Options', async () => {
@@ -1616,9 +1636,49 @@ describe('Quiz', () => {
       const controls = element.querySelector('.quiz-control-group')!;
 
       expect(controls.querySelector('button.daily-challenge')).not.toBeNull();
-      expect(controls.querySelector('details.quiz-options summary')).not.toBeNull();
+      expect(controls.querySelector('button.quiz-options')).not.toBeNull();
       expect(getComputedStyle(controls).display).toBe('flex');
       expect(getComputedStyle(controls).gap).toBe('0.5rem');
+    });
+
+    it('returns focus after Escape but not after an outside click', async () => {
+      const { element, fixture } = await setup(vi.fn(() => of(wild)));
+      const button = element.querySelector<HTMLButtonElement>('button.quiz-options')!;
+
+      button.click();
+      fixture.detectChanges();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(button);
+
+      button.click();
+      fixture.detectChanges();
+      const outside = element.querySelector<HTMLElement>('.quiz-scorebar')!;
+      outside.tabIndex = 0;
+      outside.focus();
+      outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(outside);
+    });
+
+    it('shows a selected filter on the closed Options button', async () => {
+      const { element, fixture, refresh } = await setup(vi.fn(() => of(wild)));
+      const button = element.querySelector<HTMLButtonElement>('button.quiz-options')!;
+      button.click();
+      fixture.detectChanges();
+      await change(select(element, 'class'), 'mammal', refresh);
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(button.textContent).toContain('Mammal');
+      const badge = button.querySelector('.quiz-filter-badge');
+      expect(badge?.classList).toContain('badge');
+      expect(badge?.textContent).toContain('Mammal');
+
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(button.textContent).toContain('Mammal');
     });
 
     it('flattens, normalizes, deduplicates and sorts habitat options', async () => {
@@ -1680,7 +1740,7 @@ describe('Quiz', () => {
     it('uses German and French labels', async () => {
       localStorage.setItem('language', 'de');
       const de = await setup(vi.fn(() => of(wild)));
-      expect(de.element.querySelector('details.quiz-options summary')!.textContent!.trim()).toBe(
+      expect(de.element.querySelector('button.quiz-options')!.textContent!.trim()).toContain(
         'Optionen',
       );
       expect(options(select(de.element, 'class'))).toEqual([
@@ -1693,7 +1753,7 @@ describe('Quiz', () => {
 
       TestBed.inject(LanguageService).setLanguage('fr');
       await de.refresh();
-      expect(de.element.querySelector('details.quiz-options summary')!.textContent!.trim()).toBe(
+      expect(de.element.querySelector('button.quiz-options')!.textContent!.trim()).toContain(
         'Options',
       );
       expect(options(select(de.element, 'class'))).toEqual([
@@ -1709,7 +1769,11 @@ describe('Quiz', () => {
       const names = () => choices().map((b) => b.querySelector('.choice-name')!.textContent);
 
       await change(select(element, 'class'), 'mammal', refresh);
-      expect(element.querySelector<HTMLDetailsElement>('details.quiz-options')!.open).toBe(true);
+      expect(
+        element
+          .querySelector<HTMLButtonElement>('button.quiz-options')!
+          .getAttribute('aria-expanded'),
+      ).toBe('true');
       expect(choices()).toHaveLength(4);
       for (const name of names()) {
         expect(['Okapi', 'Aye-aye', 'Tapir', 'Lion', 'Wolf']).toContain(name);
@@ -1748,7 +1812,7 @@ describe('Quiz', () => {
       await refresh();
 
       expect(element.querySelector('button.choice')).toBeNull();
-      expect(document.activeElement).toBe(element.querySelector('details.quiz-options summary'));
+      expect(document.activeElement).toBe(element.querySelector('button.quiz-options'));
     });
 
     it('asks each matching fact once, then starts a new round', async () => {
