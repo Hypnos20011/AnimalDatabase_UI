@@ -159,6 +159,7 @@ describe('App', () => {
     i18n.setLanguage('fr');
     fixture.detectChanges();
     expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Licences et crédits');
+    i18n.setLanguage('en');
   });
 
   it('uses a decorative chevron that follows the native licence disclosure', async () => {
