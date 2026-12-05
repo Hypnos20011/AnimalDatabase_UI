@@ -332,6 +332,7 @@ export const en = {
   'home.atRisk': 'Most at risk',
   'home.tiny': 'Tiny ones',
   'home.tiny.value': 'Up to {length}',
+  'home.tiny.wingspanValue': 'Wingspan up to {span}',
   'home.longest': 'Living the longest',
   'home.longest.value.one': 'Up to {count} year',
   'home.longest.value.other': 'Up to {count} years',
@@ -346,6 +347,8 @@ export const en = {
   'collection.atRisk.intro':
     'Animals listed as endangered, critically endangered, or extinct in the wild on the IUCN Red List.',
   'collection.tiny.intro': 'Animals with a body length of 15 cm or less, shortest first.',
+  'collection.tiny.intro.wingspan': 'Animals with a wingspan of 15 cm or less, shortest first.',
+  'collection.tiny.measure': 'Measure',
   'collection.longest.intro': 'Animals with a lifespan of 30 years or more, longest first.',
   'collection.count.one': '{count} animal',
   'collection.count.other': '{count} animals',

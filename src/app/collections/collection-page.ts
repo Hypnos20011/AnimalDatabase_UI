@@ -7,13 +7,19 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { LanguageService } from '../shared/i18n/language.service';
-import { ThemeDefinition, themeForSlug } from '../home/themes';
+import {
+  ThemeDefinition,
+  themeForSlug,
+  tinyMeasureForQuery,
+  TINY_MEASURES,
+  TinyMeasure,
+} from '../home/themes';
 
 @Component({
   selector: 'app-collection-page',
@@ -25,13 +31,17 @@ import { ThemeDefinition, themeForSlug } from '../home/themes';
 export class CollectionPage {
   protected readonly i18n = inject(LanguageService);
   protected readonly theme = input.required<string>();
+  protected readonly measure = input<string>();
   protected readonly currentTheme = computed(() => themeForSlug(this.theme()));
+  protected readonly tinyMeasures = TINY_MEASURES;
+  protected readonly selectedMeasure = computed(() => tinyMeasureForQuery(this.measure()));
   protected readonly animals = signal<Animal[]>([]);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly themeAnimals = computed(() => {
     const theme = this.currentTheme();
-    return theme ? theme.selector(this.animals(), this.i18n.language()) : [];
+    const selector = theme?.slug === 'tiny' ? this.selectedMeasure().selector : theme?.selector;
+    return selector ? selector(this.animals(), this.i18n.language()) : [];
   });
   protected readonly countText = computed(() =>
     this.i18n.tPlural('collection.count', this.themeAnimals().length),
@@ -40,6 +50,8 @@ export class CollectionPage {
     this.i18n.tPlural('home.browseAll', this.animals().length),
   );
   private readonly catalog = inject(AnimalCatalogService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly retryCount = signal(0);
   private readonly failedImages = signal<Set<number>>(new Set());
@@ -72,7 +84,22 @@ export class CollectionPage {
   }
 
   protected formatMetric(animal: Animal, theme: ThemeDefinition): string {
-    return theme.formatMetric(animal, this.i18n);
+    const formatter =
+      theme.slug === 'tiny' ? this.selectedMeasure().formatMetric : theme.formatMetric;
+    return formatter(animal, this.i18n);
+  }
+
+  protected introKey(theme: ThemeDefinition): ThemeDefinition['introKey'] {
+    return theme.slug === 'tiny' ? this.selectedMeasure().introKey : theme.introKey;
+  }
+
+  protected selectMeasure(measure: TinyMeasure['queryValue']): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { measure: measure === 'length' ? null : measure },
+      queryParamsHandling: 'merge',
+      preserveFragment: true,
+    });
   }
 
   protected status(animal: Animal, theme: ThemeDefinition): string | null {

@@ -14,6 +14,8 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
     scientificName: null,
     lengthMmMin: null,
     lengthMmMax: null,
+    wingspanMmMin: null,
+    wingspanMmMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     iucnStatus: null,
@@ -50,6 +52,11 @@ const animals = [
     lifespanMonthsMax: 240,
     iucnStatus: 'least concern',
   }),
+  animal(5, {
+    commonName: 'Privet hawk moth',
+    wingspanMmMin: 90,
+    wingspanMmMax: 120,
+  }),
 ];
 
 describe('CollectionPage', () => {
@@ -81,6 +88,19 @@ describe('CollectionPage', () => {
     expect(element.querySelector('h1')?.textContent).toBe('Tiny ones');
     expect(element.querySelector('.collection-header p')?.textContent).toContain('15 cm or less');
     expect(element.querySelector('.collection-count')?.textContent).toBe('2 animals');
+    const measureSwitch = element.querySelector<HTMLElement>('.collection-measure-switch');
+    expect(measureSwitch?.getAttribute('role')).toBe('group');
+    expect(measureSwitch?.getAttribute('aria-label')).toBe('Measure');
+    const measureButtons = Array.from(measureSwitch!.querySelectorAll<HTMLButtonElement>('button'));
+    expect(measureButtons.map((button) => button.textContent?.trim())).toEqual([
+      'Body length',
+      'Wingspan',
+    ]);
+    expect(measureButtons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+    ]);
+    expect(measureButtons.every((button) => button.tabIndex === 0)).toBe(true);
     expect(rows.map((row) => row.querySelector('.collection-name')?.textContent)).toEqual([
       'Tiny frog',
       'Pocket bird',
@@ -99,12 +119,76 @@ describe('CollectionPage', () => {
       'Back to home',
     );
     expect(element.querySelector('.collection-links a[href="/animals"]')?.textContent).toContain(
-      'Browse all 4 animals',
+      'Browse all 5 animals',
     );
 
     rows[0].querySelector('img')!.dispatchEvent(new Event('error'));
     fixture.detectChanges();
     expect(rows[0].querySelector('.collection-placeholder')).not.toBeNull();
+  });
+
+  it('switches the tiny collection to wingspan and falls back for invalid measures', async () => {
+    const { fixture, element } = await mount('tiny');
+    const intro = () => element.querySelector('.collection-header p')?.textContent;
+    const selectedMeasure = () =>
+      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent;
+
+    fixture.componentRef.setInput('measure', 'wingspan');
+    fixture.detectChanges();
+
+    expect(intro()).toContain('wingspan of 15 cm or less');
+    expect(element.querySelector('.collection-count')?.textContent).toBe('1 animal');
+    expect(element.querySelectorAll('.collection-row')).toHaveLength(1);
+    expect(element.querySelector('.collection-name')?.textContent).toBe('Privet hawk moth');
+    expect(element.querySelector('.collection-rank')?.textContent).toBe('1');
+    expect(element.querySelector('.collection-stat')?.textContent).toBe('Wingspan up to 12 cm');
+    expect(selectedMeasure()).toContain('Wingspan');
+
+    fixture.componentRef.setInput('measure', 'foo');
+    fixture.detectChanges();
+
+    expect(element.querySelector('.collection-count')?.textContent).toBe('2 animals');
+    expect(element.querySelectorAll('.collection-row')).toHaveLength(2);
+    expect(intro()).toContain('body length of 15 cm or less');
+    expect(selectedMeasure()).toContain('Body length');
+  });
+
+  it('shows the measure switch only on the tiny collection', async () => {
+    const { fixture, element } = await mount('tiny');
+
+    expect(element.querySelector('.collection-measure-switch')).not.toBeNull();
+
+    fixture.componentRef.setInput('theme', 'at-risk');
+    fixture.detectChanges();
+    expect(element.querySelector('.collection-measure-switch')).toBeNull();
+
+    fixture.componentRef.setInput('theme', 'longest');
+    fixture.detectChanges();
+    expect(element.querySelector('.collection-measure-switch')).toBeNull();
+  });
+
+  it('updates the measure labels and intro when the language changes', async () => {
+    const { fixture, element } = await mount('tiny');
+    const i18n = TestBed.inject(LanguageService);
+    const measureSwitch = element.querySelector('.collection-measure-switch')!;
+    const intro = element.querySelector('.collection-header p')!;
+    fixture.componentRef.setInput('measure', 'wingspan');
+
+    i18n.setLanguage('de');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(measureSwitch.getAttribute('aria-label')).toBe('Maß');
+    expect(measureSwitch.textContent).toContain('Spannweite');
+    expect(intro.textContent).toContain('Spannweite von höchstens 15 cm');
+
+    i18n.setLanguage('fr');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(measureSwitch.getAttribute('aria-label')).toBe('Mesure');
+    expect(measureSwitch.textContent).toContain('Envergure');
+    expect(intro.textContent).toContain('envergure ne dépasse pas 15 cm');
   });
 
   it('shows only at-risk statuses with their status colours and no rank numbers', async () => {

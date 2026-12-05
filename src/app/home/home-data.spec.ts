@@ -1,7 +1,7 @@
 import { Animal } from '../animal-model/animal.model';
 import { TopSearch } from '../animal-model/top-search.model';
 import { classCounts, habitatCounts, mapTopSearchCards, riskBadge } from './home-data';
-import { longestLivedAnimals, mostAtRisk, tiniestAnimals } from './themes';
+import { longestLivedAnimals, mostAtRisk, tiniestAnimals, tiniestByWingspan } from './themes';
 
 function animal(id: number, patch: Partial<Animal> = {}): Animal {
   return {
@@ -12,6 +12,8 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
     iucnStatus: null,
     lengthMmMin: null,
     lengthMmMax: null,
+    wingspanMmMin: null,
+    wingspanMmMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     thumbnailUrl: null,
@@ -51,6 +53,36 @@ describe('home data selectors', () => {
     expect(tiniestAnimals(animals, 'en').map((item) => item.id)).toEqual([4, 2, 1, 5]);
   });
 
+  it('selects public tiny wingspans by upper bound without mixing in body lengths', () => {
+    const animals = [
+      animal(1, { commonName: 'Privet hawk moth', wingspanMmMin: 90, wingspanMmMax: 120 }),
+      animal(2, { commonName: 'Length only', lengthMmMax: 60 }),
+      animal(3, {
+        commonName: 'Both measures',
+        lengthMmMax: 70,
+        wingspanMmMin: 40,
+        wingspanMmMax: 100,
+      }),
+      animal(14, { commonName: 'Moth', wingspanMmMax: 149 }),
+      animal(7, { commonName: 'Moth', lengthMmMax: 151, wingspanMmMax: 149 }),
+      animal(5, { commonName: 'Aardvark moth', wingspanMmMax: 150 }),
+      animal(4, { commonName: 'Zebra moth', wingspanMmMax: 150 }),
+      animal(6, { wingspanMmMax: 151 }),
+      animal(15, { wingspanMmMin: 50 }),
+      animal(8, { wingspanMmMin: 90, wingspanMmMax: 200 }),
+      animal(9, { lengthMmMax: 1300, wingspanMmMin: 2250, wingspanMmMax: 2870 }),
+      animal(10),
+      animal(11, { wingspanMmMax: Number.NaN }),
+      animal(12, { wingspanMmMax: 0 }),
+      animal(13, { wingspanMmMax: 20, status: 'pending' }),
+    ];
+
+    expect(tiniestByWingspan(animals, 'en').map((item) => item.id)).toEqual([
+      12, 15, 3, 1, 7, 14, 5, 4,
+    ]);
+    expect(tiniestAnimals(animals, 'en').map((item) => item.id)).toEqual([2, 3]);
+  });
+
   it('sorts longest lifespans first and includes 360 months but not 359 or 12', () => {
     const animals = [
       animal(1, { lifespanMonthsMax: 480 }),
@@ -68,6 +100,7 @@ describe('home data selectors', () => {
   it('returns empty theme selections for empty input', () => {
     expect(mostAtRisk([], 'en')).toEqual([]);
     expect(tiniestAnimals([], 'en')).toEqual([]);
+    expect(tiniestByWingspan([], 'en')).toEqual([]);
     expect(longestLivedAnimals([], 'en')).toEqual([]);
   });
 

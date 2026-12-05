@@ -45,4 +45,76 @@ describe('collection routes', () => {
     expect(component).toBeInstanceOf(AnimalsLanding);
     expect(TestBed.inject(Router).url).toBe('/animals');
   });
+
+  it('defaults to body length when the measure query is omitted or explicit', async () => {
+    const routerHarness = await harness();
+
+    await routerHarness.navigateByUrl('/collections/tiny', CollectionPage);
+    expect(
+      routerHarness.routeNativeElement?.querySelector(
+        '.collection-measure-switch [aria-pressed="true"]',
+      )?.textContent,
+    ).toContain('Body length');
+
+    await routerHarness.navigateByUrl('/collections/tiny?measure=length', CollectionPage);
+    expect(
+      routerHarness.routeNativeElement?.querySelector(
+        '.collection-measure-switch [aria-pressed="true"]',
+      )?.textContent,
+    ).toContain('Body length');
+  });
+
+  it.each(['', 'legspan', 'foo'])('falls back to body length for measure=%s', async (measure) => {
+    const routerHarness = await harness();
+    await routerHarness.navigateByUrl(`/collections/tiny?measure=${measure}`, CollectionPage);
+    const element = routerHarness.routeNativeElement!;
+
+    expect(element.querySelector('.collection-count')?.textContent).toBe('0 animals');
+    expect(
+      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+    ).toContain('Body length');
+  });
+
+  it('loads the wingspan measure directly from the query string', async () => {
+    const routerHarness = await harness();
+    await routerHarness.navigateByUrl('/collections/tiny?measure=wingspan', CollectionPage);
+    const element = routerHarness.routeNativeElement!;
+
+    expect(element.querySelector('.collection-count')?.textContent).toBe('0 animals');
+    expect(element.querySelector('.collection-header p')?.textContent).toContain(
+      'wingspan of 15 cm or less',
+    );
+    expect(
+      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+    ).toContain('Wingspan');
+  });
+
+  it('updates the measure query and restores body length when it is cleared', async () => {
+    const routerHarness = await harness();
+    await routerHarness.navigateByUrl('/animals', AnimalsLanding);
+    await routerHarness.navigateByUrl('/collections/tiny', CollectionPage);
+    const router = TestBed.inject(Router);
+    const element = routerHarness.routeNativeElement!;
+    const wingspanButton = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('.collection-measure-button'),
+    ).find((button) => button.textContent?.includes('Wingspan'))!;
+
+    wingspanButton.click();
+    await routerHarness.fixture.whenStable();
+    routerHarness.fixture.detectChanges();
+
+    expect(router.url).toBe('/collections/tiny?measure=wingspan');
+    expect(
+      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+    ).toContain('Wingspan');
+
+    await router.navigateByUrl('/collections/tiny');
+    await routerHarness.fixture.whenStable();
+    routerHarness.fixture.detectChanges();
+
+    expect(router.url).toBe('/collections/tiny');
+    expect(
+      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+    ).toContain('Body length');
+  });
 });
