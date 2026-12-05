@@ -64,6 +64,10 @@ describe('CollectionPage', () => {
     localStorage.clear();
   });
 
+  afterEach(() => {
+    TestBed.inject(LanguageService).setLanguage('en');
+  });
+
   async function mount(
     theme: string,
     publicAnimals: (language: string) => Observable<Animal[]> = () => of(animals),

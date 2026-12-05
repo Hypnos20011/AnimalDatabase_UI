@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { routes } from '../app.routes';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { LanguageService } from '../shared/i18n/language.service';
 import { CollectionPage } from './collection-page';
 
 @Component({
@@ -27,8 +28,13 @@ describe('collection routes', () => {
         { provide: AnimalCatalogService, useValue: { publicAnimals: vi.fn(() => of([])) } },
       ],
     });
+    TestBed.inject(LanguageService).setLanguage('en');
     return RouterTestingHarness.create();
   }
+
+  afterEach(() => {
+    TestBed.inject(LanguageService).setLanguage('en');
+  });
 
   it.each(['at-risk', 'tiny', 'longest'])('resolves the %s collection', async (theme) => {
     const routerHarness = await harness();
