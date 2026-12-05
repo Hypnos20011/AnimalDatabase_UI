@@ -23,10 +23,15 @@ describe('unit conversion', () => {
     expect(convertUnit(1.001, 'weight', 'kg', 'g')).toBe(1001);
     expect(toCanonical(225.005, 'wingspan', 'cm')).toBe(2250.05);
     expect(toCanonical(2.5, 'wingspan', 'm')).toBe(2500);
+    expect(toCanonical(30, 'legSpan', 'cm')).toBe(300);
+    expect(convertUnit(30, 'legSpan', 'cm', 'mm')).toBe(300);
+    expect(convertUnit(300, 'legSpan', 'mm', 'cm')).toBe(30);
     expect(fromCanonical(2870, 'wingspan', 'cm')).toBe(287);
     expect(toCanonical(9999999.99, 'wingspan', 'mm')).toBe(9999999.99);
     expect(maxInUnit('wingspan', 'mm')).toBe(9999999.99);
     expect(maxInUnit('wingspan', 'cm')).toBe(999999.999);
+    expect(maxInUnit('legSpan', 'mm')).toBe(9999999.99);
+    expect(maxInUnit('legSpan', 'cm')).toBe(999999.999);
   });
 
   it('rounds each canonical measurement away from zero at the required precision', () => {
@@ -44,6 +49,8 @@ describe('unit conversion', () => {
     expect(chooseDisplayUnit('wingspan', 4, 2500)).toBe('m');
     expect(chooseDisplayUnit('wingspan', 4, 500)).toBe('cm');
     expect(chooseDisplayUnit('wingspan', 4, 9.99)).toBe('mm');
+    expect(chooseDisplayUnit('legSpan', 8, 8)).toBe('mm');
+    expect(chooseDisplayUnit('legSpan', 1200, 1200)).toBe('m');
     expect(chooseDisplayUnit('weight', 2, 1000)).toBe('kg');
     expect(chooseDisplayUnit('lifespan', 18, null)).toBe('month');
     expect(chooseDisplayUnit('lifespan', 24, null)).toBe('year');
@@ -65,6 +72,9 @@ describe('unit conversion', () => {
     expect(formatMeasurementRange(136000000, 136000000, 'weight', 'en', units)).toBe('136,000 kg');
     expect(formatMeasurementRange(4, 4, 'length', 'en', units)).toBe('4 mm');
     expect(formatMeasurementRange(2250, 2870, 'wingspan', 'en', units)).toBe('2.25–2.87 m');
+    expect(formatMeasurementRange(300, 300, 'legSpan', 'en', units)).toBe('30 cm');
+    expect(formatMeasurementRange(8, 8, 'legSpan', 'en', units)).toBe('8 mm');
+    expect(formatMeasurementRange(1200, 1200, 'legSpan', 'en', units)).toBe('1.2 m');
     expect(formatMeasurementRange(2500, 2500, 'length', 'en', units)).toBe('2.5 m');
     expect(formatMeasurementRange(18, 18, 'lifespan', 'en', units)).toBe('18 months');
     expect(formatMeasurementRange(25, 25, 'lifespan', 'en', units)).toBe('25 months');

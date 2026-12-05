@@ -70,7 +70,7 @@ describe('collection routes', () => {
     ).toContain('Body length');
   });
 
-  it.each(['', 'legspan', 'foo'])('falls back to body length for measure=%s', async (measure) => {
+  it.each(['', 'foo'])('falls back to body length for measure=%s', async (measure) => {
     const routerHarness = await harness();
     await routerHarness.navigateByUrl(`/collections/tiny?measure=${measure}`, CollectionPage);
     const element = routerHarness.routeNativeElement!;
@@ -95,24 +95,42 @@ describe('collection routes', () => {
     ).toContain('Wingspan');
   });
 
+  it('keeps the leg-span segment selected with the normal empty state when no animals match', async () => {
+    const routerHarness = await harness();
+    await routerHarness.navigateByUrl('/collections/tiny?measure=legspan', CollectionPage);
+    const element = routerHarness.routeNativeElement!;
+
+    expect(element.querySelectorAll('.collection-measure-button')).toHaveLength(3);
+    expect(element.querySelector('.collection-count')?.textContent).toBe('0 animals');
+    expect(element.querySelector('.collection-empty')?.textContent).toContain(
+      'No animals match this collection right now.',
+    );
+    expect(element.querySelector('.collection-header p')?.textContent).toContain(
+      'leg span of 15 cm or less',
+    );
+    expect(
+      element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
+    ).toContain('Leg span');
+  });
+
   it('updates the measure query and restores body length when it is cleared', async () => {
     const routerHarness = await harness();
     await routerHarness.navigateByUrl('/animals', AnimalsLanding);
     await routerHarness.navigateByUrl('/collections/tiny', CollectionPage);
     const router = TestBed.inject(Router);
     const element = routerHarness.routeNativeElement!;
-    const wingspanButton = Array.from(
+    const measureButton = Array.from(
       element.querySelectorAll<HTMLButtonElement>('.collection-measure-button'),
-    ).find((button) => button.textContent?.includes('Wingspan'))!;
+    ).find((button) => button.textContent?.includes('Leg span'))!;
 
-    wingspanButton.click();
+    measureButton.click();
     await routerHarness.fixture.whenStable();
     routerHarness.fixture.detectChanges();
 
-    expect(router.url).toBe('/collections/tiny?measure=wingspan');
+    expect(router.url).toBe('/collections/tiny?measure=legspan');
     expect(
       element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
-    ).toContain('Wingspan');
+    ).toContain('Leg span');
 
     await router.navigateByUrl('/collections/tiny');
     await routerHarness.fixture.whenStable();
@@ -134,8 +152,8 @@ describe('collection routes', () => {
     const radios = Array.from(group.querySelectorAll<HTMLButtonElement>('button'));
 
     expect(group.getAttribute('role')).toBe('radiogroup');
-    expect(radios.map((radio) => radio.getAttribute('role'))).toEqual(['radio', 'radio']);
-    expect(radios.map((radio) => radio.getAttribute('tabindex'))).toEqual(['0', '-1']);
+    expect(radios.map((radio) => radio.getAttribute('role'))).toEqual(['radio', 'radio', 'radio']);
+    expect(radios.map((radio) => radio.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
 
     const press = async (radio: HTMLButtonElement, key: string) => {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -149,19 +167,33 @@ describe('collection routes', () => {
     await press(radios[0], 'ArrowRight');
     expect(document.activeElement).toBe(radios[1]);
     expect(router.url).toBe('/collections/tiny?measure=wingspan');
-    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['false', 'true']);
-    expect(radios.map((radio) => radio.getAttribute('tabindex'))).toEqual(['-1', '0']);
+    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ]);
+    expect(radios.map((radio) => radio.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
 
-    await press(radios[1], 'ArrowDown');
+    await press(radios[1], 'ArrowRight');
+    expect(document.activeElement).toBe(radios[2]);
+    expect(router.url).toBe('/collections/tiny?measure=legspan');
+    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'false',
+      'true',
+    ]);
+    expect(radios.map((radio) => radio.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+
+    await press(radios[2], 'ArrowDown');
     expect(document.activeElement).toBe(radios[0]);
     expect(router.url).toBe('/collections/tiny');
 
     await press(radios[0], 'ArrowLeft');
+    expect(document.activeElement).toBe(radios[2]);
+    expect(router.url).toBe('/collections/tiny?measure=legspan');
+
+    await press(radios[2], 'ArrowUp');
     expect(document.activeElement).toBe(radios[1]);
     expect(router.url).toBe('/collections/tiny?measure=wingspan');
-
-    await press(radios[1], 'ArrowUp');
-    expect(document.activeElement).toBe(radios[0]);
-    expect(router.url).toBe('/collections/tiny');
   });
 });

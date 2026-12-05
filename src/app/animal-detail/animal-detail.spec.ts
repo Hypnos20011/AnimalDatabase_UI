@@ -1148,6 +1148,97 @@ describe('AnimalDetail facts', () => {
     expect(lifespan?.textContent).toContain('years');
   });
 
+  it('shows a one-sided leg span to visitors', async () => {
+    const spider = {
+      ...okapi,
+      taxonomicClass: 'invertebrate',
+      legSpanMmMin: null,
+      legSpanMmMax: 300,
+    };
+    const { element, settle, unlocked } = await setup(spider);
+    unlocked.set(false);
+    await settle();
+    const legSpan = Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Leg span',
+    );
+
+    expect(legSpan?.querySelector('dd')?.textContent?.trim()).toBe('up to 30 cm');
+  });
+
+  it('shows zero as a populated leg span for visitors', async () => {
+    const { element, settle, unlocked } = await setup({
+      ...okapi,
+      taxonomicClass: 'invertebrate',
+      legSpanMmMin: 0,
+      legSpanMmMax: 0,
+    });
+    unlocked.set(false);
+    await settle();
+    const legSpan = Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Leg span',
+    );
+
+    expect(legSpan?.querySelector('dd')?.textContent?.trim()).toBe('0 mm');
+  });
+
+  it('hides empty leg span from visitors and shows the placeholder to invertebrate key holders', async () => {
+    const { element, settle, unlocked } = await setup({
+      ...okapi,
+      taxonomicClass: '  InVeRtEbRaTe ',
+      legSpanMmMin: null,
+      legSpanMmMax: null,
+    });
+    const legSpan = () =>
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Leg span',
+      );
+
+    unlocked.set(false);
+    await settle();
+    expect(legSpan()).toBeUndefined();
+
+    unlocked.set(true);
+    await settle();
+    expect(legSpan()?.classList.contains('is-empty')).toBe(true);
+    expect(legSpan()?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
+  });
+
+  it('does not show an empty leg span placeholder for a mammal key holder', async () => {
+    const { element, settle, unlocked } = await setup({
+      ...okapi,
+      legSpanMmMin: null,
+      legSpanMmMax: null,
+    });
+    unlocked.set(true);
+    await settle();
+
+    expect(
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Leg span',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('shows a populated leg span on a mammal to visitors and key holders', async () => {
+    const { element, settle, unlocked } = await setup({
+      ...okapi,
+      legSpanMmMin: null,
+      legSpanMmMax: 300,
+    });
+    const legSpan = () =>
+      Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+        (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Leg span',
+      );
+
+    unlocked.set(false);
+    await settle();
+    expect(legSpan()?.querySelector('dd')?.textContent?.trim()).toBe('up to 30 cm');
+
+    unlocked.set(true);
+    await settle();
+    expect(legSpan()?.querySelector('dd')?.textContent?.trim()).toBe('up to 30 cm');
+  });
+
   it('shows a 25-month lifespan in month units', async () => {
     const monthAnimal = await setup({ ...okapi, lifespanMonthsMin: 25, lifespanMonthsMax: 25 });
     expect(monthAnimal.element.querySelector('.facts')?.textContent).toContain('25 months');

@@ -29,7 +29,7 @@ export interface ThemeDefinition {
 }
 
 export interface TinyMeasureDefinition {
-  queryValue: 'length' | 'wingspan';
+  queryValue: 'length' | 'wingspan' | 'legspan';
   labelKey: TranslationKey;
   introKey: TranslationKey;
   selector: ThemeDefinition['selector'];
@@ -74,6 +74,19 @@ export function tiniestByWingspan(animals: readonly Animal[], language: string):
     );
 }
 
+export function tiniestByLegSpan(animals: readonly Animal[], language: string): Animal[] {
+  return animals
+    .filter((animal) => {
+      const legSpan = animal.legSpanMmMax ?? animal.legSpanMmMin;
+      return isPublicAnimal(animal) && Number.isFinite(legSpan) && legSpan! <= TINY_LENGTH_MM_MAX;
+    })
+    .sort(
+      (left, right) =>
+        representativeLegSpan(left) - representativeLegSpan(right) ||
+        compareNames(left, right, language),
+    );
+}
+
 export const TINY_MEASURES = [
   {
     queryValue: 'length',
@@ -88,6 +101,13 @@ export const TINY_MEASURES = [
     introKey: 'collection.tiny.intro.wingspan',
     selector: tiniestByWingspan,
     formatMetric: formatWingspan,
+  },
+  {
+    queryValue: 'legspan',
+    labelKey: 'detail.legSpan',
+    introKey: 'collection.tiny.intro.legSpan',
+    selector: tiniestByLegSpan,
+    formatMetric: formatLegSpan,
   },
 ] as const satisfies readonly TinyMeasureDefinition[];
 
@@ -172,6 +192,18 @@ function formatWingspan(animal: Animal, i18n: LanguageService): string {
   return i18n.t('home.tiny.wingspanValue', { span: range });
 }
 
+function formatLegSpan(animal: Animal, i18n: LanguageService): string {
+  const legSpan = animal.legSpanMmMax ?? animal.legSpanMmMin!;
+  const range = formatMeasurementRange(
+    legSpan,
+    legSpan,
+    'legSpan',
+    i18n.language(),
+    unitWords(i18n),
+  );
+  return i18n.t('home.tiny.legSpanValue', { span: range });
+}
+
 function formatLifespan(animal: Animal, i18n: LanguageService): string {
   return i18n.tPlural('home.longest.value', Math.round(representativeLifespan(animal) / 12));
 }
@@ -189,6 +221,10 @@ function representativeLength(animal: Animal): number {
 
 function representativeWingspan(animal: Animal): number {
   return (animal.wingspanMmMax ?? animal.wingspanMmMin)!;
+}
+
+function representativeLegSpan(animal: Animal): number {
+  return (animal.legSpanMmMax ?? animal.legSpanMmMin)!;
 }
 
 function representativeLifespan(animal: Animal): number {

@@ -31,6 +31,7 @@ import type { TranslationKey } from '../shared/i18n/en';
 import { RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { FavoritesService } from '../animals-list/favorites.service';
 import { splitProfile } from '../shared/profile';
+import { LEGSPAN_CLASSES } from '../animal-form/animal-plausibility';
 import { CompareService } from '../compare/compare.service';
 import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
@@ -81,11 +82,17 @@ export class AnimalDetail {
       !!animal.iucnStatus?.trim() ||
       this.hasMeasurement(animal.lengthMmMin, animal.lengthMmMax, 'length') ||
       this.hasMeasurement(animal.wingspanMmMin ?? null, animal.wingspanMmMax ?? null, 'wingspan') ||
+      this.hasMeasurement(animal.legSpanMmMin ?? null, animal.legSpanMmMax ?? null, 'legSpan') ||
       this.hasMeasurement(animal.heightMmMin, animal.heightMmMax, 'height') ||
       this.hasMeasurement(animal.weightGramsMin, animal.weightGramsMax, 'weight') ||
       this.hasMeasurement(animal.lifespanMonthsMin, animal.lifespanMonthsMax, 'lifespan') ||
       !!animal.habitatTypes?.length
     );
+  }
+
+  isLegSpanClass(value: string | null | undefined): boolean {
+    const taxonomicClass = (value ?? '').trim().toLowerCase();
+    return LEGSPAN_CLASSES.includes(taxonomicClass as (typeof LEGSPAN_CLASSES)[number]);
   }
 
   habitatTypesText(types: string[] | null | undefined): string {

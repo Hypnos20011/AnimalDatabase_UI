@@ -12,6 +12,8 @@ export interface Animal {
   lengthMmMax: number | null;
   wingspanMmMin: number | null;
   wingspanMmMax: number | null;
+  legSpanMmMin: number | null;
+  legSpanMmMax: number | null;
   heightMmMin: number | null;
   heightMmMax: number | null;
   weightGramsMin: number | null;

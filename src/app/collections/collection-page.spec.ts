@@ -16,6 +16,8 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
     lengthMmMax: null,
     wingspanMmMin: null,
     wingspanMmMax: null,
+    legSpanMmMin: null,
+    legSpanMmMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     iucnStatus: null,
@@ -49,6 +51,7 @@ const animals = [
   animal(4, {
     commonName: 'Ordinary animal',
     lengthMmMax: 200,
+    legSpanMmMax: 100,
     lifespanMonthsMax: 240,
     iucnStatus: 'least concern',
   }),
@@ -99,13 +102,19 @@ describe('CollectionPage', () => {
     expect(measureButtons.map((button) => button.textContent?.trim())).toEqual([
       'Body length',
       'Wingspan',
+      'Leg span',
     ]);
-    expect(measureButtons.map((button) => button.getAttribute('role'))).toEqual(['radio', 'radio']);
+    expect(measureButtons.map((button) => button.getAttribute('role'))).toEqual([
+      'radio',
+      'radio',
+      'radio',
+    ]);
     expect(measureButtons.map((button) => button.getAttribute('aria-checked'))).toEqual([
       'true',
       'false',
+      'false',
     ]);
-    expect(measureButtons.map((button) => button.tabIndex)).toEqual([0, -1]);
+    expect(measureButtons.map((button) => button.tabIndex)).toEqual([0, -1, -1]);
     expect(rows.map((row) => row.querySelector('.collection-name')?.textContent)).toEqual([
       'Tiny frog',
       'Pocket bird',
@@ -158,6 +167,23 @@ describe('CollectionPage', () => {
     expect(selectedMeasure()).toContain('Body length');
   });
 
+  it('switches the tiny collection to leg span and formats its metric', async () => {
+    const { fixture, element } = await mount('tiny');
+    fixture.componentRef.setInput('measure', 'legspan');
+    fixture.detectChanges();
+
+    expect(element.querySelector('.collection-header p')?.textContent).toContain(
+      'leg span of 15 cm or less',
+    );
+    expect(element.querySelector('.collection-count')?.textContent).toBe('1 animal');
+    expect(element.querySelectorAll('.collection-row')).toHaveLength(1);
+    expect(element.querySelector('.collection-name')?.textContent).toBe('Ordinary animal');
+    expect(element.querySelector('.collection-stat')?.textContent).toBe('Leg span up to 10 cm');
+    expect(
+      element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
+    ).toContain('Leg span');
+  });
+
   it('shows the measure switch only on the tiny collection', async () => {
     const { fixture, element } = await mount('tiny');
 
@@ -187,6 +213,16 @@ describe('CollectionPage', () => {
     expect(measureSwitch.textContent).toContain('Spannweite');
     expect(intro.textContent).toContain('Spannweite von höchstens 15 cm');
 
+    fixture.componentRef.setInput('measure', 'legspan');
+    fixture.detectChanges();
+    expect(measureSwitch.textContent).toContain('Beinspannweite');
+    expect(intro.textContent).toContain('Beinspannweite von höchstens 15 cm');
+    expect(element.querySelector('.collection-stat')?.textContent).toBe(
+      'Beinspannweite bis zu 10 cm',
+    );
+
+    fixture.componentRef.setInput('measure', 'wingspan');
+    fixture.detectChanges();
     i18n.setLanguage('fr');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -194,6 +230,14 @@ describe('CollectionPage', () => {
     expect(measureSwitch.getAttribute('aria-label')).toBe('Mesure');
     expect(measureSwitch.textContent).toContain('Envergure');
     expect(intro.textContent).toContain('envergure ne dépasse pas 15 cm');
+
+    fixture.componentRef.setInput('measure', 'legspan');
+    fixture.detectChanges();
+    expect(measureSwitch.textContent).toContain('Envergure des pattes');
+    expect(intro.textContent).toContain('envergure des pattes ne dépasse pas 15 cm');
+    expect(element.querySelector('.collection-stat')?.textContent).toBe(
+      'Envergure des pattes jusqu’à 10 cm',
+    );
   });
 
   it('shows only at-risk statuses with their status colours and no rank numbers', async () => {

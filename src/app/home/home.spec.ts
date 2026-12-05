@@ -69,6 +69,8 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
     lengthMmMax: null,
     wingspanMmMin: null,
     wingspanMmMax: null,
+    legSpanMmMin: null,
+    legSpanMmMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     thumbnailUrl: `https://upload.wikimedia.org/example-${id}.jpg`,
@@ -181,6 +183,10 @@ describe('Home', () => {
           wingspanMmMin: 90,
           wingspanMmMax: 120,
         }),
+        animal(4, {
+          commonName: 'Leg-span-only animal',
+          legSpanMmMax: 100,
+        }),
       ],
     });
     const seeAll = (headingId: string) =>
@@ -196,6 +202,7 @@ describe('Home', () => {
     expect(element.querySelector('#tiny-heading')?.textContent).toBe('Tiny ones');
     expect(tinyRow?.querySelectorAll('.card-name')).toHaveLength(1);
     expect(tinyRow?.textContent).not.toContain('Privet hawk moth');
+    expect(tinyRow?.textContent).not.toContain('Leg-span-only animal');
     expect(element.querySelector('.collection-measure-switch')).toBeNull();
   });
 

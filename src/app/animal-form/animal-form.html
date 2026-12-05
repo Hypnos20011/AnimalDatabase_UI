@@ -176,6 +176,38 @@
       }
     }
 
+    @if (showLegSpan()) {
+      <div class="range">
+        <span>Leg span</span>
+        <input
+          type="number"
+          min="0"
+          step="any"
+          [placeholder]="i18n.t('form.min')"
+          formControlName="legSpanMin"
+        />
+        <input
+          type="number"
+          min="0"
+          step="any"
+          [placeholder]="i18n.t('form.max')"
+          formControlName="legSpanMax"
+        />
+        <select
+          aria-label="Leg span unit"
+          formControlName="legSpanUnit"
+          (change)="changeUnit('legSpan')"
+        >
+          <option value="mm">mm</option>
+          <option value="cm">cm</option>
+          <option value="m">m</option>
+        </select>
+      </div>
+      @if (rangeInvalid('legSpanMin', 'legSpanMax') || rangeReversed('legSpanMin')) {
+        <p class="field-error">{{ rangeErrorText('legSpanMin', 'legSpanMax') }}</p>
+      }
+    }
+
     <div class="range">
       <span>Height</span>
       <input

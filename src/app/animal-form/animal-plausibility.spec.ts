@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   checkAnimalPlausibility,
   PLAUSIBILITY_LIMITS,
+  LEGSPAN_CLASSES,
+  LEGSPAN_LIMITS_MM,
   WINGSPAN_CLASSES,
   WINGSPAN_LIMITS_MM,
   type PlausibilityInput,
@@ -14,6 +16,8 @@ const base: PlausibilityInput = {
   lengthMmMax: null,
   wingspanMmMin: null,
   wingspanMmMax: null,
+  legSpanMmMin: null,
+  legSpanMmMax: null,
   heightMmMin: null,
   heightMmMax: null,
   weightGramsMin: null,
@@ -22,6 +26,7 @@ const base: PlausibilityInput = {
   lifespanMonthsMax: null,
   lengthUnit: 'cm',
   wingspanUnit: 'cm',
+  legSpanUnit: 'cm',
   heightUnit: 'cm',
   weightUnit: 'kg',
   lifespanUnit: 'year',
@@ -154,6 +159,53 @@ describe('checkAnimalPlausibility', () => {
     const result = warningFor('classMissing', {
       taxonomicClass: null,
       wingspanMmMax: 250,
+    });
+    expect(result.field).toBe('taxonomicClass');
+    expect(result.severity).toBe('hint');
+    expect(result.key).toBe(`classMissing|taxonomicClass|${Array(9).fill('').join('|')}`);
+  });
+
+  it('exports the leg span class and maximum limit', () => {
+    expect(LEGSPAN_CLASSES).toEqual(['invertebrate']);
+    expect(LEGSPAN_LIMITS_MM).toEqual({ invertebrate: 4500 });
+  });
+
+  it('checks leg span boundaries, body-length mismatch, unusual classes and range spread', () => {
+    expect(
+      codes({ taxonomicClass: 'invertebrate', legSpanMmMax: 4500 }),
+    ).not.toContain('legSpanOutOfRange');
+    expect(
+      codes({ taxonomicClass: 'invertebrate', legSpanMmMax: 4500.1 }),
+    ).toContain('legSpanOutOfRange');
+    expect(
+      warningFor('legSpanOutOfRange', {
+        taxonomicClass: 'invertebrate',
+        legSpanMmMax: 4501,
+      }).question,
+    ).toContain('maximum leg span');
+
+    expect(codes({ legSpanMmMax: 99, lengthMmMax: 100 })).toContain('legSpanLengthMismatch');
+    expect(codes({ legSpanMmMax: 100, lengthMmMax: 100 })).not.toContain('legSpanLengthMismatch');
+    expect(codes({ legSpanMmMax: 10000, lengthMmMax: 1 })).not.toContain('legSpanLengthMismatch');
+
+    expect(codes({ taxonomicClass: 'mammal', legSpanMmMax: 100 })).toContain(
+      'legSpanUnusualForClass',
+    );
+    expect(codes({ taxonomicClass: 'invertebrate', legSpanMmMax: 100 })).not.toContain(
+      'legSpanUnusualForClass',
+    );
+    expect(
+      codes({ taxonomicClass: 'invertebrate', legSpanMmMin: 10, legSpanMmMax: 160 }),
+    ).toContain('rangeSpread');
+    expect(
+      codes({ taxonomicClass: 'invertebrate', legSpanMmMin: 10, legSpanMmMax: 150 }),
+    ).not.toContain('rangeSpread');
+  });
+
+  it('counts leg span for the missing-class hint and preserves its key', () => {
+    const result = warningFor('classMissing', {
+      taxonomicClass: null,
+      legSpanMmMax: 250,
     });
     expect(result.field).toBe('taxonomicClass');
     expect(result.severity).toBe('hint');

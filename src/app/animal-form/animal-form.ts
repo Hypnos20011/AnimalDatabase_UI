@@ -41,6 +41,7 @@ import {
   type PlausibilityField,
   type PlausibilityInput,
   type PlausibilityWarning,
+  LEGSPAN_CLASSES,
   WINGSPAN_CLASSES,
 } from './animal-plausibility';
 import {
@@ -56,6 +57,7 @@ import {
 const MEASUREMENTS: Record<MeasurementKind, { min: string; max: string; unit: string }> = {
   length: { min: 'lengthMin', max: 'lengthMax', unit: 'lengthUnit' },
   wingspan: { min: 'wingspanMin', max: 'wingspanMax', unit: 'wingspanUnit' },
+  legSpan: { min: 'legSpanMin', max: 'legSpanMax', unit: 'legSpanUnit' },
   height: { min: 'heightMin', max: 'heightMax', unit: 'heightUnit' },
   weight: { min: 'weightMin', max: 'weightMax', unit: 'weightUnit' },
   lifespan: { min: 'lifespanMin', max: 'lifespanMax', unit: 'lifespanUnit' },
@@ -183,6 +185,7 @@ export class AnimalForm {
   private activeUnits: Record<MeasurementKind, MeasurementUnit> = {
     length: 'cm',
     wingspan: 'cm',
+    legSpan: 'cm',
     height: 'cm',
     weight: 'kg',
     lifespan: 'year',
@@ -201,6 +204,9 @@ export class AnimalForm {
       wingspanMin: [null as number | null, rangeRules('wingspan')],
       wingspanMax: [null as number | null, rangeRules('wingspan')],
       wingspanUnit: ['cm' as MeasurementUnit],
+      legSpanMin: [null as number | null, rangeRules('legSpan')],
+      legSpanMax: [null as number | null, rangeRules('legSpan')],
+      legSpanUnit: ['cm' as MeasurementUnit],
       heightMin: [null as number | null, rangeRules('height')],
       heightMax: [null as number | null, rangeRules('height')],
       heightUnit: ['cm' as MeasurementUnit],
@@ -243,6 +249,16 @@ export class AnimalForm {
       WINGSPAN_CLASSES.includes(taxonomicClass as (typeof WINGSPAN_CLASSES)[number]) ||
       value.wingspanMin != null ||
       value.wingspanMax != null
+    );
+  });
+  showLegSpan = computed(() => {
+    this.formValue();
+    const value = this.form.getRawValue();
+    const taxonomicClass = (value.taxonomicClass ?? '').trim().toLowerCase();
+    return (
+      LEGSPAN_CLASSES.includes(taxonomicClass as (typeof LEGSPAN_CLASSES)[number]) ||
+      value.legSpanMin != null ||
+      value.legSpanMax != null
     );
   });
 
@@ -381,6 +397,8 @@ export class AnimalForm {
       lengthMmMax: this.canonical(v.lengthMax, 'length', v.lengthUnit ?? 'cm'),
       wingspanMmMin: this.canonical(v.wingspanMin, 'wingspan', v.wingspanUnit ?? 'cm'),
       wingspanMmMax: this.canonical(v.wingspanMax, 'wingspan', v.wingspanUnit ?? 'cm'),
+      legSpanMmMin: this.canonical(v.legSpanMin, 'legSpan', v.legSpanUnit ?? 'cm'),
+      legSpanMmMax: this.canonical(v.legSpanMax, 'legSpan', v.legSpanUnit ?? 'cm'),
       heightMmMin: this.canonical(v.heightMin, 'height', v.heightUnit ?? 'cm'),
       heightMmMax: this.canonical(v.heightMax, 'height', v.heightUnit ?? 'cm'),
       weightGramsMin: this.canonical(v.weightMin, 'weight', v.weightUnit ?? 'kg'),
@@ -443,6 +461,7 @@ export class AnimalForm {
     this.activeUnits = {
       length: 'cm',
       wingspan: 'cm',
+      legSpan: 'cm',
       height: 'cm',
       weight: 'kg',
       lifespan: 'year',
@@ -724,6 +743,7 @@ export class AnimalForm {
   private plausibilityInput(imported = this.importedFromWikipedia()): PlausibilityInput {
     const value = this.form.getRawValue();
     const lengthUnit = value.lengthUnit ?? 'cm';
+    const legSpanUnit = value.legSpanUnit ?? 'cm';
     const heightUnit = value.heightUnit ?? 'cm';
     const weightUnit = value.weightUnit ?? 'kg';
     const lifespanUnit = value.lifespanUnit ?? 'year';
@@ -733,6 +753,8 @@ export class AnimalForm {
       lengthMmMax: this.canonical(value.lengthMax, 'length', lengthUnit),
       wingspanMmMin: this.canonical(value.wingspanMin, 'wingspan', value.wingspanUnit ?? 'cm'),
       wingspanMmMax: this.canonical(value.wingspanMax, 'wingspan', value.wingspanUnit ?? 'cm'),
+      legSpanMmMin: this.canonical(value.legSpanMin, 'legSpan', legSpanUnit),
+      legSpanMmMax: this.canonical(value.legSpanMax, 'legSpan', legSpanUnit),
       heightMmMin: this.canonical(value.heightMin, 'height', heightUnit),
       heightMmMax: this.canonical(value.heightMax, 'height', heightUnit),
       weightGramsMin: this.canonical(value.weightMin, 'weight', weightUnit),
@@ -741,6 +763,7 @@ export class AnimalForm {
       lifespanMonthsMax: this.canonical(value.lifespanMax, 'lifespan', lifespanUnit),
       lengthUnit: lengthUnit as PlausibilityInput['lengthUnit'],
       wingspanUnit: (value.wingspanUnit ?? 'cm') as PlausibilityInput['wingspanUnit'],
+      legSpanUnit: legSpanUnit as PlausibilityInput['legSpanUnit'],
       heightUnit: heightUnit as PlausibilityInput['heightUnit'],
       weightUnit: weightUnit as PlausibilityInput['weightUnit'],
       lifespanUnit: lifespanUnit as PlausibilityInput['lifespanUnit'],
@@ -755,6 +778,7 @@ export class AnimalForm {
       taxonomicClass: 'taxonomicClass',
       length: 'lengthMax',
       wingspan: 'wingspanMax',
+      legSpan: 'legSpanMax',
       height: 'heightMax',
       weight: 'weightMax',
       lifespan: 'lifespanMax',
@@ -970,6 +994,11 @@ export class AnimalForm {
           'wingspan',
           animal.wingspanMmMin ?? null,
           animal.wingspanMmMax ?? null,
+        );
+        this.setMeasurementValues(
+          'legSpan',
+          animal.legSpanMmMin ?? null,
+          animal.legSpanMmMax ?? null,
         );
         this.setMeasurementValues('height', animal.heightMmMin, animal.heightMmMax);
         this.setMeasurementValues('weight', animal.weightGramsMin, animal.weightGramsMax);

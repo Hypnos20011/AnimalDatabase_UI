@@ -156,6 +156,12 @@
               detailAnimal.wingspanMmMax ?? null,
               'wingspan'
             );
+          @let legSpan =
+            measurement(
+              detailAnimal.legSpanMmMin ?? null,
+              detailAnimal.legSpanMmMax ?? null,
+              'legSpan'
+            );
           @let shoulderHeight =
             measurement(detailAnimal.heightMmMin, detailAnimal.heightMmMax, 'height');
           @let weight =
@@ -203,6 +209,12 @@
                 <div class="fact stat" [class.is-empty]="!wingspan">
                   <dt>{{ i18n.t('detail.wingspan') }}</dt>
                   <dd>{{ wingspan || emptyStatText }}</dd>
+                </div>
+              }
+              @if (legSpan || (admin.unlocked() && isLegSpanClass(detailAnimal.taxonomicClass))) {
+                <div class="fact stat" [class.is-empty]="!legSpan">
+                  <dt>{{ i18n.t('detail.legSpan') }}</dt>
+                  <dd>{{ legSpan || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || shoulderHeight) {

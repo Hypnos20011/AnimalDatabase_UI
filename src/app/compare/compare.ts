@@ -80,6 +80,9 @@ export class Compare implements OnInit {
     const hasWingspan = animals.some(
       (animal) => animal.wingspanMmMin != null || animal.wingspanMmMax != null,
     );
+    const hasLegSpan = animals.some(
+      (animal) => animal.legSpanMmMin != null || animal.legSpanMmMax != null,
+    );
     const spec: { key: string; label: TranslationKey; value: (a: Animal) => string }[] = [
       {
         key: 'scientificName',
@@ -114,6 +117,16 @@ export class Compare implements OnInit {
               label: 'detail.wingspan' as TranslationKey,
               value: (a: Animal) =>
                 range(a.wingspanMmMin ?? null, a.wingspanMmMax ?? null, 'wingspan'),
+            },
+          ]
+        : []),
+      ...(hasLegSpan
+        ? [
+            {
+              key: 'legSpan',
+              label: 'detail.legSpan' as TranslationKey,
+              value: (a: Animal) =>
+                range(a.legSpanMmMin ?? null, a.legSpanMmMax ?? null, 'legSpan'),
             },
           ]
         : []),
