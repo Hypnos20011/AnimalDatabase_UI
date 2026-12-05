@@ -1,7 +1,13 @@
 import { Animal } from '../animal-model/animal.model';
 import { TopSearch } from '../animal-model/top-search.model';
 import { classCounts, habitatCounts, mapTopSearchCards, riskBadge } from './home-data';
-import { longestLivedAnimals, mostAtRisk, tiniestAnimals, tiniestByWingspan } from './themes';
+import {
+  longestLivedAnimals,
+  mostAtRisk,
+  tiniestAnimals,
+  tiniestByLegSpan,
+  tiniestByWingspan,
+} from './themes';
 
 function animal(id: number, patch: Partial<Animal> = {}): Animal {
   return {
@@ -14,6 +20,8 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
     lengthMmMax: null,
     wingspanMmMin: null,
     wingspanMmMax: null,
+    legSpanMmMin: null,
+    legSpanMmMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     thumbnailUrl: null,
@@ -83,6 +91,23 @@ describe('home data selectors', () => {
     expect(tiniestAnimals(animals, 'en').map((item) => item.id)).toEqual([2, 3]);
   });
 
+  it('selects public tiny leg spans by upper bound without mixing in other measures', () => {
+    const animals = [
+      animal(1, { legSpanMmMin: 120 }),
+      animal(2, { legSpanMmMin: 50, legSpanMmMax: 80 }),
+      animal(3, { commonName: 'Aardvark', legSpanMmMax: 80 }),
+      animal(4, { legSpanMmMax: 150 }),
+      animal(5, { legSpanMmMax: 151 }),
+      animal(6),
+      animal(7, { legSpanMmMax: Number.NaN }),
+      animal(8, { legSpanMmMax: 20, status: 'pending' }),
+      animal(9, { lengthMmMax: 60 }),
+      animal(10, { wingspanMmMax: 40 }),
+    ];
+
+    expect(tiniestByLegSpan(animals, 'en').map((item) => item.id)).toEqual([3, 2, 1, 4]);
+  });
+
   it('sorts longest lifespans first and includes 360 months but not 359 or 12', () => {
     const animals = [
       animal(1, { lifespanMonthsMax: 480 }),
@@ -100,6 +125,7 @@ describe('home data selectors', () => {
   it('returns empty theme selections for empty input', () => {
     expect(mostAtRisk([], 'en')).toEqual([]);
     expect(tiniestAnimals([], 'en')).toEqual([]);
+    expect(tiniestByLegSpan([], 'en')).toEqual([]);
     expect(tiniestByWingspan([], 'en')).toEqual([]);
     expect(longestLivedAnimals([], 'en')).toEqual([]);
   });
