@@ -9,46 +9,16 @@
 </div>
 
 <div class="toolbar">
-  <div class="search-wrap">
-    <input
-      #searchInput
-      type="search"
-      class="search"
-      [attr.aria-label]="i18n.t('list.search.label')"
-      [attr.aria-keyshortcuts]="'/'"
-      [attr.title]="i18n.t('list.shortcuts.hint')"
-      [placeholder]="i18n.t('list.search.placeholder')"
-      [value]="query()"
-      (input)="onQueryChange($any($event.target).value)"
-    />
-    <span class="visually-hidden">{{ i18n.t('list.shortcuts.hint') }}</span>
-
-    @if (query().trim().length >= 2 && suggestions().length > 0) {
-      <ul class="suggestions">
-        @for (animal of suggestions(); track animal.id) {
-          <li tabindex="0" (click)="selectAnimal(animal)" (keydown.enter)="selectAnimal(animal)">
-            @if (getThumbnail(animal); as thumb) {
-              <img
-                class="thumb"
-                [src]="thumb"
-                [attr.srcset]="srcset(thumb)"
-                sizes="44px"
-                [alt]="animal.commonName"
-                decoding="async"
-                (error)="$any($event.target).style.visibility = 'hidden'"
-              />
-            }
-            <div class="suggestion-text">
-              <strong>{{ animal.commonName }}</strong>
-              @if (animal.scientificName) {
-                <em class="sci"> · {{ animal.scientificName }}</em>
-              }
-            </div>
-          </li>
-        }
-      </ul>
-    }
-  </div>
+  <app-animal-search-box
+    [(value)]="query"
+    [suggestions]="suggestions()"
+    [placeholder]="i18n.t('list.search.placeholder')"
+    [inputLabel]="i18n.t('list.search.label')"
+    [hint]="i18n.t('list.shortcuts.hint')"
+    [ariaKeyshortcuts]="'/'"
+    [title]="i18n.t('list.shortcuts.hint')"
+    (suggestionChosen)="selectAnimal($event)"
+  />
 
   <div class="filter-bar">
     <button type="button" class="filter-toggle btn btn-secondary" (click)="filtersOpen.set(true)">

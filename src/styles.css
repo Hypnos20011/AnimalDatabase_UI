@@ -1238,6 +1238,10 @@ app-animal-detail .review-note {
   border-radius: var(--radius);
 }
 
+.suggestions[hidden] {
+  display: none;
+}
+
 .suggestions li {
   display: flex;
   align-items: center;
@@ -1248,8 +1252,9 @@ app-animal-detail .review-note {
 }
 
 .suggestions li:hover,
-.suggestions li:focus {
+.suggestions li[aria-selected='true'] {
   background: var(--color-accent-soft);
+  box-shadow: inset 2px 0 var(--color-accent);
 }
 
 .suggestions .thumb {
@@ -1262,6 +1267,10 @@ app-animal-detail .review-note {
 }
 
 @media (max-width: 600px) {
+  .suggestions {
+    max-height: min(360px, 50vh);
+  }
+
   .modal-backdrop {
     align-items: flex-end;
     padding: 0;

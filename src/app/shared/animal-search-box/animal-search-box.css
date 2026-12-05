@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.search-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.suggestion-text {
+  min-width: 0;
+}
+
+:host-context(.home-search) .suggestion-text strong,
+:host-context(.home-search) .suggestion-text .sci {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -31,6 +31,8 @@ export const fr: Record<TranslationKey, string> = {
   'list.search.label': 'Rechercher des animaux',
   'list.search.placeholder': 'Rechercher un nom, un habitat ou une aire...',
   'list.shortcuts.hint': '/ recherche · R hasard',
+  'search.suggestions.one': '{count} suggestion disponible',
+  'search.suggestions.other': '{count} suggestions disponibles',
   'list.filters': 'Filtres',
   'list.clearAll': 'Tout effacer',
   'list.sortBy': 'Trier par',

@@ -29,6 +29,8 @@ export const en = {
   'list.search.label': 'Search animals',
   'list.search.placeholder': 'Search name, habitat or range...',
   'list.shortcuts.hint': '/ to search · R for random',
+  'search.suggestions.one': '{count} suggestion available',
+  'search.suggestions.other': '{count} suggestions available',
   'list.filters': 'Filters',
   'list.clearAll': 'Clear all',
   'list.sortBy': 'Sort by',

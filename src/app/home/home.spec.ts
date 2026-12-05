@@ -95,21 +95,27 @@ describe('Home', () => {
     options: {
       animals?: Animal[];
       catalogRequest?: Observable<Animal[]>;
+      catalogByLanguage?: (language: string) => Observable<Animal[]>;
       topSearchRequest?: Observable<TopSearch[]>;
       topSearches?: TopSearch[];
+      recordRequest?: () => Observable<void>;
       routes?: Routes;
     } = {},
   ) {
     const animals = options.animals ?? catalogAnimals;
-    const publicAnimals = vi.fn(() => options.catalogRequest ?? of(animals));
+    const publicAnimals = vi.fn(
+      (language: string) =>
+        options.catalogByLanguage?.(language) ?? options.catalogRequest ?? of(animals),
+    );
     const getTop = vi.fn(() => options.topSearchRequest ?? of(options.topSearches ?? topSearches));
+    const record = vi.fn(() => options.recordRequest?.() ?? of(undefined));
     const days = signal<TopSearchDays>(30);
     TestBed.configureTestingModule({
       imports: [Home],
       providers: [
         provideRouter(options.routes ?? []),
         { provide: AnimalCatalogService, useValue: { publicAnimals } },
-        { provide: SearchService, useValue: { getTop } },
+        { provide: SearchService, useValue: { getTop, record } },
         { provide: AnimalListState, useValue: { topSearchDays: days } },
         { provide: FavoritesService, useValue: favoriteItems },
         { provide: RecentlyViewedService, useValue: recent },
@@ -124,6 +130,7 @@ describe('Home', () => {
       element: fixture.nativeElement as HTMLElement,
       publicAnimals,
       getTop,
+      record,
       days,
       router: TestBed.inject(Router),
       i18n: TestBed.inject(LanguageService),
@@ -260,17 +267,89 @@ describe('Home', () => {
     expect(element.querySelector('.featured')).not.toBeNull();
   });
 
-  it('navigates a submitted home search to the filtered animal list', async () => {
-    const { element, router } = await setup();
+  it('keeps unhighlighted Enter and the Search button on the filtered-list fallback', async () => {
+    const { element, router, record } = await setup();
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const input = element.querySelector<HTMLInputElement>('#home-search-input')!;
     input.value = '  aye-aye  ';
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    input.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
     element
       .querySelector('form.home-search')!
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
     expect(navigate).toHaveBeenCalledWith(['/animals'], { queryParams: { q: 'aye-aye' } });
+    expect(record).not.toHaveBeenCalled();
+
+    navigate.mockClear();
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    element.querySelector<HTMLButtonElement>('.home-search button[type="submit"]')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/animals'], { queryParams: { q: null } });
+  });
+
+  it('shows public name suggestions and navigates after a best-effort search log', async () => {
+    const { fixture, element, router, record } = await setup({
+      animals: [
+        animal(1, { commonName: 'Okapi', scientificName: 'Okapia johnstoni' }),
+        animal(2, { commonName: 'Armadillo', scientificName: 'Dasypus novemcinctus' }),
+        animal(3, { commonName: 'Hidden animal', status: 'pending' }),
+      ],
+      recordRequest: () => throwError(() => new Error('429 Too Many Requests')),
+    });
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const input = element.querySelector<HTMLInputElement>('#home-search-input')!;
+
+    expect(input.getAttribute('role')).toBe('combobox');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    input.focus();
+    input.value = 'o';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('[role="option"]')).toBeNull();
+
+    input.value = '  OKA';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    const option = element.querySelector<HTMLElement>('[role="option"]')!;
+    expect(option.textContent).toContain('Okapi');
+    expect(option.textContent).toContain('Okapia johnstoni');
+    expect(option.textContent).not.toContain('Hidden animal');
+
+    option.click();
+
+    expect(record).toHaveBeenCalledWith('  OKA', 1);
+    expect(navigate).toHaveBeenCalledWith(['/animals', 1]);
+    expect(record.mock.invocationCallOrder[0]).toBeLessThan(navigate.mock.invocationCallOrder[0]);
+    expect(element.textContent).not.toContain('429');
+  });
+
+  it('refreshes home suggestions when the language changes', async () => {
+    const english = [animal(1, { commonName: 'Gray wolf', scientificName: 'Canis lupus' })];
+    const german = [animal(1, { commonName: 'Grauwolf', scientificName: 'Canis lupus' })];
+    const { fixture, element, publicAnimals, i18n } = await setup({
+      catalogByLanguage: (language) => of(language === 'de' ? german : english),
+    });
+    const input = element.querySelector<HTMLInputElement>('#home-search-input')!;
+    input.focus();
+    input.value = 'gray';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('[role="option"]')?.textContent).toContain('Gray wolf');
+
+    i18n.setLanguage('de');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(publicAnimals).toHaveBeenLastCalledWith('de');
+    expect(element.querySelector('[role="option"]')).toBeNull();
+
+    input.value = 'grau';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(element.querySelector('[role="option"]')?.textContent).toContain('Grauwolf');
+    i18n.setLanguage('en');
   });
 
   it('shows recent and favorite rows only for catalog animals in service order', async () => {

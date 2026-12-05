@@ -209,7 +209,7 @@ describe('AnimalsList canonical measurements', () => {
     list.toggleType();
     list.onSortChange('weight-desc');
     expect(names(list.sortedAnimals())).toEqual(['Range', 'Boundary', 'Max', 'Min']);
-    list.onQueryChange('boundary');
+    list.query.set('boundary');
     expect(names(list.sortedAnimals())).toEqual(['Boundary']);
   });
 
