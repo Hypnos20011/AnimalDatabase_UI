@@ -338,6 +338,7 @@ export const de: Record<TranslationKey, string> = {
   'home.atRisk': 'Am stärksten gefährdet',
   'home.tiny': 'Winzlinge',
   'home.tiny.value': 'Bis zu {length}',
+  'home.tiny.wingspanValue': 'Spannweite bis zu {span}',
   'home.longest': 'Am längsten lebend',
   'home.longest.value.one': 'Bis zu {count} Jahr',
   'home.longest.value.other': 'Bis zu {count} Jahre',
@@ -352,6 +353,9 @@ export const de: Record<TranslationKey, string> = {
   'collection.atRisk.intro':
     'Tiere, die auf der Roten Liste der IUCN als stark gefährdet, vom Aussterben bedroht oder in der Natur ausgestorben eingestuft sind.',
   'collection.tiny.intro': 'Tiere mit einer Körperlänge von höchstens 15 cm, die kürzesten zuerst.',
+  'collection.tiny.intro.wingspan':
+    'Tiere mit einer Spannweite von höchstens 15 cm, die kürzesten zuerst.',
+  'collection.tiny.measure': 'Maß',
   'collection.longest.intro':
     'Tiere mit einer Lebenserwartung von mindestens 30 Jahren, die längsten zuerst.',
   'collection.count.one': '{count} Tier',

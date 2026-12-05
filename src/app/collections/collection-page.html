@@ -2,7 +2,28 @@
   <div class="collection-page">
     <header class="collection-header">
       <h1>{{ i18n.t(theme.titleKey) }}</h1>
-      <p>{{ i18n.t(theme.introKey) }}</p>
+      <p>{{ i18n.t(introKey(theme)) }}</p>
+      @if (theme.slug === 'tiny') {
+        <div
+          class="collection-measure-switch"
+          role="radiogroup"
+          [attr.aria-label]="i18n.t('collection.tiny.measure')"
+          (keydown)="onMeasureKeydown($event)"
+        >
+          @for (measure of tinyMeasures; track measure.queryValue) {
+            <button
+              type="button"
+              role="radio"
+              class="collection-measure-button"
+              [attr.aria-checked]="selectedMeasure().queryValue === measure.queryValue"
+              [attr.tabindex]="selectedMeasure().queryValue === measure.queryValue ? 0 : -1"
+              (click)="selectMeasure(measure.queryValue)"
+            >
+              {{ i18n.t(measure.labelKey) }}
+            </button>
+          }
+        </div>
+      }
     </header>
 
     @if (loading()) {

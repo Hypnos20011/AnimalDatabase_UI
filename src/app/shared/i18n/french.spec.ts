@@ -49,6 +49,34 @@ describe('French', () => {
     expect(i18n.t('detail.wingspan')).toBe('Envergure');
   });
 
+  it('translates the tiny collection measure labels, intro and metric in all languages', () => {
+    const i18n = TestBed.inject(LanguageService);
+
+    i18n.setLanguage('en');
+    expect(i18n.t('home.tiny')).toBe('Tiny ones');
+    expect(i18n.t('collection.tiny.measure')).toBe('Measure');
+    expect(i18n.t('collection.tiny.intro.wingspan')).toBe(
+      'Animals with a wingspan of 15 cm or less, shortest first.',
+    );
+    expect(i18n.t('home.tiny.wingspanValue', { span: '12 cm' })).toBe('Wingspan up to 12 cm');
+
+    i18n.setLanguage('de');
+    expect(i18n.t('home.tiny')).toBe('Winzlinge');
+    expect(i18n.t('collection.tiny.measure')).toBe('Maß');
+    expect(i18n.t('collection.tiny.intro.wingspan')).toBe(
+      'Tiere mit einer Spannweite von höchstens 15 cm, die kürzesten zuerst.',
+    );
+    expect(i18n.t('home.tiny.wingspanValue', { span: '12 cm' })).toBe('Spannweite bis zu 12 cm');
+
+    i18n.setLanguage('fr');
+    expect(i18n.t('home.tiny')).toBe('Tout petits');
+    expect(i18n.t('collection.tiny.measure')).toBe('Mesure');
+    expect(i18n.t('collection.tiny.intro.wingspan')).toBe(
+      'Animaux dont l’envergure ne dépasse pas 15 cm, du plus court au plus long.',
+    );
+    expect(i18n.t('home.tiny.wingspanValue', { span: '12 cm' })).toBe('Envergure jusqu’à 12 cm');
+  });
+
   it('translates the plural habitat type labels in all supported languages', () => {
     const i18n = TestBed.inject(LanguageService);
     i18n.setLanguage('en');

@@ -67,6 +67,8 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
     iucnStatus: null,
     lengthMmMin: null,
     lengthMmMax: null,
+    wingspanMmMin: null,
+    wingspanMmMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     thumbnailUrl: `https://upload.wikimedia.org/example-${id}.jpg`,
@@ -174,10 +176,16 @@ describe('Home', () => {
           lengthMmMax: 150,
           lifespanMonthsMax: 360,
         }),
+        animal(3, {
+          commonName: 'Privet hawk moth',
+          wingspanMmMin: 90,
+          wingspanMmMax: 120,
+        }),
       ],
     });
     const seeAll = (headingId: string) =>
       element.querySelector(`#${headingId}`)?.closest('.theme-row')?.querySelector('.see-all');
+    const tinyRow = element.querySelector('#tiny-heading')?.closest('.theme-row');
 
     expect(seeAll('risk-heading')?.getAttribute('href')).toBe('/collections/at-risk');
     expect(seeAll('tiny-heading')?.getAttribute('href')).toBe('/collections/tiny');
@@ -186,6 +194,9 @@ describe('Home', () => {
     expect(seeAll('tiny-heading')?.getAttribute('href')).not.toContain('?');
     expect(seeAll('longest-heading')?.getAttribute('href')).not.toContain('?');
     expect(element.querySelector('#tiny-heading')?.textContent).toBe('Tiny ones');
+    expect(tinyRow?.querySelectorAll('.card-name')).toHaveLength(1);
+    expect(tinyRow?.textContent).not.toContain('Privet hawk moth');
+    expect(element.querySelector('.collection-measure-switch')).toBeNull();
   });
 
   it('keeps Top searches in a single row and scrolls card rows immediately for reduced motion', async () => {

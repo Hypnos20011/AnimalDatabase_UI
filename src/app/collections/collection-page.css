@@ -25,6 +25,44 @@
   line-height: 1.6;
 }
 
+.collection-measure-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 0.85rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.collection-measure-button {
+  min-height: 44px;
+  padding-inline: 1rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.collection-measure-button:hover {
+  background: var(--color-surface-muted);
+}
+
+.collection-measure-button[aria-checked='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.collection-measure-button:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 .collection-count {
   margin: 0 0 0.75rem;
 }

@@ -336,6 +336,7 @@ export const fr: Record<TranslationKey, string> = {
   'home.atRisk': 'Les plus menacés',
   'home.tiny': 'Tout petits',
   'home.tiny.value': 'Jusqu’à {length}',
+  'home.tiny.wingspanValue': 'Envergure jusqu’à {span}',
   'home.longest': 'Les plus longévifs',
   'home.longest.value.one': 'Jusqu’à {count} an',
   'home.longest.value.other': 'Jusqu’à {count} ans',
@@ -351,6 +352,9 @@ export const fr: Record<TranslationKey, string> = {
     'Animaux classés en danger, en danger critique ou éteints à l’état sauvage sur la Liste rouge de l’UICN.',
   'collection.tiny.intro':
     'Animaux dont la longueur corporelle ne dépasse pas 15 cm, du plus court au plus long.',
+  'collection.tiny.intro.wingspan':
+    'Animaux dont l’envergure ne dépasse pas 15 cm, du plus court au plus long.',
+  'collection.tiny.measure': 'Mesure',
   'collection.longest.intro':
     'Animaux dont l’espérance de vie atteint au moins 30 ans, du plus long au plus court.',
   'collection.count.one': '{count} animal',

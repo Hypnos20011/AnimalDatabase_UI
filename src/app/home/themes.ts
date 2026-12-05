@@ -28,6 +28,14 @@ export interface ThemeDefinition {
   introKey: TranslationKey;
 }
 
+export interface TinyMeasureDefinition {
+  queryValue: 'length' | 'wingspan';
+  labelKey: TranslationKey;
+  introKey: TranslationKey;
+  selector: ThemeDefinition['selector'];
+  formatMetric: ThemeDefinition['formatMetric'];
+}
+
 export function mostAtRisk(animals: readonly Animal[], language: string): Animal[] {
   return animals
     .filter(
@@ -51,6 +59,43 @@ export function tiniestAnimals(animals: readonly Animal[], language: string): An
         representativeLength(left) - representativeLength(right) ||
         compareNames(left, right, language),
     );
+}
+
+export function tiniestByWingspan(animals: readonly Animal[], language: string): Animal[] {
+  return animals
+    .filter((animal) => {
+      const wingspan = animal.wingspanMmMax ?? animal.wingspanMmMin;
+      return isPublicAnimal(animal) && Number.isFinite(wingspan) && wingspan! <= TINY_LENGTH_MM_MAX;
+    })
+    .sort(
+      (left, right) =>
+        representativeWingspan(left) - representativeWingspan(right) ||
+        compareNames(left, right, language),
+    );
+}
+
+export const TINY_MEASURES = [
+  {
+    queryValue: 'length',
+    labelKey: 'detail.bodyLength',
+    introKey: 'collection.tiny.intro',
+    selector: tiniestAnimals,
+    formatMetric: formatLength,
+  },
+  {
+    queryValue: 'wingspan',
+    labelKey: 'detail.wingspan',
+    introKey: 'collection.tiny.intro.wingspan',
+    selector: tiniestByWingspan,
+    formatMetric: formatWingspan,
+  },
+] as const satisfies readonly TinyMeasureDefinition[];
+
+export type TinyMeasure = (typeof TINY_MEASURES)[number];
+
+export function tinyMeasureForQuery(queryValue: string | undefined): TinyMeasure {
+  const selected = TINY_MEASURES.find((measure) => measure.queryValue === queryValue);
+  return selected ?? TINY_MEASURES[0];
 }
 
 export function longestLivedAnimals(animals: readonly Animal[], language: string): Animal[] {
@@ -115,6 +160,18 @@ function formatLength(animal: Animal, i18n: LanguageService): string {
   return i18n.t('home.tiny.value', { length: range });
 }
 
+function formatWingspan(animal: Animal, i18n: LanguageService): string {
+  const wingspan = animal.wingspanMmMax ?? animal.wingspanMmMin!;
+  const range = formatMeasurementRange(
+    wingspan,
+    wingspan,
+    'wingspan',
+    i18n.language(),
+    unitWords(i18n),
+  );
+  return i18n.t('home.tiny.wingspanValue', { span: range });
+}
+
 function formatLifespan(animal: Animal, i18n: LanguageService): string {
   return i18n.tPlural('home.longest.value', Math.round(representativeLifespan(animal) / 12));
 }
@@ -128,6 +185,10 @@ function unitWords(i18n: LanguageService) {
 
 function representativeLength(animal: Animal): number {
   return (animal.lengthMmMax ?? animal.lengthMmMin)!;
+}
+
+function representativeWingspan(animal: Animal): number {
+  return (animal.wingspanMmMax ?? animal.wingspanMmMin)!;
 }
 
 function representativeLifespan(animal: Animal): number {
