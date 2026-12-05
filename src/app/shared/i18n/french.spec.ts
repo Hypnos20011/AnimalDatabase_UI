@@ -77,6 +77,16 @@ describe('French', () => {
     expect(i18n.t('home.tiny.wingspanValue', { span: '12 cm' })).toBe('Envergure jusqu’à 12 cm');
   });
 
+  it('translates the leg span label in all supported languages', () => {
+    const i18n = TestBed.inject(LanguageService);
+    i18n.setLanguage('en');
+    expect(i18n.t('detail.legSpan')).toBe('Leg span');
+    i18n.setLanguage('de');
+    expect(i18n.t('detail.legSpan')).toBe('Beinspannweite');
+    i18n.setLanguage('fr');
+    expect(i18n.t('detail.legSpan')).toBe('Envergure des pattes');
+  });
+
   it('translates the plural habitat type labels in all supported languages', () => {
     const i18n = TestBed.inject(LanguageService);
     i18n.setLanguage('en');

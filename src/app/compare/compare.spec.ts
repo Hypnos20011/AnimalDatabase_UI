@@ -23,6 +23,8 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     lengthMmMax: null,
     wingspanMmMin: null,
     wingspanMmMax: null,
+    legSpanMmMin: null,
+    legSpanMmMax: null,
     heightMmMin: null,
     heightMmMax: null,
     weightGramsMin: null,
@@ -238,6 +240,29 @@ describe('Compare', () => {
     const { element } = await setup('/compare', getById);
 
     expect(element.querySelector('tr[data-row="wingspan"]')).toBeNull();
+  });
+
+  it('shows a leg span row with an unknown value for the other animal', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const legacy: Partial<Animal> = { ...axolotl };
+    delete legacy.legSpanMmMin;
+    delete legacy.legSpanMmMax;
+    const getById = vi.fn((id: number) =>
+      of(id === 1 ? { ...okapi, legSpanMmMax: 300 } : (legacy as Animal)),
+    );
+    const { element, row } = await setup('/compare', getById);
+
+    expect(element.querySelector('tr[data-row="legSpan"] th')?.textContent?.trim()).toBe(
+      'Leg span',
+    );
+    expect(row('legSpan')).toEqual(['up to 30 cm', 'Unknown']);
+  });
+
+  it('hides the leg span row when neither animal has a value', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const { element } = await setup();
+
+    expect(element.querySelector('tr[data-row="legSpan"]')).toBeNull();
   });
 
   it('shows thumbnails contained in a transparent 3:2 frame', async () => {

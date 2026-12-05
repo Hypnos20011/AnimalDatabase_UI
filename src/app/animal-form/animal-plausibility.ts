@@ -8,6 +8,7 @@ export type PlausibilityField =
   | 'taxonomicClass'
   | 'length'
   | 'wingspan'
+  | 'legSpan'
   | 'height'
   | 'weight'
   | 'lifespan'
@@ -20,6 +21,8 @@ export interface PlausibilityInput {
   lengthMmMax: number | null;
   wingspanMmMin: number | null;
   wingspanMmMax: number | null;
+  legSpanMmMin: number | null;
+  legSpanMmMax: number | null;
   heightMmMin: number | null;
   heightMmMax: number | null;
   weightGramsMin: number | null;
@@ -28,6 +31,7 @@ export interface PlausibilityInput {
   lifespanMonthsMax: number | null;
   lengthUnit: 'mm' | 'cm' | 'm';
   wingspanUnit: 'mm' | 'cm' | 'm';
+  legSpanUnit: 'mm' | 'cm' | 'm';
   heightUnit: 'mm' | 'cm' | 'm';
   weightUnit: 'g' | 'kg';
   lifespanUnit: 'month' | 'year';
@@ -63,12 +67,15 @@ export const PLAUSIBILITY_LIMITS: Record<string, ClassLimits> = {
 
 export const WINGSPAN_CLASSES = ['bird', 'invertebrate'] as const;
 export const WINGSPAN_LIMITS_MM: Record<string, number> = { bird: 4000, invertebrate: 450 };
+export const LEGSPAN_CLASSES = ['invertebrate'] as const;
+export const LEGSPAN_LIMITS_MM: Record<string, number> = { invertebrate: 4500 };
 
 const FIELD_ORDER: PlausibilityField[] = [
   'general',
   'taxonomicClass',
   'length',
   'wingspan',
+  'legSpan',
   'height',
   'weight',
   'lifespan',
@@ -255,6 +262,8 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
   const lengthMax = finiteValue(input.lengthMmMax);
   const wingspanMin = finiteValue(input.wingspanMmMin);
   const wingspanMax = finiteValue(input.wingspanMmMax);
+  const legSpanMin = finiteValue(input.legSpanMmMin);
+  const legSpanMax = finiteValue(input.legSpanMmMax);
   const heightMin = finiteValue(input.heightMmMin);
   const heightMax = finiteValue(input.heightMmMax);
   const weightMin = finiteValue(input.weightGramsMin);
@@ -448,6 +457,58 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
     );
   }
 
+  if (
+    legSpanMax !== null &&
+    animalClass &&
+    LEGSPAN_CLASSES.includes(animalClass as (typeof LEGSPAN_CLASSES)[number]) &&
+    legSpanMax > LEGSPAN_LIMITS_MM[animalClass]
+  ) {
+    const limit = LEGSPAN_LIMITS_MM[animalClass];
+    warnings.push(
+      warning(
+        'legSpanOutOfRange',
+        'legSpan',
+        'warn',
+        `Did you mean to write ${displayMeasurement(legSpanMax, 'legSpan', input.legSpanUnit)} as the maximum leg span?`,
+        `That is above the usual maximum leg span of ${displayMeasurement(limit, 'legSpan', input.legSpanUnit)} for a ${animalClass}.`,
+        [animalClass, legSpanMax, limit],
+        1,
+      ),
+    );
+  }
+
+  if (legSpanMax !== null && lengthMax !== null && legSpanMax < lengthMax) {
+    warnings.push(
+      warning(
+        'legSpanLengthMismatch',
+        'legSpan',
+        'warn',
+        `Did you mean to write ${displayMeasurement(legSpanMax, 'legSpan', input.legSpanUnit)} as the maximum leg span?`,
+        'The maximum leg span cannot be shorter than the body length; check the units.',
+        [animalClass, legSpanMax, lengthMax],
+        2,
+      ),
+    );
+  }
+
+  if (
+    animalClass &&
+    !LEGSPAN_CLASSES.includes(animalClass as (typeof LEGSPAN_CLASSES)[number]) &&
+    (legSpanMin !== null || legSpanMax !== null)
+  ) {
+    warnings.push(
+      warning(
+        'legSpanUnusualForClass',
+        'legSpan',
+        'warn',
+        `Did you mean to enter a leg span for a ${animalClass}?`,
+        'Leg span is normally recorded for spiders, harvestmen and other invertebrates.',
+        [animalClass, legSpanMin, legSpanMax],
+        3,
+      ),
+    );
+  }
+
   if (limits && lengthMax !== null && lengthMax > 0 && weightMax !== null && weightMax > 0) {
     const ratio = (weightMax * 1e6) / lengthMax ** 3;
     if (ratio > 600 || ratio < 0.05) {
@@ -467,6 +528,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
 
   addSpreadWarning(warnings, 'length', lengthMin, lengthMax, input.lengthUnit, 15, 7);
   addSpreadWarning(warnings, 'wingspan', wingspanMin, wingspanMax, input.wingspanUnit, 15, 7);
+  addSpreadWarning(warnings, 'legSpan', legSpanMin, legSpanMax, input.legSpanUnit, 15, 7);
   addSpreadWarning(warnings, 'height', heightMin, heightMax, input.heightUnit, 15, 7);
   addSpreadWarning(warnings, 'weight', weightMin, weightMax, input.weightUnit, 40, 7);
   addSpreadWarning(warnings, 'lifespan', lifespanMin, lifespanMax, input.lifespanUnit, 15, 7);
@@ -556,6 +618,8 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
       lengthMax,
       wingspanMin,
       wingspanMax,
+      legSpanMin,
+      legSpanMax,
       heightMin,
       heightMax,
       weightMin,
@@ -631,7 +695,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
 
 function addSpreadWarning(
   warnings: Array<PlausibilityWarning & { ruleOrder: number }>,
-  field: 'length' | 'wingspan' | 'height' | 'weight' | 'lifespan',
+  field: 'length' | 'wingspan' | 'legSpan' | 'height' | 'weight' | 'lifespan',
   min: number | null,
   max: number | null,
   unit: MeasurementUnit,
@@ -641,12 +705,13 @@ function addSpreadWarning(
   if (min === null || max === null || min <= 0 || max <= 0 || max / min <= threshold) return;
   const ratio = max / min;
   const kind = field as MeasurementKind;
+  const fieldLabel = field === 'legSpan' ? 'leg span' : field;
   warnings.push(
     warning(
       'rangeSpread',
       field,
       'warn',
-      `Did you mean to write ${displayMeasurement(min, kind, unit)} to ${displayMeasurement(max, kind, unit)} as the ${field}?`,
+      `Did you mean to write ${displayMeasurement(min, kind, unit)} to ${displayMeasurement(max, kind, unit)} as the ${fieldLabel}?`,
       `The maximum is ${String(Number(ratio.toPrecision(3)))} times the minimum; check the units.`,
       [min, max, threshold],
       ruleOrder,

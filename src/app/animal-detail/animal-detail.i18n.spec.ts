@@ -336,6 +336,30 @@ describe('AnimalDetail translation', () => {
     });
   }
 
+  for (const { language, label, value } of [
+    { language: 'en', label: 'Leg span', value: 'up to 30 cm' },
+    { language: 'de', label: 'Beinspannweite', value: 'bis zu 30 cm' },
+    { language: 'fr', label: 'Envergure des pattes', value: 'jusqu’à 30 cm' },
+  ]) {
+    it(`shows the leg span fact in ${language} when present`, async () => {
+      localStorage.setItem('language', language);
+      const { element, openDetails } = await render({
+        animal: {
+          ...okapi,
+          taxonomicClass: 'invertebrate',
+          legSpanMmMin: null,
+          legSpanMmMax: 300,
+        },
+      });
+      openDetails();
+      const fact = Array.from(element.querySelectorAll('.facts .fact')).find(
+        (item) => item.querySelector('dt')?.textContent?.trim() === label,
+      );
+
+      expect(fact?.querySelector('dd')?.textContent?.trim()).toBe(value);
+    });
+  }
+
   it('hides an empty lifespan for visitors instead of translating unknown', async () => {
     localStorage.setItem('language', 'de');
     const { element } = await render({

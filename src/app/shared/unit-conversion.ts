@@ -1,7 +1,7 @@
 import { RangeWords, formatRange } from './format-range';
 import { WordUnit } from './plural';
 
-export type MeasurementKind = 'length' | 'wingspan' | 'height' | 'weight' | 'lifespan';
+export type MeasurementKind = 'length' | 'wingspan' | 'legSpan' | 'height' | 'weight' | 'lifespan';
 export type MeasurementUnit = 'mm' | 'cm' | 'm' | 'g' | 'kg' | 'month' | 'year';
 
 export interface MeasurementUnitWords {
@@ -12,6 +12,7 @@ export interface MeasurementUnitWords {
 const FACTORS: Record<MeasurementKind, Partial<Record<MeasurementUnit, number>>> = {
   length: { mm: 1, cm: 10, m: 1000 },
   wingspan: { mm: 1, cm: 10, m: 1000 },
+  legSpan: { mm: 1, cm: 10, m: 1000 },
   height: { mm: 1, cm: 10, m: 1000 },
   weight: { g: 1, kg: 1000 },
   lifespan: { month: 1, year: 12 },
@@ -20,6 +21,7 @@ const FACTORS: Record<MeasurementKind, Partial<Record<MeasurementUnit, number>>>
 const PRECISION: Record<MeasurementKind, number> = {
   length: 2,
   wingspan: 2,
+  legSpan: 2,
   height: 2,
   weight: 3,
   lifespan: 1,
@@ -28,6 +30,7 @@ const PRECISION: Record<MeasurementKind, number> = {
 const MAX_CANONICAL: Record<MeasurementKind, number> = {
   length: 9999999.99,
   wingspan: 9999999.99,
+  legSpan: 9999999.99,
   height: 9999999.99,
   weight: 9999999999.999,
   lifespan: 99999.9,
@@ -78,7 +81,7 @@ export function chooseDisplayUnit(
 ): MeasurementUnit {
   const values = [min, max].filter((value): value is number => value !== null && Number.isFinite(value));
   const largest = values.length ? Math.max(...values) : 0;
-  if (kind === 'length' || kind === 'wingspan' || kind === 'height') {
+  if (kind === 'length' || kind === 'wingspan' || kind === 'legSpan' || kind === 'height') {
     return largest < 10 ? 'mm' : largest < 1000 ? 'cm' : 'm';
   }
   if (kind === 'weight') return largest < 1000 ? 'g' : 'kg';

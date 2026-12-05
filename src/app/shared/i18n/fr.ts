@@ -95,6 +95,7 @@ export const fr: Record<TranslationKey, string> = {
   'detail.wild': 'Sauvage',
   'detail.bodyLength': 'Longueur du corps',
   'detail.wingspan': 'Envergure',
+  'detail.legSpan': 'Envergure des pattes',
   'detail.shoulderHeight': 'Hauteur au garrot',
   'detail.lastUpdated': 'Dernière mise à jour',
   'detail.funFact': 'Le saviez-vous ?',

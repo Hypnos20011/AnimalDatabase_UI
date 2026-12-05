@@ -93,6 +93,7 @@ export const en = {
   'detail.wild': 'Wild',
   'detail.bodyLength': 'Body length',
   'detail.wingspan': 'Wingspan',
+  'detail.legSpan': 'Leg span',
   'detail.shoulderHeight': 'Shoulder height',
   'detail.lastUpdated': 'Last updated',
   'detail.funFact': 'Fun fact',

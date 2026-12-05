@@ -95,6 +95,7 @@ export const de: Record<TranslationKey, string> = {
   'detail.wild': 'Wildtier',
   'detail.bodyLength': 'Körperlänge',
   'detail.wingspan': 'Spannweite',
+  'detail.legSpan': 'Beinspannweite',
   'detail.shoulderHeight': 'Schulterhöhe',
   'detail.lastUpdated': 'Zuletzt aktualisiert',
   'detail.funFact': 'Wusstest du?',

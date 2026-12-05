@@ -21,6 +21,8 @@ const base = {
   lengthMmMax: null,
   wingspanMmMin: null,
   wingspanMmMax: null,
+  legSpanMmMin: null,
+  legSpanMmMax: null,
   heightMmMin: null,
   heightMmMax: null,
   weightGramsMin: null,
