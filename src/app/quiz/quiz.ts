@@ -649,7 +649,11 @@ export class Quiz {
   onOptionsDocumentClick(event: MouseEvent): void {
     if (!this.optionsExpanded()) return;
     const root = this.optionsRoot()?.nativeElement;
-    if (event.target instanceof Node && root?.contains(event.target)) return;
+    if (event.target instanceof Node) {
+      const optionsButton = this.optionsButton()?.nativeElement;
+      const panel = root?.querySelector('.quiz-options-panel');
+      if (optionsButton?.contains(event.target) || panel?.contains(event.target)) return;
+    }
     this.optionsOpen.set(false);
   }
 
@@ -825,6 +829,12 @@ export class Quiz {
   questionText(round: QuizRound): string {
     if (round.kind === 'photo') return this.i18n.t('quiz.photoQuestion');
     return round.fact ? quizFactText(round.fact.question, this.i18n.language()) : '';
+  }
+
+  photoAlt(round: QuizRound): string {
+    return round.kind === 'photo' && !this.answered()
+      ? this.i18n.t('quiz.photoAlt')
+      : round.answer.commonName;
   }
 
   factText(round: QuizRound): string {

@@ -1322,32 +1322,33 @@ app-animal-detail .review-note {
   margin-right: 0.25rem;
 }
 
-.quiz .quiz-modes {
-  display: grid;
-  justify-items: start;
-  gap: 0.25rem;
-}
-
-.quiz .quiz-options summary {
-  cursor: pointer;
-}
-
 .quiz .quiz-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.5rem;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
   font-size: 0.85rem;
 }
 
 .quiz .quiz-filters label {
-  display: flex;
+  display: grid;
+  grid-template-columns: 6rem minmax(8rem, 1fr);
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.quiz .quiz-filters select {
+  width: 100%;
+  min-width: 8rem;
 }
 
 .quiz .quiz-filters span {
   color: var(--color-muted);
+}
+
+.quiz .quiz-filters .practice-missed {
+  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .quiz .result-card {

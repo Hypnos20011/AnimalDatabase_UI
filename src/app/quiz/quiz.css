@@ -5,9 +5,9 @@
 }
 
 .quiz-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  align-items: start;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
 }
@@ -17,9 +17,7 @@
 }
 
 .quiz-control-group {
-  position: relative;
   display: flex;
-  flex: 1 0 100%;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -28,16 +26,28 @@
   min-width: 0;
 }
 
+.quiz-options-root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: min(20rem, 100%);
+  min-width: 0;
+}
+
 .quiz-options-panel {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 0.5rem);
-  right: 0;
+  box-sizing: border-box;
+  align-self: flex-end;
   width: min(20rem, calc(100vw - 2rem));
-  padding: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
+}
+
+.quiz-options-panel[hidden] {
+  display: none;
 }
 
 .quiz-scorebar {
@@ -58,10 +68,11 @@
 }
 
 .quiz-control-group .daily-best {
-  order: 3;
+  flex: 1 0 100%;
   margin: 0;
   color: var(--color-muted);
   font-size: 0.8rem;
+  text-align: right;
 }
 
 .daily-challenge.is-active,
@@ -123,22 +134,38 @@
   background: var(--color-accent-soft);
 }
 
-.quiz-photo {
-  margin: 0;
+.quiz-photo-slot {
+  display: grid;
+  width: 100%;
   aspect-ratio: 3 / 2;
+  max-height: min(40vh, 18rem);
+  margin: 0 0 0.75rem;
   overflow: hidden;
+  background: var(--color-surface-muted);
 }
 
-.quiz-photo img {
+.quiz-photo {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.quiz-photo-slot img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 
-.quiz-feedback .quiz-photo {
-  max-height: min(40vh, 18rem);
-  margin-bottom: 1rem;
+.quiz-photo-placeholder {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-border-strong);
 }
 
 .fun-fact {
@@ -245,10 +272,20 @@
 @media (max-width: 600px) {
   .quiz-head {
     align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quiz-options-root {
+    width: 100%;
+    align-items: stretch;
   }
 
   .quiz-control-group {
     justify-content: flex-end;
+  }
+
+  .quiz-options-panel {
+    align-self: flex-end;
   }
 
   .quiz-choices {
