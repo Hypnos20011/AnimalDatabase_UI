@@ -52,14 +52,14 @@ describe('collection routes', () => {
     await routerHarness.navigateByUrl('/collections/tiny', CollectionPage);
     expect(
       routerHarness.routeNativeElement?.querySelector(
-        '.collection-measure-switch [aria-pressed="true"]',
+        '.collection-measure-switch [aria-checked="true"]',
       )?.textContent,
     ).toContain('Body length');
 
     await routerHarness.navigateByUrl('/collections/tiny?measure=length', CollectionPage);
     expect(
       routerHarness.routeNativeElement?.querySelector(
-        '.collection-measure-switch [aria-pressed="true"]',
+        '.collection-measure-switch [aria-checked="true"]',
       )?.textContent,
     ).toContain('Body length');
   });
@@ -71,7 +71,7 @@ describe('collection routes', () => {
 
     expect(element.querySelector('.collection-count')?.textContent).toBe('0 animals');
     expect(
-      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+      element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
     ).toContain('Body length');
   });
 
@@ -85,7 +85,7 @@ describe('collection routes', () => {
       'wingspan of 15 cm or less',
     );
     expect(
-      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+      element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
     ).toContain('Wingspan');
   });
 
@@ -105,7 +105,7 @@ describe('collection routes', () => {
 
     expect(router.url).toBe('/collections/tiny?measure=wingspan');
     expect(
-      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+      element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
     ).toContain('Wingspan');
 
     await router.navigateByUrl('/collections/tiny');
@@ -114,7 +114,48 @@ describe('collection routes', () => {
 
     expect(router.url).toBe('/collections/tiny');
     expect(
-      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent,
+      element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
     ).toContain('Body length');
+  });
+
+  it('moves through measure options with arrow keys and keeps one tab stop', async () => {
+    const routerHarness = await harness();
+    await routerHarness.navigateByUrl('/collections/tiny', CollectionPage);
+    const router = TestBed.inject(Router);
+    const fixture = routerHarness.fixture;
+    const element = routerHarness.routeNativeElement!;
+    const group = element.querySelector<HTMLElement>('.collection-measure-switch')!;
+    const radios = Array.from(group.querySelectorAll<HTMLButtonElement>('button'));
+
+    expect(group.getAttribute('role')).toBe('radiogroup');
+    expect(radios.map((radio) => radio.getAttribute('role'))).toEqual(['radio', 'radio']);
+    expect(radios.map((radio) => radio.getAttribute('tabindex'))).toEqual(['0', '-1']);
+
+    const press = async (radio: HTMLButtonElement, key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      radio.dispatchEvent(event);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(event.defaultPrevented).toBe(true);
+    };
+
+    radios[0].focus();
+    await press(radios[0], 'ArrowRight');
+    expect(document.activeElement).toBe(radios[1]);
+    expect(router.url).toBe('/collections/tiny?measure=wingspan');
+    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+    expect(radios.map((radio) => radio.getAttribute('tabindex'))).toEqual(['-1', '0']);
+
+    await press(radios[1], 'ArrowDown');
+    expect(document.activeElement).toBe(radios[0]);
+    expect(router.url).toBe('/collections/tiny');
+
+    await press(radios[0], 'ArrowLeft');
+    expect(document.activeElement).toBe(radios[1]);
+    expect(router.url).toBe('/collections/tiny?measure=wingspan');
+
+    await press(radios[1], 'ArrowUp');
+    expect(document.activeElement).toBe(radios[0]);
+    expect(router.url).toBe('/collections/tiny');
   });
 });

@@ -102,6 +102,28 @@ export class CollectionPage {
     });
   }
 
+  protected onMeasureKeydown(event: KeyboardEvent): void {
+    const direction =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? -1
+          : 0;
+    if (!direction) return;
+
+    const group = event.currentTarget as HTMLElement;
+    const buttons = Array.from(
+      group.querySelectorAll<HTMLButtonElement>('.collection-measure-button'),
+    );
+    const index = buttons.indexOf(event.target as HTMLButtonElement);
+    if (index < 0 || buttons.length === 0) return;
+
+    event.preventDefault();
+    const nextIndex = (index + direction + buttons.length) % buttons.length;
+    buttons[nextIndex].focus();
+    this.selectMeasure(this.tinyMeasures[nextIndex].queryValue);
+  }
+
   protected status(animal: Animal, theme: ThemeDefinition): string | null {
     return theme.metric === 'status' ? animal.iucnStatus : null;
   }

@@ -6,14 +6,17 @@
       @if (theme.slug === 'tiny') {
         <div
           class="collection-measure-switch"
-          role="group"
+          role="radiogroup"
           [attr.aria-label]="i18n.t('collection.tiny.measure')"
+          (keydown)="onMeasureKeydown($event)"
         >
           @for (measure of tinyMeasures; track measure.queryValue) {
             <button
               type="button"
+              role="radio"
               class="collection-measure-button"
-              [attr.aria-pressed]="selectedMeasure().queryValue === measure.queryValue"
+              [attr.aria-checked]="selectedMeasure().queryValue === measure.queryValue"
+              [attr.tabindex]="selectedMeasure().queryValue === measure.queryValue ? 0 : -1"
               (click)="selectMeasure(measure.queryValue)"
             >
               {{ i18n.t(measure.labelKey) }}

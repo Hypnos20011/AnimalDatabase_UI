@@ -53,7 +53,7 @@
   background: var(--color-surface-muted);
 }
 
-.collection-measure-button[aria-pressed='true'] {
+.collection-measure-button[aria-checked='true'] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
 }

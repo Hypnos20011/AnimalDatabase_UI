@@ -89,18 +89,19 @@ describe('CollectionPage', () => {
     expect(element.querySelector('.collection-header p')?.textContent).toContain('15 cm or less');
     expect(element.querySelector('.collection-count')?.textContent).toBe('2 animals');
     const measureSwitch = element.querySelector<HTMLElement>('.collection-measure-switch');
-    expect(measureSwitch?.getAttribute('role')).toBe('group');
+    expect(measureSwitch?.getAttribute('role')).toBe('radiogroup');
     expect(measureSwitch?.getAttribute('aria-label')).toBe('Measure');
     const measureButtons = Array.from(measureSwitch!.querySelectorAll<HTMLButtonElement>('button'));
     expect(measureButtons.map((button) => button.textContent?.trim())).toEqual([
       'Body length',
       'Wingspan',
     ]);
-    expect(measureButtons.map((button) => button.getAttribute('aria-pressed'))).toEqual([
+    expect(measureButtons.map((button) => button.getAttribute('role'))).toEqual(['radio', 'radio']);
+    expect(measureButtons.map((button) => button.getAttribute('aria-checked'))).toEqual([
       'true',
       'false',
     ]);
-    expect(measureButtons.every((button) => button.tabIndex === 0)).toBe(true);
+    expect(measureButtons.map((button) => button.tabIndex)).toEqual([0, -1]);
     expect(rows.map((row) => row.querySelector('.collection-name')?.textContent)).toEqual([
       'Tiny frog',
       'Pocket bird',
@@ -131,7 +132,7 @@ describe('CollectionPage', () => {
     const { fixture, element } = await mount('tiny');
     const intro = () => element.querySelector('.collection-header p')?.textContent;
     const selectedMeasure = () =>
-      element.querySelector('.collection-measure-switch [aria-pressed="true"]')?.textContent;
+      element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent;
 
     fixture.componentRef.setInput('measure', 'wingspan');
     fixture.detectChanges();
