@@ -727,8 +727,8 @@ export class Quiz {
     this.resetRoundState(plan);
   }
 
-  private focusLater(target: () => HTMLElement | undefined): void {
-    afterNextRender(() => target()?.focus(), { injector: this.injector });
+  private focusLater(target: () => HTMLElement | undefined, preventScroll = false): void {
+    afterNextRender(() => target()?.focus({ preventScroll }), { injector: this.injector });
   }
 
   choose(choice: Animal): void {
@@ -765,7 +765,8 @@ export class Quiz {
     this.round.set(plan[index]);
     this.solutionShown.set(false);
     this.picked.set(null);
-    this.focusLater(() => this.choiceButtons()[0]?.nativeElement);
+    this.focusLater(() => this.choiceButtons()[0]?.nativeElement, true);
+    if (window.scrollY > 0) window.scrollTo(0, 0);
   }
 
   restart(): void {

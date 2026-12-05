@@ -33,7 +33,7 @@
           </button>
         }
         @if (dailyMode()) {
-          @if (dailyBest(); as best) {
+          @if (dailyBest()) {
             <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
           }
         }
@@ -240,7 +240,7 @@
             {{ dailyShareMessage() }}
           </p>
         </article>
-        @if (dailyBest(); as best) {
+        @if (dailyBest()) {
           <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
         }
         <div class="quiz-actions">

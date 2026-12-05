@@ -772,6 +772,30 @@ describe('Quiz', () => {
     expect(document.activeElement).toBe(element.querySelector('button.next'));
   });
 
+  it('returns to the quiz header when advancing from a scrolled result', async () => {
+    const { element, choice, refresh, answerName } = await setup();
+    choice(answerName()).click();
+    await refresh();
+
+    const previousScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 49 });
+    try {
+      element.querySelector<HTMLButtonElement>('button.next')!.click();
+      await refresh();
+
+      expect(scrollTo).toHaveBeenCalledWith(0, 0);
+      expect(document.activeElement).toBe(element.querySelector('button.choice'));
+    } finally {
+      scrollTo.mockRestore();
+      if (previousScrollY) {
+        Object.defineProperty(window, 'scrollY', previousScrollY);
+      } else {
+        Reflect.deleteProperty(window, 'scrollY');
+      }
+    }
+  });
+
   it('marks a wrong answer and resets the streak', async () => {
     const { element, choice, choices, stat, refresh, answerName } = await setup();
     choice(answerName()).click();
@@ -1612,8 +1636,7 @@ describe('Quiz', () => {
     it('keeps daily mode across a language switch', async () => {
       const german = many.map((a) => ({ ...a, commonName: `${a.commonName} DE` }));
       const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : many));
-      const plan = buildDailyPlan(testFacts, many, quizDateKey())!;
-      const { element, photo, refresh } = await setup(getAll);
+      const { element, refresh } = await setup(getAll);
       dailyBtn(element).click();
       await refresh();
 

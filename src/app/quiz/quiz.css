@@ -136,10 +136,10 @@
 
 .quiz-photo-slot {
   display: grid;
-  width: 100%;
+  width: min(100%, 42vh, 21rem);
   aspect-ratio: 3 / 2;
-  max-height: min(40vh, 18rem);
-  margin: 0 0 0.75rem;
+  max-height: min(28vh, 14rem);
+  margin: 0 auto 0.75rem;
   overflow: hidden;
   background: var(--color-surface-muted);
 }
