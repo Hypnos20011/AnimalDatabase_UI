@@ -6,6 +6,7 @@ import { AnimalsList } from './animals-list';
 import { AnimalService } from '../shared/animal.service';
 import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
+import { LanguageService } from '../shared/i18n/language.service';
 
 function animal(id: number, commonName: string, iucnStatus: string | null): Animal {
   return { id, commonName, taxonomicClass: 'mammal', isDomesticated: false, iucnStatus } as Animal;
@@ -22,6 +23,7 @@ describe('AnimalsList IUCN tooltip', () => {
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
       ],
     });
+    TestBed.inject(LanguageService).setLanguage('en');
     const fixture = TestBed.createComponent(AnimalsList);
     fixture.detectChanges();
     await fixture.whenStable();
