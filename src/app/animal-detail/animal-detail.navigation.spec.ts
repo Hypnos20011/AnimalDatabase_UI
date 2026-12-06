@@ -44,6 +44,7 @@ describe('AnimalDetail list navigation', () => {
     const back = vi.spyOn(location, 'back');
     const backToOrigin = TestBed.inject(BackToOriginService);
     const language = TestBed.inject(LanguageService);
+    language.setLanguage('en');
     const fixture = TestBed.createComponent(AnimalDetail);
     fixture.componentRef.setInput('id', '5');
     fixture.detectChanges();
