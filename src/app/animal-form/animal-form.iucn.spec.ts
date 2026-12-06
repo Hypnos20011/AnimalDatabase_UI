@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService } from '../shared/animal.service';
+import { LanguageService } from '../shared/i18n/language.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 
 @Component({ standalone: true, template: '' })
@@ -52,6 +53,7 @@ describe('AnimalForm IUCN taxon ID', () => {
         },
       ],
     });
+    TestBed.inject(LanguageService).setLanguage('en');
     const fixture = TestBed.createComponent(AnimalForm);
     fixture.detectChanges();
     const form = fixture.componentInstance;

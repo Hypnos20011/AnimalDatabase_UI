@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from
 import { RouterLink } from '@angular/router';
 import { AnimalCard } from '../shared/animal-card/animal-card';
 import { scrollCardRow } from '../shared/card-row-scroll';
+import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 
 export interface ThemeCard {
   animal: {
@@ -17,7 +18,7 @@ export interface ThemeCard {
 
 @Component({
   selector: 'app-home-theme-row',
-  imports: [AnimalCard, RouterLink],
+  imports: [AnimalCard, RouterLink, HorizontalWheelScroll],
   templateUrl: './theme-row.html',
   styleUrl: './theme-row.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

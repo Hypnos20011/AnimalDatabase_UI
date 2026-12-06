@@ -12,6 +12,12 @@ function animal(id: number, commonName: string, iucnStatus: string | null): Anim
 }
 
 describe('AnimalsList IUCN tooltip', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('language', 'en');
+    document.documentElement.lang = 'en';
+  });
+
   async function tooltips(animals: Animal[]) {
     TestBed.configureTestingModule({
       imports: [AnimalsList],

@@ -20,6 +20,7 @@ import { LanguageService } from '../shared/i18n/language.service';
 import { Language } from '../shared/i18n/languages';
 import { SearchService } from '../animals-list/search.service';
 import { scrollCardRow } from '../shared/card-row-scroll';
+import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 import { mapTopSearchCards, TopSearchCard } from './home-data';
 
 const SEARCH_TABS: readonly {
@@ -33,7 +34,7 @@ const SEARCH_TABS: readonly {
 
 @Component({
   selector: 'app-home-top-searches',
-  imports: [AnimalCard],
+  imports: [AnimalCard, HorizontalWheelScroll],
   templateUrl: './top-searches.html',
   styleUrl: './top-searches.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

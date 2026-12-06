@@ -22,10 +22,11 @@ import { Language } from '../../shared/i18n/languages';
 import { profileCardLine } from '../../shared/profile';
 import { similarAnimals } from '../../shared/similar-animals';
 import { scrollCardRow } from '../../shared/card-row-scroll';
+import { HorizontalWheelScroll } from '../../shared/horizontal-wheel-scroll.directive';
 
 @Component({
   selector: 'app-similar-animals',
-  imports: [AnimalCard],
+  imports: [AnimalCard, HorizontalWheelScroll],
   templateUrl: './similar-animals.html',
   styleUrl: './similar-animals.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
