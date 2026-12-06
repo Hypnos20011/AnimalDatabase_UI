@@ -14,26 +14,8 @@
   gap: 0.5rem;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 40px;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.chip:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
 .chip-count {
-  color: var(--color-muted);
+  color: var(--color-text);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }

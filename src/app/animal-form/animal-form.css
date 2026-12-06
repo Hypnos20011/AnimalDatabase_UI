@@ -130,18 +130,6 @@ form > .field-error {
   gap: 0.5rem;
 }
 
-.image-row-toolbar > .btn-danger {
-  background: transparent;
-  color: var(--color-text);
-  border-color: var(--color-border-strong);
-}
-
-.image-row-toolbar > .btn-danger:hover:not(:disabled) {
-  background: var(--color-surface-muted);
-  border-color: var(--color-accent);
-  color: var(--color-text);
-}
-
 .image-actions {
   display: flex;
 }
@@ -274,7 +262,7 @@ form > .field-error {
     padding: 0.9rem 1rem;
   }
 
-  .wiki-import .btn {
+  .wiki-import .import-submit {
     width: 100%;
   }
 }

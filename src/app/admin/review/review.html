@@ -1,13 +1,23 @@
 <section class="review">
   <header class="page-head">
     <h2>Review</h2>
-    <a class="btn btn-secondary btn-sm" routerLink="/admin"><span aria-hidden="true">←</span> Admin</a>
+    <a class="btn btn-secondary btn-sm" routerLink="/admin"
+      ><span aria-hidden="true">←</span> Admin</a
+    >
   </header>
   <div class="tabs" role="tablist" aria-label="Review categories">
     @for (tab of tabs; track tab.id) {
-      <button type="button" role="tab" [id]="'tab-' + tab.id"
-        [attr.aria-selected]="activeTab() === tab.id" [attr.aria-controls]="'panel-' + tab.id"
-        (click)="activeTab.set(tab.id)">{{ tab.label }}</button>
+      <button
+        type="button"
+        class="pill"
+        role="tab"
+        [id]="'tab-' + tab.id"
+        [attr.aria-selected]="activeTab() === tab.id"
+        [attr.aria-controls]="'panel-' + tab.id"
+        (click)="activeTab.set(tab.id)"
+      >
+        {{ tab.label }}
+      </button>
     }
   </div>
   @if (activeTab() === 'animals') {

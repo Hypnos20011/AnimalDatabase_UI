@@ -6,7 +6,7 @@
         <div class="similar-controls">
           <button
             type="button"
-            class="ghost-button similar-scroll"
+            class="icon-button similar-scroll"
             [attr.aria-label]="i18n.t('detail.similar.previous')"
             [disabled]="!canScrollPrevious()"
             (click)="scroll(-1)"
@@ -15,7 +15,7 @@
           </button>
           <button
             type="button"
-            class="ghost-button similar-scroll"
+            class="icon-button similar-scroll"
             [attr.aria-label]="i18n.t('detail.similar.next')"
             [disabled]="!canScrollNext()"
             (click)="scroll(1)"

@@ -29,21 +29,23 @@
     </button>
     <button
       type="button"
-      class="favorites-chip btn btn-secondary"
-      [class.active]="favoritesOnly()"
+      class="favorites-chip pill"
       [attr.aria-pressed]="favoritesOnly()"
       (click)="toggleFavoritesOnly()"
     >
       {{ i18n.t('list.filter.favoritesOnly') }}
     </button>
     @if (activeFilterCount() > 0) {
-      <button type="button" class="chip clear" (click)="clearAll()">
+      <button type="button" class="pill pill-sm clear" (click)="clearAll()">
         {{ i18n.t('list.clearAll') }}
       </button>
     }
     <label class="sort">
       <span class="visually-hidden">{{ i18n.t('list.sortBy') }}</span>
-      <select (change)="onSortChange($any($event.target).value)">
+      <select
+        class="control-soft control-soft-pill"
+        (change)="onSortChange($any($event.target).value)"
+      >
         @for (option of sortOptions; track option.value) {
           <option [value]="option.value" [selected]="option.value === sortBy()">
             {{ i18n.t(option.labelKey) }}
@@ -67,7 +69,7 @@
         <h3 id="filters-title">{{ i18n.t('list.filters') }}</h3>
         <button
           type="button"
-          class="close"
+          class="close icon-button"
           [attr.aria-label]="i18n.t('list.close')"
           (click)="filtersOpen.set(false)"
         >
@@ -80,8 +82,8 @@
           @for (cls of availableClasses(); track cls) {
             <button
               type="button"
-              class="chip"
-              [class.active]="isClassActive(cls)"
+              class="pill pill-sm"
+              [attr.aria-pressed]="isClassActive(cls)"
               (click)="toggleClass(cls)"
             >
               {{ i18n.tValue('class', cls) }}
@@ -94,8 +96,8 @@
           @for (status of availableStatuses(); track status) {
             <button
               type="button"
-              class="chip"
-              [class.active]="isStatusActive(status)"
+              class="pill pill-sm"
+              [attr.aria-pressed]="isStatusActive(status)"
               (click)="toggleStatus(status)"
             >
               {{ i18n.tValue('iucn', status) }} · {{ statusCount(status) }}
@@ -107,8 +109,8 @@
           @for (habitat of availableHabitats(); track habitat) {
             <button
               type="button"
-              class="chip"
-              [class.active]="isHabitatsActive(habitat)"
+              class="pill pill-sm"
+              [attr.aria-pressed]="isHabitatsActive(habitat)"
               (click)="toggleHabitats(habitat)"
             >
               {{ i18n.tValue('habitat', habitat) }} · {{ habitatsCount(habitat) }}
@@ -120,8 +122,8 @@
           <span class="chip-label"> {{ i18n.t('list.filter.type') }}</span>
           <button
             type="button"
-            class="chip"
-            [class.active]="filterType() === 'wild'"
+            class="pill pill-sm"
+            [attr.aria-pressed]="filterType() === 'wild'"
             (click)="toggleType()"
           >
             {{ i18n.t('list.filter.wildOnly') }}
@@ -132,6 +134,7 @@
           <span class="chip-label">{{ i18n.t('list.filter.length') }}</span>
           <input
             type="number"
+            class="control-soft"
             min="0"
             step="0.1"
             [placeholder]="i18n.t('list.filter.from')"
@@ -140,6 +143,7 @@
           />
           <input
             type="number"
+            class="control-soft"
             min="0"
             step="0.1"
             [placeholder]="i18n.t('list.filter.to')"
@@ -152,6 +156,7 @@
           <span class="chip-label">{{ i18n.t('list.filter.weight') }}</span>
           <input
             type="number"
+            class="control-soft"
             min="0"
             step="0.1"
             [placeholder]="i18n.t('list.filter.from')"
@@ -160,6 +165,7 @@
           />
           <input
             type="number"
+            class="control-soft"
             min="0"
             step="0.1"
             [placeholder]="i18n.t('list.filter.to')"
@@ -169,7 +175,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="chip" (click)="clearAll()">
+        <button type="button" class="pill pill-sm" (click)="clearAll()">
           {{ i18n.t('list.clearAll') }}
         </button>
         <button type="button" class="apply btn btn-primary" (click)="filtersOpen.set(false)">
@@ -185,6 +191,7 @@
     <div class="top-head">
       <h3 id="top-searches-title">{{ i18n.t('list.top.title') }}</h3>
       <select
+        class="control-soft control-soft-pill"
         [attr.aria-label]="i18n.t('list.top.windowLabel')"
         (change)="onTopSearchDaysChange($any($event.target).value)"
       >
@@ -242,7 +249,7 @@
     @if (compare.ready() && compareItems().length === compare.count()) {
       <a class="compare-now" routerLink="/compare">{{ i18n.t('compare.now') }}</a>
     }
-    <button type="button" class="chip compare-clear" (click)="compare.clear()">
+    <button type="button" class="pill pill-sm compare-clear" (click)="compare.clear()">
       {{ i18n.t('compare.clear') }}
     </button>
   </section>
@@ -338,8 +345,7 @@
           </a>
           <button
             type="button"
-            class="favorite-toggle"
-            [class.is-favorite]="isFavorite(animal.id)"
+            class="favorite-toggle icon-button pill"
             [attr.aria-pressed]="isFavorite(animal.id)"
             [attr.aria-label]="favoriteLabel(animal)"
             [attr.title]="favoriteLabel(animal)"
@@ -349,8 +355,7 @@
           </button>
           <button
             type="button"
-            class="compare-toggle"
-            [class.is-compared]="isCompared(animal.id)"
+            class="compare-toggle icon-button pill"
             [attr.aria-pressed]="isCompared(animal.id)"
             [attr.aria-label]="compareLabel(animal)"
             [attr.title]="compareLabel(animal)"

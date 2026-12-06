@@ -13,21 +13,8 @@
   display: flex;
   gap: 0.5rem;
 }
-.similar-scroll {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-color: var(--color-border-strong);
-  border-radius: 50%;
-  color: var(--color-text);
-  font-size: 1.75rem;
-  line-height: 1;
-}
-.similar-scroll:disabled {
-  opacity: 0.45;
-}
 .similar-animals .card-row {
-  padding-block: 0.1rem 0.5rem;
+  padding-block: 0.25rem 0.5rem;
 }
 @media (hover: none) and (pointer: coarse) {
   .similar-controls {

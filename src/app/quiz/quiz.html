@@ -5,8 +5,7 @@
       <div class="quiz-control-group">
         <button
           type="button"
-          class="daily-challenge btn btn-secondary btn-sm"
-          [class.is-active]="dailyMode()"
+          class="daily-challenge pill pill-sm"
           [attr.aria-pressed]="dailyMode()"
           (click)="setDailyMode(!dailyMode())"
         >
@@ -16,7 +15,7 @@
           <button
             #optionsButton
             type="button"
-            class="quiz-options btn btn-secondary btn-sm"
+            class="quiz-options pill pill-sm"
             aria-controls="quiz-options-panel"
             [attr.aria-expanded]="optionsExpanded()"
             (click)="toggleOptions()"
@@ -46,7 +45,7 @@
                 <span>{{ i18n.t('quiz.filter.class') }}</span>
                 <select
                   #classSelect
-                  class="filter-class"
+                  class="filter-class control-soft"
                   (change)="setClassFilter(classSelect.value)"
                 >
                   <option value="" [selected]="!classFilter()">
@@ -65,7 +64,7 @@
                 <span>{{ i18n.t('quiz.filter.habitat') }}</span>
                 <select
                   #habitatSelect
-                  class="filter-habitat"
+                  class="filter-habitat control-soft"
                   (change)="setHabitatFilter(habitatSelect.value)"
                 >
                   <option value="" [selected]="!habitatFilter()">
@@ -82,8 +81,7 @@
             @if (missedCount() > 0) {
               <button
                 type="button"
-                class="practice-missed btn btn-secondary btn-sm"
-                [class.is-active]="practiceMode()"
+                class="practice-missed pill pill-sm"
                 [attr.aria-pressed]="practiceMode()"
                 (click)="setPracticeMode(!practiceMode())"
               >
@@ -123,7 +121,7 @@
           @if (best() > 0) {
             <button
               type="button"
-              class="share-best"
+              class="share-best icon-button"
               [attr.aria-label]="i18n.t('quiz.share.best')"
               [attr.title]="i18n.t('quiz.share.best')"
               (click)="shareBest()"
@@ -304,7 +302,7 @@
         <button
           #choiceButton
           type="button"
-          class="choice btn"
+          class="choice btn btn-secondary"
           [class.is-correct]="answered() && choice.id === r.answer.id"
           [class.is-wrong]="picked() === choice.id && choice.id !== r.answer.id"
           [disabled]="answered()"

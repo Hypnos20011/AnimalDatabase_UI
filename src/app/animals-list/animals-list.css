@@ -28,8 +28,8 @@ ol {
 }
 
 app-animal-search-box {
-  flex: 1 1 320px;
-  max-width: 560px;
+  flex: 1 1 var(--search-list-basis);
+  max-width: var(--search-list-max);
   min-width: 0;
 }
 
@@ -99,13 +99,11 @@ app-animal-search-box {
 }
 
 .top-head select {
-  min-height: 1.75rem;
-  padding: 0 1.5rem 0 0.4rem;
-  border-color: transparent;
-  background-color: transparent;
-  background-position: right 0.3rem center;
+  min-height: var(--button-h-sm);
+  padding: 0 2.25rem 0 var(--space-3);
+  background-position: right var(--space-3) center;
   font-size: 0.8rem;
-  color: var(--color-muted);
+  color: var(--color-text);
 }
 
 .top-count {
@@ -114,7 +112,7 @@ app-animal-search-box {
   color: var(--color-muted);
 }
 
-.favorites-chip.active::before {
+.favorites-chip[aria-pressed='true']::before {
   content: '\2605\00a0';
 }
 
@@ -234,29 +232,6 @@ app-animal-search-box {
 .preview-name {
   font-size: 1.5rem;
   letter-spacing: -0.03em;
-}
-
-.favorite-toggle,
-.compare-toggle {
-  flex: none;
-  width: 2.5rem;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  background: none;
-  font-size: 1.25rem;
-  line-height: 1;
-  color: var(--color-muted);
-  cursor: pointer;
-}
-
-.favorite-toggle:hover,
-.favorite-toggle:focus-visible,
-.favorite-toggle.is-favorite,
-.compare-toggle:hover,
-.compare-toggle:focus-visible,
-.compare-toggle.is-compared {
-  color: var(--color-accent);
 }
 
 @media (max-width: 900px) {

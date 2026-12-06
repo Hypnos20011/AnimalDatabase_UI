@@ -123,11 +123,11 @@ describe('AnimalsList translation', () => {
       element.querySelectorAll<HTMLInputElement>('.filter-ranges input'),
     ).map((input) => input.placeholder);
     expect(placeholders).toEqual(['von', 'bis', 'von', 'bis']);
-    const chips = Array.from(element.querySelectorAll('.modal .chip')).map((chip) =>
+    const chips = Array.from(element.querySelectorAll('.modal button.pill')).map((chip) =>
       chip.textContent!.trim(),
     );
     expect(chips).toContain('Nur Wildtiere');
-    expect(text('.modal-footer .chip')).toBe('Alle zurücksetzen');
+    expect(text('.modal-footer .pill')).toBe('Alle zurücksetzen');
   });
 
   it('translates the top searches heading and window label', async () => {
@@ -238,7 +238,7 @@ describe('AnimalsList translation', () => {
     const okapi = { ...animal(1, 'Okapi'), iucnStatus: 'endangered' } as Animal;
     const { element, openFilters } = await render([okapi]);
     openFilters();
-    const chips = Array.from(element.querySelectorAll('.modal .chip')).map((chip) =>
+    const chips = Array.from(element.querySelectorAll('.modal button.pill')).map((chip) =>
       chip.textContent!.trim(),
     );
     expect(chips).toContain('Säugetier');

@@ -38,20 +38,3 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-
-.confirm-delete {
-  background: var(--color-danger-fill);
-  border-color: var(--color-danger-fill);
-  color: #fff;
-}
-
-.confirm-delete:hover:not(:disabled) {
-  background: var(--color-danger-hover);
-  border-color: var(--color-danger-hover);
-  color: #fff;
-}
-
-.confirm-delete:disabled {
-  opacity: 0.75;
-  cursor: progress;
-}

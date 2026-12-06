@@ -1356,7 +1356,6 @@ describe('Quiz', () => {
       practice()!.click();
       await refresh();
 
-      expect(practice()!.classList).toContain('is-active');
       expect(practice()!.getAttribute('aria-pressed')).toBe('true');
       expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
       expect(
@@ -1427,7 +1426,7 @@ describe('Quiz', () => {
       await refresh();
 
       expect(choices()).toHaveLength(4);
-      expect(practice()!.classList).not.toContain('is-active');
+      expect(practice()!.getAttribute('aria-pressed')).toBe('false');
     });
 
     it('clears the last missed id and hides the practice control', async () => {
@@ -1452,7 +1451,7 @@ describe('Quiz', () => {
       TestBed.inject(LanguageService).setLanguage('de');
       await refresh();
 
-      expect(practice()!.classList).toContain('is-active');
+      expect(practice()!.getAttribute('aria-pressed')).toBe('true');
       expect(practice()!.textContent!.trim()).toBe('Fehler üben (4)');
       expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
       expect(choices().every((b) => b.textContent!.includes(' DE'))).toBe(true);
@@ -1507,7 +1506,7 @@ describe('Quiz', () => {
       dailyBtn(element).click();
       await refresh();
 
-      expect(dailyBtn(element).classList).toContain('is-active');
+      expect(dailyBtn(element).getAttribute('aria-pressed')).toBe('true');
       expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
         'Question 1 of 10',
       );
@@ -1576,7 +1575,7 @@ describe('Quiz', () => {
 
       element.querySelector<HTMLButtonElement>('button.daily-exit')!.click();
       await refresh();
-      expect(dailyBtn(element).classList).not.toContain('is-active');
+      expect(dailyBtn(element).getAttribute('aria-pressed')).toBe('false');
       expect(element.querySelector('button.choice')).not.toBeNull();
     });
 
@@ -1620,7 +1619,7 @@ describe('Quiz', () => {
       );
       element.querySelector<HTMLButtonElement>('button.daily-exit')!.click();
       await refresh();
-      expect(dailyBtn(element).classList).not.toContain('is-active');
+      expect(dailyBtn(element).getAttribute('aria-pressed')).toBe('false');
     });
 
     it('labels daily mode in German and French', async () => {
@@ -1643,7 +1642,7 @@ describe('Quiz', () => {
       TestBed.inject(LanguageService).setLanguage('de');
       await refresh();
 
-      expect(dailyBtn(element).classList).toContain('is-active');
+      expect(dailyBtn(element).getAttribute('aria-pressed')).toBe('true');
       expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
       expect(element.querySelector('.quiz-photo-slot img')).toBeNull();
       expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Welcher Fakt/);
@@ -1691,8 +1690,8 @@ describe('Quiz', () => {
         panel.compareDocumentPosition(element.querySelector('.quiz-scorebar')!) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-      expect(button.classList).toContain('btn-sm');
-      expect(element.querySelector('button.daily-challenge')!.classList).toContain('btn-sm');
+      expect(button.classList).toContain('pill-sm');
+      expect(element.querySelector('button.daily-challenge')!.classList).toContain('pill-sm');
 
       button.click();
       fixture.detectChanges();

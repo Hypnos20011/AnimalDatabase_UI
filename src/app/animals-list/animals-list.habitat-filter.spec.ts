@@ -68,14 +68,14 @@ describe('AnimalsList habitat filter', () => {
     const group = Array.from(root.querySelectorAll('.filter-chips')).find(
       (g) => g.querySelector('.chip-label')?.textContent?.trim() === 'Habitat:',
     );
-    return Array.from(group?.querySelectorAll<HTMLButtonElement>('button.chip') ?? []);
+    return Array.from(group?.querySelectorAll<HTMLButtonElement>('button.pill') ?? []);
   }
 
   function statusChips(root: HTMLElement): HTMLButtonElement[] {
     const group = Array.from(root.querySelectorAll('.filter-chips')).find(
       (g) => g.querySelector('.chip-label')?.textContent?.trim() === 'Status:',
     );
-    return Array.from(group?.querySelectorAll<HTMLButtonElement>('button.chip') ?? []);
+    return Array.from(group?.querySelectorAll<HTMLButtonElement>('button.pill') ?? []);
   }
 
   function chipText(chip: HTMLButtonElement): string {
@@ -115,7 +115,7 @@ describe('AnimalsList habitat filter', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.filteredAnimals().map((a) => a.commonName)).toEqual(['Zebra']);
-    expect(savanna.classList.contains('active')).toBe(true);
+    expect(savanna.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('counts and filters an animal under each of its habitat types', async () => {
@@ -169,7 +169,7 @@ describe('AnimalsList habitat filter', () => {
     expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
       'Not evaluated',
     ]);
-    expect(chips[2].classList.contains('active')).toBe(true);
+    expect(chips[2].getAttribute('aria-pressed')).toBe('true');
   });
 
   it('filters the list to the selected habitat', async () => {
@@ -179,7 +179,7 @@ describe('AnimalsList habitat filter', () => {
     fixture.detectChanges();
     const names = fixture.componentInstance.filteredAnimals().map((a) => a.commonName);
     expect(names).toEqual(['Okapi', 'Tapir']);
-    expect(forest.classList.contains('active')).toBe(true);
+    expect(forest.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('combines several selected habitats', async () => {

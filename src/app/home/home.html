@@ -1,7 +1,7 @@
 <div class="home-page">
   <header class="home-intro">
     <h2>{{ i18n.t('home.headline') }}</h2>
-    <form class="home-search" role="search" (submit)="submitSearch($event)">
+    <form class="home-search search-pill" role="search" (submit)="submitSearch($event)">
       <app-animal-search-box
         inputId="home-search-input"
         [inputLabel]="i18n.t('home.search.label')"
@@ -10,7 +10,7 @@
         [(value)]="searchText"
         (suggestionChosen)="openSuggestion($event)"
       />
-      <button type="submit" class="btn btn-secondary btn-sm">
+      <button type="submit" class="btn btn-primary btn-sm">
         {{ i18n.t('home.search.label') }}
       </button>
     </form>

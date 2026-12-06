@@ -14,7 +14,7 @@
             <button
               type="button"
               role="radio"
-              class="collection-measure-button"
+              class="collection-measure-button pill"
               [attr.aria-checked]="selectedMeasure().queryValue === measure.queryValue"
               [attr.tabindex]="selectedMeasure().queryValue === measure.queryValue ? 0 : -1"
               (click)="selectMeasure(measure.queryValue)"
@@ -86,8 +86,8 @@
     }
 
     <nav class="collection-links" [attr.aria-label]="i18n.t('collection.navigation')">
-      <a routerLink="/">{{ i18n.t('collection.back') }}</a>
-      <a routerLink="/animals">{{ browseText() }}</a>
+      <a class="btn btn-secondary btn-sm" routerLink="/">{{ i18n.t('collection.back') }}</a>
+      <a class="btn btn-secondary btn-sm" routerLink="/animals">{{ browseText() }}</a>
     </nav>
   </div>
 }
