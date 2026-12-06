@@ -1570,6 +1570,8 @@ app-animal-detail .review-note {
 .filters {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   gap: 1.1rem;
   padding: 1.25rem;
   overflow-y: auto;
