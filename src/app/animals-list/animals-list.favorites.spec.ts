@@ -163,15 +163,13 @@ describe('AnimalsList favorites', () => {
     });
 
     expect(chip().textContent!.trim()).toBe('Favorites only');
-    expect(chip().classList.contains('btn')).toBe(true);
-    expect(chip().classList.contains('btn-secondary')).toBe(true);
+    expect(chip().classList.contains('pill')).toBe(true);
     expect(rowNames()).toHaveLength(3);
 
     chip().click();
     fixture.detectChanges();
 
     expect(chip().getAttribute('aria-pressed')).toBe('true');
-    expect(chip().classList).toContain('active');
     expect(rowNames()).toEqual(['Tapir']);
     expect(fixture.componentInstance.activeFilterCount()).toBe(1);
   });
@@ -183,7 +181,7 @@ describe('AnimalsList favorites', () => {
     chip().click();
     fixture.detectChanges();
 
-    element.querySelector<HTMLButtonElement>('.filter-bar .chip.clear')!.click();
+    element.querySelector<HTMLButtonElement>('.filter-bar button.clear')!.click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.favoritesOnly()).toBe(false);

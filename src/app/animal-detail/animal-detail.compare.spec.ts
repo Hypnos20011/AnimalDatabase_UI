@@ -86,7 +86,6 @@ describe('AnimalDetail compare button', () => {
 
     expect(compare.selection()).toEqual([{ id: 2, commonName: 'Okapi' }]);
     expect(button().getAttribute('aria-pressed')).toBe('true');
-    expect(button().classList).toContain('is-compared');
     expect(button().getAttribute('aria-label')).toBe('Remove Okapi from compare');
     expect(hint()!.textContent!.trim()).toBe('Picked for comparison (1/2).');
     expect(hint()!.querySelector('a')).toBeNull();

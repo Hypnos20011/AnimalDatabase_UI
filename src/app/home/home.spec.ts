@@ -357,6 +357,22 @@ describe('Home', () => {
     expect(element.textContent).not.toContain('429');
   });
 
+  it('keeps the home input, submit button and suggestions inside one search pill', async () => {
+    const { element } = await setup();
+    const pill = element.querySelector<HTMLFormElement>('form.home-search')!;
+    const input = pill.querySelector<HTMLInputElement>('#home-search-input')!;
+    const submit = pill.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const suggestions = pill.querySelector('[role="listbox"]')!;
+
+    expect(pill.classList).toContain('search-pill');
+    expect(submit.classList).toContain('btn-primary');
+    expect(pill.contains(input)).toBe(true);
+    expect(pill.contains(submit)).toBe(true);
+    expect(suggestions.closest('form.search-pill')).toBe(pill);
+    expect(submit.getAttribute('aria-label')).toBeNull();
+    expect(submit.textContent?.trim()).toBe('Search animals');
+  });
+
   it('refreshes home suggestions when the language changes', async () => {
     const english = [animal(1, { commonName: 'Gray wolf', scientificName: 'Canis lupus' })];
     const german = [animal(1, { commonName: 'Grauwolf', scientificName: 'Canis lupus' })];

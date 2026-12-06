@@ -7,22 +7,8 @@
 }
 
 .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-bottom: 1rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.tabs button {
-  padding: 0.6rem 1rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--color-muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tabs button[aria-selected='true'] {
-  border-bottom-color: var(--color-accent);
-  color: var(--color-accent);
 }

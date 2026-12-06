@@ -128,22 +128,6 @@
   gap: 0.35rem;
 }
 
-.habitat-chip {
-  padding: 0.25rem 0.55rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  color: var(--color-text);
-  font-size: 0.8rem;
-  text-decoration: none;
-  text-transform: capitalize;
-}
-
-.habitat-chip:hover,
-.habitat-chip:focus-visible {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
 .stat-habitats .habitat-chips {
   margin-top: 0.25rem;
 }
@@ -223,23 +207,8 @@
   margin-top: 1.5rem;
 }
 
-.detail-action,
-.favorite-action,
-.print-action {
-  min-height: 40px;
-}
-
 .favorite-heart {
   font-size: 1.2rem;
-}
-
-.favorite-action.is-favorite {
-  color: var(--color-heart, var(--color-primary));
-}
-
-.print-action {
-  width: 40px;
-  padding: 0;
 }
 
 .compare-hint,

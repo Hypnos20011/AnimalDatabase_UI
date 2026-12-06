@@ -3,7 +3,7 @@
   <div class="chips">
     @for (item of counts(); track item.value) {
       <a
-        class="chip"
+        class="pill"
         [routerLink]="['/animals']"
         [queryParams]="group() === 'class' ? { class: item.value } : { habitat: item.value }"
       >

@@ -102,7 +102,6 @@ describe('AnimalsList compare', () => {
 
     expect(compare.ids()).toEqual([1]);
     expect(toggle('Okapi').getAttribute('aria-pressed')).toBe('true');
-    expect(toggle('Okapi').classList).toContain('is-compared');
     expect(toggle('Okapi').getAttribute('aria-label')).toBe('Remove Okapi from compare');
     expect(links()).toEqual([{ text: 'Okapi', href: '/animals/1' }]);
     expect(strip()!.querySelector('a.compare-now')).toBeNull();

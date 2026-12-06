@@ -244,7 +244,7 @@
                       <div class="habitat-chips">
                         @for (type of habitatTypes; track type; let last = $last) {
                           <a
-                            class="habitat-chip"
+                            class="habitat-chip pill pill-sm"
                             [routerLink]="['/animals']"
                             [queryParams]="{ habitat: type }"
                             >{{ i18n.tValue('habitat', type) }}</a
@@ -314,8 +314,7 @@
           <div class="detail-actions">
             <button
               type="button"
-              class="btn btn-secondary detail-action compare-toggle"
-              [class.is-compared]="isCompared()"
+              class="pill detail-action compare-toggle"
               [attr.aria-label]="compareLabel()"
               [attr.title]="compareLabel()"
               [attr.aria-pressed]="isCompared()"
@@ -341,7 +340,7 @@
             </button>
             <button
               type="button"
-              class="btn btn-secondary detail-action share-toggle"
+              class="btn btn-secondary btn-sm detail-action share-toggle"
               [attr.aria-label]="shareLabel()"
               [attr.title]="shareLabel()"
               (click)="share()"
@@ -365,7 +364,7 @@
             </button>
             @if (animal()!.sourceUrl; as sourceUrl) {
               <a
-                class="btn btn-secondary detail-action source"
+                class="btn btn-secondary btn-sm detail-action source"
                 [href]="sourceUrl"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -374,8 +373,7 @@
             }
             <button
               type="button"
-              class="ghost-button favorite-action favorite-toggle"
-              [class.is-favorite]="isFavorite()"
+              class="pill detail-action favorite-action favorite-toggle"
               [attr.aria-pressed]="isFavorite()"
               [attr.aria-label]="favoriteLabel()"
               (click)="toggleFavorite()"
@@ -385,7 +383,7 @@
             </button>
             <button
               type="button"
-              class="ghost-button print-action print-toggle"
+              class="icon-button print-action print-toggle"
               [attr.aria-label]="printLabel()"
               [title]="printLabel()"
               (click)="print()"
