@@ -6,6 +6,7 @@ import { AnimalsList } from './animals-list';
 import { AnimalService } from '../shared/animal.service';
 import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
+import { LanguageService } from '../shared/i18n/language.service';
 
 function animal(id: number, commonName: string): Animal {
   return {
@@ -44,6 +45,7 @@ describe('AnimalsList filter button count', () => {
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
       ],
     });
+    TestBed.inject(LanguageService).setLanguage('en');
     const fixture = TestBed.createComponent(AnimalsList);
     fixture.componentInstance.filtersOpen.set(true);
     fixture.detectChanges();
