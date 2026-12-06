@@ -1,5 +1,5 @@
 import { Animal } from '../animal-model/animal.model';
-import {TranslationKey} from '../shared/i18n/en';
+import type { TranslationKey } from '../shared/i18n/en';
 
 export type SearchableAnimal = Pick<
   Animal,
