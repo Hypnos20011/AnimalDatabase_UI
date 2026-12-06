@@ -4,7 +4,6 @@ import {
   computed,
   DestroyRef,
   effect,
-  ElementRef,
   inject,
   Injector,
   signal,
@@ -18,7 +17,14 @@ import { Animal } from '../animal-model/animal.model';
 import { AnimalListState, SortOption } from './animal-list-state';
 import { SearchService } from './search.service';
 import { TopSearch } from '../animal-model/top-search.model';
-import { matchAnimal, matchHint, matchRank, normalizeText, SearchMatch } from './animal-search';
+import {
+  matchAnimal,
+  matchHint,
+  matchRank,
+  normalizeText,
+  SearchMatch,
+  suggestAnimals,
+} from './animal-search';
 import { filter, Subscription } from 'rxjs';
 import { wikimediaSrcset } from '../shared/wikimedia-image';
 import { parseTopSearchDays, TOP_SEARCH_WINDOWS } from './top-search-window';
@@ -36,10 +42,11 @@ import { AdminKeyService } from '../admin/admin-key.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { convertUnit } from '../shared/unit-conversion';
 import { parseListQueryParams } from './list-query-params';
+import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
 
 @Component({
   selector: 'app-animals-list',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, AnimalSearchBox],
   templateUrl: './animals-list.html',
   styleUrl: './animals-list.css',
   host: {
@@ -61,7 +68,7 @@ export class AnimalsList {
   protected admin = inject(AdminKeyService);
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
-  private searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private searchBox = viewChild(AnimalSearchBox);
 
   private loadedAnimals = signal<Animal[]>([]);
   private loadedKey = signal<string | null>(null);
@@ -160,14 +167,7 @@ export class AnimalsList {
     return matches;
   });
 
-  suggestions = computed(() => {
-    if (normalizeText(this.query()).length < 2) return [];
-    const matches = this.searchMatches();
-
-    return this.animals()
-      .filter((animal) => matches.get(animal.id)?.name)
-      .slice(0, 8);
-  });
+  suggestions = computed(() => suggestAnimals(this.animals(), this.query()));
 
   availableClasses = computed(() => {
     const set = new Set<string>();
@@ -399,10 +399,10 @@ export class AnimalsList {
 
     if (event.key === '/') {
       event.preventDefault();
-      const input = this.searchInput()?.nativeElement;
-      if (!input) return;
-      input.focus();
-      input.select();
+      const searchBox = this.searchBox();
+      if (!searchBox) return;
+      searchBox.focus();
+      searchBox.select();
       return;
     }
 
@@ -418,10 +418,6 @@ export class AnimalsList {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
     if (target.isContentEditable) return true;
     return target.closest('[contenteditable="true"], [contenteditable=""]') !== null;
-  }
-
-  onQueryChange(value: string): void {
-    this.query.set(value);
   }
 
   isClassActive(cls: string): boolean {

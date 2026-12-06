@@ -4,6 +4,7 @@ import {
   matchHint,
   matchRank,
   normalizeText,
+  suggestAnimals,
 } from './animal-search';
 
 const okapi: SearchableAnimal = {
@@ -148,5 +149,33 @@ describe('matchHint', () => {
   it('shows no hint for description-only matches or no query', () => {
     expect(matchHint(matchAnimal(okapi, 'zebra'))).toBeNull();
     expect(matchHint(null)).toBeNull();
+  });
+});
+
+describe('suggestAnimals', () => {
+  it('requires two normalized characters', () => {
+    expect(suggestAnimals([okapi], 'o')).toEqual([]);
+    expect(suggestAnimals([okapi], '   ')).toEqual([]);
+  });
+
+  it('matches common and scientific names with normalized case and spaces', () => {
+    expect(suggestAnimals([okapi, tiger], '  OKAPI  ')).toEqual([okapi]);
+    expect(suggestAnimals([okapi, tiger], 'panthera')).toEqual([tiger]);
+  });
+
+  it('excludes habitat-only, range-only and description-only matches', () => {
+    expect(suggestAnimals([okapi, tiger], 'canopy')).toEqual([]);
+    expect(suggestAnimals([okapi, tiger], 'siberia')).toEqual([]);
+    expect(suggestAnimals([okapi, tiger], 'zebra')).toEqual([]);
+  });
+
+  it('preserves the input order and caps results at eight', () => {
+    const animals = Array.from({ length: 10 }, (_, index) => ({
+      ...okapi,
+      commonName: `Animal ${index}`,
+    }));
+
+    expect(suggestAnimals(animals, 'animal')).toEqual(animals.slice(0, 8));
+    expect(suggestAnimals(animals, 'animal', 3)).toEqual(animals.slice(0, 3));
   });
 });

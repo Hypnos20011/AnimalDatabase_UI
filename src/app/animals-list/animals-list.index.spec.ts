@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { AnimalsList } from './animals-list';
 import { AnimalListState } from './animal-list-state';
 import { AnimalService } from '../shared/animal.service';
+import { LanguageService } from '../shared/i18n/language.service';
 import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
 
@@ -61,6 +62,7 @@ describe('AnimalsList index', () => {
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record } },
       ],
     });
+    TestBed.inject(LanguageService).setLanguage('en');
     const fixture = TestBed.createComponent(AnimalsList);
     fixture.detectChanges();
     await fixture.whenStable();

@@ -43,6 +43,7 @@ describe('AnimalsList translation', () => {
 
   afterEach(() => {
     localStorage.clear();
+    TestBed.inject(LanguageService).setLanguage('en');
   });
 
   async function render(data: Animal[] = [animal(1, 'Okapi')]) {

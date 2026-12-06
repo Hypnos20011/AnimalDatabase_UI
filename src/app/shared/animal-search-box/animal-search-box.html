@@ -1,0 +1,56 @@
+<div class="search-wrap" (focusout)="onFocusOut($event)">
+  <input
+    #searchInput
+    class="search"
+    type="search"
+    [id]="resolvedInputId()"
+    [value]="value()"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="inputLabel()"
+    [attr.aria-keyshortcuts]="ariaKeyshortcuts() ?? null"
+    [attr.title]="title() ?? null"
+    [attr.aria-describedby]="hint() ? hintId() : null"
+    role="combobox"
+    aria-autocomplete="list"
+    [attr.aria-expanded]="dropdownOpen()"
+    [attr.aria-controls]="listboxId()"
+    [attr.aria-activedescendant]="activeDescendantId()"
+    (focus)="onFocus()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+  />
+  @if (hint()) {
+    <span class="visually-hidden" [id]="hintId()">{{ hint() }}</span>
+  }
+  <ul [id]="listboxId()" class="suggestions" role="listbox" [hidden]="!dropdownOpen()">
+    @for (animal of suggestions(); track animal.id; let index = $index) {
+      <li
+        [id]="optionId(animal, index)"
+        role="option"
+        [attr.aria-selected]="highlightedIndex() === index"
+        (pointerdown)="onOptionPointerDown($event)"
+        (mouseenter)="highlight(index)"
+        (click)="choose(animal)"
+      >
+        @if (animal.thumbnailUrl) {
+          <img
+            class="thumb"
+            [src]="animal.thumbnailUrl"
+            [attr.srcset]="srcset(animal.thumbnailUrl)"
+            sizes="44px"
+            [alt]="animal.commonName"
+            decoding="async"
+            (error)="$any($event.target).style.visibility = 'hidden'"
+          />
+        }
+        <div class="suggestion-text">
+          <strong>{{ animal.commonName }}</strong>
+          @if (animal.scientificName) {
+            <em class="sci"> · {{ animal.scientificName }}</em>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+  <span class="visually-hidden" aria-live="polite" aria-atomic="true">{{ liveCount() }}</span>
+</div>

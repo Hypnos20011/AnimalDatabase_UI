@@ -1,5 +1,5 @@
 import { Animal } from '../animal-model/animal.model';
-import {TranslationKey} from '../shared/i18n/en';
+import type { TranslationKey } from '../shared/i18n/en';
 
 export type SearchableAnimal = Pick<
   Animal,
@@ -28,6 +28,15 @@ export function matchAnimal(animal: SearchableAnimal, query: string): SearchMatc
     description: contains(animal.profile),
   };
   return match.name || match.habitat || match.range || match.description ? match : null;
+}
+
+export function suggestAnimals<T extends SearchableAnimal>(
+  animals: readonly T[],
+  query: string,
+  limit = 8,
+): T[] {
+  if (normalizeText(query).length < 2) return [];
+  return animals.filter((animal) => matchAnimal(animal, query)?.name).slice(0, limit);
 }
 
 export function matchRank(match: SearchMatch | null | undefined): number {

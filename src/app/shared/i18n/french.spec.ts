@@ -87,6 +87,17 @@ describe('French', () => {
     expect(i18n.t('detail.legSpan')).toBe('Envergure des pattes');
   });
 
+  it('translates live search suggestion counts in all supported languages', () => {
+    const i18n = TestBed.inject(LanguageService);
+    i18n.setLanguage('en');
+    expect(i18n.tPlural('search.suggestions', 1)).toBe('1 suggestion available');
+    expect(i18n.tPlural('search.suggestions', 2)).toBe('2 suggestions available');
+    i18n.setLanguage('de');
+    expect(i18n.tPlural('search.suggestions', 2)).toBe('2 Vorschläge verfügbar');
+    i18n.setLanguage('fr');
+    expect(i18n.tPlural('search.suggestions', 1)).toBe('1 suggestion disponible');
+  });
+
   it('translates the plural habitat type labels in all supported languages', () => {
     const i18n = TestBed.inject(LanguageService);
     i18n.setLanguage('en');

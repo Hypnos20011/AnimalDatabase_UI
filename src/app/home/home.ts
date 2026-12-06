@@ -16,6 +16,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { SearchService } from '../animals-list/search.service';
+import { suggestAnimals } from '../animals-list/animal-search';
 import { FavoriteItem, FavoritesService } from '../animals-list/favorites.service';
 import { RecentlyViewedItem, RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { LanguageService } from '../shared/i18n/language.service';
@@ -29,10 +31,11 @@ import { HomeTopSearches } from './top-searches';
 import { HomeThemeRow, ThemeCard } from './theme-row';
 import { HomeChipSection } from './chip-section';
 import { viennaDateKey } from '../shared/vienna-date';
+import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, HomeHero, HomeTopSearches, HomeThemeRow, HomeChipSection],
+  imports: [RouterLink, HomeHero, HomeTopSearches, HomeThemeRow, HomeChipSection, AnimalSearchBox],
   templateUrl: './home.html',
   styleUrl: './home.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +54,7 @@ export class Home {
   private readonly injector = inject(Injector);
   private readonly favorites = inject(FavoritesService);
   private readonly recentlyViewed = inject(RecentlyViewedService);
+  private readonly searchService = inject(SearchService);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
   private readonly kindsSection = viewChild<ElementRef<HTMLElement>>('kindsSection');
   private readonly habitatsSection = viewChild<ElementRef<HTMLElement>>('habitatsSection');
@@ -93,6 +97,9 @@ export class Home {
   protected readonly browseText = computed(() =>
     this.i18n.tPlural('home.browseAll', this.animals().length),
   );
+  protected readonly suggestions = computed(() =>
+    suggestAnimals(this.animals(), this.searchText()),
+  );
 
   constructor() {
     effect((onCleanup) => {
@@ -130,14 +137,15 @@ export class Home {
     this.retryCount.update((count) => count + 1);
   }
 
-  protected setSearchText(event: Event): void {
-    this.searchText.set((event.target as HTMLInputElement).value);
-  }
-
   protected submitSearch(event: SubmitEvent): void {
     event.preventDefault();
     const query = this.searchText().trim();
     void this.router.navigate(['/animals'], { queryParams: { q: query || null } });
+  }
+
+  protected openSuggestion(animal: Animal): void {
+    this.searchService.record(this.searchText(), animal.id).subscribe({ error: () => {} });
+    void this.router.navigate(['/animals', animal.id]);
   }
 
   protected rowTitle(key: Parameters<LanguageService['t']>[0]): string {
