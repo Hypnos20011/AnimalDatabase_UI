@@ -67,6 +67,7 @@ describe('SimilarAnimals', () => {
     expect(element.querySelector('h3')?.textContent).toContain('Similar animals');
     expect(element.querySelector('.animal-card')?.textContent).toContain('It glows.');
     expect(element.querySelector('.animal-card')?.getAttribute('href')).toBe('/animals/2');
+    expect(element.querySelector('.card-row')?.hasAttribute('appHorizontalWheel')).toBe(true);
 
     fixture.componentRef.setInput('animal', animal(3, 'Another current'));
     fixture.componentRef.setInput('language', 'de');

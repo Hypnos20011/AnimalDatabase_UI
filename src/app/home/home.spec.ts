@@ -125,6 +125,8 @@ describe('Home', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const i18n = TestBed.inject(LanguageService);
     return {
       fixture,
       element: fixture.nativeElement as HTMLElement,
@@ -132,8 +134,8 @@ describe('Home', () => {
       getTop,
       record,
       days,
-      router: TestBed.inject(Router),
-      i18n: TestBed.inject(LanguageService),
+      router,
+      i18n,
     };
   }
 
@@ -147,6 +149,16 @@ describe('Home', () => {
     expect(element.querySelectorAll('.featured .size-side')).toHaveLength(2);
     expect(element.querySelector('.top-searches')).not.toBeNull();
     expect(element.querySelectorAll('.theme-row')).toHaveLength(2);
+    expect(
+      Array.from(element.querySelectorAll('.theme-row .card-row')).every((row) =>
+        row.hasAttribute('appHorizontalWheel'),
+      ),
+    ).toBe(true);
+    expect(
+      element
+        .querySelector('.top-searches [role="tabpanel"] .card-row')
+        ?.hasAttribute('appHorizontalWheel'),
+    ).toBe(true);
     expect(element.querySelector('#kinds')).not.toBeNull();
     expect(element.querySelector('#habitats')).not.toBeNull();
     expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 4 animals');
@@ -168,6 +180,25 @@ describe('Home', () => {
     expect(topSearchesRow.getAttribute('role')).toBe('region');
     expect(topSearchesRow.getAttribute('aria-labelledby')).toBe('top-searches-title');
     expect(element.querySelector('#top-searches-title')?.textContent).toBe('Top searches');
+  });
+
+  it('does not attach wheel scrolling to the Top searches loading skeleton', async () => {
+    const request = new Subject<TopSearch[]>();
+    const { fixture, element } = await setup({ topSearchRequest: request });
+    const skeleton = element.querySelector<HTMLElement>(
+      '.top-searches .card-row[aria-hidden="true"]',
+    )!;
+
+    expect(skeleton).not.toBeNull();
+    expect(skeleton.hasAttribute('appHorizontalWheel')).toBe(false);
+
+    request.next(topSearches);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      element.querySelector('.top-searches .card-row--single')?.hasAttribute('appHorizontalWheel'),
+    ).toBe(true);
   });
 
   it('links each themed row to its collection and uses the renamed tiny heading', async () => {
@@ -380,6 +411,7 @@ describe('Home', () => {
     expect(recentRow.classList.contains('card-row--auto-fill')).toBe(true);
     expect(recentRow.classList.contains('card-row--single')).toBe(false);
     expect(recentRow.classList.contains('card-row--carousel')).toBe(false);
+    expect(recentRow.hasAttribute('appHorizontalWheel')).toBe(true);
     expect(recentRow.querySelectorAll('app-animal-card')).toHaveLength(1);
   });
 

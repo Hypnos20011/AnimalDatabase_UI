@@ -296,6 +296,7 @@ describe('AnimalDetail hero', () => {
 
     expect(element.querySelector('nav.thumbnail-strip')).toBeNull();
     expect(strip?.getAttribute('role')).toBe('group');
+    expect(strip?.hasAttribute('appHorizontalWheel')).toBe(true);
     expect(thumbnails()).toHaveLength(3);
     expect(thumbnails()[0].getAttribute('aria-current')).toBe('true');
     expect(thumbnails()[0].getAttribute('aria-label')).toBe('Photo 1 of 3');

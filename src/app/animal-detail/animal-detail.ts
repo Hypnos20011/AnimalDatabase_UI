@@ -38,6 +38,7 @@ import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { ImageLightbox } from './image-lightbox/image-lightbox';
 import { SimilarAnimals } from './similar-animals/similar-animals';
+import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 
 export const SHARE_STATUS_MS = 3000;
 
@@ -49,7 +50,14 @@ const COLLECTION_TITLE_KEYS: Record<string, TranslationKey> = {
 
 @Component({
   selector: 'app-animal-detail',
-  imports: [CommonModule, RouterLink, ConfirmDialog, ImageLightbox, SimilarAnimals],
+  imports: [
+    CommonModule,
+    RouterLink,
+    ConfirmDialog,
+    ImageLightbox,
+    SimilarAnimals,
+    HorizontalWheelScroll,
+  ],
   templateUrl: './animal-detail.html',
   styleUrl: './animal-detail.css',
 })
