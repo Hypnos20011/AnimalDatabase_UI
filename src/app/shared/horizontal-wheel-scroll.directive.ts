@@ -1,5 +1,5 @@
 import { DestroyRef, Directive, ElementRef, inject } from '@angular/core';
-import { scrollCardRowWithWheel } from './card-row-scroll';
+import { restoreCardRowWheelSnap, scrollCardRowWithWheel } from './card-row-scroll';
 
 @Directive({
   selector: '[appHorizontalWheel]',
@@ -12,6 +12,9 @@ export class HorizontalWheelScroll {
   constructor() {
     const onWheel = (event: WheelEvent) => scrollCardRowWithWheel(this.element, event);
     this.element.addEventListener('wheel', onWheel, { passive: false });
-    this.destroyRef.onDestroy(() => this.element.removeEventListener('wheel', onWheel));
+    this.destroyRef.onDestroy(() => {
+      this.element.removeEventListener('wheel', onWheel);
+      restoreCardRowWheelSnap(this.element);
+    });
   }
 }

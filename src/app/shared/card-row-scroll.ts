@@ -1,3 +1,39 @@
+const WHEEL_SNAP_IDLE_MS = 100;
+
+interface WheelSnapLock {
+  timer: ReturnType<typeof setTimeout> | undefined;
+  originalValue: string;
+  originalPriority: string;
+}
+
+const wheelSnapLocks = new WeakMap<HTMLElement, WheelSnapLock>();
+
+function lockCardRowWheelSnap(row: HTMLElement): void {
+  const lock = wheelSnapLocks.get(row) ?? {
+    timer: undefined,
+    originalValue: row.style.getPropertyValue('scroll-snap-type'),
+    originalPriority: row.style.getPropertyPriority('scroll-snap-type'),
+  };
+
+  if (lock.timer !== undefined) clearTimeout(lock.timer);
+  row.style.setProperty('scroll-snap-type', 'none');
+  lock.timer = setTimeout(() => restoreCardRowWheelSnap(row), WHEEL_SNAP_IDLE_MS);
+  wheelSnapLocks.set(row, lock);
+}
+
+export function restoreCardRowWheelSnap(row: HTMLElement): void {
+  const lock = wheelSnapLocks.get(row);
+  if (!lock) return;
+
+  if (lock.timer !== undefined) clearTimeout(lock.timer);
+  wheelSnapLocks.delete(row);
+  if (lock.originalValue) {
+    row.style.setProperty('scroll-snap-type', lock.originalValue, lock.originalPriority);
+  } else {
+    row.style.removeProperty('scroll-snap-type');
+  }
+}
+
 export function scrollCardRow(row: HTMLElement, direction: -1 | 1): void {
   const reduceMotion =
     typeof window !== 'undefined' &&
@@ -27,6 +63,7 @@ export function scrollCardRowWithWheel(row: HTMLElement, event: WheelEvent): voi
 
   const next = Math.max(0, Math.min(maxScroll, current + deltaY));
   if (next === current) return;
+  lockCardRowWheelSnap(row);
   row.scrollLeft = next;
   event.preventDefault();
 }
