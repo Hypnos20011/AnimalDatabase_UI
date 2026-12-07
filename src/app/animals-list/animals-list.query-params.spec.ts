@@ -90,7 +90,7 @@ describe('AnimalsList query params', () => {
     const { element, state } = await setup({ favorites: '1' });
 
     expect(state.favoritesOnly()).toBe(true);
-    expect(element.querySelector('.state-message')?.textContent).toContain('No favorites yet.');
-    expect(element.querySelector('.state-message')?.textContent).not.toContain('No animals found.');
+    expect(element.querySelector('.list-empty p')?.textContent).toContain('No favorites yet.');
+    expect(element.querySelector('.list-empty p')?.textContent).not.toContain('No animals found.');
   });
 });

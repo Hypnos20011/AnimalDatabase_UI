@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { Home } from './home/home';
-import { AnimalsList } from './animals-list/animals-list';
 import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
 import { collectionThemeGuard } from './collections/collection.guard';
 
@@ -35,7 +34,7 @@ export const routes: Routes = [
   },
   {
     path: 'animals',
-    component: AnimalsList,
+    loadComponent: () => import('./animals-list/animals-list').then((m) => m.AnimalsList),
     pathMatch: 'full',
     title: 'Animals · Unusual Animals',
   },

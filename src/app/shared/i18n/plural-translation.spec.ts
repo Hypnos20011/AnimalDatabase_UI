@@ -35,13 +35,9 @@ describe('LanguageService.tPlural', () => {
     expect(TestBed.inject(LanguageService).tPlural('list.showAnimals', 5)).toBe('5 Tiere anzeigen');
   });
 
-  it('fills the count in the middle of a text', () => {
-    expect(TestBed.inject(LanguageService).tPlural('list.top.empty.days', 30)).toBe(
-      'No searches in the last 30 days.',
-    );
-    expect(TestBed.inject(LanguageService).tPlural('list.top.empty.days', 1)).toBe(
-      'No searches in the last day.',
-    );
+  it('fills the count in the plural forms', () => {
+    expect(TestBed.inject(LanguageService).tPlural('list.showAnimals', 30)).toBe('Show 30 animals');
+    expect(TestBed.inject(LanguageService).tPlural('list.showAnimals', 1)).toBe('Show 1 animal');
   });
 
   it('falls back to the other form when the category has no key', () => {

@@ -12,7 +12,7 @@ function animal(id: number, commonName: string, iucnStatus: string | null): Anim
   return { id, commonName, taxonomicClass: 'mammal', isDomesticated: false, iucnStatus } as Animal;
 }
 
-describe('AnimalsList IUCN tooltip', () => {
+describe('AnimalsList IUCN badges', () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('language', 'en');
@@ -34,34 +34,22 @@ describe('AnimalsList IUCN tooltip', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const codes = (fixture.nativeElement as HTMLElement).querySelectorAll('.code');
-    return Array.from(codes).map((code) => ({
-      title: code.getAttribute('title'),
-      badge: code.textContent?.trim(),
-    }));
+    const badges = (fixture.nativeElement as HTMLElement).querySelectorAll('.card-badge');
+    return Array.from(badges).map((badge) => badge.textContent?.trim());
   }
 
-  it('explains the code with the full status', async () => {
-    expect(await tooltips([animal(1, 'Okapi', 'endangered')])).toEqual([
-      { title: 'Endangered', badge: 'EN' },
+  it('shows the full translated status on a card', async () => {
+    expect(await tooltips([animal(1, 'Okapi', 'endangered')])).toEqual(['Endangered']);
+  });
+
+  it('shows the not evaluated and unknown labels on cards', async () => {
+    expect(await tooltips([animal(1, 'Okapi', 'not evaluated'), animal(2, 'Dog', null)])).toEqual([
+      'Status unknown',
+      'Not evaluated',
     ]);
   });
 
-  it('shows the not evaluated label and NE code while retaining the unknown dash', async () => {
-    expect(
-      await tooltips([
-        animal(1, 'Okapi', 'not evaluated'),
-        animal(2, 'Dog', null),
-      ]),
-    ).toEqual([
-      { title: 'Status unknown', badge: '—' },
-      { title: 'Not evaluated', badge: 'NE' },
-    ]);
-  });
-
-  it('says status unknown when there is no status', async () => {
-    expect(await tooltips([animal(1, 'Dog', null)])).toEqual([
-      { title: 'Status unknown', badge: '—' },
-    ]);
+  it('shows status unknown when there is no status', async () => {
+    expect(await tooltips([animal(1, 'Dog', null)])).toEqual(['Status unknown']);
   });
 });

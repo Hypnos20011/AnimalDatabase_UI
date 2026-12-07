@@ -3,6 +3,7 @@
   [class.size-hero]="size() === 'hero'"
   [class.size-side]="size() === 'side'"
   [class.size-row]="size() === 'row'"
+  [class.no-lift]="!lift()"
   [routerLink]="['/animals', animal().id]"
 >
   <span class="image-frame" [class.is-contained-image]="containedImage()" aria-hidden="true">
@@ -40,7 +41,9 @@
         <span class="card-kicker">{{ kicker() }}</span>
       }
       <h3 class="card-name">{{ animal().commonName }}</h3>
-      @if (size() === 'hero' && animal().scientificName) {
+      @if (subtitle(); as subtitleText) {
+        <em class="scientific-name">{{ subtitleText }}</em>
+      } @else if (size() === 'hero' && animal().scientificName) {
         <em class="scientific-name">{{ animal().scientificName }}</em>
       }
       @if (badge()) {

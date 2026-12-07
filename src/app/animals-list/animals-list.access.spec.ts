@@ -116,11 +116,12 @@ describe('AnimalsList access changes', () => {
     key.set(null);
     expect(list.animals().map((a) => a.id)).toEqual([1]);
     expect(list.suggestions()).toEqual([]);
-    expect(list.favoriteItems()).toEqual([]);
     expect(list.compareItems().map((item) => item.id)).toEqual([1]);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Secret draft');
-    expect((fixture.nativeElement as HTMLElement).querySelector('.compare-now')).toBeNull();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.compare-tray-actions a'),
+    ).toBeNull();
     expect(TestBed.inject(CompareService).ids()).toEqual([1, 2]);
     expect(TestBed.inject(FavoritesService).ids().has(2)).toBe(true);
     expect(JSON.parse(localStorage.getItem(RECENTLY_VIEWED_STORAGE)!).length).toBe(2);
@@ -130,16 +131,16 @@ describe('AnimalsList access changes', () => {
     const getAll = vi.fn(() => of([approved, draft, rejected]));
     const { fixture, element } = await setup(getAll, 'admin');
     const badges = () =>
-      Array.from(element.querySelectorAll('.row')).map((row) => ({
-        name: row.querySelector('.name')!.textContent!.trim(),
-        status: row.querySelector('.review-status')?.textContent!.trim() ?? null,
+      Array.from(element.querySelectorAll('.list-tile')).map((tile) => ({
+        name: tile.querySelector('.card-name')!.textContent!.trim(),
+        status: tile.querySelector('.tile-review-status')?.textContent!.trim() ?? null,
       }));
     expect(badges()).toEqual([
       { name: 'Okapi', status: null },
       { name: 'Rejected animal', status: 'Rejected' },
       { name: 'Secret draft', status: 'Pending review' },
     ]);
-    expect(element.querySelectorAll('.row')).toHaveLength(3);
+    expect(element.querySelectorAll('.list-tile')).toHaveLength(3);
     TestBed.inject(LanguageService).setLanguage('de');
     fixture.detectChanges();
     expect(badges().map((item) => item.status)).toEqual([null, 'Rejected', 'Pending review']);
@@ -151,7 +152,7 @@ describe('AnimalsList access changes', () => {
   it('filters non-public entries even when returned by a public request', async () => {
     const { list, element } = await setup(vi.fn(() => of([approved, draft, rejected])));
     expect(list.animals().map((a) => a.id)).toEqual([1]);
-    expect(element.querySelectorAll('.review-status')).toHaveLength(0);
+    expect(element.querySelectorAll('.tile-review-status')).toHaveLength(0);
   });
 
   it('hides the previous key’s non-public animals until the new key response arrives', async () => {

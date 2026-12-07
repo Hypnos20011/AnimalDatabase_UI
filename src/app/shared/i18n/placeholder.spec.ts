@@ -29,9 +29,13 @@ describe('LanguageService.t placeholders', () => {
   });
 
   it('fills the placeholder in the middle of a text', () => {
-    expect(TestBed.inject(LanguageService).t('list.top.empty.days.other', { count: 7 })).toBe(
-      'No searches in the last 7 days.',
-    );
+    expect(
+      TestBed.inject(LanguageService).t('list.chip.from', {
+        label: 'Length',
+        from: 7,
+        unit: 'cm',
+      }),
+    ).toBe('Length at least 7 cm');
   });
 
   it('leaves the placeholder when no params are given', () => {

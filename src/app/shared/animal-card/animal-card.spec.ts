@@ -64,6 +64,19 @@ describe('AnimalCard', () => {
     expect(fixture.nativeElement.querySelector('.size-hero .rank')).not.toBeNull();
   });
 
+  it('uses an explicit subtitle and can disable hover lift for list tiles', () => {
+    const fixture = setup({ scientificName: 'Daubentonia madagascariensis' });
+    fixture.componentRef.setInput('subtitle', 'Family: Daubentoniidae');
+    fixture.componentRef.setInput('lift', false);
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('a.animal-card') as HTMLAnchorElement;
+    expect(link.classList.contains('no-lift')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.scientific-name')?.textContent?.trim()).toBe(
+      'Family: Daubentoniidae',
+    );
+  });
+
   it('uses a blurred backdrop for portrait hero photos', () => {
     const fixture = setup();
     fixture.componentRef.setInput('size', 'hero');

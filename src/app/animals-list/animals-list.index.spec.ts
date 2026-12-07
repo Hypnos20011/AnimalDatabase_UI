@@ -51,6 +51,8 @@ const animals = [
 describe('AnimalsList index', () => {
   let record: ReturnType<typeof vi.fn>;
 
+  beforeEach(() => localStorage.clear());
+
   async function render() {
     record = vi.fn(() => of(undefined));
     TestBed.configureTestingModule({
@@ -63,82 +65,69 @@ describe('AnimalsList index', () => {
       ],
     });
     TestBed.inject(LanguageService).setLanguage('en');
+    TestBed.inject(AnimalListState).listView.set('cards');
     const fixture = TestBed.createComponent(AnimalsList);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const rows = () => Array.from(element.querySelectorAll<HTMLElement>('.row'));
-    const previewName = () => element.querySelector('.preview-name')?.textContent?.trim();
-    return { fixture, element, rows, previewName };
+    const tiles = () => Array.from(element.querySelectorAll<HTMLElement>('.list-tile'));
+    return { fixture, element, tiles };
   }
 
-  it('renders numbered rows that link to the detail page', async () => {
-    const { rows } = await render();
-    const links = rows().map((row) => row.querySelector('a.row-link')!);
+  it('renders animal cards that link to the detail page', async () => {
+    const { tiles } = await render();
+    const links = tiles().map((tile) => tile.querySelector<HTMLAnchorElement>('a.animal-card')!);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/animals/1',
       '/animals/2',
       '/animals/3',
     ]);
-    expect(rows().map((row) => row.querySelector('.num')!.textContent!.trim())).toEqual([
-      '01',
-      '02',
-      '03',
+    expect(tiles().map((tile) => tile.querySelector('.card-name')!.textContent!.trim())).toEqual([
+      'Aardvark',
+      'Okapi',
+      'Tiger',
     ]);
   });
 
-  it('makes the first animal active by default', async () => {
-    const { rows, previewName } = await render();
-    expect(rows()[0].classList).toContain('is-active');
-    expect(previewName()).toBe('Aardvark');
+  it('shows translated status labels and an unknown fallback on the cards', async () => {
+    const { tiles } = await render();
+    const badges = tiles().map((tile) => tile.querySelector('.card-badge')!.textContent!.trim());
+    expect(badges).toEqual(['Least concern', 'Endangered', 'Status unknown']);
   });
 
-  it('follows mouse hover', async () => {
-    const { fixture, rows, previewName } = await render();
-    rows()[1].querySelector('a')!.dispatchEvent(new MouseEvent('mouseenter'));
+  it('switches between card and compact list views', async () => {
+    const { fixture, element } = await render();
+    const buttons = element.querySelectorAll<HTMLButtonElement>('.list-view-toggle button');
+    const cards = buttons[0];
+    const compact = buttons[1];
+    expect(cards.classList.contains('pill')).toBe(true);
+    expect(cards.getAttribute('aria-pressed')).toBe('true');
+    expect(compact.getAttribute('aria-pressed')).toBe('false');
+    expect(cards.tabIndex).toBe(0);
+    expect(compact.tabIndex).toBe(0);
+    compact.click();
     fixture.detectChanges();
-    expect(previewName()).toBe('Okapi');
-    expect(rows()[1].classList).toContain('is-active');
-    expect(rows()[0].classList).not.toContain('is-active');
-  });
-
-  it('follows keyboard focus', async () => {
-    const { fixture, rows, previewName, element } = await render();
-    rows()[2].querySelector('a')!.dispatchEvent(new FocusEvent('focus'));
+    expect(compact.getAttribute('aria-pressed')).toBe('true');
+    expect(cards.getAttribute('aria-pressed')).toBe('false');
+    expect(element.querySelectorAll('.list-compact .list-entry')).toHaveLength(3);
+    expect(element.querySelector('.list-grid .list-tile')).toBeNull();
+    cards.click();
     fixture.detectChanges();
-    expect(previewName()).toBe('Tiger');
-    expect(element.querySelector('.preview-num')!.textContent!.trim()).toBe('03');
-  });
-
-  it('shows family and habitat type in the preview, not the habitat text', async () => {
-    const { fixture, rows, element } = await render();
-    expect(element.querySelector('.preview-extra')!.textContent!.trim()).toBe('Orycteropodidae');
-    rows()[1].querySelector('a')!.dispatchEvent(new MouseEvent('mouseenter'));
-    fixture.detectChanges();
-    expect(element.querySelector('.preview-extra')!.textContent!.trim()).toBe(
-      'Giraffidae / Forest',
-    );
-  });
-
-  it('shows status codes and a dash without a status', async () => {
-    const { rows } = await render();
-    const codes = rows().map((row) => row.querySelector('.code')!.textContent!.trim());
-    expect(codes).toEqual(['LC', 'EN', '\u2014']);
-    expect(rows()[2].querySelector('.visually-hidden')!.textContent).toContain('Status unknown');
+    expect(cards.getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelectorAll('.list-grid .list-tile')).toHaveLength(3);
   });
 
   it('records the search when a row is opened', async () => {
-    const { rows, fixture } = await render();
-    rows()[1].querySelector<HTMLAnchorElement>('a')!.click();
+    const { tiles, fixture } = await render();
+    tiles()[1].querySelector<HTMLAnchorElement>('a.animal-card')!.click();
     await fixture.whenStable();
     expect(record).toHaveBeenCalledWith('', 2);
   });
 
   it('shows the count in the header', async () => {
     const { element } = await render();
-    expect(element.querySelector('.count')!.textContent!.trim()).toBe('03');
-    expect(element.querySelector('h2 .visually-hidden')!.textContent).toContain('3 animals');
+    expect(element.querySelector('.list-count')!.textContent!.trim()).toBe('3 animals');
   });
 
   it('shares the visible animals as the random pool', async () => {

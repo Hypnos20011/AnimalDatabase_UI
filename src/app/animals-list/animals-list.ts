@@ -1,8 +1,10 @@
 import {
   afterNextRender,
+  ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   effect,
   inject,
   Injector,
@@ -11,12 +13,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, NavigationStart, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
 import { AnimalService } from '../shared/animal.service';
 import { Animal } from '../animal-model/animal.model';
-import { AnimalListState, SortOption } from './animal-list-state';
+import { AnimalListState, ListView, SortOption } from './animal-list-state';
 import { SearchService } from './search.service';
-import { TopSearch } from '../animal-model/top-search.model';
 import {
   matchAnimal,
   matchHint,
@@ -26,15 +27,11 @@ import {
   suggestAnimals,
 } from './animal-search';
 import { filter, Subscription } from 'rxjs';
-import { wikimediaSrcset } from '../shared/wikimedia-image';
-import { parseTopSearchDays, TOP_SEARCH_WINDOWS } from './top-search-window';
-import { indexLabel, pickActive } from './active-animal';
-import { iucnCode, iucnLabel, iucnRank } from '../shared/iucn';
+import { iucnLabel, iucnRank } from '../shared/iucn';
 import { LanguageService } from '../shared/i18n/language.service';
 import { TranslationKey } from '../shared/i18n/en';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Language } from '../shared/i18n/languages';
-import { RecentlyViewedService } from './recently-viewed.service';
 import { FavoritesService } from './favorites.service';
 import { CompareService } from '../compare/compare.service';
 import { RandomAnimalService } from '../shared/random-animal.service';
@@ -43,14 +40,52 @@ import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { convertUnit } from '../shared/unit-conversion';
 import { parseListQueryParams } from './list-query-params';
 import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
+import { AnimalCard } from '../shared/animal-card/animal-card';
+import { AnimalRow } from '../shared/animal-row/animal-row';
+import { ListFiltersDialog } from './list-filters-dialog';
+import { ListCompareTray } from './list-compare-tray';
+
+const PAGE_SIZE = 36;
+const resultSignatures = new WeakMap<AnimalListState, string>();
+
+interface AnimalListTile {
+  animal: Animal;
+  subtitle: string | null;
+  badge: string;
+  badgeStatus: string;
+  line: string;
+  stat: string;
+  statStatus: string;
+  isFavorite: boolean;
+  isCompared: boolean;
+  favoriteLabel: string;
+  compareLabel: string;
+  reviewStatus: string | null;
+}
+
+interface ActiveFilter {
+  id: string;
+  name: string;
+  text: string;
+  type: 'class' | 'status' | 'habitat' | 'wild' | 'length' | 'weight';
+  value?: string;
+}
 
 @Component({
   selector: 'app-animals-list',
-  imports: [CommonModule, RouterLink, AnimalSearchBox],
+  imports: [
+    CommonModule,
+    AnimalSearchBox,
+    AnimalCard,
+    AnimalRow,
+    ListFiltersDialog,
+    ListCompareTray,
+  ],
   templateUrl: './animals-list.html',
   styleUrl: './animals-list.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown.escape)': 'filtersOpen.set(false)',
+    '(document:keydown.escape)': 'closeFilters()',
     '(document:keydown)': 'onDocumentKeydown($event)',
   },
 })
@@ -61,7 +96,6 @@ export class AnimalsList {
   private state = inject(AnimalListState);
   private searchService = inject(SearchService);
   protected i18n = inject(LanguageService);
-  private recentlyViewed = inject(RecentlyViewedService);
   private favoritesService = inject(FavoritesService);
   protected compare = inject(CompareService);
   private random = inject(RandomAnimalService);
@@ -69,6 +103,8 @@ export class AnimalsList {
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
   private searchBox = viewChild(AnimalSearchBox);
+  private filtersButton = viewChild<ElementRef<HTMLButtonElement>>('filtersButton');
+  private results = viewChild<ElementRef<HTMLElement>>('results');
 
   private loadedAnimals = signal<Animal[]>([]);
   private loadedKey = signal<string | null>(null);
@@ -91,7 +127,10 @@ export class AnimalsList {
   weightTo = this.state.weightTo;
   sortBy = this.state.sortBy;
   favoritesOnly = this.state.favoritesOnly;
+  visibleCount = this.state.visibleCount;
+  listView = this.state.listView;
   filtersOpen = signal(false);
+  private retryCount = signal(0);
 
   readonly sortOptions: { value: SortOption; labelKey: TranslationKey }[] = [
     { value: 'relevance', labelKey: 'list.sort.relevance' },
@@ -103,47 +142,38 @@ export class AnimalsList {
     { value: 'weight-asc', labelKey: 'list.sort.weightAsc' },
     { value: 'newest', labelKey: 'list.sort.newest' },
   ];
-  recentItems = computed(() => {
-    const byId = new Map(this.animals().map((animal) => [animal.id, animal]));
-    return this.recentlyViewed
-      .recent()
-      .filter((item) => byId.has(item.id))
-      .map((item) => ({ id: item.id, commonName: byId.get(item.id)!.commonName }));
-  });
   favoriteIds = this.favoritesService.ids;
-  favoriteItems = computed(() => {
-    const byId = new Map(this.animals().map((animal) => [animal.id, animal]));
-    return this.favoritesService
-      .favorites()
-      .filter((item) => byId.has(item.id))
-      .map((item) => ({ id: item.id, commonName: byId.get(item.id)!.commonName }));
-  });
+  private comparedIds = computed(() => new Set(this.compare.ids()));
   compareItems = computed(() => {
     const byId = new Map(this.animals().map((animal) => [animal.id, animal]));
     return this.compare
       .selection()
-      .filter((item) => byId.has(item.id))
-      .map((item) => ({ id: item.id, commonName: byId.get(item.id)!.commonName }));
+      .map((item) => byId.get(item.id))
+      .filter((animal): animal is Animal => animal !== undefined);
   });
-  topSearches = signal<TopSearch[]>([]);
-  topSearchDays = this.state.topSearchDays;
-  topLoaded = signal(false);
-  topError = signal(false);
-  readonly topSearchWindows = TOP_SEARCH_WINDOWS;
-  showAnimalsLabel = computed(() =>
-    this.i18n.tPlural('list.showAnimals', this.filteredAnimals().length),
-  );
-  topEmptyText = computed(() =>
-    this.topError()
-      ? this.i18n.t('list.top.unavailable')
-      : this.topSearchDays() <= 0
-        ? this.i18n.t('list.top.empty.all')
-        : this.i18n.tPlural('list.top.empty.days', this.topSearchDays()),
-  );
-  private topRequest?: Subscription;
   private animalsRequest?: Subscription;
   private restoredScroll = false;
   private skipNextScrollCapture = false;
+  readonly skeletons = Array.from({ length: 8 }, (_, index) => index);
+
+  statusCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const animal of this.animals()) {
+      if (animal.iucnStatus)
+        counts.set(animal.iucnStatus, (counts.get(animal.iucnStatus) ?? 0) + 1);
+    }
+    return counts;
+  });
+
+  habitatCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const animal of this.animals()) {
+      for (const habitat of animal.habitatTypes ?? []) {
+        counts.set(habitat, (counts.get(habitat) ?? 0) + 1);
+      }
+    }
+    return counts;
+  });
 
   activeFilterCount = computed(
     () =>
@@ -285,20 +315,96 @@ export class AnimalsList {
     }
   });
 
-  activeId = signal<number | null>(null);
-  active = computed(() => pickActive(this.sortedAnimals(), this.activeId()));
-  countDigits = computed(() => String(this.filteredAnimals().length).padStart(2, '0'));
+  visibleAnimals = computed(() => this.sortedAnimals().slice(0, this.visibleCount()));
+  hasMore = computed(() => this.visibleCount() < this.sortedAnimals().length);
+  tiles = computed<AnimalListTile[]>(() => {
+    const matches = this.searchMatches();
+    const favoriteIds = this.favoriteIds();
+    const comparedIds = this.comparedIds();
+    const unlocked = this.admin.unlocked();
+    return this.visibleAnimals().map((animal) => {
+      const status = animal.iucnStatus;
+      const reviewStatus = unlocked ? animalStatusLabel(animal.status) : null;
+      const hint = matchHint(matches.get(animal.id));
+      const isFavorite = favoriteIds.has(animal.id);
+      const isCompared = comparedIds.has(animal.id);
+      return {
+        animal,
+        subtitle: animal.scientificName,
+        badge: this.i18n.tValue('iucn', iucnLabel(status)),
+        badgeStatus: status ?? 'unknown',
+        line: hint
+          ? this.i18n.t(hint)
+          : animal.taxonomicClass
+            ? this.i18n.tValue('class', animal.taxonomicClass)
+            : '',
+        stat: this.i18n.tValue('iucn', iucnLabel(status)),
+        statStatus: status ?? 'unknown',
+        isFavorite,
+        isCompared,
+        favoriteLabel: this.i18n.t(isFavorite ? 'favorites.remove' : 'favorites.add', {
+          name: animal.commonName,
+        }),
+        compareLabel: this.i18n.t(isCompared ? 'compare.remove' : 'compare.add', {
+          name: animal.commonName,
+        }),
+        reviewStatus,
+      };
+    });
+  });
+  activeFilters = computed<ActiveFilter[]>(() => {
+    const filters: ActiveFilter[] = [];
+    for (const value of this.selectedClasses()) {
+      const text = this.i18n.tValue('class', value);
+      filters.push({ id: `class:${value}`, name: text, text, type: 'class', value });
+    }
+    for (const value of this.selectedStatuses()) {
+      const text = this.i18n.tValue('iucn', value);
+      filters.push({ id: `status:${value}`, name: text, text, type: 'status', value });
+    }
+    for (const value of this.selectedHabitats()) {
+      const text = this.i18n.tValue('habitat', value);
+      filters.push({ id: `habitat:${value}`, name: text, text, type: 'habitat', value });
+    }
+    if (this.filterType() === 'wild') {
+      const text = this.i18n.t('list.filter.wildOnly');
+      filters.push({ id: 'wild', name: text, text, type: 'wild' });
+    }
+    const length = this.rangeFilter(
+      'length',
+      'list.filter.length',
+      this.lengthFrom(),
+      this.lengthTo(),
+      'cm',
+    );
+    const weight = this.rangeFilter(
+      'weight',
+      'list.filter.weight',
+      this.weightFrom(),
+      this.weightTo(),
+      'kg',
+    );
+    if (length) filters.push(length);
+    if (weight) filters.push(weight);
+    return filters;
+  });
   countText = computed(() => this.i18n.tPlural('list.count', this.filteredAnimals().length));
-  readonly indexLabel = indexLabel;
-  readonly iucnCode = iucnCode;
-  readonly iucnLabel = iucnLabel;
-  readonly animalStatusLabel = animalStatusLabel;
+  showingText = computed(() =>
+    this.i18n.t('list.showing', {
+      shown: this.visibleAnimals().length,
+      total: this.sortedAnimals().length,
+    }),
+  );
+  isQueryOnly = computed(
+    () => normalizeText(this.query()).length > 0 && this.activeFilterCount() === 0,
+  );
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const filters = parseListQueryParams(params);
       if (!filters) return;
 
+      this.state.visibleCount.set(PAGE_SIZE);
       this.query.set('');
       this.clearAll();
       this.sortBy.set('relevance');
@@ -332,10 +438,31 @@ export class AnimalsList {
       const pool = visible.length > 0 ? visible : this.animals().filter(isPublicAnimal);
       this.state.randomPool.set(pool.map((animal) => animal.id));
     });
-    this.loadTopSearches();
+    effect(() => {
+      const signature = JSON.stringify([
+        this.query(),
+        [...this.selectedClasses()].sort(),
+        [...this.selectedStatuses()].sort(),
+        [...this.selectedHabitats()].sort(),
+        this.filterType(),
+        this.lengthFrom(),
+        this.lengthTo(),
+        this.weightFrom(),
+        this.weightTo(),
+        this.favoritesOnly(),
+        this.favoritesOnly() ? [...this.favoriteIds()].sort((a, b) => a - b) : [],
+        this.sortBy(),
+        this.i18n.language(),
+        this.admin.key(),
+      ]);
+      const previous = resultSignatures.get(this.state);
+      resultSignatures.set(this.state, signature);
+      if (previous !== undefined && previous !== signature) this.state.visibleCount.set(PAGE_SIZE);
+    });
     effect(() => {
       const language = this.i18n.language();
       const key = this.admin.key();
+      this.retryCount();
       untracked(() => {
         if (key === null) this.loadedAnimals.update((animals) => animals.filter(isPublicAnimal));
         this.loadAnimals(language, key);
@@ -371,25 +498,100 @@ export class AnimalsList {
       });
   }
 
-  onTopSearchDaysChange(value: string): void {
-    this.topSearchDays.set(parseTopSearchDays(value));
-    this.loadTopSearches();
+  openFilters(): void {
+    this.filtersOpen.set(true);
   }
 
-  private loadTopSearches(): void {
-    this.topRequest?.unsubscribe();
-    this.topRequest = this.searchService.getTop(5, this.topSearchDays()).subscribe({
-      next: (data) => {
-        this.topSearches.set(data);
-        this.topError.set(false);
-        this.topLoaded.set(true);
-      },
-      error: () => {
-        this.topSearches.set([]);
-        this.topError.set(true);
-        this.topLoaded.set(true);
-      },
+  closeFilters(): void {
+    if (!this.filtersOpen()) return;
+    this.filtersOpen.set(false);
+    afterNextRender(() => this.filtersButton()?.nativeElement.focus(), {
+      injector: this.injector,
     });
+  }
+
+  retry(): void {
+    this.retryCount.update((count) => count + 1);
+  }
+
+  showMore(): void {
+    const firstNewIndex = this.visibleCount();
+    this.visibleCount.set(Math.min(firstNewIndex + PAGE_SIZE, this.sortedAnimals().length));
+    afterNextRender(
+      () => {
+        const links = this.results()?.nativeElement.querySelectorAll<HTMLElement>(
+          '.list-tile app-animal-card a.animal-card, .list-entry app-animal-row a.collection-row',
+        );
+        links?.[firstNewIndex]?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  setListView(view: ListView): void {
+    this.listView.set(view);
+  }
+
+  removeFilter(filter: ActiveFilter): void {
+    switch (filter.type) {
+      case 'class':
+        this.selectedClasses.update((values) => without(values, filter.value));
+        break;
+      case 'status':
+        this.selectedStatuses.update((values) => without(values, filter.value));
+        break;
+      case 'habitat':
+        this.selectedHabitats.update((values) => without(values, filter.value));
+        break;
+      case 'wild':
+        this.filterType.set('all');
+        break;
+      case 'length':
+        this.lengthFrom.set(null);
+        this.lengthTo.set(null);
+        break;
+      case 'weight':
+        this.weightFrom.set(null);
+        this.weightTo.set(null);
+        break;
+    }
+  }
+
+  private rangeFilter(
+    type: 'length' | 'weight',
+    labelKey: 'list.filter.length' | 'list.filter.weight',
+    from: number | null,
+    to: number | null,
+    unit: 'cm' | 'kg',
+  ): ActiveFilter | null {
+    if (from === null && to === null) return null;
+    const label = this.i18n.t(labelKey).replace(/\s*\([^)]*\):?\s*$/, '');
+    const params: Record<string, string | number> = { label, unit };
+    if (from !== null) params['from'] = from;
+    if (to !== null) params['to'] = to;
+    const text = this.i18n.t(
+      from !== null && to !== null
+        ? 'list.chip.between'
+        : from !== null
+          ? 'list.chip.from'
+          : 'list.chip.to',
+      params,
+    );
+    return { id: type, name: label, text, type };
+  }
+
+  private inRange(
+    min: number | null,
+    max: number | null,
+    from: number | null,
+    to: number | null,
+  ): boolean {
+    if (from === null && to === null) return true;
+    const low = min ?? max;
+    const high = max ?? min;
+    if (low === null || high === null) return false;
+    if (from !== null && high < from) return false;
+    return !(to !== null && low > to);
   }
 
   onDocumentKeydown(event: KeyboardEvent): void {
@@ -420,86 +622,16 @@ export class AnimalsList {
     return target.closest('[contenteditable="true"], [contenteditable=""]') !== null;
   }
 
-  isClassActive(cls: string): boolean {
-    return this.selectedClasses().has(cls);
-  }
-
-  toggleClass(cls: string): void {
-    const next = new Set(this.selectedClasses());
-    if (next.has(cls)) next.delete(cls);
-    else next.add(cls);
-    this.selectedClasses.set(next);
-  }
-
-  isStatusActive(status: string): boolean {
-    return this.selectedStatuses().has(status);
-  }
-
-  isHabitatsActive(habitat: string): boolean {
-    return this.selectedHabitats().has(habitat);
-  }
-
-  statusCount(status: string): number {
-    return this.animals().filter((animal) => animal.iucnStatus === status).length;
-  }
-
-  habitatsCount(habitat: string): number {
-    return this.animals().filter((animal) => (animal.habitatTypes ?? []).includes(habitat)).length;
-  }
-
-  toggleStatus(status: string): void {
-    const next = new Set(this.selectedStatuses());
-    if (next.has(status)) next.delete(status);
-    else next.add(status);
-    this.selectedStatuses.set(next);
-  }
-
-  toggleHabitats(habitat: string): void {
-    const next = new Set(this.selectedHabitats());
-    if (next.has(habitat)) next.delete(habitat);
-    else next.add(habitat);
-    this.selectedHabitats.set(next);
-  }
-
   toggleFavoritesOnly(): void {
     this.favoritesOnly.update((value) => !value);
-  }
-
-  isFavorite(id: number): boolean {
-    return this.favoriteIds().has(id);
   }
 
   toggleFavorite(animal: Animal): void {
     this.favoritesService.toggle(animal.id, animal.commonName);
   }
 
-  favoriteLabel(animal: Animal): string {
-    return this.i18n.t(this.isFavorite(animal.id) ? 'favorites.remove' : 'favorites.add', {
-      name: animal.commonName,
-    });
-  }
-
-  isCompared(id: number): boolean {
-    return this.compare.has(id);
-  }
-
   toggleCompare(animal: Animal): void {
     this.compare.toggle(animal.id, animal.commonName);
-  }
-
-  compareLabel(animal: Animal): string {
-    return this.i18n.t(this.isCompared(animal.id) ? 'compare.remove' : 'compare.add', {
-      name: animal.commonName,
-    });
-  }
-
-  toggleType(): void {
-    this.filterType.update((current) => (current === 'all' ? 'wild' : 'all'));
-  }
-
-  toNumber(value: string): number | null {
-    const parsed = parseFloat(value);
-    return Number.isNaN(parsed) ? null : parsed;
   }
 
   clearAll(): void {
@@ -518,44 +650,6 @@ export class AnimalsList {
     this.sortBy.set(value as SortOption);
   }
 
-  private inRange(
-    min: number | null,
-    max: number | null,
-    from: number | null,
-    to: number | null,
-  ): boolean {
-    if (from === null && to === null) return true;
-    const low = min ?? max;
-    const high = max ?? min;
-    if (low === null || high === null) return false;
-    if (from !== null && high < from) return false;
-    return !(to !== null && low > to);
-  }
-
-  matchHint(animal: Animal): string {
-    const key = matchHint(this.searchMatches().get(animal.id));
-    return key ? this.i18n.t(key) : '';
-  }
-
-  readonly srcset = wikimediaSrcset;
-
-  getThumbnail(animal: Animal): string | null {
-    return animal.thumbnailUrl;
-  }
-
-  setActive(id: number): void {
-    this.activeId.set(id);
-  }
-
-  previewExtra(animal: Animal): string {
-    return [
-      animal.family,
-      (animal.habitatTypes ?? []).map((habitat) => this.i18n.tValue('habitat', habitat)).join(', '),
-    ]
-      .filter((part) => !!part?.trim())
-      .join(' / ');
-  }
-
   recordOpen(animal: Animal): void {
     this.searchService.record(this.query(), animal.id).subscribe({ error: () => {} });
   }
@@ -564,4 +658,10 @@ export class AnimalsList {
     this.recordOpen(animal);
     this.router.navigate(['/animals', animal.id]);
   }
+}
+
+function without(values: Set<string>, value: string | undefined): Set<string> {
+  const next = new Set(values);
+  if (value !== undefined) next.delete(value);
+  return next;
 }

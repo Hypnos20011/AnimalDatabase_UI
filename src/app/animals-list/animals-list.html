@@ -1,413 +1,298 @@
-<div class="page-head">
-  <h2>
-    {{ i18n.t('list.title') }}
-    @if (!loading()) {
-      <span class="count" aria-hidden="true">{{ countDigits() }}</span>
-      <span class="visually-hidden">({{ countText() }})</span>
+<section
+  class="list-page"
+  aria-labelledby="list-title"
+  [class.has-compare-tray]="compareItems().length > 0"
+>
+  <header class="list-heading">
+    <h2 id="list-title">{{ i18n.t('list.title') }}</h2>
+    @if (!loading() && !error()) {
+      <p class="list-count" aria-live="polite">{{ countText() }}</p>
     }
-  </h2>
-</div>
+  </header>
 
-<div class="toolbar">
-  <app-animal-search-box
-    [(value)]="query"
-    [suggestions]="suggestions()"
-    [placeholder]="i18n.t('list.search.placeholder')"
-    [inputLabel]="i18n.t('list.search.label')"
-    [hint]="i18n.t('list.shortcuts.hint')"
-    [ariaKeyshortcuts]="'/'"
-    [title]="i18n.t('list.shortcuts.hint')"
-    (suggestionChosen)="selectAnimal($event)"
-  />
-
-  <div class="filter-bar">
-    <button type="button" class="filter-toggle btn btn-secondary" (click)="filtersOpen.set(true)">
-      {{ i18n.t('list.filters') }}
-      @if (activeFilterCount() > 0) {
-        <span class="badge">{{ activeFilterCount() }}</span>
-      }
-    </button>
-    <button
-      type="button"
-      class="favorites-chip pill"
-      [attr.aria-pressed]="favoritesOnly()"
-      (click)="toggleFavoritesOnly()"
-    >
-      {{ i18n.t('list.filter.favoritesOnly') }}
-    </button>
-    @if (activeFilterCount() > 0) {
-      <button type="button" class="pill pill-sm clear" (click)="clearAll()">
-        {{ i18n.t('list.clearAll') }}
-      </button>
-    }
-    <label class="sort">
-      <span class="visually-hidden">{{ i18n.t('list.sortBy') }}</span>
-      <select
-        class="control-soft control-soft-pill"
-        (change)="onSortChange($any($event.target).value)"
-      >
-        @for (option of sortOptions; track option.value) {
-          <option [value]="option.value" [selected]="option.value === sortBy()">
-            {{ i18n.t(option.labelKey) }}
-          </option>
-        }
-      </select>
-    </label>
-  </div>
-</div>
-
-@if (filtersOpen()) {
-  <div class="modal-backdrop" (click)="filtersOpen.set(false)">
-    <div
-      class="modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="filters-title"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-header">
-        <h3 id="filters-title">{{ i18n.t('list.filters') }}</h3>
+  <div class="list-toolbar-shell">
+    <div class="toolbar">
+      <app-animal-search-box
+        [(value)]="query"
+        [suggestions]="suggestions()"
+        [placeholder]="i18n.t('list.search.placeholder')"
+        [inputLabel]="i18n.t('list.search.label')"
+        [hint]="i18n.t('list.shortcuts.hint')"
+        [ariaKeyshortcuts]="'/'"
+        [title]="i18n.t('list.shortcuts.hint')"
+        (suggestionChosen)="selectAnimal($event)"
+      />
+      <div class="toolbar-controls">
+        <button
+          #filtersButton
+          type="button"
+          class="filter-toggle btn btn-secondary"
+          [attr.aria-label]="i18n.t('list.filters.activeLabel', { count: activeFilterCount() })"
+          (click)="openFilters()"
+        >
+          {{ i18n.t('list.filters') }}
+          @if (activeFilterCount() > 0) {
+            <span class="badge">{{ activeFilterCount() }}</span>
+          }
+        </button>
         <button
           type="button"
-          class="close icon-button"
-          [attr.aria-label]="i18n.t('list.close')"
-          (click)="filtersOpen.set(false)"
+          class="favorites-chip pill"
+          [attr.aria-pressed]="favoritesOnly()"
+          (click)="toggleFavoritesOnly()"
         >
-          &times;
+          {{ i18n.t('list.filter.favoritesOnly') }}
         </button>
-      </div>
-      <div class="filters">
-        <div class="filter-chips">
-          <span class="chip-label">{{ i18n.t('list.filter.class') }}</span>
-          @for (cls of availableClasses(); track cls) {
-            <button
-              type="button"
-              class="pill pill-sm"
-              [attr.aria-pressed]="isClassActive(cls)"
-              (click)="toggleClass(cls)"
-            >
-              {{ i18n.tValue('class', cls) }}
-            </button>
-          }
-        </div>
-
-        <div class="filter-chips">
-          <span class="chip-label">{{ i18n.t('list.filter.status') }}</span>
-          @for (status of availableStatuses(); track status) {
-            <button
-              type="button"
-              class="pill pill-sm"
-              [attr.aria-pressed]="isStatusActive(status)"
-              (click)="toggleStatus(status)"
-            >
-              {{ i18n.tValue('iucn', status) }} · {{ statusCount(status) }}
-            </button>
-          }
-        </div>
-        <div class="filter-chips">
-          <span class="chip-label"> {{ i18n.t('list.filter.habitat') }}</span>
-          @for (habitat of availableHabitats(); track habitat) {
-            <button
-              type="button"
-              class="pill pill-sm"
-              [attr.aria-pressed]="isHabitatsActive(habitat)"
-              (click)="toggleHabitats(habitat)"
-            >
-              {{ i18n.tValue('habitat', habitat) }} · {{ habitatsCount(habitat) }}
-            </button>
-          }
-        </div>
-
-        <div class="filter-chips">
-          <span class="chip-label"> {{ i18n.t('list.filter.type') }}</span>
+        <label class="sort">
+          <span class="visually-hidden">{{ i18n.t('list.sortBy') }}</span>
+          <select
+            class="control-soft control-soft-pill"
+            (change)="onSortChange($any($event.target).value)"
+          >
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === sortBy()">
+                {{ i18n.t(option.labelKey) }}
+              </option>
+            }
+          </select>
+        </label>
+        <div class="list-view-toggle" role="group" [attr.aria-label]="i18n.t('list.view.label')">
           <button
             type="button"
             class="pill pill-sm"
-            [attr.aria-pressed]="filterType() === 'wild'"
-            (click)="toggleType()"
+            [attr.aria-pressed]="listView() === 'cards'"
+            (click)="setListView('cards')"
           >
-            {{ i18n.t('list.filter.wildOnly') }}
+            {{ i18n.t('list.view.cards') }}
+          </button>
+          <button
+            type="button"
+            class="pill pill-sm"
+            [attr.aria-pressed]="listView() === 'compact'"
+            (click)="setListView('compact')"
+          >
+            {{ i18n.t('list.view.compact') }}
           </button>
         </div>
-
-        <div class="filter-ranges">
-          <span class="chip-label">{{ i18n.t('list.filter.length') }}</span>
-          <input
-            type="number"
-            class="control-soft"
-            min="0"
-            step="0.1"
-            [placeholder]="i18n.t('list.filter.from')"
-            [value]="lengthFrom() ?? ''"
-            (input)="lengthFrom.set(toNumber($any($event.target).value))"
-          />
-          <input
-            type="number"
-            class="control-soft"
-            min="0"
-            step="0.1"
-            [placeholder]="i18n.t('list.filter.to')"
-            [value]="lengthTo() ?? ''"
-            (input)="lengthTo.set(toNumber($any($event.target).value))"
-          />
-        </div>
-
-        <div class="filter-ranges">
-          <span class="chip-label">{{ i18n.t('list.filter.weight') }}</span>
-          <input
-            type="number"
-            class="control-soft"
-            min="0"
-            step="0.1"
-            [placeholder]="i18n.t('list.filter.from')"
-            [value]="weightFrom() ?? ''"
-            (input)="weightFrom.set(toNumber($any($event.target).value))"
-          />
-          <input
-            type="number"
-            class="control-soft"
-            min="0"
-            step="0.1"
-            [placeholder]="i18n.t('list.filter.to')"
-            [value]="weightTo() ?? ''"
-            (input)="weightTo.set(toNumber($any($event.target).value))"
-          />
-        </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="pill pill-sm" (click)="clearAll()">
+    </div>
+
+    @if (activeFilterCount() > 0) {
+      <div class="active-filters" role="group" [attr.aria-label]="i18n.t('list.chips.label')">
+        @for (filter of activeFilters(); track filter.id) {
+          <button
+            type="button"
+            class="pill pill-sm"
+            [attr.aria-label]="i18n.t('list.chip.remove', { name: filter.name })"
+            (click)="removeFilter(filter)"
+          >
+            {{ filter.text }} <span aria-hidden="true">&times;</span>
+          </button>
+        }
+        <button type="button" class="pill pill-sm clear" (click)="clearAll()">
           {{ i18n.t('list.clearAll') }}
         </button>
-        <button type="button" class="apply btn btn-primary" (click)="filtersOpen.set(false)">
-          {{ showAnimalsLabel() }}
-        </button>
       </div>
-    </div>
+    }
   </div>
-}
 
-@if (topLoaded()) {
-  <section class="strip top-searches" aria-labelledby="top-searches-title">
-    <div class="top-head">
-      <h3 id="top-searches-title">{{ i18n.t('list.top.title') }}</h3>
-      <select
-        class="control-soft control-soft-pill"
-        [attr.aria-label]="i18n.t('list.top.windowLabel')"
-        (change)="onTopSearchDaysChange($any($event.target).value)"
-      >
-        @for (window of topSearchWindows; track window.days) {
-          <option [value]="window.days" [selected]="window.days === topSearchDays()">
-            {{ i18n.t(window.labelKey) }}
-          </option>
+  @if (filtersOpen()) {
+    <app-list-filters-dialog
+      [classes]="availableClasses()"
+      [statuses]="availableStatuses()"
+      [habitats]="availableHabitats()"
+      [statusCounts]="statusCounts()"
+      [habitatCounts]="habitatCounts()"
+      [resultCount]="filteredAnimals().length"
+      (close)="closeFilters()"
+      (clearAll)="clearAll()"
+    />
+  }
+
+  @if (loading()) {
+    <section class="list-loading" aria-live="polite" aria-busy="true">
+      <span class="visually-hidden">{{ i18n.t('list.loading') }}</span>
+      <ul class="list-grid skeleton-grid" aria-hidden="true">
+        @for (skeleton of skeletons; track skeleton) {
+          <li class="skeleton-tile"></li>
         }
-      </select>
+      </ul>
+    </section>
+  }
+
+  @if (error()) {
+    <div class="list-error" role="alert">
+      <p>{{ i18n.t('list.loadError') }}</p>
+      <button type="button" class="btn btn-secondary" (click)="retry()">
+        {{ i18n.t('home.retry') }}
+      </button>
     </div>
-    @if (topSearches().length > 0) {
-      <ul>
-        @for (top of topSearches(); track top.animalId) {
-          <li>
-            <a class="top-link" [routerLink]="['/animals', top.animalId]">
-              <span class="top-name">{{ top.commonName }}</span>
-              <span class="top-count">{{ top.searchCount }}</span>
-            </a>
-          </li>
+  }
+
+  @if (!loading() && !error() && filteredAnimals().length === 0) {
+    <div class="list-empty" role="status">
+      <p>
+        @if (favoritesOnly() && favoriteIds().size === 0) {
+          {{ i18n.t('list.favorites.empty') }}
+        } @else {
+          {{ i18n.t('list.empty') }}
         }
-      </ul>
-    } @else {
-      <p class="top-empty">{{ topEmptyText() }}</p>
-    }
-  </section>
-}
-
-@if (!loading() && !error()) {
-  <section class="strip favorites" aria-labelledby="favorites-title">
-    <h3 id="favorites-title">{{ i18n.t('list.favorites') }}</h3>
-    @if (favoriteItems().length > 0) {
-      <ul>
-        @for (item of favoriteItems(); track item.id) {
-          <li>
-            <a class="favorite-link" [routerLink]="['/animals', item.id]">{{ item.commonName }}</a>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="favorites-empty">{{ i18n.t('list.favorites.empty') }}</p>
-    }
-  </section>
-}
-
-@if (compareItems().length > 0) {
-  <section class="strip compare-strip" aria-labelledby="compare-strip-title">
-    <h3 id="compare-strip-title">{{ i18n.t('compare.strip') }}</h3>
-    <ul>
-      @for (item of compareItems(); track item.id) {
-        <li>
-          <a class="compare-link" [routerLink]="['/animals', item.id]">{{ item.commonName }}</a>
-        </li>
+      </p>
+      @if (activeFilterCount() > 0 && !(favoritesOnly() && favoriteIds().size === 0)) {
+        <button type="button" class="pill" (click)="clearAll()">
+          {{ i18n.t('list.clearAll') }}
+        </button>
+      } @else if (isQueryOnly()) {
+        <button type="button" class="pill" (click)="query.set('')">
+          {{ i18n.t('list.clearSearch') }}
+        </button>
       }
-    </ul>
-    @if (compare.ready() && compareItems().length === compare.count()) {
-      <a class="compare-now" routerLink="/compare">{{ i18n.t('compare.now') }}</a>
-    }
-    <button type="button" class="pill pill-sm compare-clear" (click)="compare.clear()">
-      {{ i18n.t('compare.clear') }}
-    </button>
-  </section>
-}
+    </div>
+  }
 
-@if (recentItems().length > 0) {
-  <section class="strip recently-viewed" aria-labelledby="recently-viewed-title">
-    <h3 id="recently-viewed-title">{{ i18n.t('list.recentlyViewed') }}</h3>
-    <ul>
-      @for (item of recentItems(); track item.id) {
-        <li>
-          <a class="recent-link" [routerLink]="['/animals', item.id]">{{ item.commonName }}</a>
-        </li>
-      }
-    </ul>
-  </section>
-}
-@if (loading()) {
-  <p class="state-message">{{ i18n.t('list.loading') }}</p>
-}
-
-@if (error()) {
-  <p class="error-message" role="alert">{{ i18n.t('list.loadError') }}</p>
-}
-
-@if (!loading() && !error() && filteredAnimals().length === 0) {
-  <p class="state-message">
-    {{
-      favoritesOnly() && favoriteIds().size === 0
-        ? i18n.t('list.favorites.empty')
-        : i18n.t('list.empty')
-    }}
-  </p>
-}
-
-@if (filteredAnimals().length > 0) {
-  <div class="index">
-    <ol class="animal-index">
-      @for (animal of sortedAnimals(); track animal.id; let i = $index) {
-        <li class="row" [class.is-active]="active()?.item?.id === animal.id">
-          <a
-            class="row-link"
-            [routerLink]="['/animals', animal.id]"
-            (click)="recordOpen(animal)"
-            (mouseenter)="setActive(animal.id)"
-            (focus)="setActive(animal.id)"
-          >
-            <span class="num" aria-hidden="true">{{ indexLabel(i) }}</span>
-            <span class="row-thumb" aria-hidden="true">
-              @if (getThumbnail(animal); as thumb) {
-                <img
-                  [src]="thumb"
-                  [attr.srcset]="srcset(thumb)"
-                  sizes="48px"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  (error)="$any($event.target).style.visibility = 'hidden'"
-                />
-              }
-            </span>
-            <span class="title">
-              <span class="name">{{ animal.commonName }}</span>
-              @if (admin.unlocked() && animalStatusLabel(animal.status); as statusLabel) {
-                &nbsp;<span
-                  class="review-status status-badge"
-                  [class.is-rejected]="animal.status === 'rejected'"
-                  >{{ statusLabel }}</span
+  @if (!loading() && !error() && filteredAnimals().length > 0) {
+    <section #results class="list-results" [class.compact-view]="listView() === 'compact'">
+      @if (listView() === 'cards') {
+        <ul class="list-grid">
+          @for (tile of tiles(); track tile.animal.id) {
+            <li class="list-tile">
+              @if (tile.reviewStatus) {
+                <span
+                  class="tile-review-status status-badge"
+                  [class.is-rejected]="tile.animal.status === 'rejected'"
+                  >{{ tile.reviewStatus }}</span
                 >
               }
-              @if (matchHint(animal); as hint) {
-                <span class="match-hint">{{ hint }}</span>
-              }
-            </span>
-            <span class="meta">
-              @if (animal.scientificName) {
-                <em class="sci">{{ animal.scientificName }}</em>
-              }
-              @if (animal.taxonomicClass) {
-                <span class="cls">{{ i18n.tValue('class', animal.taxonomicClass) }}</span>
-              }
-            </span>
-            <span
-              class="code"
-              [attr.data-status]="animal.iucnStatus"
-              [attr.title]="i18n.tValue('iucn', iucnLabel(animal.iucnStatus))"
-              aria-hidden="true"
-              >{{ iucnCode(animal.iucnStatus) }}</span
-            >
-            <span class="visually-hidden"
-              >, {{ i18n.tValue('iucn', iucnLabel(animal.iucnStatus)) }}</span
-            >
-          </a>
-          <button
-            type="button"
-            class="favorite-toggle icon-button pill"
-            [attr.aria-pressed]="isFavorite(animal.id)"
-            [attr.aria-label]="favoriteLabel(animal)"
-            [attr.title]="favoriteLabel(animal)"
-            (click)="toggleFavorite(animal)"
-          >
-            <span aria-hidden="true">{{ isFavorite(animal.id) ? '★' : '☆' }}</span>
-          </button>
-          <button
-            type="button"
-            class="compare-toggle icon-button pill"
-            [attr.aria-pressed]="isCompared(animal.id)"
-            [attr.aria-label]="compareLabel(animal)"
-            [attr.title]="compareLabel(animal)"
-            (click)="toggleCompare(animal)"
-          >
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              viewBox="0 0 24 24"
-              width="1em"
-              height="1em"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M7 4L3 8l4 4" />
-              <path d="M3 8h14" />
-              <path d="M17 12l4 4-4 4" />
-              <path d="M21 16H7" />
-            </svg>
-          </button>
-        </li>
+              <app-animal-card
+                [animal]="tile.animal"
+                [size]="'row'"
+                [subtitle]="tile.subtitle"
+                [line]="tile.line"
+                [badge]="tile.badge"
+                [badgeStatus]="tile.badgeStatus"
+                [lift]="false"
+                (click)="recordOpen(tile.animal)"
+              />
+              <div class="tile-actions">
+                <button
+                  type="button"
+                  class="icon-button pill favorite-toggle"
+                  [class.is-favorite]="tile.isFavorite"
+                  [attr.aria-pressed]="tile.isFavorite"
+                  [attr.aria-label]="tile.favoriteLabel"
+                  [attr.title]="tile.favoriteLabel"
+                  (click)="toggleFavorite(tile.animal)"
+                >
+                  <span aria-hidden="true">{{ tile.isFavorite ? '★' : '☆' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="icon-button pill compare-toggle"
+                  [class.is-compared]="tile.isCompared"
+                  [attr.aria-pressed]="tile.isCompared"
+                  [attr.aria-label]="tile.compareLabel"
+                  [attr.title]="tile.compareLabel"
+                  (click)="toggleCompare(tile.animal)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    viewBox="0 0 24 24"
+                    width="1em"
+                    height="1em"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M7 4L3 8l4 4" />
+                    <path d="M3 8h14" />
+                    <path d="M17 12l4 4-4 4" />
+                    <path d="M21 16H7" />
+                  </svg>
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ul class="list-compact">
+          @for (tile of tiles(); track tile.animal.id) {
+            <li class="list-entry">
+              <div class="compact-row-content">
+                <app-animal-row
+                  [animal]="tile.animal"
+                  [stat]="tile.stat"
+                  [statStatus]="tile.statStatus"
+                  [subtitle]="tile.subtitle"
+                  (click)="recordOpen(tile.animal)"
+                />
+                @if (tile.reviewStatus) {
+                  <span
+                    class="compact-review-status status-badge"
+                    [class.is-rejected]="tile.animal.status === 'rejected'"
+                    >{{ tile.reviewStatus }}</span
+                  >
+                }
+              </div>
+              <div class="tile-actions">
+                <button
+                  type="button"
+                  class="icon-button pill favorite-toggle"
+                  [class.is-favorite]="tile.isFavorite"
+                  [attr.aria-pressed]="tile.isFavorite"
+                  [attr.aria-label]="tile.favoriteLabel"
+                  [attr.title]="tile.favoriteLabel"
+                  (click)="toggleFavorite(tile.animal)"
+                >
+                  <span aria-hidden="true">{{ tile.isFavorite ? '★' : '☆' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="icon-button pill compare-toggle"
+                  [class.is-compared]="tile.isCompared"
+                  [attr.aria-pressed]="tile.isCompared"
+                  [attr.aria-label]="tile.compareLabel"
+                  [attr.title]="tile.compareLabel"
+                  (click)="toggleCompare(tile.animal)"
+                >
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    viewBox="0 0 24 24"
+                    width="1em"
+                    height="1em"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M7 4L3 8l4 4" />
+                    <path d="M3 8h14" />
+                    <path d="M17 12l4 4-4 4" />
+                    <path d="M21 16H7" />
+                  </svg>
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
       }
-    </ol>
 
-    @if (active(); as current) {
-      <aside class="preview" aria-hidden="true">
-        <div class="preview-media">
-          @if (getThumbnail(current.item); as thumb) {
-            <img
-              [src]="thumb"
-              [attr.srcset]="srcset(thumb)"
-              sizes="280px"
-              alt=""
-              decoding="async"
-              (error)="$any($event.target).style.visibility = 'hidden'"
-            />
-          }
+      @if (hasMore()) {
+        <div class="list-pagination">
+          <p aria-live="polite">{{ showingText() }}</p>
+          <button type="button" class="btn btn-secondary" (click)="showMore()">
+            {{ i18n.t('list.showMore') }}
+          </button>
         </div>
-        <div class="preview-meta">
-          <span class="preview-num">{{ indexLabel(current.index) }}</span>
-          <strong class="preview-name">{{ current.item.commonName }}</strong>
-          @if (current.item.scientificName) {
-            <em class="preview-sci">{{ current.item.scientificName }}</em>
-          }
-          @if (previewExtra(current.item); as extra) {
-            <span class="preview-extra">{{ extra }}</span>
-          }
-        </div>
-      </aside>
-    }
-  </div>
-}
+      }
+    </section>
+  }
+
+  @if (compareItems().length > 0) {
+    <app-list-compare-tray [items]="compareItems()" />
+  }
+</section>
