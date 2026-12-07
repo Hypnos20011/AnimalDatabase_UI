@@ -7,7 +7,6 @@ import { AnimalService } from '../shared/animal.service';
 import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
 import { RandomAnimalService } from '../shared/random-animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
 
 function animal(id: number, commonName: string): Animal {
   return {
@@ -40,11 +39,6 @@ const animals = [animal(1, 'Okapi'), animal(2, 'Anglerfish'), animal(3, 'Tapir')
 
 describe('AnimalsList keyboard shortcuts', () => {
   const open = vi.fn();
-
-  afterEach(() => {
-    localStorage.removeItem('language');
-    TestBed.inject(LanguageService).setLanguage('en');
-  });
 
   beforeEach(() => {
     open.mockReset();
@@ -147,21 +141,12 @@ describe('AnimalsList keyboard shortcuts', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('exposes a tiny localized shortcut hint', async () => {
+  it('exposes a tiny English shortcut hint', async () => {
     const fixture = await render();
     const input = searchInput(fixture.nativeElement);
-    const i18n = TestBed.inject(LanguageService);
 
     expect(input.getAttribute('aria-keyshortcuts')).toBe('/');
-    expect(input.getAttribute('title')).toBe(i18n.t('list.shortcuts.hint'));
-    expect(fixture.nativeElement.textContent).toContain(i18n.t('list.shortcuts.hint'));
-
-    i18n.setLanguage('de');
-    fixture.detectChanges();
-    expect(input.getAttribute('title')).toBe('/ Suche · R Zufall');
-
-    i18n.setLanguage('fr');
-    fixture.detectChanges();
-    expect(input.getAttribute('title')).toBe('/ recherche · R hasard');
+    expect(input.getAttribute('title')).toBe('/ to search · R for random');
+    expect(fixture.nativeElement.textContent).toContain('/ to search · R for random');
   });
 });

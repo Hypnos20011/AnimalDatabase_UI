@@ -1,27 +1,26 @@
 @if (stats(); as s) {
-  <p>{{ i18n.t('stats.total') }}: {{ s.totalAnimals }}</p>
-  <p>{{ i18n.t('stats.domesticated') }}: {{ s.domesticatedAnimals }}</p>
-  <h3>{{ i18n.t('stats.byClass') }}</h3>
+  <p>Total animals: {{ s.totalAnimals }}</p>
+  <p>Domesticated: {{ s.domesticatedAnimals }}</p>
+  <h3>By class</h3>
   <ul>
     @for (entry of s.byClass | keyvalue; track entry.key) {
-
-      <li>{{ i18n.tValue('class', entry.key) }}: {{ entry.value }}</li>
+      <li>{{ displayLabel('class', entry.key) }}: {{ entry.value }}</li>
     }
   </ul>
-  <h3>{{ i18n.t('stats.byIucn') }}</h3>
+  <h3>By IUCN status</h3>
   <ul>
     @for (entry of s.byIucnStatus | keyvalue; track entry.key) {
-      <li>{{ i18n.tValue('iucn', entry.key) }}: {{ entry.value }}</li>
+      <li>{{ displayLabel('iucn', entry.key) }}: {{ entry.value }}</li>
     }
   </ul>
-  <h3>{{ i18n.t('stats.byHabitat') }}</h3>
+  <h3>By habitat type</h3>
   <ul>
     @for (entry of s.byHabitatType | keyvalue; track entry.key) {
-      <li>{{ i18n.tValue('habitat', entry.key) }}: {{ entry.value }}</li>
+      <li>{{ displayLabel('habitat', entry.key) }}: {{ entry.value }}</li>
     }
   </ul>
 } @else if (loadFailed()) {
-  <p class="error-message" role="alert">{{ i18n.t('stats.loadError') }}</p>
+  <p class="error-message" role="alert">Could not load the stats. Please try again later.</p>
 } @else {
-  <p class="state-message">{{ i18n.t('list.loading') }}</p>
+  <p class="state-message">Loading...</p>
 }

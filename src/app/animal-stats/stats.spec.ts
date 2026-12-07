@@ -4,7 +4,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Stats } from './stats';
 import { AnimalStats } from '../animal-model/animal-stats.model';
 import { environment } from '../../environments/environment';
-import { LanguageService } from '../shared/i18n/language.service';
 
 const sampleStats: AnimalStats = {
   totalAnimals: 18,
@@ -128,7 +127,7 @@ describe('Stats page', () => {
   });
 });
 
-describe('Stats page translation', () => {
+describe('Stats page', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -155,7 +154,8 @@ describe('Stats page translation', () => {
     http.expectOne(`${environment.apiUrl}/stats`).flush(sampleStats);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    const headings = () => Array.from(page.querySelectorAll('h3')).map((h) => h.textContent?.trim());
+    const headings = () =>
+      Array.from(page.querySelectorAll('h3')).map((h) => h.textContent?.trim());
     const counts = () => Array.from(page.querySelectorAll('p')).map((p) => p.textContent?.trim());
     return { fixture, headings, counts };
   }
@@ -164,42 +164,5 @@ describe('Stats page translation', () => {
     const { headings, counts } = render();
     expect(counts()).toEqual(['Total animals: 18', 'Domesticated: 2']);
     expect(headings()).toEqual(['By class', 'By IUCN status', 'By habitat type']);
-  });
-
-  it('shows the German labels when German is stored', () => {
-    localStorage.setItem('language', 'de');
-    const { headings, counts } = render();
-    expect(counts()).toEqual(['Tiere insgesamt: 18', 'Haustiere: 2']);
-    expect(headings()).toEqual(['Nach Klasse', 'Nach IUCN-Status', 'Nach Lebensraumtyp']);
-  });
-
-  it('translates the class, IUCN and habitat values in German', () => {
-    localStorage.setItem('language', 'de');
-    const { fixture } = render();
-    const page = fixture.nativeElement as HTMLElement;
-    const lists = Array.from(page.querySelectorAll('ul')).map((list) =>
-      Array.from(list.querySelectorAll('li')).map((item) => item.textContent?.trim()),
-    );
-    expect(lists[0]).toEqual(['Fisch: 2', 'S\u00e4ugetier: 9']);
-    expect(lists[1]).toEqual(['Nicht gef\u00e4hrdet: 4', 'Status unbekannt: 5']);
-    expect(lists[2]).toEqual(['Tiefsee: 1', 'Wald: 10', 'Unbekannt: 7']);
-  });
-
-  it('updates the values when the language is switched', () => {
-    const { fixture } = render();
-    const page = fixture.nativeElement as HTMLElement;
-    const firstClass = () => page.querySelector('ul li')?.textContent?.trim();
-    expect(firstClass()).toBe('Fish: 2');
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(firstClass()).toBe('Fisch: 2');
-  });
-
-  it('updates the labels when the language is switched', () => {
-    const { fixture, headings, counts } = render();
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(counts()[0]).toBe('Tiere insgesamt: 18');
-    expect(headings()[0]).toBe('Nach Klasse');
   });
 });

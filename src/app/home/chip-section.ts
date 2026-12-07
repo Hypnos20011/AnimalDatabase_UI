@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LanguageService } from '../shared/i18n/language.service';
+import { displayLabel } from '../shared/display-labels';
 import { HomeCount } from './home-data';
 
 @Component({
@@ -15,5 +15,5 @@ export class HomeChipSection {
   readonly title = input.required<string>();
   readonly group = input.required<'class' | 'habitat'>();
   readonly counts = input<HomeCount[]>([]);
-  protected readonly i18n = inject(LanguageService);
+  protected readonly displayLabel = displayLabel;
 }

@@ -7,7 +7,6 @@ import { of, throwError } from 'rxjs';
 import { Compare, parseIds } from './compare';
 import { COMPARE_STORAGE, CompareService } from './compare.service';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { Animal } from '../animal-model/animal.model';
 import { AdminKeyService } from '../admin/admin-key.service';
 
@@ -172,8 +171,7 @@ describe('Compare', () => {
     ]);
   });
 
-  it('shows translated habitat types in stored order and unknown for an empty list', async () => {
-    localStorage.setItem('language', 'de');
+  it('shows habitat types in stored order and unknown for an empty list', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const getById = vi.fn((id: number) =>
       of(
@@ -185,9 +183,9 @@ describe('Compare', () => {
     const { element, row } = await setup('/compare', getById);
 
     expect(element.querySelector('tr[data-row="habitatTypes"] th')?.textContent?.trim()).toBe(
-      'Lebensraumtypen',
+      'Habitat types',
     );
-    expect(row('habitatTypes')).toEqual(['Ozean, Wald', 'Unbekannt']);
+    expect(row('habitatTypes')).toEqual(['Ocean, Forest', 'Unknown']);
   });
 
   it('shows a wingspan row with a formatted range and an unknown legacy value', async () => {
@@ -311,7 +309,7 @@ describe('Compare', () => {
     expect(element.querySelector('tr[data-row="habitat"]')!.classList).not.toContain('is-same');
   });
 
-  it('formats canonical measurements and updates localized ranges', async () => {
+  it('formats canonical measurements as English ranges', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const small = animal(1, 'Okapi', {
       lengthMmMin: 1.25,
@@ -330,13 +328,6 @@ describe('Compare', () => {
     expect(row('height')).toEqual(['up to 2.5 cm', 'Unknown']);
     expect(row('weight')).toEqual(['at least 0.5 g', 'Unknown']);
     expect(row('lifespan')).toEqual(['1 month', 'up to 15 years']);
-
-    TestBed.inject(LanguageService).setLanguage('fr');
-    await refresh();
-    expect(row('length')[0]).toBe('1,25–2,5 mm');
-    expect(row('height')[0]).toBe('jusqu’à 2,5 cm');
-    expect(row('weight')[0]).toBe('au moins 0,5 g');
-    expect(row('lifespan')).toEqual(['1 mois', 'jusqu’à 15 ans']);
   });
 
   it('swaps the sides without loading again', async () => {
@@ -417,27 +408,12 @@ describe('Compare', () => {
     expect(compare.ids()).toEqual([1, 2]);
   });
 
-  it('reloads in the chosen language and shows German labels', async () => {
-    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
-    const { element, getById, refresh, row } = await setup();
-    getById.mockClear();
-
-    TestBed.inject(LanguageService).setLanguage('de');
-    await refresh();
-
-    expect(getById).toHaveBeenCalledWith(1, 'de');
-    expect(getById).toHaveBeenCalledWith(2, 'de');
-    expect(element.querySelector('h2')!.textContent).toBe('Tiere vergleichen');
-    expect(row('type')).toEqual(['Wildtier', 'Haustier']);
-  });
-
-  it('uses French labels', async () => {
-    localStorage.setItem('language', 'fr');
+  it('uses English comparison headings and controls', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const { element, button } = await setup();
 
-    expect(element.querySelector('h2')!.textContent).toBe('Comparer des animaux');
-    expect(button('swap').textContent!.trim()).toBe('Inverser');
+    expect(element.querySelector('h2')!.textContent).toBe('Compare animals');
+    expect(button('swap').textContent!.trim()).toBe('Swap sides');
   });
 });
 

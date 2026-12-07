@@ -3,7 +3,6 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { QUIZ_FACT_LIST } from './quiz-facts';
 import { buildDailyPlan, Quiz, QUIZ_DAILY_ROUNDS, QUIZ_RANDOM, quizDateKey } from './quiz';
 import {
@@ -70,10 +69,8 @@ describe('quiz share helpers', () => {
   });
 
   it('formats the daily date without shifting the calendar day', () => {
-    expect(formatQuizDate('2026-11-05', 'en')).toBe('November 5, 2026');
-    expect(formatQuizDate('2026-11-05', 'de')).toBe('5. November 2026');
-    expect(formatQuizDate('2026-11-05', 'fr')).toBe('5 novembre 2026');
-    expect(formatQuizDate('tomorrow', 'en')).toBe('tomorrow');
+    expect(formatQuizDate('2026-11-05')).toBe('November 5, 2026');
+    expect(formatQuizDate('tomorrow')).toBe('tomorrow');
   });
 
   it('adds the quiz link to clipboard text once', () => {
@@ -183,7 +180,6 @@ describe('Quiz share card', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     localStorage.clear();
-    TestBed.inject(LanguageService).setLanguage('en');
     vi.useRealTimers();
     for (const key of navigatorKeys) delete (navigator as unknown as Record<string, unknown>)[key];
   });
@@ -271,7 +267,7 @@ describe('Quiz share card', () => {
       'Unusual Animals · Daily challenge',
     );
     expect(card.querySelector('[data-share="date"]')!.textContent).toBe(
-      formatQuizDate(quizDateKey(), 'en'),
+      formatQuizDate(quizDateKey()),
     );
     expect(card.querySelector('[data-share="score"]')!.textContent).toContain('9/10');
     expect(card.querySelector('[data-share="score"]')!.textContent).toContain('Score');
@@ -312,7 +308,7 @@ describe('Quiz share card', () => {
     expect(shared.streak).toBe('9');
     expect(shared.url).toBe(quizShareUrl());
     expect(shared.filename).toBe('unusual-animals-daily.png');
-    expect(shared.text).toContain(formatQuizDate(quizDateKey(), 'en'));
+    expect(shared.text).toContain(formatQuizDate(quizDateKey()));
     for (const name of names(plan)) {
       expect(JSON.stringify(shared)).not.toContain(name);
       expect(JSON.stringify(callArg<ShareData>(share))).not.toContain(name);
@@ -358,7 +354,7 @@ describe('Quiz share card', () => {
     const copied = callArg<string>(writeText);
     expect(copied).toContain('9/10');
     expect(copied).toContain('Streak 9');
-    expect(copied).toContain(formatQuizDate(quizDateKey(), 'en'));
+    expect(copied).toContain(formatQuizDate(quizDateKey()));
     expect(copied).toContain(quizShareUrl());
     for (const name of names(plan)) expect(copied).not.toContain(name);
     expect(ctx.dailyStatus().textContent!.trim()).toBe('Copied to clipboard');
@@ -465,32 +461,5 @@ describe('Quiz share card', () => {
     );
     expect(writeText).not.toHaveBeenCalled();
     expect(ctx.bestStatus().textContent!.trim()).toBe('');
-  });
-
-  it('uses German and French copy on the result card', async () => {
-    localStorage.setItem('language', 'de');
-    const ctx = await setup();
-    await finishDaily(ctx);
-
-    expect(ctx.card()!.textContent).toContain('Unusual Animals · Tägliche Herausforderung');
-    expect(ctx.card()!.querySelector('[data-share="date"]')!.textContent).toBe(
-      formatQuizDate(quizDateKey(), 'de'),
-    );
-    expect(ctx.card()!.querySelector('button.share-result')!.textContent).toContain(
-      'Ergebnis teilen',
-    );
-    expect(ctx.bestButton()!.getAttribute('aria-label')).toBe('Beste Serie teilen');
-
-    TestBed.inject(LanguageService).setLanguage('fr');
-    await ctx.refresh();
-
-    expect(ctx.card()!.textContent).toContain('Unusual Animals · Défi du jour');
-    expect(ctx.card()!.querySelector('[data-share="date"]')!.textContent).toBe(
-      formatQuizDate(quizDateKey(), 'fr'),
-    );
-    expect(ctx.card()!.querySelector('button.share-result')!.getAttribute('aria-label')).toBe(
-      'Partager le résultat',
-    );
-    expect(ctx.bestButton()!.getAttribute('aria-label')).toBe('Partager la meilleure série');
   });
 });

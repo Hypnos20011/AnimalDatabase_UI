@@ -102,11 +102,4 @@ describe('AnimalDetail favorite toggle', () => {
 
     expect(button().getAttribute('aria-pressed')).toBe('true');
   });
-
-  it('uses German labels', async () => {
-    localStorage.setItem('language', 'de');
-    const { button } = await setup();
-
-    expect(button().getAttribute('aria-label')).toBe('Okapi zu Favoriten hinzufügen');
-  });
 });

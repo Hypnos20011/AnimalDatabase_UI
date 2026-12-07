@@ -3,31 +3,30 @@ import { Observable, catchError, map, shareReplay, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from './animal.service';
 import { isPublicAnimal } from './animal-status';
-import { Language } from './i18n/languages';
 
 @Injectable({ providedIn: 'root' })
 export class AnimalCatalogService {
   private readonly animals = inject(AnimalService);
-  private readonly cache = new Map<Language, Observable<Animal[]>>();
+  private cache?: Observable<Animal[]>;
 
-  publicAnimals(language: Language): Observable<Animal[]> {
-    const cached = this.cache.get(language);
+  publicAnimals(): Observable<Animal[]> {
+    const cached = this.cache;
     if (cached) return cached;
 
     let request: Observable<Animal[]>;
-    request = this.animals.getAll(language).pipe(
+    request = this.animals.getAll().pipe(
       map((animals) => animals.filter(isPublicAnimal)),
       catchError((error: unknown) => {
-        if (this.cache.get(language) === request) this.cache.delete(language);
+        if (this.cache === request) this.cache = undefined;
         return throwError(() => error);
       }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
-    this.cache.set(language, request);
+    this.cache = request;
     return request;
   }
 
   invalidate(): void {
-    this.cache.clear();
+    this.cache = undefined;
   }
 }

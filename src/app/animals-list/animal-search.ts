@@ -1,5 +1,4 @@
 import { Animal } from '../animal-model/animal.model';
-import type { TranslationKey } from '../shared/i18n/en';
 
 export type SearchableAnimal = Pick<
   Animal,
@@ -46,10 +45,10 @@ export function matchRank(match: SearchMatch | null | undefined): number {
   return 3;
 }
 
-export function matchHint(match: SearchMatch | null | undefined): TranslationKey | null {
+export function matchHint(match: SearchMatch | null | undefined): string | null {
   if (!match || match.name) return null;
-  if (match.habitat && match.range) return 'list.match.habitatRange';
-  if (match.habitat) return 'list.match.habitat';
-  if (match.range) return 'list.match.range';
+  if (match.habitat && match.range) return 'Matches habitat and range';
+  if (match.habitat) return 'Matches habitat';
+  if (match.range) return 'Matches range';
   return null;
 }

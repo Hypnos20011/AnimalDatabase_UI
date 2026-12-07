@@ -57,10 +57,3 @@ export type NewAnimal = Omit<
 > & {
   images: NewAnimalImage[];
 };
-
-export interface AnimalTexts {
-  commonName: string | null;
-  habitat: string | null;
-  rangeRegion: string | null;
-  profile: string | null;
-}

@@ -11,7 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { AnimalListState } from './animal-list-state';
-import { LanguageService } from '../shared/i18n/language.service';
+import { displayLabel } from '../shared/display-labels';
+import { formatCount } from '../shared/plural';
 
 @Component({
   selector: 'app-list-filters-dialog',
@@ -21,7 +22,7 @@ import { LanguageService } from '../shared/i18n/language.service';
 export class ListFiltersDialog {
   private readonly injector = inject(Injector);
   protected readonly state = inject(AnimalListState);
-  protected readonly i18n = inject(LanguageService);
+  protected readonly displayLabel = displayLabel;
   readonly classes = input.required<string[]>();
   readonly statuses = input.required<string[]>();
   readonly habitats = input.required<string[]>();
@@ -31,8 +32,8 @@ export class ListFiltersDialog {
   readonly close = output<void>();
   readonly clearAll = output<void>();
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
-  protected readonly showAnimalsLabel = computed(() =>
-    this.i18n.tPlural('list.showAnimals', this.resultCount()),
+  protected readonly showAnimalsLabel = computed(
+    () => `Show ${formatCount(this.resultCount(), { one: 'animal', other: 'animals' })}`,
   );
 
   constructor() {

@@ -1,13 +1,7 @@
 import { Animal } from '../animal-model/animal.model';
 import { isPublicAnimal } from './animal-status';
-import { Language } from './i18n/languages';
 
-export function similarAnimals(
-  current: Animal,
-  catalog: Animal[],
-  language: Language,
-  limit = 6,
-): Animal[] {
+export function similarAnimals(current: Animal, catalog: Animal[], limit = 6): Animal[] {
   const habitats = new Set((current.habitatTypes ?? []).map(normalize));
   return catalog
     .filter((candidate) => candidate.id !== current.id && isPublicAnimal(candidate))
@@ -29,12 +23,12 @@ export function similarAnimals(
       (a, b) =>
         b.score - a.score ||
         b.sharedHabitats - a.sharedHabitats ||
-        a.animal.commonName.localeCompare(b.animal.commonName, language),
+        a.animal.commonName.localeCompare(b.animal.commonName, 'en'),
     )
     .slice(0, Math.max(0, limit))
     .map(({ animal }) => animal);
 }
 
 function normalize(value: string): string {
-  return value.trim().toLocaleLowerCase();
+  return value.trim().toLocaleLowerCase('en');
 }

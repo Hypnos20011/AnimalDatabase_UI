@@ -68,45 +68,31 @@ describe('unit conversion', () => {
   });
 
   it('formats canonical ranges in readable selected units', () => {
-    expect(formatMeasurementRange(2, 2, 'weight', 'en', units)).toBe('2 g');
-    expect(formatMeasurementRange(136000000, 136000000, 'weight', 'en', units)).toBe('136,000 kg');
-    expect(formatMeasurementRange(4, 4, 'length', 'en', units)).toBe('4 mm');
-    expect(formatMeasurementRange(2250, 2870, 'wingspan', 'en', units)).toBe('2.25–2.87 m');
-    expect(formatMeasurementRange(300, 300, 'legSpan', 'en', units)).toBe('30 cm');
-    expect(formatMeasurementRange(8, 8, 'legSpan', 'en', units)).toBe('8 mm');
-    expect(formatMeasurementRange(1200, 1200, 'legSpan', 'en', units)).toBe('1.2 m');
-    expect(formatMeasurementRange(2500, 2500, 'length', 'en', units)).toBe('2.5 m');
-    expect(formatMeasurementRange(18, 18, 'lifespan', 'en', units)).toBe('18 months');
-    expect(formatMeasurementRange(25, 25, 'lifespan', 'en', units)).toBe('25 months');
-    expect(formatMeasurementRange(30, 30, 'lifespan', 'en', units)).toBe('2.5 years');
-    expect(formatMeasurementRange(24, 24, 'lifespan', 'en', units)).toBe('2 years');
-    expect(formatMeasurementRange(1560, 1560, 'lifespan', 'en', units)).toBe('130 years');
-    expect(formatMeasurementRange(null, 50.4, 'lifespan', 'en', units)).toBe('up to 4.2 years');
-    expect(formatMeasurementRange(32.4, 32.4, 'lifespan', 'en', units)).toBe('2.7 years');
-    expect(formatMeasurementRange(201.6, 201.6, 'lifespan', 'en', units)).toBe('16.8 years');
+    expect(formatMeasurementRange(2, 2, 'weight', units)).toBe('2 g');
+    expect(formatMeasurementRange(136000000, 136000000, 'weight', units)).toBe('136,000 kg');
+    expect(formatMeasurementRange(4, 4, 'length', units)).toBe('4 mm');
+    expect(formatMeasurementRange(2250, 2870, 'wingspan', units)).toBe('2.25–2.87 m');
+    expect(formatMeasurementRange(300, 300, 'legSpan', units)).toBe('30 cm');
+    expect(formatMeasurementRange(8, 8, 'legSpan', units)).toBe('8 mm');
+    expect(formatMeasurementRange(1200, 1200, 'legSpan', units)).toBe('1.2 m');
+    expect(formatMeasurementRange(2500, 2500, 'length', units)).toBe('2.5 m');
+    expect(formatMeasurementRange(18, 18, 'lifespan', units)).toBe('18 months');
+    expect(formatMeasurementRange(25, 25, 'lifespan', units)).toBe('25 months');
+    expect(formatMeasurementRange(30, 30, 'lifespan', units)).toBe('2.5 years');
+    expect(formatMeasurementRange(24, 24, 'lifespan', units)).toBe('2 years');
+    expect(formatMeasurementRange(1560, 1560, 'lifespan', units)).toBe('130 years');
+    expect(formatMeasurementRange(null, 50.4, 'lifespan', units)).toBe('up to 4.2 years');
+    expect(formatMeasurementRange(32.4, 32.4, 'lifespan', units)).toBe('2.7 years');
+    expect(formatMeasurementRange(201.6, 201.6, 'lifespan', units)).toBe('16.8 years');
   });
 
-  it('formats localized singular, plural and open ranges without losing canonical precision', () => {
-    const de = { month: { one: 'Monat', other: 'Monate' }, year: { one: 'Jahr', other: 'Jahre' } };
-    const fr = { month: { one: 'mois', other: 'mois' }, year: { one: 'an', other: 'ans' } };
-    expect(formatMeasurementRange(1, 1, 'lifespan', 'de', de)).toBe('1 Monat');
-    expect(formatMeasurementRange(18, 18, 'lifespan', 'de', de)).toBe('18 Monate');
-    expect(
-      formatMeasurementRange(null, 50.4, 'lifespan', 'de', de, {
-        upTo: 'bis zu',
-        atLeast: 'mindestens',
-      }),
-    ).toBe('bis zu 4,2 Jahre');
-    expect(
-      formatMeasurementRange(null, 50.4, 'lifespan', 'fr', fr, {
-        upTo: 'jusqu’à',
-        atLeast: 'au moins',
-      }),
-    ).toBe('jusqu’à 4,2 ans');
-    expect(formatMeasurementRange(24, 24, 'lifespan', 'fr', fr)).toBe('2 ans');
-    expect(formatMeasurementRange(null, 2500, 'length', 'de', de, { upTo: 'bis zu', atLeast: 'mindestens' }))
-      .toBe('bis zu 2,5 m');
-    expect(formatMeasurementRange(1000.001, 1000.001, 'weight', 'en', units)).toBe('1.000001 kg');
-    expect(formatMeasurementRange(null, null, 'length', 'en', units)).toBe('');
+  it('formats English singular, plural and open ranges without losing canonical precision', () => {
+    expect(formatMeasurementRange(1, 1, 'lifespan', units)).toBe('1 month');
+    expect(formatMeasurementRange(18, 18, 'lifespan', units)).toBe('18 months');
+    expect(formatMeasurementRange(null, 50.4, 'lifespan', units)).toBe('up to 4.2 years');
+    expect(formatMeasurementRange(25, null, 'lifespan', units)).toBe('at least 25 months');
+    expect(formatMeasurementRange(null, 2500, 'length', units)).toBe('up to 2.5 m');
+    expect(formatMeasurementRange(1000.001, 1000.001, 'weight', units)).toBe('1.000001 kg');
+    expect(formatMeasurementRange(null, null, 'length', units)).toBe('');
   });
 });

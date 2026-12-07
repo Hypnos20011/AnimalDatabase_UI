@@ -2,8 +2,8 @@ import { Animal } from '../animal-model/animal.model';
 import { isPublicAnimal } from '../shared/animal-status';
 import { formatMeasurementRange } from '../shared/unit-conversion';
 import { iucnRank } from '../shared/iucn';
-import { LanguageService } from '../shared/i18n/language.service';
-import { TranslationKey } from '../shared/i18n/en';
+import { displayLabel } from '../shared/display-labels';
+import { formatCount } from '../shared/plural';
 
 export const AT_RISK_STATUSES = new Set([
   'endangered',
@@ -20,23 +20,23 @@ export type ThemeMetric = 'status' | 'length' | 'lifespan';
 export interface ThemeDefinition {
   slug: ThemeSlug;
   url: string;
-  selector: (animals: readonly Animal[], language: string) => Animal[];
+  selector: (animals: readonly Animal[]) => Animal[];
   metric: ThemeMetric;
-  formatMetric: (animal: Animal, i18n: LanguageService) => string;
+  formatMetric: (animal: Animal) => string;
   showRank: boolean;
-  titleKey: TranslationKey;
-  introKey: TranslationKey;
+  title: string;
+  intro: string;
 }
 
 export interface TinyMeasureDefinition {
   queryValue: 'length' | 'wingspan' | 'legspan';
-  labelKey: TranslationKey;
-  introKey: TranslationKey;
+  label: string;
+  intro: string;
   selector: ThemeDefinition['selector'];
   formatMetric: ThemeDefinition['formatMetric'];
 }
 
-export function mostAtRisk(animals: readonly Animal[], language: string): Animal[] {
+export function mostAtRisk(animals: readonly Animal[]): Animal[] {
   return animals
     .filter(
       (animal) => isPublicAnimal(animal) && AT_RISK_STATUSES.has(normalize(animal.iucnStatus)),
@@ -44,11 +44,11 @@ export function mostAtRisk(animals: readonly Animal[], language: string): Animal
     .sort(
       (left, right) =>
         iucnRank(normalize(right.iucnStatus)) - iucnRank(normalize(left.iucnStatus)) ||
-        compareNames(left, right, language),
+        compareNames(left, right),
     );
 }
 
-export function tiniestAnimals(animals: readonly Animal[], language: string): Animal[] {
+export function tiniestAnimals(animals: readonly Animal[]): Animal[] {
   return animals
     .filter((animal) => {
       const length = animal.lengthMmMax ?? animal.lengthMmMin;
@@ -56,12 +56,11 @@ export function tiniestAnimals(animals: readonly Animal[], language: string): An
     })
     .sort(
       (left, right) =>
-        representativeLength(left) - representativeLength(right) ||
-        compareNames(left, right, language),
+        representativeLength(left) - representativeLength(right) || compareNames(left, right),
     );
 }
 
-export function tiniestByWingspan(animals: readonly Animal[], language: string): Animal[] {
+export function tiniestByWingspan(animals: readonly Animal[]): Animal[] {
   return animals
     .filter((animal) => {
       const wingspan = animal.wingspanMmMax ?? animal.wingspanMmMin;
@@ -69,12 +68,11 @@ export function tiniestByWingspan(animals: readonly Animal[], language: string):
     })
     .sort(
       (left, right) =>
-        representativeWingspan(left) - representativeWingspan(right) ||
-        compareNames(left, right, language),
+        representativeWingspan(left) - representativeWingspan(right) || compareNames(left, right),
     );
 }
 
-export function tiniestByLegSpan(animals: readonly Animal[], language: string): Animal[] {
+export function tiniestByLegSpan(animals: readonly Animal[]): Animal[] {
   return animals
     .filter((animal) => {
       const legSpan = animal.legSpanMmMax ?? animal.legSpanMmMin;
@@ -82,30 +80,29 @@ export function tiniestByLegSpan(animals: readonly Animal[], language: string): 
     })
     .sort(
       (left, right) =>
-        representativeLegSpan(left) - representativeLegSpan(right) ||
-        compareNames(left, right, language),
+        representativeLegSpan(left) - representativeLegSpan(right) || compareNames(left, right),
     );
 }
 
 export const TINY_MEASURES = [
   {
     queryValue: 'length',
-    labelKey: 'detail.bodyLength',
-    introKey: 'collection.tiny.intro',
+    label: 'Body length',
+    intro: 'Animals with a body length of 15 cm or less, shortest first.',
     selector: tiniestAnimals,
     formatMetric: formatLength,
   },
   {
     queryValue: 'wingspan',
-    labelKey: 'detail.wingspan',
-    introKey: 'collection.tiny.intro.wingspan',
+    label: 'Wingspan',
+    intro: 'Animals with a wingspan of 15 cm or less, shortest first.',
     selector: tiniestByWingspan,
     formatMetric: formatWingspan,
   },
   {
     queryValue: 'legspan',
-    labelKey: 'detail.legSpan',
-    introKey: 'collection.tiny.intro.legSpan',
+    label: 'Leg span',
+    intro: 'Animals with a leg span of 15 cm or less, shortest first.',
     selector: tiniestByLegSpan,
     formatMetric: formatLegSpan,
   },
@@ -118,7 +115,7 @@ export function tinyMeasureForQuery(queryValue: string | undefined): TinyMeasure
   return selected ?? TINY_MEASURES[0];
 }
 
-export function longestLivedAnimals(animals: readonly Animal[], language: string): Animal[] {
+export function longestLivedAnimals(animals: readonly Animal[]): Animal[] {
   return animals
     .filter((animal) => {
       const lifespan = animal.lifespanMonthsMax ?? animal.lifespanMonthsMin;
@@ -130,8 +127,7 @@ export function longestLivedAnimals(animals: readonly Animal[], language: string
     })
     .sort(
       (left, right) =>
-        representativeLifespan(right) - representativeLifespan(left) ||
-        compareNames(left, right, language),
+        representativeLifespan(right) - representativeLifespan(left) || compareNames(left, right),
     );
 }
 
@@ -141,10 +137,11 @@ export const THEME_REGISTRY: Record<ThemeSlug, ThemeDefinition> = {
     url: '/collections/at-risk',
     selector: mostAtRisk,
     metric: 'status',
-    formatMetric: (animal, i18n) => i18n.tValue('iucn', animal.iucnStatus ?? ''),
+    formatMetric: (animal) => displayLabel('iucn', animal.iucnStatus ?? ''),
     showRank: false,
-    titleKey: 'home.atRisk',
-    introKey: 'collection.atRisk.intro',
+    title: 'Most at risk',
+    intro:
+      'Animals listed as endangered, critically endangered, or extinct in the wild on the IUCN Red List.',
   },
   tiny: {
     slug: 'tiny',
@@ -153,8 +150,8 @@ export const THEME_REGISTRY: Record<ThemeSlug, ThemeDefinition> = {
     metric: 'length',
     formatMetric: formatLength,
     showRank: true,
-    titleKey: 'home.tiny',
-    introKey: 'collection.tiny.intro',
+    title: 'Tiny ones',
+    intro: 'Animals with a body length of 15 cm or less, shortest first.',
   },
   longest: {
     slug: 'longest',
@@ -163,8 +160,8 @@ export const THEME_REGISTRY: Record<ThemeSlug, ThemeDefinition> = {
     metric: 'lifespan',
     formatMetric: formatLifespan,
     showRank: true,
-    titleKey: 'home.longest',
-    introKey: 'collection.longest.intro',
+    title: 'Living the longest',
+    intro: 'Animals with a lifespan of 30 years or more, longest first.',
   },
 };
 
@@ -174,44 +171,32 @@ export function themeForSlug(slug: string): ThemeDefinition | undefined {
     : undefined;
 }
 
-function formatLength(animal: Animal, i18n: LanguageService): string {
+function formatLength(animal: Animal): string {
   const length = animal.lengthMmMax ?? animal.lengthMmMin!;
-  const range = formatMeasurementRange(length, length, 'length', i18n.language(), unitWords(i18n));
-  return i18n.t('home.tiny.value', { length: range });
+  const range = formatMeasurementRange(length, length, 'length', unitWords());
+  return `Up to ${range}`;
 }
 
-function formatWingspan(animal: Animal, i18n: LanguageService): string {
+function formatWingspan(animal: Animal): string {
   const wingspan = animal.wingspanMmMax ?? animal.wingspanMmMin!;
-  const range = formatMeasurementRange(
-    wingspan,
-    wingspan,
-    'wingspan',
-    i18n.language(),
-    unitWords(i18n),
-  );
-  return i18n.t('home.tiny.wingspanValue', { span: range });
+  const range = formatMeasurementRange(wingspan, wingspan, 'wingspan', unitWords());
+  return `Wingspan up to ${range}`;
 }
 
-function formatLegSpan(animal: Animal, i18n: LanguageService): string {
+function formatLegSpan(animal: Animal): string {
   const legSpan = animal.legSpanMmMax ?? animal.legSpanMmMin!;
-  const range = formatMeasurementRange(
-    legSpan,
-    legSpan,
-    'legSpan',
-    i18n.language(),
-    unitWords(i18n),
-  );
-  return i18n.t('home.tiny.legSpanValue', { span: range });
+  const range = formatMeasurementRange(legSpan, legSpan, 'legSpan', unitWords());
+  return `Leg span up to ${range}`;
 }
 
-function formatLifespan(animal: Animal, i18n: LanguageService): string {
-  return i18n.tPlural('home.longest.value', Math.round(representativeLifespan(animal) / 12));
+function formatLifespan(animal: Animal): string {
+  return `Up to ${formatCount(Math.round(representativeLifespan(animal) / 12), { one: 'year', other: 'years' })}`;
 }
 
-function unitWords(i18n: LanguageService) {
+function unitWords() {
   return {
-    month: { one: i18n.t('unit.month'), other: i18n.t('unit.months') },
-    year: { one: i18n.t('unit.year'), other: i18n.t('unit.years') },
+    month: { one: 'month', other: 'months' },
+    year: { one: 'year', other: 'years' },
   };
 }
 
@@ -231,8 +216,8 @@ function representativeLifespan(animal: Animal): number {
   return (animal.lifespanMonthsMax ?? animal.lifespanMonthsMin)!;
 }
 
-function compareNames(left: Animal, right: Animal, language: string): number {
-  return left.commonName.localeCompare(right.commonName, language) || left.id - right.id;
+function compareNames(left: Animal, right: Animal): number {
+  return left.commonName.localeCompare(right.commonName, 'en') || left.id - right.id;
 }
 
 function normalize(value: string | null | undefined): string {

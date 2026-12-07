@@ -3,7 +3,6 @@ import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
-import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
 import { AnimalForm } from './animal-form';
 
 function setup(animal?: Animal, pending = false) {
@@ -20,11 +19,7 @@ function setup(animal?: Animal, pending = false) {
   };
   TestBed.configureTestingModule({
     imports: [AnimalForm],
-    providers: [
-      provideRouter([]),
-      { provide: AnimalService, useValue: service },
-      { provide: MissingTranslationCountService, useValue: { refresh: vi.fn() } },
-    ],
+    providers: [provideRouter([]), { provide: AnimalService, useValue: service }],
   });
   const fixture = TestBed.createComponent(AnimalForm);
   vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

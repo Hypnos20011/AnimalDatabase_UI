@@ -16,20 +16,19 @@ import { TopSearch } from '../animal-model/top-search.model';
 import { AnimalCard } from '../shared/animal-card/animal-card';
 import { AnimalListState } from '../animals-list/animal-list-state';
 import { TopSearchDays } from '../animals-list/top-search-window';
-import { LanguageService } from '../shared/i18n/language.service';
-import { Language } from '../shared/i18n/languages';
 import { SearchService } from '../animals-list/search.service';
 import { scrollCardRow } from '../shared/card-row-scroll';
 import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 import { mapTopSearchCards, TopSearchCard } from './home-data';
+import { formatCount } from '../shared/plural';
 
 const SEARCH_TABS: readonly {
   days: TopSearchDays;
-  key: 'home.top.tab.7' | 'home.top.tab.30' | 'home.top.tab.all';
+  label: string;
 }[] = [
-  { days: 7, key: 'home.top.tab.7' },
-  { days: 30, key: 'home.top.tab.30' },
-  { days: 0, key: 'home.top.tab.all' },
+  { days: 7, label: '7 days' },
+  { days: 30, label: '30 days' },
+  { days: 0, label: 'All time' },
 ];
 
 @Component({
@@ -42,7 +41,6 @@ const SEARCH_TABS: readonly {
 export class HomeTopSearches {
   protected readonly searchTabs = SEARCH_TABS;
   readonly animals = input<Animal[]>([]);
-  protected readonly i18n = inject(LanguageService);
   protected readonly days = inject(AnimalListState).topSearchDays;
   private readonly search = inject(SearchService);
   private readonly row = viewChild<ElementRef<HTMLElement>>('row');
@@ -52,12 +50,12 @@ export class HomeTopSearches {
   private readonly rows = signal<TopSearch[]>([]);
   protected readonly cards = signal<TopSearchCard[]>([]);
   protected readonly low = signal(false);
-  private readonly requests = new Subject<{ days: TopSearchDays; language: Language }>();
+  private readonly requests = new Subject<{ days: TopSearchDays }>();
 
   constructor() {
     this.requests
       .pipe(
-        switchMap(({ days, language }) => {
+        switchMap(({ days }) => {
           this.loading.set(true);
           this.failed.set(false);
           return this.search.getTop(5, days).pipe(
@@ -76,8 +74,7 @@ export class HomeTopSearches {
 
     effect(() => {
       const days = this.days();
-      const language = this.i18n.language();
-      this.requests.next({ days, language });
+      this.requests.next({ days });
     });
 
     effect(() => {
@@ -123,15 +120,15 @@ export class HomeTopSearches {
 
   protected tabLabel(days: TopSearchDays): string {
     const tab = SEARCH_TABS.find((item) => item.days === days)!;
-    return this.i18n.t(tab.key);
+    return tab.label;
   }
 
   protected searchCount(count: number): string {
-    return this.i18n.tPlural('home.top.count', count);
+    return formatCount(count, { one: 'search', other: 'searches' });
   }
 
   protected refresh(): void {
-    this.requests.next({ days: this.days(), language: this.i18n.language() });
+    this.requests.next({ days: this.days() });
   }
 
   private refreshCards(): void {

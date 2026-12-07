@@ -13,13 +13,6 @@ export const routes: Routes = [
     data: { keyHolderOnly: true },
   },
   {
-    path: 'admin/missing',
-    loadComponent: () => import('./admin/missing-translations').then((m) => m.MissingTranslations),
-    canActivate: [adminOnlyGuard],
-    title: 'Missing translations · Unusual Animals',
-    data: { keyHolderOnly: true },
-  },
-  {
     path: 'admin/review',
     loadComponent: () => import('./admin/review/review').then((m) => m.Review),
     canActivate: [adminOnlyGuard],

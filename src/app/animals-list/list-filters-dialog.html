@@ -8,12 +8,12 @@
     (keydown)="onDialogKeydown($event)"
   >
     <div class="modal-header">
-      <h3 id="filters-title">{{ i18n.t('list.filters') }}</h3>
+      <h3 id="filters-title">Filters</h3>
       <button
         #closeButton
         type="button"
         class="close icon-button"
-        [attr.aria-label]="i18n.t('list.close')"
+        aria-label="Close"
         (click)="close.emit()"
       >
         &times;
@@ -21,7 +21,7 @@
     </div>
     <div class="filters">
       <div class="filter-chips">
-        <span class="chip-label">{{ i18n.t('list.filter.class') }}</span>
+        <span class="chip-label">Class:</span>
         @for (value of classes(); track value) {
           <button
             type="button"
@@ -29,13 +29,13 @@
             [attr.aria-pressed]="isClassActive(value)"
             (click)="toggleClass(value)"
           >
-            {{ i18n.tValue('class', value) }}
+            {{ displayLabel('class', value) }}
           </button>
         }
       </div>
 
       <div class="filter-chips">
-        <span class="chip-label">{{ i18n.t('list.filter.status') }}</span>
+        <span class="chip-label">Status:</span>
         @for (status of statuses(); track status) {
           <button
             type="button"
@@ -43,13 +43,13 @@
             [attr.aria-pressed]="isStatusActive(status)"
             (click)="toggleStatus(status)"
           >
-            {{ i18n.tValue('iucn', status) }} · {{ statusCount(status) }}
+            {{ displayLabel('iucn', status) }} · {{ statusCount(status) }}
           </button>
         }
       </div>
 
       <div class="filter-chips">
-        <span class="chip-label">{{ i18n.t('list.filter.habitat') }}</span>
+        <span class="chip-label">Habitat:</span>
         @for (habitat of habitats(); track habitat) {
           <button
             type="button"
@@ -57,31 +57,31 @@
             [attr.aria-pressed]="isHabitatActive(habitat)"
             (click)="toggleHabitat(habitat)"
           >
-            {{ i18n.tValue('habitat', habitat) }} · {{ habitatCount(habitat) }}
+            {{ displayLabel('habitat', habitat) }} · {{ habitatCount(habitat) }}
           </button>
         }
       </div>
 
       <div class="filter-chips">
-        <span class="chip-label">{{ i18n.t('list.filter.type') }}</span>
+        <span class="chip-label">Type:</span>
         <button
           type="button"
           class="pill pill-sm"
           [attr.aria-pressed]="state.filterType() === 'wild'"
           (click)="toggleType()"
         >
-          {{ i18n.t('list.filter.wildOnly') }}
+          Wild only
         </button>
       </div>
 
       <div class="filter-ranges">
-        <span class="chip-label">{{ i18n.t('list.filter.length') }}</span>
+        <span class="chip-label">Length (cm):</span>
         <input
           type="number"
           class="control-soft"
           min="0"
           step="0.1"
-          [placeholder]="i18n.t('list.filter.from')"
+          placeholder="from"
           [value]="state.lengthFrom() ?? ''"
           (input)="state.lengthFrom.set(toNumber($any($event.target).value))"
         />
@@ -90,20 +90,20 @@
           class="control-soft"
           min="0"
           step="0.1"
-          [placeholder]="i18n.t('list.filter.to')"
+          placeholder="to"
           [value]="state.lengthTo() ?? ''"
           (input)="state.lengthTo.set(toNumber($any($event.target).value))"
         />
       </div>
 
       <div class="filter-ranges">
-        <span class="chip-label">{{ i18n.t('list.filter.weight') }}</span>
+        <span class="chip-label">Weight (kg):</span>
         <input
           type="number"
           class="control-soft"
           min="0"
           step="0.1"
-          [placeholder]="i18n.t('list.filter.from')"
+          placeholder="from"
           [value]="state.weightFrom() ?? ''"
           (input)="state.weightFrom.set(toNumber($any($event.target).value))"
         />
@@ -112,16 +112,14 @@
           class="control-soft"
           min="0"
           step="0.1"
-          [placeholder]="i18n.t('list.filter.to')"
+          placeholder="to"
           [value]="state.weightTo() ?? ''"
           (input)="state.weightTo.set(toNumber($any($event.target).value))"
         />
       </div>
     </div>
     <div class="modal-footer">
-      <button type="button" class="pill pill-sm" (click)="clearAll.emit()">
-        {{ i18n.t('list.clearAll') }}
-      </button>
+      <button type="button" class="pill pill-sm" (click)="clearAll.emit()">Clear all</button>
       <button type="button" class="apply btn btn-primary" (click)="close.emit()">
         {{ showAnimalsLabel() }}
       </button>

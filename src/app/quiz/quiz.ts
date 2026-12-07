@@ -3,13 +3,11 @@ import {
   Component,
   computed,
   DestroyRef,
-  effect,
   ElementRef,
   inject,
   InjectionToken,
   Injector,
   signal,
-  untracked,
   viewChild,
   viewChildren,
 } from '@angular/core';
@@ -18,8 +16,7 @@ import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { isPublicAnimal } from '../shared/animal-status';
-import { LanguageService } from '../shared/i18n/language.service';
-import { Language } from '../shared/i18n/languages';
+import { displayLabel } from '../shared/display-labels';
 import { wikimediaSrcset } from '../shared/wikimedia-image';
 import {
   formatQuizDate,
@@ -29,7 +26,7 @@ import {
   quizShareUrl,
   shareQuizCard,
 } from './quiz-share';
-import { QUIZ_FACT_LIST, QuizFact, quizFactText } from './quiz-facts';
+import { QUIZ_FACT_LIST, QuizFact } from './quiz-facts';
 import { viennaDateKey } from '../shared/vienna-date';
 
 export const QUIZ_CHOICES = 4;
@@ -412,12 +409,12 @@ export function buildDailyPlan(
   },
 })
 export class Quiz {
+  protected readonly displayLabel = displayLabel;
   private animalService = inject(AnimalService);
   private random = inject(QUIZ_RANDOM);
   private injector = inject(Injector);
   private cardFile = inject(QUIZ_CARD_FILE);
   private facts = inject(QUIZ_FACTS);
-  protected i18n = inject(LanguageService);
   readonly srcset = wikimediaSrcset;
 
   private request?: Subscription;
@@ -494,31 +491,23 @@ export class Quiz {
   answered = computed(() => this.picked() !== null || this.solutionShown());
   correct = computed(() => this.picked() !== null && this.picked() === this.round()?.answer.id);
   roundLast = computed(() => this.index() >= (this.plan()?.length ?? 0) - 1);
-  progressText = computed(() =>
-    this.i18n.t(this.dailyMode() ? 'quiz.daily.progress' : 'quiz.progress', {
-      current: this.questionNumber(),
-      total: this.progressTotal(),
-    }),
-  );
+  progressText = computed(() => `Question ${this.questionNumber()} of ${this.progressTotal()}`);
   dailyShareMessage = computed(() => this.shareMessage(this.dailyShareStatus()));
   bestShareMessage = computed(() => this.shareMessage(this.bestShareStatus()));
 
   constructor() {
-    effect(() => {
-      const language = this.i18n.language();
-      untracked(() => this.load(language));
-    });
+    this.load();
     inject(DestroyRef).onDestroy(() => {
       this.request?.unsubscribe();
       for (const timer of this.shareTimers.values()) clearTimeout(timer);
     });
   }
 
-  private load(language: Language): void {
+  private load(): void {
     this.request?.unsubscribe();
     this.error.set(false);
     this.loading.set(true);
-    this.request = this.animalService.getAll(language).subscribe({
+    this.request = this.animalService.getAll().subscribe({
       next: (animals) => {
         this.loading.set(false);
         this.animals.set(animals.filter(isPublicAnimal));
@@ -575,9 +564,13 @@ export class Quiz {
   }
 
   private sortedLabels(group: 'class' | 'habitat', values: (string | null)[]): string[] {
-    const language = this.i18n.language();
-    return distinctValues(values).sort((a, b) =>
-      this.i18n.tValue(group, a).localeCompare(this.i18n.tValue(group, b), language),
+    const collator = new Intl.Collator('en');
+    return distinctValues(values).sort(
+      (a, b) =>
+        this.displayLabel(group, a).localeCompare(this.displayLabel(group, b), 'en', {
+          sensitivity: 'base',
+          numeric: true,
+        }) || collator.compare(a, b),
     );
   }
 
@@ -807,7 +800,7 @@ export class Quiz {
     const target = event.target instanceof Element ? event.target : null;
     if (
       target?.closest(
-        'input, textarea, select, button.share-best, button.show-solution, .language, [contenteditable="true"]',
+        'input, textarea, select, button.share-best, button.show-solution, [contenteditable="true"]',
       )
     ) {
       return;
@@ -820,26 +813,26 @@ export class Quiz {
 
   resultText(round: QuizRound): string {
     if (this.picked() === null) {
-      return this.i18n.t('quiz.revealed', { name: round.answer.commonName });
+      return `It is the ${round.answer.commonName}.`;
     }
-    return this.i18n.t(this.correct() ? 'quiz.correct' : 'quiz.wrong', {
-      name: round.answer.commonName,
-    });
+    return this.correct()
+      ? `Correct! It is the ${round.answer.commonName}.`
+      : `Not quite. It is the ${round.answer.commonName}.`;
   }
 
   questionText(round: QuizRound): string {
-    if (round.kind === 'photo') return this.i18n.t('quiz.photoQuestion');
-    return round.fact ? quizFactText(round.fact.question, this.i18n.language()) : '';
+    if (round.kind === 'photo') return 'Which animal is this?';
+    return round.fact?.question ?? '';
   }
 
   photoAlt(round: QuizRound): string {
     return round.kind === 'photo' && !this.answered()
-      ? this.i18n.t('quiz.photoAlt')
+      ? 'Photo shown with this question'
       : round.answer.commonName;
   }
 
   factText(round: QuizRound): string {
-    return round.fact ? quizFactText(round.fact.fact, this.i18n.language()) : '';
+    return round.fact?.fact ?? '';
   }
 
   photoUrl(round: QuizRound): string | null {
@@ -849,25 +842,27 @@ export class Quiz {
   }
 
   emptyText(): string {
-    if (this.dailyMode()) return this.i18n.t('quiz.daily.empty');
-    return this.i18n.t(this.practiceMode() ? 'quiz.practice.empty' : 'quiz.filter.empty');
+    if (this.dailyMode()) return "Not enough matching facts for today's challenge.";
+    return this.practiceMode()
+      ? 'Not enough missed animals to practice. The quiz needs four different names and a matching fact.'
+      : 'Not enough animals for this filter. The quiz needs four different names and a matching fact.';
   }
 
   dailyBestText(): string {
     const best = this.dailyBest();
     if (!best) return '';
-    return this.i18n.t('quiz.daily.best', { score: best.score, total: best.total });
+    return `Today's best: ${best.score}/${best.total}`;
   }
 
   dailyDoneText(): string {
-    return this.i18n.t('quiz.daily.done', { score: this.score(), total: this.progressTotal() });
+    return `Daily challenge complete! You got ${this.score()}/${this.progressTotal()}.`;
   }
 
   nextLabel(): string {
     if (this.roundLast()) {
-      return this.i18n.t(this.dailyMode() ? 'quiz.daily.finish' : 'quiz.finish');
+      return 'See results';
     }
-    return this.i18n.t('quiz.next');
+    return 'Next animal';
   }
 
   quizLink(): string {
@@ -875,7 +870,7 @@ export class Quiz {
   }
 
   dailyDateLabel(): string {
-    return formatQuizDate(quizDateKey(), this.i18n.language());
+    return formatQuizDate(quizDateKey());
   }
 
   async shareDaily(): Promise<void> {
@@ -893,19 +888,14 @@ export class Quiz {
     const score = this.score();
     const streak = this.runBestStreak();
     return {
-      title: this.i18n.t('quiz.share.cardTitle'),
-      text: this.i18n.t('quiz.share.daily.text', {
-        date,
-        score,
-        total: this.progressTotal(),
-        streak,
-      }),
+      title: 'Unusual Animals · Daily challenge',
+      text: `Unusual Animals daily challenge on ${date}: ${score}/${this.progressTotal()}. Streak ${streak}.`,
       url: this.quizLink(),
-      kicker: this.i18n.t('quiz.share.cardTitle'),
+      kicker: 'Unusual Animals · Daily challenge',
       date,
-      scoreLabel: this.i18n.t('quiz.score'),
+      scoreLabel: 'Score',
       score: `${score}/${this.progressTotal()}`,
-      streakLabel: this.i18n.t('quiz.streak'),
+      streakLabel: 'Streak',
       streak: String(streak),
       filename: 'unusual-animals-daily.png',
     };
@@ -914,12 +904,12 @@ export class Quiz {
   private bestShareCard(): QuizShareCard {
     const streak = String(this.best());
     return {
-      title: this.i18n.t('quiz.share.bestTitle'),
-      text: this.i18n.t('quiz.share.best.text', { streak }),
+      title: 'Unusual Animals · Best streak',
+      text: `My best streak on the Unusual Animals quiz is ${streak}.`,
       url: this.quizLink(),
-      kicker: this.i18n.t('quiz.share.bestTitle'),
-      date: this.i18n.t('quiz.title'),
-      scoreLabel: this.i18n.t('quiz.best'),
+      kicker: 'Unusual Animals · Best streak',
+      date: 'Fact quiz',
+      scoreLabel: 'Best streak',
       score: streak,
       streakLabel: '',
       streak: '',
@@ -948,8 +938,8 @@ export class Quiz {
   }
 
   private shareMessage(status: 'copied' | 'error' | null): string {
-    if (status === 'copied') return this.i18n.t('quiz.share.copied');
-    if (status === 'error') return this.i18n.t('quiz.share.error');
+    if (status === 'copied') return 'Copied to clipboard';
+    if (status === 'error') return 'Could not share or copy';
     return '';
   }
 

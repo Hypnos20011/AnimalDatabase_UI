@@ -4,7 +4,7 @@
   [class.has-compare-tray]="compareItems().length > 0"
 >
   <header class="list-heading">
-    <h2 id="list-title">{{ i18n.t('list.title') }}</h2>
+    <h2 id="list-title">Animals</h2>
     @if (!loading() && !error()) {
       <p class="list-count" aria-live="polite">{{ countText() }}</p>
     }
@@ -15,11 +15,11 @@
       <app-animal-search-box
         [(value)]="query"
         [suggestions]="suggestions()"
-        [placeholder]="i18n.t('list.search.placeholder')"
-        [inputLabel]="i18n.t('list.search.label')"
-        [hint]="i18n.t('list.shortcuts.hint')"
+        placeholder="Search name, habitat or range..."
+        inputLabel="Search animals"
+        hint="/ to search · R for random"
         [ariaKeyshortcuts]="'/'"
-        [title]="i18n.t('list.shortcuts.hint')"
+        title="/ to search · R for random"
         (suggestionChosen)="selectAnimal($event)"
       />
       <div class="toolbar-controls">
@@ -27,10 +27,10 @@
           #filtersButton
           type="button"
           class="filter-toggle btn btn-secondary"
-          [attr.aria-label]="i18n.t('list.filters.activeLabel', { count: activeFilterCount() })"
+          aria-label="Filters, {{ activeFilterCount() }} active"
           (click)="openFilters()"
         >
-          {{ i18n.t('list.filters') }}
+          Filters
           @if (activeFilterCount() > 0) {
             <span class="badge">{{ activeFilterCount() }}</span>
           }
@@ -41,29 +41,29 @@
           [attr.aria-pressed]="favoritesOnly()"
           (click)="toggleFavoritesOnly()"
         >
-          {{ i18n.t('list.filter.favoritesOnly') }}
+          Favorites only
         </button>
         <label class="sort">
-          <span class="visually-hidden">{{ i18n.t('list.sortBy') }}</span>
+          <span class="visually-hidden">Sort by</span>
           <select
             class="control-soft control-soft-pill"
             (change)="onSortChange($any($event.target).value)"
           >
             @for (option of sortOptions; track option.value) {
               <option [value]="option.value" [selected]="option.value === sortBy()">
-                {{ i18n.t(option.labelKey) }}
+                {{ option.label }}
               </option>
             }
           </select>
         </label>
-        <div class="list-view-toggle" role="group" [attr.aria-label]="i18n.t('list.view.label')">
+        <div class="list-view-toggle" role="group" aria-label="List view">
           <button
             type="button"
             class="pill pill-sm"
             [attr.aria-pressed]="listView() === 'cards'"
             (click)="setListView('cards')"
           >
-            {{ i18n.t('list.view.cards') }}
+            Cards
           </button>
           <button
             type="button"
@@ -71,27 +71,25 @@
             [attr.aria-pressed]="listView() === 'compact'"
             (click)="setListView('compact')"
           >
-            {{ i18n.t('list.view.compact') }}
+            Compact
           </button>
         </div>
       </div>
     </div>
 
     @if (activeFilterCount() > 0) {
-      <div class="active-filters" role="group" [attr.aria-label]="i18n.t('list.chips.label')">
+      <div class="active-filters" role="group" aria-label="Active filters">
         @for (filter of activeFilters(); track filter.id) {
           <button
             type="button"
             class="pill pill-sm"
-            [attr.aria-label]="i18n.t('list.chip.remove', { name: filter.name })"
+            aria-label="Remove filter {{ filter.name }}"
             (click)="removeFilter(filter)"
           >
             {{ filter.text }} <span aria-hidden="true">&times;</span>
           </button>
         }
-        <button type="button" class="pill pill-sm clear" (click)="clearAll()">
-          {{ i18n.t('list.clearAll') }}
-        </button>
+        <button type="button" class="pill pill-sm clear" (click)="clearAll()">Clear all</button>
       </div>
     }
   </div>
@@ -111,7 +109,7 @@
 
   @if (loading()) {
     <section class="list-loading" aria-live="polite" aria-busy="true">
-      <span class="visually-hidden">{{ i18n.t('list.loading') }}</span>
+      <span class="visually-hidden">Loading...</span>
       <ul class="list-grid skeleton-grid" aria-hidden="true">
         @for (skeleton of skeletons; track skeleton) {
           <li class="skeleton-tile"></li>
@@ -122,10 +120,8 @@
 
   @if (error()) {
     <div class="list-error" role="alert">
-      <p>{{ i18n.t('list.loadError') }}</p>
-      <button type="button" class="btn btn-secondary" (click)="retry()">
-        {{ i18n.t('home.retry') }}
-      </button>
+      <p>Could not load the animals. Please try again later.</p>
+      <button type="button" class="btn btn-secondary" (click)="retry()">Try again</button>
     </div>
   }
 
@@ -133,19 +129,15 @@
     <div class="list-empty" role="status">
       <p>
         @if (favoritesOnly() && favoriteIds().size === 0) {
-          {{ i18n.t('list.favorites.empty') }}
+          No favorites yet.
         } @else {
-          {{ i18n.t('list.empty') }}
+          No animals match your filters.
         }
       </p>
       @if (activeFilterCount() > 0 && !(favoritesOnly() && favoriteIds().size === 0)) {
-        <button type="button" class="pill" (click)="clearAll()">
-          {{ i18n.t('list.clearAll') }}
-        </button>
+        <button type="button" class="pill" (click)="clearAll()">Clear all</button>
       } @else if (isQueryOnly()) {
-        <button type="button" class="pill" (click)="query.set('')">
-          {{ i18n.t('list.clearSearch') }}
-        </button>
+        <button type="button" class="pill" (click)="query.set('')">Clear search</button>
       }
     </div>
   }
@@ -284,9 +276,7 @@
       @if (hasMore()) {
         <div class="list-pagination">
           <p aria-live="polite">{{ showingText() }}</p>
-          <button type="button" class="btn btn-secondary" (click)="showMore()">
-            {{ i18n.t('list.showMore') }}
-          </button>
+          <button type="button" class="btn btn-secondary" (click)="showMore()">Show more</button>
         </div>
       }
     </section>

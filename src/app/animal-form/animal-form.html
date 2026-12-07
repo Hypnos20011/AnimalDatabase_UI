@@ -28,18 +28,18 @@
     </div>
   </section>
 } @else {
-  <h2>{{ editing() ? i18n.t('form.title.edit') : i18n.t('form.title.add') }}</h2>
+  <h2>{{ editing() ? 'Edit animal' : 'Add animal' }}</h2>
 
   @if (loadingAnimal()) {
-    <p class="hint">{{ i18n.t('form.loading') }}</p>
+    <p class="hint">Loading...</p>
   }
 
   <div class="wiki-import">
     <label>
-      {{ i18n.t('form.wiki.label') }}
+      Look up on Wikipedia
       <input
         type="text"
-        [placeholder]="i18n.t('form.wiki.placeholder')"
+        placeholder="Animal name, e.g. Shoebill"
         [value]="wikiUrl()"
         (input)="wikiUrl.set($any($event.target).value)"
         (keydown.enter)="importFromWikipedia()"
@@ -51,7 +51,7 @@
       [disabled]="importing() || !wikiUrl().trim()"
       (click)="importFromWikipedia()"
     >
-      {{ importing() ? i18n.t('form.wiki.loading') : i18n.t('form.wiki.fill') }}
+      {{ importing() ? 'Loading...' : 'Fill in' }}
     </button>
     @if (importMessage()) {
       <p class="hint">{{ importMessage() }}</p>
@@ -72,15 +72,15 @@
   </div>
   <form [formGroup]="form" (ngSubmit)="submit()">
     <label>
-      {{ i18n.t('form.commonName') }}
+      Common name *
       <input type="text" formControlName="commonName" />
     </label>
     @if (form.controls.commonName.touched && form.controls.commonName.invalid) {
-      <p class="field-error">{{ i18n.t('form.commonName.required') }}</p>
+      <p class="field-error">Common name is required.</p>
     }
     @if (duplicates().length > 0) {
       <div class="duplicate-warning">
-        {{ i18n.t('form.duplicates') }}
+        Already in the database:
         @for (animal of duplicates(); track animal.id) {
           <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
           @if (animal.scientificName) {
@@ -91,21 +91,21 @@
     }
 
     <label>
-      {{ i18n.t('form.scientificName') }}
+      Scientific name
       <input type="text" formControlName="scientificName" />
     </label>
 
     <label>
-      {{ i18n.t('form.family') }}
+      Family
       <input type="text" formControlName="family" />
     </label>
 
     <label>
-      {{ i18n.t('form.class') }}
+      Class
       <select formControlName="taxonomicClass">
-        <option value="">{{ i18n.t('form.unknown') }}</option>
+        <option value="">Unknown</option>
         @for (cls of classes; track cls) {
-          <option [value]="cls">{{ i18n.tValue('class', cls) }}</option>
+          <option [value]="cls">{{ displayLabel('class', cls) }}</option>
         }
       </select>
     </label>
@@ -115,25 +115,13 @@
 
     <label class="checkbox">
       <input type="checkbox" formControlName="isDomesticated" />
-      {{ i18n.t('form.domesticated') }}
+      Domesticated
     </label>
 
     <div class="range">
       <span>Length</span>
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.min')"
-        formControlName="lengthMin"
-      />
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.max')"
-        formControlName="lengthMax"
-      />
+      <input type="number" min="0" step="any" placeholder="min" formControlName="lengthMin" />
+      <input type="number" min="0" step="any" placeholder="max" formControlName="lengthMax" />
       <select aria-label="Length unit" formControlName="lengthUnit" (change)="changeUnit('length')">
         <option value="mm">mm</option>
         <option value="cm">cm</option>
@@ -147,20 +135,8 @@
     @if (showWingspan()) {
       <div class="range">
         <span>Wingspan</span>
-        <input
-          type="number"
-          min="0"
-          step="any"
-          [placeholder]="i18n.t('form.min')"
-          formControlName="wingspanMin"
-        />
-        <input
-          type="number"
-          min="0"
-          step="any"
-          [placeholder]="i18n.t('form.max')"
-          formControlName="wingspanMax"
-        />
+        <input type="number" min="0" step="any" placeholder="min" formControlName="wingspanMin" />
+        <input type="number" min="0" step="any" placeholder="max" formControlName="wingspanMax" />
         <select
           aria-label="Wingspan unit"
           formControlName="wingspanUnit"
@@ -179,20 +155,8 @@
     @if (showLegSpan()) {
       <div class="range">
         <span>Leg span</span>
-        <input
-          type="number"
-          min="0"
-          step="any"
-          [placeholder]="i18n.t('form.min')"
-          formControlName="legSpanMin"
-        />
-        <input
-          type="number"
-          min="0"
-          step="any"
-          [placeholder]="i18n.t('form.max')"
-          formControlName="legSpanMax"
-        />
+        <input type="number" min="0" step="any" placeholder="min" formControlName="legSpanMin" />
+        <input type="number" min="0" step="any" placeholder="max" formControlName="legSpanMax" />
         <select
           aria-label="Leg span unit"
           formControlName="legSpanUnit"
@@ -210,20 +174,8 @@
 
     <div class="range">
       <span>Height</span>
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.min')"
-        formControlName="heightMin"
-      />
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.max')"
-        formControlName="heightMax"
-      />
+      <input type="number" min="0" step="any" placeholder="min" formControlName="heightMin" />
+      <input type="number" min="0" step="any" placeholder="max" formControlName="heightMax" />
       <select aria-label="Height unit" formControlName="heightUnit" (change)="changeUnit('height')">
         <option value="mm">mm</option>
         <option value="cm">cm</option>
@@ -236,20 +188,8 @@
 
     <div class="range">
       <span>Weight</span>
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.min')"
-        formControlName="weightMin"
-      />
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.max')"
-        formControlName="weightMax"
-      />
+      <input type="number" min="0" step="any" placeholder="min" formControlName="weightMin" />
+      <input type="number" min="0" step="any" placeholder="max" formControlName="weightMax" />
       <select aria-label="Weight unit" formControlName="weightUnit" (change)="changeUnit('weight')">
         <option value="g">g</option>
         <option value="kg">kg</option>
@@ -261,20 +201,8 @@
 
     <div class="range">
       <span>Lifespan</span>
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.min')"
-        formControlName="lifespanMin"
-      />
-      <input
-        type="number"
-        min="0"
-        step="any"
-        [placeholder]="i18n.t('form.max')"
-        formControlName="lifespanMax"
-      />
+      <input type="number" min="0" step="any" placeholder="min" formControlName="lifespanMin" />
+      <input type="number" min="0" step="any" placeholder="max" formControlName="lifespanMax" />
       <select
         aria-label="Lifespan unit"
         formControlName="lifespanUnit"
@@ -292,11 +220,11 @@
     }
 
     <label>
-      {{ i18n.t('form.iucnStatus') }}
+      IUCN status
       <select formControlName="iucnStatus">
-        <option value="">{{ i18n.t('form.unknown') }}</option>
+        <option value="">Unknown</option>
         @for (status of statuses; track status) {
-          <option [value]="status">{{ i18n.tValue('iucn', status) }}</option>
+          <option [value]="status">{{ displayLabel('iucn', status) }}</option>
         }
       </select>
     </label>
@@ -310,7 +238,7 @@
     }
 
     <label>
-      {{ i18n.t('form.habitat') }}
+      Habitat
       <textarea
         rows="1"
         class="autogrow"
@@ -320,7 +248,7 @@
     </label>
 
     <fieldset class="habitat-types">
-      <legend>{{ i18n.t('form.habitatTypes') }}</legend>
+      <legend>Habitat types</legend>
       <div class="habitat-type-options">
         @for (type of habitatTypes; track type) {
           <label class="habitat-type-option" [class.is-selected]="isHabitatTypeSelected(type)">
@@ -331,7 +259,7 @@
               [disabled]="habitatTypesFull() && !isHabitatTypeSelected(type)"
               (change)="toggleHabitatType(type)"
             />
-            <span>{{ i18n.tValue('habitat', type) }}</span>
+            <span>{{ displayLabel('habitat', type) }}</span>
           </label>
         }
       </div>
@@ -339,20 +267,20 @@
     </fieldset>
 
     <label>
-      {{ i18n.t('form.range') }}
+      Range / region
       <input type="text" formControlName="rangeRegion" />
     </label>
 
     <label>
-      {{ i18n.t('form.profile') }}
+      Profile
       <textarea rows="5" formControlName="profile"></textarea>
     </label>
     @if (imageInvalid('profile')) {
-      <p class="field-error">{{ i18n.t('form.error.profileTooLong') }}</p>
+      <p class="field-error">The profile can have at most 20,000 characters.</p>
     }
 
     <label>
-      {{ i18n.t('form.sourceUrl') }}
+      Source link
       <input
         type="url"
         placeholder="https://en.wikipedia.org/wiki/..."
@@ -360,12 +288,14 @@
       />
     </label>
     @if (imageInvalid('sourceUrl')) {
-      <p class="field-error">{{ i18n.t('form.error.httpsLink') }}</p>
+      <p class="field-error">That doesn't look like an https:// link.</p>
     }
 
     <fieldset class="images" formArrayName="images">
-      <legend>{{ i18n.t('form.pictures') }}</legend>
-      <p class="hint">{{ i18n.t('form.pictures.hint') }}</p>
+      <legend>Pictures</legend>
+      <p class="hint">
+        On Wikipedia, right-click the photo and choose "Copy image address", then paste it here.
+      </p>
       <p class="hint">
         The first picture is the main photo on the animal's page. Drag or use the buttons to change
         the order.
@@ -383,7 +313,7 @@
             @if (i === 0) {
               Main photo
             } @else {
-              {{ i18n.t('form.image.main') }}
+              Image
             }
             <input
               formControlName="url"
@@ -392,19 +322,19 @@
             />
           </label>
           @if (imageInvalid('images.' + i + '.url')) {
-            <p class="field-error">{{ i18n.t('form.error.imageLink') }}</p>
+            <p class="field-error">That doesn't look like an image link.</p>
           }
           <label>
-            {{ i18n.t('form.image.attribution') }}
+            Credit / attribution
             <input
               type="text"
               maxlength="500"
-              [placeholder]="i18n.t('form.image.attributionPlaceholder')"
+              placeholder="Artist / license"
               formControlName="attribution"
             />
           </label>
           <label>
-            {{ i18n.t('form.image.sourcePage') }}
+            Source page
             <input
               type="url"
               placeholder="https://commons.wikimedia.org/wiki/File:..."
@@ -412,22 +342,27 @@
             />
           </label>
           @if (imageInvalid('images.' + i + '.sourcePageUrl')) {
-            <p class="field-error">{{ i18n.t('form.error.httpsLink') }}</p>
+            <p class="field-error">That doesn't look like an https:// link.</p>
           }
           <div class="preview-frame">
             @if (!url) {
-              <p class="preview-hint">{{ i18n.t('form.image.previewEmpty') }}</p>
+              <p class="preview-hint">
+                No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.
+              </p>
             } @else if (!canPreviewImage('images.' + i + '.url')) {
-              <p class="field-error">{{ i18n.t('form.error.imageLink') }}</p>
+              <p class="field-error">That doesn't look like an image link.</p>
             } @else if (previewFailed(url)) {
-              <p class="field-error">{{ i18n.t('form.image.notFound') }}</p>
+              <p class="field-error">
+                No picture found at this link. Right-click the photo itself and copy its image
+                address.
+              </p>
             } @else {
               @for (previewUrl of [url]; track previewUrl) {
                 <img
                   class="preview"
                   draggable="false"
                   [src]="previewUrl"
-                  [alt]="i18n.t('form.image.main')"
+                  alt="Image"
                   decoding="async"
                   (error)="markPreviewFailed(previewUrl)"
                 />
@@ -465,7 +400,7 @@
               </button>
               @if (i > 0) {
                 <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
-                  {{ i18n.t('form.image.remove') }}
+                  Remove image
                 </button>
               }
             </div>
@@ -473,9 +408,7 @@
         </div>
       }
       <div class="image-actions">
-        <button type="button" class="btn btn-secondary" (click)="addImageRow()">
-          {{ i18n.t('form.image.add') }}
-        </button>
+        <button type="button" class="btn btn-secondary" (click)="addImageRow()">Add image</button>
       </div>
     </fieldset>
 
@@ -515,11 +448,11 @@
 
     <div class="actions">
       <button type="submit" class="btn btn-primary" [disabled]="saving() || review() !== null">
-        {{ saving() ? i18n.t('form.saving') : i18n.t('form.save') }}
+        {{ saving() ? 'Saving...' : 'Save' }}
       </button>
-      <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : ['/animals']">{{
-        i18n.t('form.cancel')
-      }}</a>
+      <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : ['/animals']"
+        >Cancel</a
+      >
     </div>
   </form>
 }

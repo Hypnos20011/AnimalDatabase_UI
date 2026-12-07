@@ -7,7 +7,6 @@ import { AnimalService } from '../shared/animal.service';
 import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
 import { COMPARE_STORAGE, CompareService } from '../compare/compare.service';
-import { LanguageService } from '../shared/i18n/language.service';
 
 function animal(id: number, commonName: string): Animal {
   return {
@@ -124,6 +123,7 @@ describe('AnimalsList compare', () => {
     const now = tray()!.querySelector('a.btn-primary')!;
     expect(now.textContent!.trim()).toBe('Compare now');
     expect(now.getAttribute('href')).toBe('/compare');
+    expect(tray()!.querySelector('.compare-tray-label')!.textContent!.trim()).toBe('Compare');
 
     click(toggle('Tapir'));
 
@@ -153,17 +153,5 @@ describe('AnimalsList compare', () => {
 
     expect(compare.ids()).toEqual([2]);
     expect(links()).toEqual([{ text: 'Axolotl', href: '/animals/2' }]);
-  });
-
-  it('translates the toggle and compare tray', async () => {
-    const { toggle, tray, fixture } = await setup([{ id: 1, commonName: 'Okapi' }]);
-
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(toggle('Okapi').getAttribute('aria-label')).toBe('Okapi aus dem Vergleich entfernen');
-    expect(tray()!.querySelector('.compare-tray-label')!.textContent!.trim()).toBe('Vergleich');
   });
 });

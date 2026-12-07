@@ -14,9 +14,7 @@ import { catchError, map } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
-import { Language } from '../shared/i18n/languages';
-import { TranslationKey } from '../shared/i18n/en';
+import { displayLabel } from '../shared/display-labels';
 import { formatMeasurementRange, MeasurementKind } from '../shared/unit-conversion';
 import { profileSnippet, splitProfile } from '../shared/profile';
 import { wikimediaSrcset } from '../shared/wikimedia-image';
@@ -45,9 +43,7 @@ export class Compare implements OnInit {
   private router = inject(Router);
   private admin = inject(AdminKeyService);
   protected compare = inject(CompareService);
-  protected i18n = inject(LanguageService);
   private request?: Subscription;
-  private loadedLanguage?: Language;
   private loadedKey: string | null | undefined;
   readonly srcset = wikimediaSrcset;
 
@@ -65,17 +61,13 @@ export class Compare implements OnInit {
   rows = computed<CompareRow[]>(() => {
     const animals = this.animals();
     if (animals.length !== COMPARE_MAX) return [];
-    const language = this.i18n.language();
     const units = {
-      month: { one: this.i18n.t('unit.month'), other: this.i18n.t('unit.months') },
-      year: { one: this.i18n.t('unit.year'), other: this.i18n.t('unit.years') },
+      month: { one: 'month', other: 'months' },
+      year: { one: 'year', other: 'years' },
     };
-    const unknown = this.i18n.t('detail.unknown');
+    const unknown = 'Unknown';
     const range = (min: number | null, max: number | null, kind: MeasurementKind) =>
-      formatMeasurementRange(min, max, kind, language, units, {
-        upTo: this.i18n.t('range.upTo'),
-        atLeast: this.i18n.t('range.atLeast'),
-      }) || unknown;
+      formatMeasurementRange(min, max, kind, units) || unknown;
     const text = (value: string | null | undefined) => value?.trim() || unknown;
     const hasWingspan = animals.some(
       (animal) => animal.wingspanMmMin != null || animal.wingspanMmMax != null,
@@ -83,38 +75,37 @@ export class Compare implements OnInit {
     const hasLegSpan = animals.some(
       (animal) => animal.legSpanMmMin != null || animal.legSpanMmMax != null,
     );
-    const spec: { key: string; label: TranslationKey; value: (a: Animal) => string }[] = [
+    const spec: { key: string; label: string; value: (a: Animal) => string }[] = [
       {
         key: 'scientificName',
-        label: 'compare.scientificName',
+        label: 'Scientific name',
         value: (a) => text(a.scientificName),
       },
       {
         key: 'class',
-        label: 'detail.class',
-        value: (a) => (a.taxonomicClass ? this.i18n.tValue('class', a.taxonomicClass) : unknown),
+        label: 'Class',
+        value: (a) => (a.taxonomicClass ? displayLabel('class', a.taxonomicClass) : unknown),
       },
-      { key: 'family', label: 'detail.family', value: (a) => text(a.family) },
+      { key: 'family', label: 'Family', value: (a) => text(a.family) },
       {
         key: 'habitatTypes',
-        label: 'detail.habitatTypes',
+        label: 'Habitat types',
         value: (a) =>
-          (a.habitatTypes ?? [])
-            .map((habitat) => this.i18n.tValue('habitat', habitat))
-            .join(', ') || unknown,
+          (a.habitatTypes ?? []).map((habitat) => displayLabel('habitat', habitat)).join(', ') ||
+          unknown,
       },
-      { key: 'habitat', label: 'detail.habitat', value: (a) => text(a.habitat) },
-      { key: 'range', label: 'detail.range', value: (a) => text(a.rangeRegion) },
+      { key: 'habitat', label: 'Habitat', value: (a) => text(a.habitat) },
+      { key: 'range', label: 'Range / region', value: (a) => text(a.rangeRegion) },
       {
         key: 'length',
-        label: 'detail.bodyLength',
+        label: 'Body length',
         value: (a) => range(a.lengthMmMin, a.lengthMmMax, 'length'),
       },
       ...(hasWingspan
         ? [
             {
               key: 'wingspan',
-              label: 'detail.wingspan' as TranslationKey,
+              label: 'Wingspan',
               value: (a: Animal) =>
                 range(a.wingspanMmMin ?? null, a.wingspanMmMax ?? null, 'wingspan'),
             },
@@ -124,7 +115,7 @@ export class Compare implements OnInit {
         ? [
             {
               key: 'legSpan',
-              label: 'detail.legSpan' as TranslationKey,
+              label: 'Leg span',
               value: (a: Animal) =>
                 range(a.legSpanMmMin ?? null, a.legSpanMmMax ?? null, 'legSpan'),
             },
@@ -132,35 +123,35 @@ export class Compare implements OnInit {
         : []),
       {
         key: 'height',
-        label: 'detail.shoulderHeight',
+        label: 'Shoulder height',
         value: (a) => range(a.heightMmMin, a.heightMmMax, 'height'),
       },
       {
         key: 'weight',
-        label: 'detail.weight',
+        label: 'Weight',
         value: (a) => range(a.weightGramsMin, a.weightGramsMax, 'weight'),
       },
       {
         key: 'lifespan',
-        label: 'detail.lifespan',
+        label: 'Lifespan',
         value: (a) => range(a.lifespanMonthsMin, a.lifespanMonthsMax, 'lifespan'),
       },
       {
         key: 'iucn',
-        label: 'detail.iucnStatus',
-        value: (a) => (a.iucnStatus ? this.i18n.tValue('iucn', a.iucnStatus) : unknown),
+        label: 'IUCN status',
+        value: (a) => (a.iucnStatus ? displayLabel('iucn', a.iucnStatus) : unknown),
       },
       {
         key: 'type',
-        label: 'detail.type',
-        value: (a) => this.i18n.t(a.isDomesticated ? 'detail.domesticated' : 'detail.wild'),
+        label: 'Type',
+        value: (a) => (a.isDomesticated ? 'Domesticated' : 'Wild'),
       },
     ];
     return spec.map((row) => {
       const values = animals.map(row.value);
       return {
         key: row.key,
-        label: this.i18n.t(row.label),
+        label: row.label,
         values,
         same: values[0] === values[1] && values[0] !== unknown,
       };
@@ -182,16 +173,14 @@ export class Compare implements OnInit {
     effect(() => {
       if (!this.initialized()) return;
       const ids = this.compare.ids();
-      const language = this.i18n.language();
       const key = this.admin.key();
       untracked(() => {
         if (this.loadedKey !== undefined && this.loadedKey !== key) {
           this.animals.set([]);
-          this.loadedLanguage = undefined;
         }
         this.loadedKey = key;
         this.syncUrl(ids);
-        this.load(ids, language);
+        this.load(ids);
       });
     });
   }
@@ -205,7 +194,7 @@ export class Compare implements OnInit {
     this.initialized.set(true);
   }
 
-  private load(ids: number[], language: Language): void {
+  private load(ids: number[]): void {
     this.request?.unsubscribe();
     this.error.set(false);
     if (ids.length !== COMPARE_MAX) {
@@ -216,7 +205,7 @@ export class Compare implements OnInit {
     const current = this.animals();
     const sameSet =
       current.length === COMPARE_MAX && ids.every((id) => current.some((a) => a.id === id));
-    if (sameSet && language === this.loadedLanguage) {
+    if (sameSet) {
       this.animals.set(ids.map((id) => current.find((animal) => animal.id === id)!));
       this.loading.set(false);
       return;
@@ -227,7 +216,7 @@ export class Compare implements OnInit {
     this.loading.set(true);
     this.request = forkJoin(
       ids.map((id) =>
-        this.animalService.getById(id, language).pipe(
+        this.animalService.getById(id).pipe(
           map((animal): LoadResult => ({ id, animal, missing: false })),
           catchError((error: unknown) =>
             of<LoadResult>({
@@ -251,7 +240,6 @@ export class Compare implements OnInit {
         return;
       }
       const animals = results.map((result) => result.animal!);
-      this.loadedLanguage = language;
       animals.forEach((animal) => this.compare.rename(animal.id, animal.commonName));
       this.animals.set(animals);
     });
@@ -279,11 +267,11 @@ export class Compare implements OnInit {
   }
 
   removeLabel(animal: Animal): string {
-    return this.i18n.t('compare.remove', { name: animal.commonName });
+    return `Remove ${animal.commonName} from compare`;
   }
 
   highlightLabel(kind: 'funFact' | 'profile'): string {
-    return this.i18n.t(kind === 'funFact' ? 'detail.funFact' : 'detail.profile');
+    return kind === 'funFact' ? 'Fun fact' : 'Profile';
   }
 }
 

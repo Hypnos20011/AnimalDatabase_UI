@@ -229,15 +229,12 @@ app-root .nav-count {
 
   app-root .site-nav {
     order: 3;
+    flex-wrap: wrap;
     flex-basis: 100%;
     min-width: 0;
     margin-left: 0;
     gap: 0.25rem;
-    overflow-x: auto;
     padding: 3px;
-    scroll-padding-inline: 3px;
-    scrollbar-width: thin;
-    white-space: nowrap;
   }
 
   app-root .brand h1 {
@@ -308,88 +305,6 @@ app-root .site-header {
   z-index: 50;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
-}
-
-app-root .language {
-  position: relative;
-}
-
-app-root .lang-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: var(--button-h-sm);
-  min-width: 3.25rem;
-  padding: 0 0.55rem;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-tile);
-  color: var(--color-text);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-app-root .lang-button:hover,
-app-root .lang-button[aria-expanded='true'] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-app-root .lang-menu {
-  display: none;
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  right: 0;
-  z-index: 30;
-  min-width: 13.5rem;
-  padding: 0.3rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-}
-
-app-root .lang-menu.is-open {
-  display: grid;
-}
-
-app-root .lang-menu button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  height: var(--control-h);
-  padding: 0 0.7rem;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text);
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-app-root .lang-menu button:hover,
-app-root .lang-menu button:focus-visible {
-  background: var(--color-surface-muted);
-}
-
-app-root .lang-menu button[aria-checked='true'] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-app-root .lang-menu .code {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--color-muted);
-}
-
-app-root .lang-menu button[aria-checked='true'] .code {
-  color: var(--color-accent);
 }
 
 app-root .site-main {
@@ -507,22 +422,6 @@ app-root .footer-link {
 app-root .footer-link:hover,
 app-root .footer-link.is-active {
   color: var(--color-accent);
-}
-
-app-root .missing-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  margin-left: 0.35rem;
-  padding: 0 0.25rem;
-  border-radius: 999px;
-  background: var(--color-accent);
-  color: var(--color-bg);
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1;
 }
 
 @media (max-width: 600px) {

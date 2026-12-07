@@ -139,10 +139,10 @@ describe('matchHint', () => {
   });
 
   it('names the habitat, the range or both', () => {
-    expect(matchHint(matchAnimal(okapi, 'canopy'))).toBe('list.match.habitat');
-    expect(matchHint(matchAnimal(okapi, 'congo'))).toBe('list.match.range');
+    expect(matchHint(matchAnimal(okapi, 'canopy'))).toBe('Matches habitat');
+    expect(matchHint(matchAnimal(okapi, 'congo'))).toBe('Matches range');
     expect(matchHint(matchAnimal({ ...okapi, rangeRegion: 'canopy of the Congo' }, 'canopy'))).toBe(
-      'list.match.habitatRange',
+      'Matches habitat and range',
     );
   });
 

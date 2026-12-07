@@ -6,7 +6,6 @@ import { RandomAnimalService, pickRandom } from './random-animal.service';
 import { AnimalService } from './animal.service';
 import { AnimalListState } from '../animals-list/animal-list-state';
 import { Animal } from '../animal-model/animal.model';
-import { LanguageService } from './i18n/language.service';
 import { AdminKeyService } from '../admin/admin-key.service';
 
 describe('pickRandom', () => {
@@ -22,17 +21,15 @@ describe('pickRandom', () => {
 });
 
 describe('RandomAnimalService', () => {
-  afterEach(() => {
-    TestBed.inject(LanguageService).setLanguage('en');
-    localStorage.removeItem('language');
-  });
-
   function setup(all: Partial<Animal>[]) {
     const getAll = vi.fn(() => of(all as Animal[]));
     const key = signal<string | null>(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: AnimalService, useValue: { getAll } },
-        { provide: AdminKeyService, useValue: { key } }],
+      providers: [
+        provideRouter([]),
+        { provide: AnimalService, useValue: { getAll } },
+        { provide: AdminKeyService, useValue: { key } },
+      ],
     });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     return { service: TestBed.inject(RandomAnimalService), getAll, navigate, key };
@@ -48,14 +45,13 @@ describe('RandomAnimalService', () => {
     expect(getAll).not.toHaveBeenCalled();
   });
 
-  it('loads all animals in the current language when the list page has not shared a pool yet', () => {
+  it('loads all animals when the list page has not shared a pool yet', () => {
     const { service, getAll, navigate } = setup([{ id: 12 }]);
-    TestBed.inject(LanguageService).setLanguage('fr');
 
     service.open();
 
     expect(getAll).toHaveBeenCalledTimes(1);
-    expect(getAll).toHaveBeenCalledWith('fr');
+    expect(getAll).toHaveBeenCalledWith();
     expect(navigate).toHaveBeenCalledWith(['/animals', 12]);
   });
 

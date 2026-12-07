@@ -7,7 +7,6 @@ import { Animal } from '../animal-model/animal.model';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { AnimalService } from '../shared/animal.service';
 import { BackToOriginService } from '../shared/back-to-origin.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { AnimalDetail } from './animal-detail';
 
 const animal = { id: 5, commonName: 'Okapi', status: 'approved' } as unknown as Animal;
@@ -15,7 +14,6 @@ const animal = { id: 5, commonName: 'Okapi', status: 'approved' } as unknown as 
 describe('AnimalDetail list navigation', () => {
   afterEach(() => {
     localStorage.clear();
-    document.documentElement.lang = '';
   });
 
   async function setup() {
@@ -43,8 +41,6 @@ describe('AnimalDetail list navigation', () => {
     const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const back = vi.spyOn(location, 'back');
     const backToOrigin = TestBed.inject(BackToOriginService);
-    const language = TestBed.inject(LanguageService);
-    language.setLanguage('en');
     const fixture = TestBed.createComponent(AnimalDetail);
     fixture.componentRef.setInput('id', '5');
     fixture.detectChanges();
@@ -56,7 +52,6 @@ describe('AnimalDetail list navigation', () => {
       navigateByUrl,
       back,
       backToOrigin,
-      language,
       detail: fixture.componentInstance,
     };
   }
@@ -107,8 +102,8 @@ describe('AnimalDetail list navigation', () => {
     expect(back).not.toHaveBeenCalled();
   });
 
-  it('returns to a collection and localizes the theme name', async () => {
-    const { router, navigate, navigateByUrl, back, backToOrigin, language, detail } = await setup();
+  it('returns to a collection with its English title', async () => {
+    const { router, navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
     const originUrl = '/collections/tiny?source=home#top';
     backToOrigin.origin.set(originUrl);
 
@@ -119,11 +114,6 @@ describe('AnimalDetail list navigation', () => {
     expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe(originUrl);
     expect(detail.backLabel()).toBe('Back to Tiny ones');
 
-    language.setLanguage('de');
-    expect(detail.backLabel()).toBe('Zurück zur Sammlung „Winzlinge“');
-
-    language.setLanguage('fr');
-    expect(detail.backLabel()).toBe('Retour à Tout petits');
     expect(back).not.toHaveBeenCalled();
   });
 

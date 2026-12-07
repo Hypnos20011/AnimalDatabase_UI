@@ -7,7 +7,7 @@
           class="hero"
           role="region"
           tabindex="0"
-          [attr.aria-label]="i18n.t('detail.gallery')"
+          aria-label="Photos"
           (keydown)="onGalleryKeydown($event)"
         >
           @if (heroImage(); as hero) {
@@ -17,7 +17,7 @@
                   #imageOpener
                   type="button"
                   class="hero-image-button"
-                  [attr.aria-label]="i18n.t('detail.lightbox.open')"
+                  aria-label="Enlarge photo"
                   (click)="openLightbox(imageOpener)"
                 >
                   <img
@@ -36,7 +36,7 @@
                   <button
                     type="button"
                     class="gallery-arrow photo-nav-arrow previous"
-                    [attr.aria-label]="i18n.t('detail.gallery.previous')"
+                    aria-label="Previous photo"
                     (click)="$event.stopPropagation(); showPreviousImage()"
                   >
                     <span aria-hidden="true">‹</span>
@@ -50,7 +50,7 @@
                   <button
                     type="button"
                     class="gallery-arrow photo-nav-arrow next"
-                    [attr.aria-label]="i18n.t('detail.gallery.next')"
+                    aria-label="Next photo"
                     (click)="$event.stopPropagation(); showNextImage()"
                   >
                     <span aria-hidden="true">›</span>
@@ -60,24 +60,14 @@
             </div>
           }
           @if (galleryImages().length > 1) {
-            <div
-              class="thumbnail-strip"
-              appHorizontalWheel
-              role="group"
-              [attr.aria-label]="i18n.t('detail.gallery.thumbnails')"
-            >
+            <div class="thumbnail-strip" appHorizontalWheel role="group" aria-label="All photos">
               @for (image of galleryImages(); track image.id; let i = $index) {
                 <button
                   type="button"
                   class="gallery-thumbnail"
                   [class.is-active]="galleryIndex() === i"
                   [attr.aria-current]="galleryIndex() === i ? 'true' : null"
-                  [attr.aria-label]="
-                    i18n.t('detail.gallery.positionLabel', {
-                      current: i + 1,
-                      total: galleryImages().length,
-                    })
-                  "
+                  aria-label="Photo {{ i + 1 }} of {{ galleryImages().length }}"
                   (click)="showImage(i)"
                 >
                   <img [src]="image.url" [attr.srcset]="srcset(image.url)" sizes="72px" alt="" />
@@ -91,7 +81,7 @@
             }
             @if (hero.attribution?.trim()) {
               <p class="image-credit">
-                <span>{{ i18n.t('detail.imageCredit') }}: </span>
+                <span>Credit: </span>
                 @if (hero.sourcePageUrl; as sourcePageUrl) {
                   <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{
                     hero.attribution
@@ -121,7 +111,7 @@
         <div class="intro-text">
           <header class="detail-header">
             @if (animal()!.taxonomicClass; as taxonomicClass) {
-              <p class="kicker">{{ i18n.tValue('class', taxonomicClass) }}</p>
+              <p class="kicker">{{ displayLabel('class', taxonomicClass) }}</p>
             }
             <h2>{{ animal()!.commonName }}</h2>
             @if (admin.unlocked() && statusLabel(); as label) {
@@ -143,7 +133,7 @@
             }
           </header>
           @if (!imagesLoading() && images().length === 0) {
-            <p class="no-images">{{ i18n.t('detail.noImages') }}</p>
+            <p class="no-images">No images uploaded yet.</p>
           }
 
           @let emptyStatText = 'Not filled in';
@@ -174,7 +164,7 @@
             <dl class="facts stats-grid">
               @if (admin.unlocked() || iucnStatus) {
                 <div class="fact stat" [class.is-empty]="!iucnStatus">
-                  <dt>{{ i18n.t('detail.iucnStatus') }}</dt>
+                  <dt>IUCN status</dt>
                   <dd>
                     @if (iucnStatus) {
                       @if (
@@ -186,12 +176,12 @@
                           [href]="'https://www.iucnredlist.org/species/' + detailAnimal.iucnTaxonId"
                           target="_blank"
                           rel="noopener noreferrer"
-                          [attr.aria-label]="i18n.t('detail.iucnRedList')"
-                          >{{ i18n.tValue('iucn', iucnStatus) }}</a
+                          aria-label="IUCN Red List page"
+                          >{{ displayLabel('iucn', iucnStatus) }}</a
                         >
                       } @else {
                         <span class="status" [attr.data-status]="iucnStatus">{{
-                          i18n.tValue('iucn', iucnStatus)
+                          displayLabel('iucn', iucnStatus)
                         }}</span>
                       }
                     } @else {
@@ -202,43 +192,43 @@
               }
               @if (admin.unlocked() || bodyLength) {
                 <div class="fact stat" [class.is-empty]="!bodyLength">
-                  <dt>{{ i18n.t('detail.bodyLength') }}</dt>
+                  <dt>Body length</dt>
                   <dd>{{ bodyLength || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || wingspan) {
                 <div class="fact stat" [class.is-empty]="!wingspan">
-                  <dt>{{ i18n.t('detail.wingspan') }}</dt>
+                  <dt>Wingspan</dt>
                   <dd>{{ wingspan || emptyStatText }}</dd>
                 </div>
               }
               @if (legSpan || (admin.unlocked() && isLegSpanClass(detailAnimal.taxonomicClass))) {
                 <div class="fact stat" [class.is-empty]="!legSpan">
-                  <dt>{{ i18n.t('detail.legSpan') }}</dt>
+                  <dt>Leg span</dt>
                   <dd>{{ legSpan || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || shoulderHeight) {
                 <div class="fact stat" [class.is-empty]="!shoulderHeight">
-                  <dt>{{ i18n.t('detail.shoulderHeight') }}</dt>
+                  <dt>Shoulder height</dt>
                   <dd>{{ shoulderHeight || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || weight) {
                 <div class="fact stat" [class.is-empty]="!weight">
-                  <dt>{{ i18n.t('detail.weight') }}</dt>
+                  <dt>Weight</dt>
                   <dd>{{ weight || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || lifespan) {
                 <div class="fact stat" [class.is-empty]="!lifespan">
-                  <dt>{{ i18n.t('detail.lifespan') }}</dt>
+                  <dt>Lifespan</dt>
                   <dd>{{ lifespan || emptyStatText }}</dd>
                 </div>
               }
               @if (admin.unlocked() || habitatTypes.length) {
                 <div class="fact stat stat-habitats" [class.is-empty]="!habitatTypes.length">
-                  <dt>{{ i18n.t('detail.habitatTypes') }}</dt>
+                  <dt>Habitat types</dt>
                   <dd>
                     @if (habitatTypes.length) {
                       <div class="habitat-chips">
@@ -247,7 +237,7 @@
                             class="habitat-chip pill pill-sm"
                             [routerLink]="['/animals']"
                             [queryParams]="{ habitat: type }"
-                            >{{ i18n.tValue('habitat', type) }}</a
+                            >{{ displayLabel('habitat', type) }}</a
                           >
                           @if (!last) {
                             <span>, </span>
@@ -264,47 +254,45 @@
           }
 
           <button type="button" class="more btn btn-secondary btn-sm" (click)="toggleDetails()">
-            {{ showDetails() ? i18n.t('detail.hideDetails') : i18n.t('detail.moreDetails') }}
+            {{ showDetails() ? 'Hide details' : 'More details' }}
           </button>
           @if (showDetails()) {
             <dl class="facts extra">
               @if (animal()!.family) {
                 <div class="fact extra-detail">
-                  <dt>{{ i18n.t('detail.family') }}</dt>
+                  <dt>Family</dt>
                   <dd>{{ animal()!.family }}</dd>
                 </div>
               }
               @if (animal()!.taxonomicClass; as taxonomicClass) {
                 <div class="fact extra-detail">
-                  <dt>{{ i18n.t('detail.class') }}</dt>
-                  <dd>{{ i18n.tValue('class', taxonomicClass) }}</dd>
+                  <dt>Class</dt>
+                  <dd>{{ displayLabel('class', taxonomicClass) }}</dd>
                 </div>
               }
               <div class="fact extra-detail">
-                <dt>{{ i18n.t('detail.type') }}</dt>
+                <dt>Type</dt>
                 <dd>
-                  {{
-                    animal()!.isDomesticated ? i18n.t('detail.domesticated') : i18n.t('detail.wild')
-                  }}
+                  {{ animal()!.isDomesticated ? 'Domesticated' : 'Wild' }}
                 </dd>
               </div>
               @if (animal()!.habitat) {
                 <div class="fact extra-detail">
-                  <dt>{{ i18n.t('detail.habitat') }}</dt>
+                  <dt>Habitat</dt>
                   <dd>{{ animal()!.habitat }}</dd>
                 </div>
               }
               @if (animal()!.rangeRegion) {
                 <div class="fact extra-detail">
-                  <dt>{{ i18n.t('detail.range') }}</dt>
+                  <dt>Range</dt>
                   <dd>{{ animal()!.rangeRegion }}</dd>
                 </div>
               }
               @if (animal()!.updatedAt > animal()!.createdAt) {
                 <div class="fact extra-detail">
-                  <dt>{{ i18n.t('detail.lastUpdated') }}</dt>
+                  <dt>Last updated</dt>
                   <dd>
-                    {{ animal()!.updatedAt | date: 'longDate' : undefined : i18n.language() }}
+                    {{ animal()!.updatedAt | date: 'longDate' : undefined : 'en' }}
                   </dd>
                 </div>
               }
@@ -336,7 +324,7 @@
                 <path d="M17 12l4 4-4 4" />
                 <path d="M21 16H7" />
               </svg>
-              {{ i18n.t('detail.compareAction') }}
+              Compare
             </button>
             <button
               type="button"
@@ -360,7 +348,7 @@
                 <path d="M12 3v12" />
                 <path d="M7 8l5-5 5 5" />
               </svg>
-              {{ i18n.t('detail.shareAction') }}
+              Share
             </button>
             @if (animal()!.sourceUrl; as sourceUrl) {
               <a
@@ -368,7 +356,7 @@
                 [href]="sourceUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                >{{ i18n.t('detail.source') }}</a
+                >Source</a
               >
             }
             <button
@@ -379,7 +367,7 @@
               (click)="toggleFavorite()"
             >
               <span class="favorite-heart" aria-hidden="true">{{ isFavorite() ? '♥' : '♡' }}</span>
-              {{ i18n.t(isFavorite() ? 'detail.saved' : 'detail.favoriteAction') }}
+              {{ isFavorite() ? 'Saved' : 'Favorite' }}
             </button>
             <button
               type="button"
@@ -431,28 +419,26 @@
 
     @if (funFact()) {
       <aside class="fun-fact">
-        <span class="fun-fact-label">{{ i18n.t('detail.funFact') }}</span>
+        <span class="fun-fact-label">Fun fact</span>
         <p>{{ funFact() }}</p>
       </aside>
     }
 
     @if (profileText()) {
       <section class="profile">
-        <h3>{{ i18n.t('detail.profile') }}</h3>
+        <h3>Profile</h3>
         <p>{{ profileText() }}</p>
       </section>
     }
 
-    <app-similar-animals [animal]="animal()!" [language]="i18n.language()" />
+    <app-similar-animals [animal]="animal()!" />
 
     <div class="actions detail-end-actions">
       <button type="button" class="back btn btn-secondary" (click)="onClose()">
         {{ backLabel() }}
       </button>
       @if (canEdit()) {
-        <a class="edit btn btn-primary" [routerLink]="['/animals', animal()!.id, 'edit']">{{
-          i18n.t('detail.edit')
-        }}</a>
+        <a class="edit btn btn-primary" [routerLink]="['/animals', animal()!.id, 'edit']">Edit</a>
       }
       @if (canDelete()) {
         <button
@@ -461,7 +447,7 @@
           [disabled]="deleting()"
           (click)="onDelete()"
         >
-          {{ i18n.t('detail.delete') }}
+          Delete
         </button>
       }
     </div>
@@ -470,8 +456,8 @@
         [open]="confirmOpen()"
         [title]="deleteTitle()"
         [message]="deleteMessage()"
-        [confirmLabel]="i18n.t('detail.delete')"
-        [busyLabel]="i18n.t('detail.delete.busy')"
+        confirmLabel="Delete"
+        busyLabel="Deleting..."
         [busy]="deleting()"
         [error]="deleteError()"
         (confirmed)="confirmDelete()"
@@ -481,9 +467,9 @@
   </article>
 } @else {
   @if (loading()) {
-    <p class="state-message">{{ i18n.t('detail.loading') }}</p>
+    <p class="state-message">Loading...</p>
   } @else {
-    <p class="state-message">{{ i18n.t('detail.notFound') }}</p>
+    <p class="state-message">Animal not found.</p>
     <button type="button" class="back btn btn-secondary" (click)="onClose()">
       {{ backLabel() }}
     </button>

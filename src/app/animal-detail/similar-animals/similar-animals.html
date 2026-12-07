@@ -1,13 +1,13 @@
 @if (animals().length) {
   <section class="similar-animals" aria-labelledby="similar-animals-title">
     <header class="section-head similar-head">
-      <h3 id="similar-animals-title">{{ i18n.t('detail.similar') }}</h3>
+      <h3 id="similar-animals-title">Similar animals</h3>
       @if (hasOverflow()) {
         <div class="similar-controls">
           <button
             type="button"
             class="icon-button similar-scroll"
-            [attr.aria-label]="i18n.t('detail.similar.previous')"
+            aria-label="Previous animals"
             [disabled]="!canScrollPrevious()"
             (click)="scroll(-1)"
           >
@@ -16,7 +16,7 @@
           <button
             type="button"
             class="icon-button similar-scroll"
-            [attr.aria-label]="i18n.t('detail.similar.next')"
+            aria-label="Next animals"
             [disabled]="!canScrollNext()"
             (click)="scroll(1)"
           >

@@ -1,4 +1,4 @@
-import { RangeWords, formatRange } from './format-range';
+import { formatRange } from './format-range';
 import { WordUnit } from './plural';
 
 export type MeasurementKind = 'length' | 'wingspan' | 'legSpan' | 'height' | 'weight' | 'lifespan';
@@ -46,7 +46,7 @@ export function roundCanonical(value: number, kind: MeasurementKind): number {
   const factor = 10 ** PRECISION[kind];
   const scaled = Math.abs(value) * factor;
   const rounded = Math.round(scaled + Number.EPSILON * Math.max(scaled, 1));
-  return Math.sign(value) * rounded / factor;
+  return (Math.sign(value) * rounded) / factor;
 }
 
 export function toCanonical(value: number, kind: MeasurementKind, unit: MeasurementUnit): number {
@@ -67,7 +67,9 @@ export function convertUnit(
   from: MeasurementUnit,
   to: MeasurementUnit,
 ): number | null {
-  return value === null ? null : Number(((value * factorFor(kind, from)) / factorFor(kind, to)).toPrecision(15));
+  return value === null
+    ? null
+    : Number(((value * factorFor(kind, from)) / factorFor(kind, to)).toPrecision(15));
 }
 
 export function maxInUnit(kind: MeasurementKind, unit: MeasurementUnit): number {
@@ -79,7 +81,9 @@ export function chooseDisplayUnit(
   min: number | null,
   max: number | null,
 ): MeasurementUnit {
-  const values = [min, max].filter((value): value is number => value !== null && Number.isFinite(value));
+  const values = [min, max].filter(
+    (value): value is number => value !== null && Number.isFinite(value),
+  );
   const largest = values.length ? Math.max(...values) : 0;
   if (kind === 'length' || kind === 'wingspan' || kind === 'legSpan' || kind === 'height') {
     return largest < 10 ? 'mm' : largest < 1000 ? 'cm' : 'm';
@@ -99,21 +103,26 @@ export function formatMeasurementRange(
   min: number | null,
   max: number | null,
   kind: MeasurementKind,
-  language: string,
   units: MeasurementUnitWords,
-  words?: RangeWords,
 ): string {
   const unit = chooseDisplayUnit(kind, min, max);
   const factor = factorFor(kind, unit);
   const displayMin = min === null ? null : min / factor;
   const displayMax = max === null ? null : max / factor;
-  const decimals = unit === 'mm' ? 2
-    : unit === 'cm' ? 3
-      : unit === 'm' ? 5
-        : unit === 'g' ? 3
-          : unit === 'kg' ? 6
-            : unit === 'month' ? 1
-              : 1;
+  const decimals =
+    unit === 'mm'
+      ? 2
+      : unit === 'cm'
+        ? 3
+        : unit === 'm'
+          ? 5
+          : unit === 'g'
+            ? 3
+            : unit === 'kg'
+              ? 6
+              : unit === 'month'
+                ? 1
+                : 1;
   const suffix = unit === 'month' ? units.month : unit === 'year' ? units.year : unit;
-  return formatRange(displayMin, displayMax, suffix, decimals, language, words);
+  return formatRange(displayMin, displayMax, suffix, decimals);
 }

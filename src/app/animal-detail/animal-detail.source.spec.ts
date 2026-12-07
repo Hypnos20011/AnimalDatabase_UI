@@ -6,9 +6,6 @@ import { AnimalDetail } from './animal-detail';
 import { AnimalService } from '../shared/animal.service';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { Animal } from '../animal-model/animal.model';
-import { en } from '../shared/i18n/en';
-import { de } from '../shared/i18n/de';
-import { fr } from '../shared/i18n/fr';
 
 const base = {
   id: 2,
@@ -72,7 +69,7 @@ describe('AnimalDetail source link', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('shows a localized source link that opens safely in a new tab', async () => {
+  it('shows an English source link that opens safely in a new tab', async () => {
     const el = await render('https://en.wikipedia.org/wiki/Okapi');
     const link = el.querySelector('.detail-actions a.source') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('https://en.wikipedia.org/wiki/Okapi');
@@ -87,11 +84,5 @@ describe('AnimalDetail source link', () => {
 
   it('hides the link when the source is empty', async () => {
     expect((await render('')).querySelector('.detail-actions a.source')).toBeNull();
-  });
-
-  it('has the source action key in all languages', () => {
-    expect(en['detail.source']).toBe('Source');
-    expect(de['detail.source']).toBe('Quelle');
-    expect(fr['detail.source']).toBe('Source');
   });
 });

@@ -1,13 +1,13 @@
 @if (currentTheme(); as theme) {
   <div class="collection-page">
     <header class="collection-header">
-      <h1>{{ i18n.t(theme.titleKey) }}</h1>
-      <p>{{ i18n.t(introKey(theme)) }}</p>
+      <h1>{{ theme.title }}</h1>
+      <p>{{ intro(theme) }}</p>
       @if (theme.slug === 'tiny') {
         <div
           class="collection-measure-switch"
           role="radiogroup"
-          [attr.aria-label]="i18n.t('collection.tiny.measure')"
+          aria-label="Measure"
           (keydown)="onMeasureKeydown($event)"
         >
           @for (measure of tinyMeasures; track measure.queryValue) {
@@ -19,7 +19,7 @@
               [attr.tabindex]="selectedMeasure().queryValue === measure.queryValue ? 0 : -1"
               (click)="selectMeasure(measure.queryValue)"
             >
-              {{ i18n.t(measure.labelKey) }}
+              {{ measure.label }}
             </button>
           }
         </div>
@@ -27,20 +27,16 @@
     </header>
 
     @if (loading()) {
-      <p class="collection-state" aria-busy="true" aria-live="polite">
-        {{ i18n.t('list.loading') }}
-      </p>
+      <p class="collection-state" aria-busy="true" aria-live="polite">Loading...</p>
     } @else if (failed()) {
       <div class="collection-state" role="alert">
-        <p>{{ i18n.t('list.loadError') }}</p>
-        <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">
-          {{ i18n.t('home.retry') }}
-        </button>
+        <p>Could not load the animals. Please try again later.</p>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Try again</button>
       </div>
     } @else {
       <p class="collection-count" aria-live="polite">{{ countText() }}</p>
       @if (themeAnimals().length === 0) {
-        <p class="collection-empty">{{ i18n.t('collection.empty') }}</p>
+        <p class="collection-empty">No animals match this collection right now.</p>
       } @else {
         <ol class="collection-list">
           @for (animal of themeAnimals(); track animal.id; let index = $index) {
@@ -58,8 +54,8 @@
       }
     }
 
-    <nav class="collection-links" [attr.aria-label]="i18n.t('collection.navigation')">
-      <a class="btn btn-secondary btn-sm" routerLink="/">{{ i18n.t('collection.back') }}</a>
+    <nav class="collection-links" aria-label="Collection navigation">
+      <a class="btn btn-secondary btn-sm" routerLink="/">Back to home</a>
       <a class="btn btn-secondary btn-sm" routerLink="/animals">{{ browseText() }}</a>
     </nav>
   </div>

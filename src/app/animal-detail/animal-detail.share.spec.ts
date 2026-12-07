@@ -200,21 +200,4 @@ describe('AnimalDetail share button', () => {
 
     expect(status().textContent!.trim()).toBe('Could not share or copy the link');
   });
-
-  it('uses German labels and feedback', async () => {
-    localStorage.setItem('language', 'de');
-    mockNavigator({ clipboard: { writeText: vi.fn(() => Promise.resolve()) } });
-    const { click, button, status } = await setup();
-
-    expect(button().getAttribute('aria-label')).toBe('Okapi teilen');
-    await click();
-    expect(status().textContent!.trim()).toBe('Link in die Zwischenablage kopiert');
-  });
-
-  it('uses French labels', async () => {
-    localStorage.setItem('language', 'fr');
-    const { button } = await setup();
-
-    expect(button().getAttribute('aria-label')).toBe('Partager Okapi');
-  });
 });

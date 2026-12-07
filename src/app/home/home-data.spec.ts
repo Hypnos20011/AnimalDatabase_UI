@@ -31,7 +31,7 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
 }
 
 describe('home data selectors', () => {
-  it('orders at-risk animals by threat level and then localized name', () => {
+  it('orders at-risk animals by threat level and then English name', () => {
     const animals = [
       animal(1, { commonName: 'Okapi', iucnStatus: 'endangered' }),
       animal(2, { commonName: 'Aye-aye', iucnStatus: 'critically endangered' }),
@@ -43,7 +43,7 @@ describe('home data selectors', () => {
       animal(8, { iucnStatus: 'endangered', status: 'pending' }),
     ];
 
-    expect(mostAtRisk(animals, 'en').map((item) => item.id)).toEqual([5, 3, 2, 1]);
+    expect(mostAtRisk(animals).map((item) => item.id)).toEqual([5, 3, 2, 1]);
     expect(riskBadge(animals[0])).toBe('EN');
   });
 
@@ -58,7 +58,7 @@ describe('home data selectors', () => {
       animal(7, { lengthMmMax: Number.NaN }),
     ];
 
-    expect(tiniestAnimals(animals, 'en').map((item) => item.id)).toEqual([4, 2, 1, 5]);
+    expect(tiniestAnimals(animals).map((item) => item.id)).toEqual([4, 2, 1, 5]);
   });
 
   it('selects public tiny wingspans by upper bound without mixing in body lengths', () => {
@@ -85,10 +85,8 @@ describe('home data selectors', () => {
       animal(13, { wingspanMmMax: 20, status: 'pending' }),
     ];
 
-    expect(tiniestByWingspan(animals, 'en').map((item) => item.id)).toEqual([
-      12, 15, 3, 1, 7, 14, 5, 4,
-    ]);
-    expect(tiniestAnimals(animals, 'en').map((item) => item.id)).toEqual([2, 3]);
+    expect(tiniestByWingspan(animals).map((item) => item.id)).toEqual([12, 15, 3, 1, 7, 14, 5, 4]);
+    expect(tiniestAnimals(animals).map((item) => item.id)).toEqual([2, 3]);
   });
 
   it('selects public tiny leg spans by upper bound without mixing in other measures', () => {
@@ -105,7 +103,7 @@ describe('home data selectors', () => {
       animal(10, { wingspanMmMax: 40 }),
     ];
 
-    expect(tiniestByLegSpan(animals, 'en').map((item) => item.id)).toEqual([3, 2, 1, 4]);
+    expect(tiniestByLegSpan(animals).map((item) => item.id)).toEqual([3, 2, 1, 4]);
   });
 
   it('sorts longest lifespans first and includes 360 months but not 359 or 12', () => {
@@ -119,15 +117,15 @@ describe('home data selectors', () => {
       animal(7, { lifespanMonthsMax: 12 }),
     ];
 
-    expect(longestLivedAnimals(animals, 'en').map((item) => item.id)).toEqual([2, 1, 6, 3]);
+    expect(longestLivedAnimals(animals).map((item) => item.id)).toEqual([2, 1, 6, 3]);
   });
 
   it('returns empty theme selections for empty input', () => {
-    expect(mostAtRisk([], 'en')).toEqual([]);
-    expect(tiniestAnimals([], 'en')).toEqual([]);
-    expect(tiniestByLegSpan([], 'en')).toEqual([]);
-    expect(tiniestByWingspan([], 'en')).toEqual([]);
-    expect(longestLivedAnimals([], 'en')).toEqual([]);
+    expect(mostAtRisk([])).toEqual([]);
+    expect(tiniestAnimals([])).toEqual([]);
+    expect(tiniestByLegSpan([])).toEqual([]);
+    expect(tiniestByWingspan([])).toEqual([]);
+    expect(longestLivedAnimals([])).toEqual([]);
   });
 
   it('counts unique classes and habitats across public animals', () => {
@@ -137,35 +135,35 @@ describe('home data selectors', () => {
       animal(3, { taxonomicClass: 'bird', habitatTypes: ['ocean'], status: 'rejected' }),
     ];
 
-    expect(classCounts(animals, 'en')).toEqual([
+    expect(classCounts(animals)).toEqual([
       { value: 'bird', count: 1 },
       { value: 'mammal', count: 1 },
     ]);
-    expect(habitatCounts(animals, 'en')).toEqual([
+    expect(habitatCounts(animals)).toEqual([
       { value: 'forest', count: 2 },
       { value: 'ocean', count: 1 },
     ]);
   });
 
-  it('maps top searches to localized catalog animals, drops unknown ids and reranks gaps', () => {
+  it('maps top searches to catalog animals, drops unknown ids and reranks gaps', () => {
     const searches: TopSearch[] = [
       { animalId: 99, commonName: 'Missing', thumbnailUrl: '/missing.jpg', searchCount: 20 },
       { animalId: 2, commonName: 'English name', thumbnailUrl: '/fallback.jpg', searchCount: 10 },
       { animalId: 1, commonName: 'Old name', thumbnailUrl: null, searchCount: 8 },
     ];
     const catalog = [
-      animal(1, { commonName: 'Localized one', thumbnailUrl: '/one.jpg' }),
-      animal(2, { commonName: 'Localized two', thumbnailUrl: null }),
+      animal(1, { commonName: 'Catalog one', thumbnailUrl: '/one.jpg' }),
+      animal(2, { commonName: 'Catalog two', thumbnailUrl: null }),
     ];
 
     expect(mapTopSearchCards(searches, catalog)).toEqual([
       {
-        animal: { id: 2, commonName: 'Localized two', thumbnailUrl: '/fallback.jpg' },
+        animal: { id: 2, commonName: 'Catalog two', thumbnailUrl: '/fallback.jpg' },
         searchCount: 10,
         rank: 1,
       },
       {
-        animal: { id: 1, commonName: 'Localized one', thumbnailUrl: '/one.jpg' },
+        animal: { id: 1, commonName: 'Catalog one', thumbnailUrl: '/one.jpg' },
         searchCount: 8,
         rank: 2,
       },

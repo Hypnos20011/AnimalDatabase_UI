@@ -20,7 +20,7 @@ import { SearchService } from '../animals-list/search.service';
 import { suggestAnimals } from '../animals-list/animal-search';
 import { FavoriteItem, FavoritesService } from '../animals-list/favorites.service';
 import { RecentlyViewedItem, RecentlyViewedService } from '../animals-list/recently-viewed.service';
-import { LanguageService } from '../shared/i18n/language.service';
+import { formatCount } from '../shared/plural';
 import { profileCardLine } from '../shared/profile';
 import { isPublicAnimal } from '../shared/animal-status';
 import { featuredForDate } from './featured-rotation';
@@ -41,7 +41,6 @@ import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
-  protected readonly i18n = inject(LanguageService);
   protected readonly animals = signal<Animal[]>([]);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -64,38 +63,34 @@ export class Home {
   protected readonly featured = computed(() => featuredForDate(this.animals(), this.day));
   protected readonly atRisk = computed(() =>
     THEME_REGISTRY['at-risk']
-      .selector(this.animals(), this.i18n.language())
+      .selector(this.animals())
       .slice(0, 8)
       .map((animal) =>
-        this.card(
-          animal,
-          THEME_REGISTRY['at-risk'].formatMetric(animal, this.i18n),
-          animal.iucnStatus,
-        ),
+        this.card(animal, THEME_REGISTRY['at-risk'].formatMetric(animal), animal.iucnStatus),
       ),
   );
   protected readonly tiniest = computed(() =>
     THEME_REGISTRY.tiny
-      .selector(this.animals(), this.i18n.language())
+      .selector(this.animals())
       .slice(0, 8)
-      .map((animal) => this.card(animal, THEME_REGISTRY.tiny.formatMetric(animal, this.i18n))),
+      .map((animal) => this.card(animal, THEME_REGISTRY.tiny.formatMetric(animal))),
   );
   protected readonly longest = computed(() =>
     THEME_REGISTRY.longest
-      .selector(this.animals(), this.i18n.language())
+      .selector(this.animals())
       .slice(0, 8)
-      .map((animal) => this.card(animal, THEME_REGISTRY.longest.formatMetric(animal, this.i18n))),
+      .map((animal) => this.card(animal, THEME_REGISTRY.longest.formatMetric(animal))),
   );
-  protected readonly kinds = computed(() => classCounts(this.animals(), this.i18n.language()));
-  protected readonly habitats = computed(() => habitatCounts(this.animals(), this.i18n.language()));
+  protected readonly kinds = computed(() => classCounts(this.animals()));
+  protected readonly habitats = computed(() => habitatCounts(this.animals()));
   protected readonly recentItems = computed(() =>
     this.matchStored(this.recentlyViewed.recent(), (item) => item.id),
   );
   protected readonly favoriteItems = computed(() =>
     this.matchStored(this.favorites.favorites(), (item) => item.id),
   );
-  protected readonly browseText = computed(() =>
-    this.i18n.tPlural('home.browseAll', this.animals().length),
+  protected readonly browseText = computed(
+    () => `Browse all ${formatCount(this.animals().length, { one: 'animal', other: 'animals' })}`,
   );
   protected readonly suggestions = computed(() =>
     suggestAnimals(this.animals(), this.searchText()),
@@ -103,11 +98,10 @@ export class Home {
 
   constructor() {
     effect((onCleanup) => {
-      const language = this.i18n.language();
       this.retryCount();
       this.loading.set(true);
       this.failed.set(false);
-      const request: Subscription = this.catalog.publicAnimals(language).subscribe({
+      const request: Subscription = this.catalog.publicAnimals().subscribe({
         next: (animals) => {
           this.animals.set(animals.filter(isPublicAnimal));
           this.loading.set(false);
@@ -148,12 +142,8 @@ export class Home {
     void this.router.navigate(['/animals', animal.id]);
   }
 
-  protected rowTitle(key: Parameters<LanguageService['t']>[0]): string {
-    return this.i18n.t(key);
-  }
-
   protected seeAll(): string {
-    return this.i18n.t('home.seeAll');
+    return 'See all';
   }
 
   protected recentCards(): ThemeCard[] {

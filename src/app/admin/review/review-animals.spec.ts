@@ -5,8 +5,6 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { Animal } from '../../animal-model/animal.model';
 import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
-import { LanguageService } from '../../shared/i18n/language.service';
-import { MissingTranslationCountService } from '../../shared/missing-translation-count.service';
 import { ReviewAnimals } from './review-animals';
 
 const animal = {
@@ -29,7 +27,6 @@ describe('ReviewAnimals', () => {
       approve: vi.fn((_id: number): Observable<void> => of(undefined)),
       reject: vi.fn((_id: number, _note: string): Observable<void> => of(undefined)),
     };
-    const refresh = vi.fn();
     const invalidate = vi.fn();
     TestBed.configureTestingModule({
       imports: [ReviewAnimals],
@@ -37,7 +34,6 @@ describe('ReviewAnimals', () => {
         provideRouter([]),
         { provide: AnimalCatalogService, useValue: { invalidate } },
         { provide: AnimalService, useValue: api },
-        { provide: MissingTranslationCountService, useValue: { refresh } },
       ],
     });
     const fixture = TestBed.createComponent(ReviewAnimals);
@@ -47,7 +43,6 @@ describe('ReviewAnimals', () => {
       component: fixture.componentInstance,
       element: fixture.nativeElement as HTMLElement,
       api,
-      refresh,
       invalidate,
     };
   }
@@ -99,8 +94,8 @@ describe('ReviewAnimals', () => {
     expect(element.textContent).toContain('No new animals are waiting for review.');
   });
 
-  it('approves once, disables other actions, removes the row and refreshes translations', () => {
-    const { fixture, component, element, api, refresh, invalidate } = setup();
+  it('approves once, disables other actions, removes the row and invalidates the catalog', () => {
+    const { fixture, component, element, api, invalidate } = setup();
     const result = new Subject<void>();
     api.approve.mockReturnValue(result);
     component.approve(1);
@@ -116,7 +111,6 @@ describe('ReviewAnimals', () => {
     result.next();
     fixture.detectChanges();
     expect(component.rows()).toEqual([]);
-    expect(refresh).toHaveBeenCalledOnce();
     expect(invalidate).toHaveBeenCalledOnce();
   });
 
@@ -161,7 +155,7 @@ describe('ReviewAnimals', () => {
     component.reject(1);
     fixture.detectChanges();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
-      TestBed.inject(LanguageService).t('admin.accessDenied'),
+      'You do not have permission to perform this action.',
     );
     expect(element.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Keep this');
   });

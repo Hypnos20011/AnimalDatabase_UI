@@ -1,5 +1,4 @@
 import { AdminUnlock } from './admin/admin-unlock';
-import { MissingTranslations } from './admin/missing-translations';
 import { Review } from './admin/review/review';
 import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
 import { AnimalDetail } from './animal-detail/animal-detail';
@@ -19,7 +18,6 @@ describe('routes', () => {
     expect(routes.map((entry) => entry.path)).toEqual([
       '',
       'admin',
-      'admin/missing',
       'admin/review',
       'collections/:theme',
       'animals',
@@ -41,9 +39,6 @@ describe('routes', () => {
     expect(route('admin').title).toBe('Admin · Unusual Animals');
     expect(route('admin').canActivate).toEqual([adminPageGuard]);
     expect(route('admin').data).toEqual({ keyHolderOnly: true });
-    expect(route('admin/missing').canActivate).toEqual([adminOnlyGuard]);
-    expect(route('admin/missing').title).toBe('Missing translations · Unusual Animals');
-    expect(route('admin/missing').data).toEqual({ keyHolderOnly: true });
     expect(route('admin/review').canActivate).toEqual([adminOnlyGuard]);
     expect(route('admin/review').title).toBe('Review · Unusual Animals');
     expect(route('admin/review').data).toEqual({ keyHolderOnly: true });
@@ -66,7 +61,6 @@ describe('routes', () => {
 
   it('loads each secondary page on demand', async () => {
     await expect(route('admin').loadComponent!()).resolves.toBe(AdminUnlock);
-    await expect(route('admin/missing').loadComponent!()).resolves.toBe(MissingTranslations);
     await expect(route('admin/review').loadComponent!()).resolves.toBe(Review);
     await expect(route('collections/:theme').loadComponent!()).resolves.toBe(CollectionPage);
     await expect(route('animals').loadComponent!()).resolves.toBe(

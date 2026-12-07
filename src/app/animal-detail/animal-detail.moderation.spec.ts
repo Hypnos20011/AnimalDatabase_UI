@@ -8,7 +8,6 @@ import { AnimalImage } from '../animal-model/animal-image.model';
 import { AnimalService } from '../shared/animal.service';
 import { AdminKeyService, AdminRoleState } from '../admin/admin-key.service';
 import { RecentlyViewedService } from '../animals-list/recently-viewed.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { animalStatusLabel } from '../shared/animal-status';
 
 const animal = (status: 'approved' | 'pending' | 'rejected', submittedBy = 'tester'): Animal =>
@@ -116,7 +115,6 @@ describe('AnimalDetail moderation', () => {
     'shows an English %s badge and only admins see rejected review notes',
     async (status) => {
       const { element, roleSignal, settle } = await setup(animal(status));
-      const i18n = TestBed.inject(LanguageService);
       expect(element.querySelector('.animal-status')?.textContent?.trim()).toBe(
         animalStatusLabel(status),
       );
@@ -124,11 +122,6 @@ describe('AnimalDetail moderation', () => {
       roleSignal.set('tester');
       await settle();
       expect(element.querySelector('.review-note')).toBeNull();
-      i18n.setLanguage('de');
-      await settle();
-      expect(element.querySelector('.animal-status')?.textContent?.trim()).toBe(
-        animalStatusLabel(status),
-      );
     },
   );
 

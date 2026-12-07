@@ -6,7 +6,6 @@ import { AdminKeyService } from '../admin/admin-key.service';
 import { Animal } from '../animal-model/animal.model';
 import { COMPARE_STORAGE, CompareService } from '../compare/compare.service';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { AnimalListState } from './animal-list-state';
 import { AnimalsList } from './animals-list';
 import { FAVORITES_STORAGE, FavoritesService } from './favorites.service';
@@ -129,7 +128,7 @@ describe('AnimalsList access changes', () => {
 
   it('renders English review badges only for pending and rejected animals', async () => {
     const getAll = vi.fn(() => of([approved, draft, rejected]));
-    const { fixture, element } = await setup(getAll, 'admin');
+    const { element } = await setup(getAll, 'admin');
     const badges = () =>
       Array.from(element.querySelectorAll('.list-tile')).map((tile) => ({
         name: tile.querySelector('.card-name')!.textContent!.trim(),
@@ -141,12 +140,6 @@ describe('AnimalsList access changes', () => {
       { name: 'Secret draft', status: 'Pending review' },
     ]);
     expect(element.querySelectorAll('.list-tile')).toHaveLength(3);
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(badges().map((item) => item.status)).toEqual([null, 'Rejected', 'Pending review']);
-    TestBed.inject(LanguageService).setLanguage('fr');
-    fixture.detectChanges();
-    expect(badges().map((item) => item.status)).toEqual([null, 'Rejected', 'Pending review']);
   });
 
   it('filters non-public entries even when returned by a public request', async () => {
@@ -247,9 +240,6 @@ describe('AnimalsList access changes', () => {
     const { fixture, key } = await setup();
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
     key.set('admin');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    TestBed.inject(LanguageService).setLanguage('de');
     fixture.detectChanges();
     await fixture.whenStable();
     expect(window.scrollTo).toHaveBeenCalledTimes(1);

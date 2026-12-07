@@ -5,7 +5,6 @@ import { of } from 'rxjs';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { FavoritesService } from './favorites.service';
 import { SearchService } from './search.service';
 import { AnimalListState } from './animal-list-state';
@@ -110,7 +109,7 @@ describe('AnimalsList progressive results', () => {
     expect(element.querySelector('.list-pagination')).toBeNull();
   });
 
-  it('resets the visible page when search, any filter, sorting, language or key changes', async () => {
+  it('resets the visible page when search, any filter, sorting or key changes', async () => {
     const key = configure();
     const { fixture } = await render();
     const state = TestBed.inject(AnimalListState);
@@ -124,7 +123,6 @@ describe('AnimalsList progressive results', () => {
       () => state.weightTo.set(10),
       () => state.favoritesOnly.set(true),
       () => state.sortBy.set('name-desc'),
-      () => TestBed.inject(LanguageService).setLanguage('de'),
       () => key.set('tester'),
     ];
 

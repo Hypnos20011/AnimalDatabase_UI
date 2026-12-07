@@ -31,9 +31,9 @@ import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model'
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
-import { LanguageService } from '../shared/i18n/language.service';
+import { displayLabel } from '../shared/display-labels';
+import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
-import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
 import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import {
@@ -105,6 +105,7 @@ const minNotAboveMax: ValidatorFn = (group: AbstractControl): ValidationErrors |
   styleUrl: './animal-form.css',
 })
 export class AnimalForm {
+  protected readonly displayLabel = displayLabel;
   id = input<string>();
   draggedImageIndex = signal<number | null>(null);
   dropTargetImageIndex = signal<number | null>(null);
@@ -116,9 +117,7 @@ export class AnimalForm {
   private fb = inject(FormBuilder);
   private animalService = inject(AnimalService);
   private animalCatalog = inject(AnimalCatalogService);
-  private translationCount = inject(MissingTranslationCountService);
   private router = inject(Router);
-  protected i18n = inject(LanguageService);
   private imageDragFrame: number | null = null;
   private imageDragClientY: number | null = null;
   private imageDragListenersActive = false;
@@ -423,7 +422,6 @@ export class AnimalForm {
       : this.animalService.create(animal);
     request.subscribe({
       next: (result) => {
-        this.translationCount.refresh();
         this.animalCatalog.invalidate();
         if (!id && result?.status === 'pending') {
           this.cancelImports.next();
@@ -445,8 +443,8 @@ export class AnimalForm {
       error: (err) => {
         this.error.set(
           err instanceof HttpErrorResponse && err.status === 403
-            ? this.i18n.t('admin.accessDenied')
-            : apiErrorMessage(err, this.i18n.t('form.error.save')),
+            ? 'You do not have permission to perform this action.'
+            : apiErrorMessage(err, 'Could not save animal'),
         );
         this.saving.set(false);
       },
@@ -561,10 +559,15 @@ export class AnimalForm {
       .subscribe({
         next: (data) => {
           const filled = this.applyImport(data);
+          const count = new Intl.NumberFormat('en').format(filled);
+          const suffix = pluralWord(filled, {
+            one: ' field from Wikipedia. Check it before saving.',
+            other: ' fields from Wikipedia. Check them before saving.',
+          });
           this.importMessage.set(
             filled > 0
-              ? this.i18n.tPlural('form.wiki.filled', filled)
-              : this.i18n.t('form.wiki.nothing'),
+              ? `Filled in ${count}${suffix}`
+              : 'Wikipedia had nothing to fill in for this animal.',
           );
           this.importWarnings.set(data.warnings ?? []);
           this.importing.set(false);
@@ -572,10 +575,10 @@ export class AnimalForm {
         error: (err) => {
           this.importError.set(
             isRateLimited(err)
-              ? this.rateLimitText(err, 'form.rateLimit.lookups')
+              ? this.rateLimitText(err)
               : typeof err.error === 'string' && err.error
                 ? err.error
-                : this.i18n.t('form.wiki.error'),
+                : 'Could not load that Wikipedia page.',
           );
           this.importing.set(false);
         },
@@ -1029,7 +1032,7 @@ export class AnimalForm {
         this.loadingAnimal.set(false);
       },
       error: () => {
-        this.error.set(this.i18n.t('form.error.load'));
+        this.error.set('Could not load this animal.');
         this.failedPreviews.set(new Set());
         this.loadingAnimal.set(false);
       },
@@ -1054,13 +1057,13 @@ export class AnimalForm {
     return images;
   }
 
-  private rateLimitText(err: HttpErrorResponse, key: 'form.rateLimit.lookups'): string {
+  private rateLimitText(err: HttpErrorResponse): string {
     const seconds = retryAfterSeconds(err);
     const when =
       seconds === null
-        ? this.i18n.t('form.rateLimit.inMinute')
-        : this.i18n.tPlural('form.rateLimit.inSeconds', seconds);
-    return this.i18n.t(key, { when });
+        ? 'in a minute'
+        : `in ${new Intl.NumberFormat('en').format(seconds)} ${pluralWord(seconds, { one: 'second', other: 'seconds' })}`;
+    return `Too many lookups. Try again ${when}.`;
   }
 
   private sameValue(a: unknown, b: unknown): boolean {
