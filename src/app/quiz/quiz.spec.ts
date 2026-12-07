@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { QUIZ_FACT_LIST, QuizFact } from './quiz-facts';
+import { dataQuestionKey, dataQuestionText, dataRevealText } from './quiz-data-questions';
 import {
   buildDailyPlan,
   buildFactRound,
@@ -100,6 +101,54 @@ const photos = [
   animal(11, 'Falcon', 'https://example.org/falcon.jpg'),
   animal(12, 'Cobra', 'https://example.org/cobra.jpg'),
 ];
+
+function dataQuestionAnimals(): Animal[] {
+  const classes = ['mammal', 'bird', 'reptile', 'amphibian', 'fish', 'invertebrate'];
+  const habitats = [
+    'forest',
+    'tropical rainforest',
+    'grassland',
+    'savanna',
+    'desert',
+    'mountains',
+    'wetland',
+    'freshwater',
+    'ocean',
+    'deep sea',
+    'underground',
+  ];
+  const statuses = [
+    'least concern',
+    'near threatened',
+    'vulnerable',
+    'endangered',
+    'critically endangered',
+  ];
+  return Array.from({ length: 36 }, (_, index) => {
+    const id = index + 1;
+    const lengthMin = id === 1 ? 15000 : id === 2 ? 1 : 100 + id * 40;
+    const weightMin = id === 1 ? 1_000_000 : id === 2 ? 1 : 1000 + id * 400;
+    const lifespanMin = id === 1 ? 12000 : id === 2 ? 1 : 24 + id * 2;
+    return {
+      ...animal(
+        id,
+        testFacts[index]?.commonName ?? `Quiz animal ${id}`,
+        `https://example.org/${id}.jpg`,
+      ),
+      scientificName: `Test species ${id}`,
+      taxonomicClass: classes[index % classes.length],
+      habitatTypes: [habitats[index % habitats.length]],
+      habitat: '',
+      iucnStatus: statuses[index % statuses.length],
+      lengthMmMin: lengthMin,
+      lengthMmMax: id === 1 ? 18000 : id === 2 ? 2 : lengthMin + 20,
+      weightGramsMin: weightMin,
+      weightGramsMax: id === 1 ? 1_200_000 : id === 2 ? 2 : weightMin + 200,
+      lifespanMonthsMin: lifespanMin,
+      lifespanMonthsMax: id === 1 ? 15000 : id === 2 ? 2 : lifespanMin + 12,
+    } as Animal;
+  });
+}
 
 const liveCatalog = [
   'Ambystoma mexicanum',
@@ -512,7 +561,50 @@ describe('daily challenge helpers', () => {
     ]);
     expect(new Set(plan.map((round) => round.answer.id)).size).toBe(10);
     expect(plan.every((round) => ![1, 2].includes(round.answer.id))).toBe(true);
+    expect(plan.every((round) => round.data === null)).toBe(true);
   });
+
+  it('inserts feasible, unique data rounds at third slots across 400 independent seeds', () => {
+    const animals = dataQuestionAnimals();
+    const expectedKinds = [
+      'fact',
+      'photo',
+      'data',
+      'photo',
+      'fact',
+      'data',
+      'fact',
+      'photo',
+      'data',
+      'photo',
+    ];
+
+    for (let seed = 0; seed < 400; seed++) {
+      const plan = buildRoundPlan(testFacts, animals, mulberry32(seed), 10);
+      const dataRounds = plan.filter((round) => round.kind === 'data');
+
+      expect(plan.map((round) => round.kind)).toEqual(expectedKinds);
+      expect(new Set(plan.map((round) => round.answer.id)).size).toBe(10);
+      expect(dataRounds).toHaveLength(3);
+      expect(new Set(dataRounds.map((round) => dataQuestionKey(round.data!))).size).toBe(
+        dataRounds.length,
+      );
+      for (const round of dataRounds) {
+        expect(round.data).not.toBeNull();
+        expect(round.choices).toHaveLength(4);
+        expect(new Set(round.choices.map((choice) => choice.id)).size).toBe(4);
+      }
+    }
+
+    const dailyA = buildDailyPlan(testFacts, animals, '2026-12-07')!;
+    const dailyB = buildDailyPlan(testFacts, animals, '2026-12-07')!;
+    expect(dailyA.map((round) => round.data && dataQuestionKey(round.data))).toEqual(
+      dailyB.map((round) => round.data && dataQuestionKey(round.data)),
+    );
+    expect(dailyA.map((round) => round.choices.map((choice) => choice.id))).toEqual(
+      dailyB.map((round) => round.choices.map((choice) => choice.id)),
+    );
+  }, 15_000);
 
   it('returns a shorter or empty open-play plan when the pool cannot support the requested count', () => {
     expect(buildRoundPlan(testFacts, many.slice(0, 7), mulberry32(1), 10)).toHaveLength(7);
@@ -712,6 +804,36 @@ describe('Quiz', () => {
     );
     expect(progress.value).toBe(0);
     expect(element.querySelector('.result')).toBeNull();
+  });
+
+  it('shows a fixed data question and reveals the comparison after answering', async () => {
+    const { fixture, element, choice, refresh, answerName } = await setup(
+      vi.fn(() => of(dataQuestionAnimals())),
+      [],
+    );
+
+    choice(answerName()).click();
+    await refresh();
+    element.querySelector<HTMLButtonElement>('button.next')!.click();
+    await refresh();
+    choice(answerName()).click();
+    await refresh();
+    element.querySelector<HTMLButtonElement>('button.next')!.click();
+    await refresh();
+
+    const round = fixture.componentInstance.round()!;
+    expect(round.kind).toBe('data');
+    expect(element.querySelector('.quiz-prompt')!.textContent!.trim()).toBe(
+      dataQuestionText(round.data!),
+    );
+    expect(element.querySelector('.data-reveal')).toBeNull();
+    expect(element.querySelector('.fun-fact')).toBeNull();
+
+    choice(answerName()).click();
+    await refresh();
+
+    expect(element.querySelector('.data-reveal')!.textContent!.trim()).toBe(dataRevealText(round));
+    expect(element.querySelector('.fun-fact')).toBeNull();
   });
 
   it('excludes pending and rejected animals from the quiz pool', async () => {

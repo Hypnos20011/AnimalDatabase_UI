@@ -322,7 +322,9 @@
         <p class="result" [class.is-correct]="correct()" [class.is-revealed]="picked() === null">
           {{ resultText(r) }}
         </p>
-        @if (r.fact) {
+        @if (r.kind === 'data') {
+          <p class="data-reveal">{{ dataRevealText(r) }}</p>
+        } @else if (r.fact) {
           <p class="fun-fact">
             <span class="fun-fact-label">Fun fact</span>
             {{ factText(r) }}
