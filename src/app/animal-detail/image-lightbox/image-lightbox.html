@@ -3,7 +3,7 @@
   class="lightbox"
   role="dialog"
   aria-modal="true"
-  [attr.aria-label]="i18n.t('detail.lightbox')"
+  aria-label="View photo"
   (cancel)="onNativeCancel($event)"
   (close)="onDialogClosed()"
   (click)="onBackdropClick($event)"
@@ -14,7 +14,7 @@
       #closeButton
       type="button"
       class="lightbox-close"
-      [attr.aria-label]="i18n.t('detail.lightbox.close')"
+      aria-label="Close"
       (pointerdown)="$event.stopPropagation()"
       (pointermove)="$event.stopPropagation()"
       (pointerup)="$event.stopPropagation()"
@@ -41,7 +41,7 @@
       <button
         type="button"
         class="lightbox-arrow previous"
-        [attr.aria-label]="i18n.t('detail.gallery.previous')"
+        aria-label="Previous photo"
         (pointerdown)="$event.stopPropagation()"
         (pointermove)="$event.stopPropagation()"
         (pointerup)="$event.stopPropagation()"
@@ -101,7 +101,7 @@
       <button
         type="button"
         class="lightbox-arrow next"
-        [attr.aria-label]="i18n.t('detail.gallery.next')"
+        aria-label="Next photo"
         (pointerdown)="$event.stopPropagation()"
         (pointermove)="$event.stopPropagation()"
         (pointerup)="$event.stopPropagation()"
@@ -128,14 +128,12 @@
   </div>
   <div class="lightbox-toolbar" role="group">
     @if (imageCount() > 1) {
-      <span class="photo-nav-counter" [attr.aria-label]="counterLabel()">{{
-        counter()
-      }}</span>
+      <span class="photo-nav-counter" [attr.aria-label]="counterLabel()">{{ counter() }}</span>
     }
     <button
       type="button"
       class="lightbox-zoom btn btn-secondary btn-sm"
-      [attr.aria-label]="i18n.t('detail.lightbox.zoomOut')"
+      aria-label="Zoom out"
       [disabled]="zoom() <= 1"
       (click)="zoomOut()"
     >
@@ -145,7 +143,7 @@
     <button
       type="button"
       class="lightbox-zoom btn btn-secondary btn-sm"
-      [attr.aria-label]="i18n.t('detail.lightbox.zoomIn')"
+      aria-label="Zoom in"
       [disabled]="zoom() >= 4"
       (click)="zoomIn()"
     >
@@ -154,11 +152,11 @@
     <button
       type="button"
       class="lightbox-zoom-reset btn btn-secondary btn-sm"
-      [attr.aria-label]="i18n.t('detail.lightbox.zoomReset')"
+      aria-label="Reset zoom"
       [disabled]="zoom() <= 1"
       (click)="resetView()"
     >
-      {{ i18n.t('detail.lightbox.zoomReset') }}
+      Reset zoom
     </button>
   </div>
   @if (image(); as current) {
@@ -167,7 +165,7 @@
     }
     @if (current.attribution?.trim()) {
       <p class="lightbox-credit">
-        <span>{{ i18n.t('detail.imageCredit') }}: </span>
+        <span>Credit: </span>
         @if (current.sourcePageUrl; as sourcePageUrl) {
           <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{
             current.attribution

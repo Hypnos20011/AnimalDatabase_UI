@@ -15,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Animal } from '../../animal-model/animal.model';
-import { LanguageService } from '../i18n/language.service';
+import { pluralWord } from '../plural';
 import { wikimediaSrcset } from '../wikimedia-image';
 import { normalizeText } from '../../animals-list/animal-search';
 
@@ -39,7 +39,6 @@ export class AnimalSearchBox {
   readonly suggestionChosen = output<Animal>();
   readonly submitted = output<string>();
 
-  protected readonly i18n = inject(LanguageService);
   protected readonly srcset = wikimediaSrcset;
   protected readonly resolvedInputId = computed(() => this.inputId() || this.generatedInputId);
   protected readonly listboxId = computed(() => `${this.resolvedInputId()}-suggestions`);
@@ -52,9 +51,14 @@ export class AnimalSearchBox {
     const animal = this.suggestions()[index];
     return this.dropdownOpen() && animal ? this.optionId(animal, index) : null;
   });
-  protected readonly liveCount = computed(() =>
-    this.dropdownOpen() ? this.i18n.tPlural('search.suggestions', this.suggestions().length) : '',
-  );
+  protected readonly liveCount = computed(() => {
+    if (!this.dropdownOpen()) return '';
+    const count = this.suggestions().length;
+    return `${new Intl.NumberFormat('en').format(count)}${pluralWord(count, {
+      one: ' suggestion available',
+      other: ' suggestions available',
+    })}`;
+  });
   private readonly generatedInputId = `animal-search-${++nextSearchBoxId}`;
   private readonly opened = signal(false);
   private readonly highlightedIndex = signal(-1);

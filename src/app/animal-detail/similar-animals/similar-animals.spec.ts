@@ -3,7 +3,6 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { Animal } from '../../animal-model/animal.model';
 import { AnimalCatalogService } from '../../shared/animal-catalog.service';
-import { LanguageService } from '../../shared/i18n/language.service';
 import { SimilarAnimals } from './similar-animals';
 
 const animal = (id: number, commonName: string, values: Partial<Animal> = {}): Animal =>
@@ -34,10 +33,8 @@ describe('SimilarAnimals', () => {
         { provide: AnimalCatalogService, useValue: { publicAnimals } },
       ],
     });
-    TestBed.inject(LanguageService).setLanguage('en');
     const fixture = TestBed.createComponent(SimilarAnimals);
     fixture.componentRef.setInput('animal', animal(1, 'Current'));
-    fixture.componentRef.setInput('language', 'en');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -54,7 +51,7 @@ describe('SimilarAnimals', () => {
     expect(element.querySelector('section.similar-animals')).toBeNull();
   });
 
-  it('renders matching cards and refreshes when animal or language changes', async () => {
+  it('renders matching cards and refreshes when the animal changes', async () => {
     const candidate = animal(2, 'Forest mammal', {
       habitatTypes: ['forest'],
       profile: 'A notable animal. Fun fact: It glows.',
@@ -63,20 +60,19 @@ describe('SimilarAnimals', () => {
     const { fixture, element } = await setup(publicAnimals);
     const component = fixture.componentInstance;
 
-    expect(publicAnimals).toHaveBeenCalledWith('en');
+    expect(publicAnimals).toHaveBeenCalledWith();
     expect(element.querySelector('h3')?.textContent).toContain('Similar animals');
     expect(element.querySelector('.animal-card')?.textContent).toContain('It glows.');
     expect(element.querySelector('.animal-card')?.getAttribute('href')).toBe('/animals/2');
     expect(element.querySelector('.card-row')?.hasAttribute('appHorizontalWheel')).toBe(true);
 
     fixture.componentRef.setInput('animal', animal(3, 'Another current'));
-    fixture.componentRef.setInput('language', 'de');
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.animal().id).toBe(3);
-    expect(publicAnimals).toHaveBeenCalledWith('de');
+    expect(publicAnimals).toHaveBeenCalledWith();
     expect(publicAnimals).toHaveBeenCalledTimes(2);
   });
 
@@ -126,7 +122,7 @@ describe('SimilarAnimals', () => {
     expect(element.querySelector('.similar-controls')).toBeNull();
   });
 
-  it('supports ArrowLeft and ArrowRight on the row and uses localized control labels', async () => {
+  it('supports ArrowLeft and ArrowRight on the row with English control labels', async () => {
     const candidate = animal(2, 'Forest mammal', { habitatTypes: ['forest'] });
     const { fixture, element } = await setup(vi.fn(() => of([candidate])));
     const row = element.querySelector<HTMLElement>('.card-row')!;
@@ -152,18 +148,10 @@ describe('SimilarAnimals', () => {
     row.dispatchEvent(left);
     expect(scrollBy).toHaveBeenLastCalledWith({ left: -400, behavior: 'smooth' });
 
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
     Object.defineProperty(row, 'scrollWidth', { configurable: true, value: 900 });
     row.dispatchEvent(new Event('scroll'));
     fixture.detectChanges();
-    expect(element.querySelector('.similar-scroll[aria-label="Vorherige Tiere"]')).not.toBeNull();
-    expect(element.querySelector('.similar-scroll[aria-label="Nächste Tiere"]')).not.toBeNull();
-    TestBed.inject(LanguageService).setLanguage('fr');
-    fixture.detectChanges();
-    expect(
-      element.querySelector('.similar-scroll[aria-label="Animaux précédents"]'),
-    ).not.toBeNull();
-    expect(element.querySelector('.similar-scroll[aria-label="Animaux suivants"]')).not.toBeNull();
+    expect(element.querySelector('.similar-scroll[aria-label="Previous animals"]')).not.toBeNull();
+    expect(element.querySelector('.similar-scroll[aria-label="Next animals"]')).not.toBeNull();
   });
 });

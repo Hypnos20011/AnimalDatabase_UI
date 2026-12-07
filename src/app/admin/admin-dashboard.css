@@ -57,8 +57,7 @@
   line-height: 1.2;
 }
 
-.card-count.is-positive,
-.card-add .card-count {
+.card-count.is-positive {
   color: var(--color-accent);
 }
 

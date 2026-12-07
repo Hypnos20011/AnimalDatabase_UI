@@ -28,10 +28,7 @@ import {
 } from './animal-search';
 import { filter, Subscription } from 'rxjs';
 import { iucnLabel, iucnRank } from '../shared/iucn';
-import { LanguageService } from '../shared/i18n/language.service';
-import { TranslationKey } from '../shared/i18n/en';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Language } from '../shared/i18n/languages';
 import { FavoritesService } from './favorites.service';
 import { CompareService } from '../compare/compare.service';
 import { RandomAnimalService } from '../shared/random-animal.service';
@@ -44,6 +41,8 @@ import { AnimalCard } from '../shared/animal-card/animal-card';
 import { AnimalRow } from '../shared/animal-row/animal-row';
 import { ListFiltersDialog } from './list-filters-dialog';
 import { ListCompareTray } from './list-compare-tray';
+import { displayLabel } from '../shared/display-labels';
+import { formatCount } from '../shared/plural';
 
 const PAGE_SIZE = 36;
 const resultSignatures = new WeakMap<AnimalListState, string>();
@@ -95,7 +94,6 @@ export class AnimalsList {
   private router = inject(Router);
   private state = inject(AnimalListState);
   private searchService = inject(SearchService);
-  protected i18n = inject(LanguageService);
   private favoritesService = inject(FavoritesService);
   protected compare = inject(CompareService);
   private random = inject(RandomAnimalService);
@@ -132,15 +130,15 @@ export class AnimalsList {
   filtersOpen = signal(false);
   private retryCount = signal(0);
 
-  readonly sortOptions: { value: SortOption; labelKey: TranslationKey }[] = [
-    { value: 'relevance', labelKey: 'list.sort.relevance' },
-    { value: 'name-asc', labelKey: 'list.sort.nameAsc' },
-    { value: 'name-desc', labelKey: 'list.sort.nameDesc' },
-    { value: 'length-desc', labelKey: 'list.sort.lengthDesc' },
-    { value: 'length-asc', labelKey: 'list.sort.lengthAsc' },
-    { value: 'weight-desc', labelKey: 'list.sort.weightDesc' },
-    { value: 'weight-asc', labelKey: 'list.sort.weightAsc' },
-    { value: 'newest', labelKey: 'list.sort.newest' },
+  readonly sortOptions: { value: SortOption; label: string }[] = [
+    { value: 'relevance', label: 'Best match' },
+    { value: 'name-asc', label: 'Name (A to Z)' },
+    { value: 'name-desc', label: 'Name (Z to A)' },
+    { value: 'length-desc', label: 'Longest first' },
+    { value: 'length-asc', label: 'Shortest first' },
+    { value: 'weight-desc', label: 'Heaviest first' },
+    { value: 'weight-asc', label: 'Lightest first' },
+    { value: 'newest', label: 'Newest first' },
   ];
   favoriteIds = this.favoritesService.ids;
   private comparedIds = computed(() => new Set(this.compare.ids()));
@@ -275,7 +273,7 @@ export class AnimalsList {
   sortedAnimals = computed(() => {
     const sort = this.sortBy();
     const list = [...this.filteredAnimals()];
-    const byName = (a: Animal, b: Animal) => a.commonName.localeCompare(b.commonName);
+    const byName = (a: Animal, b: Animal) => a.commonName.localeCompare(b.commonName, 'en');
     const matches = this.searchMatches();
     const byRelevance = (a: Animal, b: Animal) =>
       matchRank(matches.get(a.id)) - matchRank(matches.get(b.id)) || byName(a, b);
@@ -331,23 +329,19 @@ export class AnimalsList {
       return {
         animal,
         subtitle: animal.scientificName,
-        badge: this.i18n.tValue('iucn', iucnLabel(status)),
+        badge: displayLabel('iucn', iucnLabel(status)),
         badgeStatus: status ?? 'unknown',
         line: hint
-          ? this.i18n.t(hint)
+          ? hint
           : animal.taxonomicClass
-            ? this.i18n.tValue('class', animal.taxonomicClass)
+            ? displayLabel('class', animal.taxonomicClass)
             : '',
-        stat: this.i18n.tValue('iucn', iucnLabel(status)),
+        stat: displayLabel('iucn', iucnLabel(status)),
         statStatus: status ?? 'unknown',
         isFavorite,
         isCompared,
-        favoriteLabel: this.i18n.t(isFavorite ? 'favorites.remove' : 'favorites.add', {
-          name: animal.commonName,
-        }),
-        compareLabel: this.i18n.t(isCompared ? 'compare.remove' : 'compare.add', {
-          name: animal.commonName,
-        }),
+        favoriteLabel: `${isFavorite ? 'Remove' : 'Add'} ${animal.commonName} ${isFavorite ? 'from' : 'to'} favorites`,
+        compareLabel: `${isCompared ? 'Remove' : 'Add'} ${animal.commonName} ${isCompared ? 'from' : 'to'} compare`,
         reviewStatus,
       };
     });
@@ -355,45 +349,32 @@ export class AnimalsList {
   activeFilters = computed<ActiveFilter[]>(() => {
     const filters: ActiveFilter[] = [];
     for (const value of this.selectedClasses()) {
-      const text = this.i18n.tValue('class', value);
+      const text = displayLabel('class', value);
       filters.push({ id: `class:${value}`, name: text, text, type: 'class', value });
     }
     for (const value of this.selectedStatuses()) {
-      const text = this.i18n.tValue('iucn', value);
+      const text = displayLabel('iucn', value);
       filters.push({ id: `status:${value}`, name: text, text, type: 'status', value });
     }
     for (const value of this.selectedHabitats()) {
-      const text = this.i18n.tValue('habitat', value);
+      const text = displayLabel('habitat', value);
       filters.push({ id: `habitat:${value}`, name: text, text, type: 'habitat', value });
     }
     if (this.filterType() === 'wild') {
-      const text = this.i18n.t('list.filter.wildOnly');
+      const text = 'Wild only';
       filters.push({ id: 'wild', name: text, text, type: 'wild' });
     }
-    const length = this.rangeFilter(
-      'length',
-      'list.filter.length',
-      this.lengthFrom(),
-      this.lengthTo(),
-      'cm',
-    );
-    const weight = this.rangeFilter(
-      'weight',
-      'list.filter.weight',
-      this.weightFrom(),
-      this.weightTo(),
-      'kg',
-    );
+    const length = this.rangeFilter('length', 'Length', this.lengthFrom(), this.lengthTo(), 'cm');
+    const weight = this.rangeFilter('weight', 'Weight', this.weightFrom(), this.weightTo(), 'kg');
     if (length) filters.push(length);
     if (weight) filters.push(weight);
     return filters;
   });
-  countText = computed(() => this.i18n.tPlural('list.count', this.filteredAnimals().length));
-  showingText = computed(() =>
-    this.i18n.t('list.showing', {
-      shown: this.visibleAnimals().length,
-      total: this.sortedAnimals().length,
-    }),
+  countText = computed(() =>
+    formatCount(this.filteredAnimals().length, { one: 'animal', other: 'animals' }),
+  );
+  showingText = computed(
+    () => `Showing ${this.visibleAnimals().length} of ${this.sortedAnimals().length}`,
   );
   isQueryOnly = computed(
     () => normalizeText(this.query()).length > 0 && this.activeFilterCount() === 0,
@@ -452,7 +433,6 @@ export class AnimalsList {
         this.favoritesOnly(),
         this.favoritesOnly() ? [...this.favoriteIds()].sort((a, b) => a - b) : [],
         this.sortBy(),
-        this.i18n.language(),
         this.admin.key(),
       ]);
       const previous = resultSignatures.get(this.state);
@@ -460,26 +440,25 @@ export class AnimalsList {
       if (previous !== undefined && previous !== signature) this.state.visibleCount.set(PAGE_SIZE);
     });
     effect(() => {
-      const language = this.i18n.language();
       const key = this.admin.key();
       this.retryCount();
       untracked(() => {
         if (key === null) this.loadedAnimals.update((animals) => animals.filter(isPublicAnimal));
-        this.loadAnimals(language, key);
+        this.loadAnimals(key);
       });
     });
   }
 
-  private loadAnimals(language: Language, key: string | null): void {
+  private loadAnimals(key: string | null): void {
     this.animalsRequest?.unsubscribe();
     this.error.set(false);
     this.loading.set(true);
     this.animalsRequest = this.animalService
-      .getAll(language)
+      .getAll()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          if (this.admin.key() !== key || this.i18n.language() !== language) return;
+          if (this.admin.key() !== key) return;
           this.loadedKey.set(key);
           this.loadedAnimals.set(data);
           this.loading.set(false);
@@ -491,7 +470,7 @@ export class AnimalsList {
           }
         },
         error: () => {
-          if (this.admin.key() !== key || this.i18n.language() !== language) return;
+          if (this.admin.key() !== key) return;
           this.error.set(true);
           this.loading.set(false);
         },
@@ -559,24 +538,18 @@ export class AnimalsList {
 
   private rangeFilter(
     type: 'length' | 'weight',
-    labelKey: 'list.filter.length' | 'list.filter.weight',
+    label: 'Length' | 'Weight',
     from: number | null,
     to: number | null,
     unit: 'cm' | 'kg',
   ): ActiveFilter | null {
     if (from === null && to === null) return null;
-    const label = this.i18n.t(labelKey).replace(/\s*\([^)]*\):?\s*$/, '');
-    const params: Record<string, string | number> = { label, unit };
-    if (from !== null) params['from'] = from;
-    if (to !== null) params['to'] = to;
-    const text = this.i18n.t(
+    const text =
       from !== null && to !== null
-        ? 'list.chip.between'
+        ? `${label} ${from}–${to} ${unit}`
         : from !== null
-          ? 'list.chip.from'
-          : 'list.chip.to',
-      params,
-    );
+          ? `${label} at least ${from} ${unit}`
+          : `${label} at most ${to} ${unit}`;
     return { id: type, name: label, text, type };
   }
 

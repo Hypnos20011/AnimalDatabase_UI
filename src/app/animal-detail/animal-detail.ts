@@ -25,15 +25,12 @@ import { formatMeasurementRange, MeasurementKind } from '../shared/unit-conversi
 import { ConfirmDialog } from '../shared/confirm-dialog/confirm-dialog';
 import { sameName, wikimediaSrcset } from '../shared/wikimedia-image';
 import { AdminKeyService } from '../admin/admin-key.service';
-import { Language } from '../shared/i18n/languages';
-import { LanguageService } from '../shared/i18n/language.service';
-import type { TranslationKey } from '../shared/i18n/en';
+import { displayLabel } from '../shared/display-labels';
 import { RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { FavoritesService } from '../animals-list/favorites.service';
 import { splitProfile } from '../shared/profile';
 import { LEGSPAN_CLASSES } from '../animal-form/animal-plausibility';
 import { CompareService } from '../compare/compare.service';
-import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { ImageLightbox } from './image-lightbox/image-lightbox';
@@ -42,10 +39,10 @@ import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directi
 
 export const SHARE_STATUS_MS = 3000;
 
-const COLLECTION_TITLE_KEYS: Record<string, TranslationKey> = {
-  'at-risk': 'home.atRisk',
-  tiny: 'home.tiny',
-  longest: 'home.longest',
+const COLLECTION_TITLES: Record<string, string> = {
+  'at-risk': 'Most at risk',
+  tiny: 'Tiny ones',
+  longest: 'Living the longest',
 };
 
 @Component({
@@ -63,22 +60,13 @@ const COLLECTION_TITLE_KEYS: Record<string, TranslationKey> = {
 })
 export class AnimalDetail {
   readonly srcset = wikimediaSrcset;
+  protected readonly displayLabel = displayLabel;
 
   measurement(min: number | null, max: number | null, kind: MeasurementKind): string {
-    return formatMeasurementRange(
-      min,
-      max,
-      kind,
-      this.i18n.language(),
-      {
-        month: { one: this.i18n.t('unit.month'), other: this.i18n.t('unit.months') },
-        year: { one: this.i18n.t('unit.year'), other: this.i18n.t('unit.years') },
-      },
-      {
-        upTo: this.i18n.t('range.upTo'),
-        atLeast: this.i18n.t('range.atLeast'),
-      },
-    );
+    return formatMeasurementRange(min, max, kind, {
+      month: { one: 'month', other: 'months' },
+      year: { one: 'year', other: 'years' },
+    });
   }
 
   hasMeasurement(min: number | null, max: number | null, kind: MeasurementKind): boolean {
@@ -104,7 +92,7 @@ export class AnimalDetail {
   }
 
   habitatTypesText(types: string[] | null | undefined): string {
-    return (types ?? []).map((type) => this.i18n.tValue('habitat', type)).join(', ');
+    return (types ?? []).map((type) => displayLabel('habitat', type)).join(', ');
   }
 
   showCaption(img: AnimalImage): boolean {
@@ -125,32 +113,28 @@ export class AnimalDetail {
   private loadedId?: number;
   private loadedKey?: string | null;
   protected admin = inject(AdminKeyService);
-  protected i18n = inject(LanguageService);
   private recentlyViewed = inject(RecentlyViewedService);
   private favorites = inject(FavoritesService);
   protected compare = inject(CompareService);
-  private translationCount = inject(MissingTranslationCountService);
   private animalCatalog = inject(AnimalCatalogService);
   private readonly injector = inject(Injector);
   private readonly host = inject(ElementRef<HTMLElement>);
   readonly backLabel = computed(() => {
     const origin = this.backToOrigin.origin();
-    if (!origin) return this.i18n.t('detail.back.home');
+    if (!origin) return 'Back to home';
 
     const segments = this.backToOrigin.pathSegments(origin);
-    if (segments.length === 0) return this.i18n.t('detail.back.home');
-    if (segments.length === 1 && segments[0] === 'animals') return this.i18n.t('detail.back');
+    if (segments.length === 0) return 'Back to home';
+    if (segments.length === 1 && segments[0] === 'animals') return 'Back to list';
 
     if (segments[0] === 'collections') {
-      const titleKey = COLLECTION_TITLE_KEYS[segments[1] ?? ''];
-      return titleKey
-        ? this.i18n.t('detail.back.theme', { name: this.i18n.t(titleKey) })
-        : this.i18n.t('detail.back.generic');
+      const title = COLLECTION_TITLES[segments[1] ?? ''];
+      return title ? `Back to ${title}` : 'Back';
     }
 
-    if (segments[0] === 'quiz') return this.i18n.t('detail.back.quiz');
-    if (segments[0] === 'compare') return this.i18n.t('detail.back.compare');
-    return this.i18n.t('detail.back.generic');
+    if (segments[0] === 'quiz') return 'Back to the quiz';
+    if (segments[0] === 'compare') return 'Back to compare';
+    return 'Back';
   });
   private lightbox = viewChild<ImageLightbox>('lightbox');
 
@@ -183,17 +167,9 @@ export class AnimalDetail {
   );
   heroImage = computed(() => this.galleryImages()[this.galleryIndex()] ?? null);
   galleryPosition = computed(() => this.galleryIndex() + 1);
-  galleryCounter = computed(() =>
-    this.i18n.t('detail.gallery.position', {
-      current: this.galleryPosition(),
-      total: this.galleryImages().length,
-    }),
-  );
-  galleryPositionLabel = computed(() =>
-    this.i18n.t('detail.gallery.positionLabel', {
-      current: this.galleryPosition(),
-      total: this.galleryImages().length,
-    }),
+  galleryCounter = computed(() => `${this.galleryPosition()} / ${this.galleryImages().length}`);
+  galleryPositionLabel = computed(
+    () => `Photo ${this.galleryPosition()} of ${this.galleryImages().length}`,
   );
   heroFailed = signal(false);
   noPhoto = computed(() => !this.imagesLoading() && (!this.heroImage() || this.heroFailed()));
@@ -205,45 +181,36 @@ export class AnimalDetail {
     const animal = this.animal();
     return !!animal && this.favorites.ids().has(animal.id);
   });
-  favoriteLabel = computed(() =>
-    this.i18n.t(this.isFavorite() ? 'favorites.remove' : 'favorites.add', {
-      name: this.animal()?.commonName ?? '',
-    }),
-  );
+  favoriteLabel = computed(() => {
+    const name = this.animal()?.commonName ?? '';
+    return this.isFavorite() ? `Remove ${name} from favorites` : `Add ${name} to favorites`;
+  });
   isCompared = computed(() => {
     const animal = this.animal();
     return !!animal && this.compare.ids().includes(animal.id);
   });
-  compareLabel = computed(() =>
-    this.i18n.t(this.isCompared() ? 'compare.remove' : 'compare.add', {
-      name: this.animal()?.commonName ?? '',
-    }),
-  );
+  compareLabel = computed(() => {
+    const name = this.animal()?.commonName ?? '';
+    return this.isCompared() ? `Remove ${name} from compare` : `Add ${name} to compare`;
+  });
   compareHint = computed(() => {
     if (!this.isCompared()) return null;
     const selection = this.compare.selection();
     if (this.compare.ready()) {
       return {
         ready: true,
-        text: this.i18n.t('compare.ready', {
-          a: selection[0].commonName,
-          b: selection[1].commonName,
-        }),
+        text: `Compare ${selection[0].commonName} and ${selection[1].commonName}`,
       };
     }
-    return { ready: false, text: this.i18n.t('compare.selected', { count: selection.length }) };
+    return { ready: false, text: `Picked for comparison (${selection.length}/2).` };
   });
-  shareLabel = computed(() =>
-    this.i18n.t('detail.share', { name: this.animal()?.commonName ?? '' }),
-  );
-  printLabel = computed(() =>
-    this.i18n.t('detail.print', { name: this.animal()?.commonName ?? '' }),
-  );
+  shareLabel = computed(() => `Share ${this.animal()?.commonName ?? ''}`);
+  printLabel = computed(() => `Print ${this.animal()?.commonName ?? ''}`);
   shareStatus = signal<'copied' | 'error' | null>(null);
   shareMessage = computed(() => {
     const status = this.shareStatus();
-    if (status === 'copied') return this.i18n.t('detail.share.copied');
-    if (status === 'error') return this.i18n.t('detail.share.error');
+    if (status === 'copied') return 'Link copied to clipboard';
+    if (status === 'error') return 'Could not share or copy the link';
     return '';
   });
   private shareStatusTimer?: ReturnType<typeof setTimeout>;
@@ -252,12 +219,11 @@ export class AnimalDetail {
   confirmOpen = signal(false);
   deleting = signal(false);
   deleteError = signal('');
-  deleteTitle = computed(() =>
-    this.i18n.t('detail.delete.title', {
-      name: this.animal()?.commonName ?? this.i18n.t('detail.delete.thisAnimal'),
-    }),
+  deleteTitle = computed(() => `Delete ${this.animal()?.commonName ?? 'this animal'}?`);
+  deleteMessage = computed(
+    () =>
+      "This removes the animal and its pictures for good, and it drops out of Top searches. This can't be undone.",
   );
-  deleteMessage = computed(() => this.i18n.t('detail.delete.message'));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -268,9 +234,8 @@ export class AnimalDetail {
     });
     effect(() => {
       const id = Number(this.id());
-      const language = this.i18n.language();
       const key = this.admin.key();
-      untracked(() => this.load(id, language, key));
+      untracked(() => this.load(id, key));
     });
     effect(() => {
       const images = this.galleryImages();
@@ -293,7 +258,7 @@ export class AnimalDetail {
     });
   }
 
-  load(id: number, language: Language, key: string | null): void {
+  load(id: number, key: string | null): void {
     const keyChangedForSameAnimal =
       this.loadedId === id && this.loadedKey !== undefined && this.loadedKey !== key;
     const changedView = this.loadedId !== id || this.loadedKey !== key;
@@ -315,9 +280,9 @@ export class AnimalDetail {
       this.loadImages(id, key);
     }
     this.animalRequest?.unsubscribe();
-    this.animalRequest = this.animalService.getById(id, language).subscribe({
+    this.animalRequest = this.animalService.getById(id).subscribe({
       next: (data) => {
-        if (!this.isCurrentView(id, key) || this.i18n.language() !== language) return;
+        if (!this.isCurrentView(id, key)) return;
         this.animal.set(data);
         if (isPublicAnimal(data)) this.recentlyViewed.record(data.id, data.commonName);
         this.compare.rename(data.id, data.commonName);
@@ -325,7 +290,7 @@ export class AnimalDetail {
         this.loading.set(false);
       },
       error: (error: unknown) => {
-        if (!this.isCurrentView(id, key) || this.i18n.language() !== language) return;
+        if (!this.isCurrentView(id, key)) return;
         this.animal.set(null);
         this.title.setTitle('Unusual Animals');
         this.loading.set(false);
@@ -462,7 +427,7 @@ export class AnimalDetail {
     const url = window.location.href;
     const data: ShareData = {
       title: animal.commonName,
-      text: this.i18n.t('detail.share.text', { name: animal.commonName }),
+      text: `Check out the ${animal.commonName} on Unusual Animals`,
       url,
     };
     if (
@@ -529,7 +494,6 @@ export class AnimalDetail {
     this.deleteRequest = this.animalService.delete(animal.id).subscribe({
       next: () => {
         if (!this.isCurrentView(animal.id, key)) return;
-        this.translationCount.refresh();
         this.animalCatalog.invalidate();
         this.confirmOpen.set(false);
         this.router.navigate(['/animals']);
@@ -537,11 +501,9 @@ export class AnimalDetail {
       error: (error: unknown) => {
         if (!this.isCurrentView(animal.id, key)) return;
         this.deleteError.set(
-          this.i18n.t(
-            error instanceof HttpErrorResponse && error.status === 403
-              ? 'admin.accessDenied'
-              : 'detail.delete.error',
-          ),
+          error instanceof HttpErrorResponse && error.status === 403
+            ? 'You do not have permission to perform this action.'
+            : 'Could not delete this animal. Please try again.',
         );
         this.deleting.set(false);
       },

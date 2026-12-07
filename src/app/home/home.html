@@ -1,24 +1,22 @@
 <div class="home-page">
   <header class="home-intro">
-    <h2>{{ i18n.t('home.headline') }}</h2>
+    <h2>Meet the world's strangest animals.</h2>
     <form class="home-search search-pill" role="search" (submit)="submitSearch($event)">
       <app-animal-search-box
         inputId="home-search-input"
-        [inputLabel]="i18n.t('home.search.label')"
-        [placeholder]="i18n.t('home.search.placeholder')"
+        inputLabel="Search animals"
+        placeholder="Search unusual animals..."
         [suggestions]="suggestions()"
         [(value)]="searchText"
         (suggestionChosen)="openSuggestion($event)"
       />
-      <button type="submit" class="btn btn-primary btn-sm">
-        {{ i18n.t('home.search.label') }}
-      </button>
+      <button type="submit" class="btn btn-primary btn-sm">Search animals</button>
     </form>
   </header>
 
   @if (loading()) {
     <div class="home-loading" aria-busy="true" aria-live="polite">
-      <span class="visually-hidden">{{ i18n.t('list.loading') }}</span>
+      <span class="visually-hidden">Loading...</span>
       <div class="skeleton-featured"></div>
       <div class="skeleton-heading"></div>
       <div class="skeleton-cards"></div>
@@ -27,19 +25,17 @@
     </div>
   } @else if (failed()) {
     <div class="home-error" role="alert">
-      <p>{{ i18n.t('list.loadError') }}</p>
-      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">
-        {{ i18n.t('home.retry') }}
-      </button>
+      <p>Could not load the animals. Please try again later.</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Try again</button>
     </div>
   } @else {
-    <app-home-hero [animals]="featured()" [i18n]="i18n" />
+    <app-home-hero [animals]="featured()" />
     <app-home-top-searches [animals]="animals()" />
 
     @if (recentItems().length > 0) {
       <app-home-theme-row
         titleId="recent-heading"
-        [title]="rowTitle('home.recent')"
+        title="Recently viewed"
         [cards]="recentCards()"
       />
     }
@@ -47,7 +43,7 @@
     @if (atRisk().length > 0) {
       <app-home-theme-row
         titleId="risk-heading"
-        [title]="rowTitle('home.atRisk')"
+        [title]="themes['at-risk'].title"
         [cards]="atRisk()"
         [seeAllUrl]="themes['at-risk'].url"
         [seeAllText]="seeAll()"
@@ -56,7 +52,7 @@
     @if (tiniest().length > 0) {
       <app-home-theme-row
         titleId="tiny-heading"
-        [title]="rowTitle('home.tiny')"
+        [title]="themes.tiny.title"
         [cards]="tiniest()"
         [seeAllUrl]="themes.tiny.url"
         [seeAllText]="seeAll()"
@@ -65,7 +61,7 @@
     @if (longest().length > 0) {
       <app-home-theme-row
         titleId="longest-heading"
-        [title]="rowTitle('home.longest')"
+        [title]="themes.longest.title"
         [cards]="longest()"
         [seeAllUrl]="themes.longest.url"
         [seeAllText]="seeAll()"
@@ -75,7 +71,7 @@
     @if (favoriteItems().length > 0) {
       <app-home-theme-row
         titleId="favorites-heading"
-        [title]="rowTitle('home.favorites')"
+        title="Your favorites"
         [cards]="favoriteCards()"
         seeAllUrl="/animals"
         [queryParams]="{ favorites: '1' }"
@@ -84,17 +80,12 @@
     }
 
     <div #kindsSection>
-      <app-home-chip-section
-        sectionId="kinds"
-        [title]="rowTitle('home.kinds')"
-        group="class"
-        [counts]="kinds()"
-      />
+      <app-home-chip-section sectionId="kinds" title="Kinds" group="class" [counts]="kinds()" />
     </div>
     <div #habitatsSection>
       <app-home-chip-section
         sectionId="habitats"
-        [title]="rowTitle('home.habitats')"
+        title="Habitats"
         group="habitat"
         [counts]="habitats()"
       />

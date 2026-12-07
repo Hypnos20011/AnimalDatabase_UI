@@ -26,11 +26,11 @@ export function quizShareUrl(origin: string = window.location.origin): string {
   return new URL('/quiz', origin).href;
 }
 
-export function formatQuizDate(dateKey: string, language: string): string {
+export function formatQuizDate(dateKey: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
   if (!match) return dateKey;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return new Intl.DateTimeFormat(language, {
+  return new Intl.DateTimeFormat('en', {
     timeZone: 'UTC',
     day: 'numeric',
     month: 'long',

@@ -8,8 +8,6 @@ import { Animal } from '../../animal-model/animal.model';
 import { apiErrorMessage } from '../../shared/api-error';
 import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
-import { LanguageService } from '../../shared/i18n/language.service';
-import { MissingTranslationCountService } from '../../shared/missing-translation-count.service';
 import { wikimediaSrcset } from '../../shared/wikimedia-image';
 
 @Component({
@@ -21,9 +19,7 @@ import { wikimediaSrcset } from '../../shared/wikimedia-image';
 export class ReviewAnimals {
   private animals = inject(AnimalService);
   private animalCatalog = inject(AnimalCatalogService);
-  private translationCount = inject(MissingTranslationCountService);
   private destroyRef = inject(DestroyRef);
-  private i18n = inject(LanguageService);
   private loadRequest?: Subscription;
   readonly srcset = wikimediaSrcset;
   rows = signal<Animal[]>([]);
@@ -101,7 +97,6 @@ export class ReviewAnimals {
         this.approving.set(null);
         this.rejecting.set(null);
         this.animalCatalog.invalidate();
-        if (action === 'approve') this.translationCount.refresh();
       },
       error: (error: unknown) => {
         const status = error instanceof HttpErrorResponse ? error.status : 0;
@@ -112,7 +107,7 @@ export class ReviewAnimals {
             : status === 409
               ? 'That animal was already reviewed.'
               : status === 403
-                ? this.i18n.t('admin.accessDenied')
+                ? 'You do not have permission to perform this action.'
                 : status === 400
                   ? apiErrorMessage(error, fallback)
                   : fallback,

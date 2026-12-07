@@ -17,8 +17,6 @@ import { catchError, defer, of, Subject, switchMap } from 'rxjs';
 import { Animal } from '../../animal-model/animal.model';
 import { AnimalCard } from '../../shared/animal-card/animal-card';
 import { AnimalCatalogService } from '../../shared/animal-catalog.service';
-import { LanguageService } from '../../shared/i18n/language.service';
-import { Language } from '../../shared/i18n/languages';
 import { profileCardLine } from '../../shared/profile';
 import { similarAnimals } from '../../shared/similar-animals';
 import { scrollCardRow } from '../../shared/card-row-scroll';
@@ -33,16 +31,14 @@ import { HorizontalWheelScroll } from '../../shared/horizontal-wheel-scroll.dire
 })
 export class SimilarAnimals implements OnDestroy {
   readonly animal = input.required<Animal>();
-  readonly language = input.required<Language>();
   private readonly catalog = inject(AnimalCatalogService);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly i18n = inject(LanguageService);
   protected readonly profileCardLine = profileCardLine;
   protected readonly animals = signal<Animal[]>([]);
   protected readonly hasOverflow = signal(false);
   protected readonly canScrollPrevious = signal(false);
   protected readonly canScrollNext = signal(false);
-  private readonly requests = new Subject<{ animal: Animal; language: Language }>();
+  private readonly requests = new Subject<Animal>();
   private readonly injector = inject(Injector);
   private readonly row = viewChild<ElementRef<HTMLElement>>('row');
   private resizeObserver: ResizeObserver | null = null;
@@ -50,10 +46,10 @@ export class SimilarAnimals implements OnDestroy {
   constructor() {
     this.requests
       .pipe(
-        switchMap(({ animal, language }) =>
-          defer(() => this.catalog.publicAnimals(language)).pipe(
+        switchMap((animal) =>
+          defer(() => this.catalog.publicAnimals()).pipe(
             catchError(() => of([])),
-            switchMap((catalog) => of(similarAnimals(animal, catalog, language))),
+            switchMap((catalog) => of(similarAnimals(animal, catalog))),
           ),
         ),
         takeUntilDestroyed(this.destroyRef),
@@ -62,9 +58,8 @@ export class SimilarAnimals implements OnDestroy {
 
     effect(() => {
       const animal = this.animal();
-      const language = this.language();
       this.animals.set([]);
-      this.requests.next({ animal, language });
+      this.requests.next(animal);
     });
 
     effect(() => {

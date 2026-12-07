@@ -97,19 +97,4 @@ describe('AnimalDetail print button', () => {
 
     expect(print).toHaveBeenCalledTimes(1);
   });
-
-  it('uses German labels', async () => {
-    localStorage.setItem('language', 'de');
-    const { button } = await setup();
-
-    expect(button().getAttribute('aria-label')).toBe('Okapi drucken');
-    expect(button().getAttribute('title')).toBe('Okapi drucken');
-  });
-
-  it('uses French labels', async () => {
-    localStorage.setItem('language', 'fr');
-    const { button } = await setup();
-
-    expect(button().getAttribute('aria-label')).toBe('Imprimer Okapi');
-  });
 });

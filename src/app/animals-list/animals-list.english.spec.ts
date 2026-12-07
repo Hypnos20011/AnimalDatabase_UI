@@ -6,7 +6,6 @@ import { AnimalsList } from './animals-list';
 import { AnimalService } from '../shared/animal.service';
 import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
-import { LanguageService } from '../shared/i18n/language.service';
 
 function animal(id: number, commonName: string): Animal {
   return {
@@ -35,16 +34,13 @@ function animal(id: number, commonName: string): Animal {
   } as unknown as Animal;
 }
 
-describe('AnimalsList translation', () => {
+describe('AnimalsList English UI', () => {
   beforeEach(() => {
     localStorage.clear();
-    document.documentElement.lang = '';
+    TestBed.resetTestingModule();
   });
 
-  afterEach(() => {
-    localStorage.clear();
-    TestBed.inject(LanguageService).setLanguage('en');
-  });
+  afterEach(() => localStorage.clear());
 
   async function render(data: Animal[] = [animal(1, 'Okapi')]) {
     TestBed.configureTestingModule({
@@ -73,142 +69,86 @@ describe('AnimalsList translation', () => {
     return { fixture, element, text, search, openFilters };
   }
 
-  it('shows the English texts by default', async () => {
+  it('shows the English heading, search labels and sort label', async () => {
     const { text, search, element } = await render();
-    expect(text('.list-heading h2')).toContain('Animals');
+    expect(text('.list-heading h2')).toBe('Animals');
     expect(search().getAttribute('aria-label')).toBe('Search animals');
     expect(search().placeholder).toBe('Search name, habitat or range...');
     expect(text('.filter-toggle')).toContain('Filters');
     expect(element.querySelector('.sort .visually-hidden')!.textContent!.trim()).toBe('Sort by');
   });
 
-  it('shows the German texts when German is stored', async () => {
-    localStorage.setItem('language', 'de');
-    const { text, search, element } = await render();
-    expect(text('.list-heading h2')).toContain('Tiere');
-    expect(search().getAttribute('aria-label')).toBe('Tiere durchsuchen');
-    expect(search().placeholder).toBe('Name, Lebensraum oder Verbreitung suchen...');
-    expect(text('.filter-toggle')).toContain('Filter');
-    expect(element.querySelector('.sort .visually-hidden')!.textContent!.trim()).toBe(
-      'Sortieren nach',
-    );
-  });
-
-  it('updates the texts when the language is switched', async () => {
-    const { fixture, text, search } = await render();
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(text('.list-heading h2')).toContain('Tiere');
-    expect(search().placeholder).toBe('Name, Lebensraum oder Verbreitung suchen...');
-  });
-
-  it('translates the filter dialog', async () => {
-    localStorage.setItem('language', 'de');
+  it('shows English filter labels and controls', async () => {
     const { element, text, openFilters } = await render();
     openFilters();
     const labels = Array.from(element.querySelectorAll('.modal .chip-label')).map((label) =>
       label.textContent!.trim(),
     );
     expect(labels).toEqual([
-      'Klasse:',
+      'Class:',
       'Status:',
-      'Lebensraum:',
-      'Typ:',
-      'Länge (cm):',
-      'Gewicht (kg):',
+      'Habitat:',
+      'Type:',
+      'Length (cm):',
+      'Weight (kg):',
     ]);
-    expect(text('#filters-title')).toBe('Filter');
-    expect(element.querySelector('.modal .close')!.getAttribute('aria-label')).toBe('Schließen');
+    expect(text('#filters-title')).toBe('Filters');
+    expect(element.querySelector('.modal .close')!.getAttribute('aria-label')).toBe('Close');
     const placeholders = Array.from(
       element.querySelectorAll<HTMLInputElement>('.filter-ranges input'),
     ).map((input) => input.placeholder);
-    expect(placeholders).toEqual(['von', 'bis', 'von', 'bis']);
-    const chips = Array.from(element.querySelectorAll('.modal button.pill')).map((chip) =>
-      chip.textContent!.trim(),
-    );
-    expect(chips).toContain('Nur Wildtiere');
-    expect(text('.modal-footer .pill')).toBe('Alle zurücksetzen');
+    expect(placeholders).toEqual(['from', 'to', 'from', 'to']);
+    expect(text('.modal-footer .pill')).toBe('Clear all');
   });
 
-  it('translates the empty state', async () => {
-    localStorage.setItem('language', 'de');
+  it('shows the English empty state and keeps errors out of the message', async () => {
     const { text } = await render([]);
-    expect(text('.list-empty p')).toBe('Keine Tiere passen zu deinen Filtern.');
+    expect(text('.list-empty p')).toBe('No animals match your filters.');
   });
 
-  it('translates the sort options', async () => {
-    localStorage.setItem('language', 'de');
+  it('shows the English sort options', async () => {
     const { element } = await render();
     const options = Array.from(element.querySelectorAll('.sort option')).map((option) =>
       option.textContent!.trim(),
     );
     expect(options).toEqual([
-      'Beste Treffer',
-      'Name (A bis Z)',
-      'Name (Z bis A)',
-      'Längste zuerst',
-      'Kürzeste zuerst',
-      'Schwerste zuerst',
-      'Leichteste zuerst',
-      'Neueste zuerst',
+      'Best match',
+      'Name (A to Z)',
+      'Name (Z to A)',
+      'Longest first',
+      'Shortest first',
+      'Heaviest first',
+      'Lightest first',
+      'Newest first',
     ]);
   });
 
-  it('updates the sort options when the language is switched', async () => {
-    const { fixture, element } = await render();
-    const first = () => element.querySelector('.sort option')!.textContent!.trim();
-    expect(first()).toBe('Best match');
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(first()).toBe('Beste Treffer');
-  });
-
-  it('translates the animal count with plurals', async () => {
-    localStorage.setItem('language', 'de');
+  it('formats the animal and filter counts with English singular and plural forms', async () => {
     const one = await render([animal(1, 'Okapi')]);
-    expect(one.text('.list-count')).toBe('1 Tier');
+    expect(one.text('.list-count')).toBe('1 animal');
     one.openFilters();
-    expect(one.text('.modal-footer .apply')).toBe('1 Tier anzeigen');
+    expect(one.text('.modal-footer .apply')).toBe('Show 1 animal');
     TestBed.resetTestingModule();
     const two = await render([animal(1, 'Okapi'), animal(2, 'Aye-aye')]);
-    expect(two.text('.list-count')).toBe('2 Tiere');
+    expect(two.text('.list-count')).toBe('2 animals');
     two.openFilters();
-    expect(two.text('.modal-footer .apply')).toBe('2 Tiere anzeigen');
+    expect(two.text('.modal-footer .apply')).toBe('Show 2 animals');
   });
 
-  it('updates the animal count when the language is switched', async () => {
-    const { fixture, element, openFilters } = await render([
-      animal(1, 'Okapi'),
-      animal(2, 'Aye-aye'),
-    ]);
-    expect(element.querySelector('.list-count')!.textContent!.trim()).toBe('2 animals');
-    openFilters();
-    expect(element.querySelector('.modal-footer .apply')!.textContent!.trim()).toBe(
-      'Show 2 animals',
-    );
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(element.querySelector('.list-count')!.textContent!.trim()).toBe('2 Tiere');
-    expect(element.querySelector('.modal-footer .apply')!.textContent!.trim()).toBe(
-      '2 Tiere anzeigen',
-    );
-  });
-
-  it('translates the class, status and habitat chips', async () => {
-    localStorage.setItem('language', 'de');
+  it('shows English class, status and habitat labels in filters', async () => {
     const okapi = { ...animal(1, 'Okapi'), iucnStatus: 'endangered' } as Animal;
     const { element, openFilters } = await render([okapi]);
     openFilters();
     const chips = Array.from(element.querySelectorAll('.modal button.pill')).map((chip) =>
       chip.textContent!.trim(),
     );
-    expect(chips).toContain('Säugetier');
-    expect(chips).toContain('Stark gefährdet · 1');
-    expect(chips).toContain('Wald · 1');
+    expect(chips).toContain('Mammal');
+    expect(chips).toContain('Endangered · 1');
+    expect(chips).toContain('Forest · 1');
+    expect(chips).toContain('Wild only');
   });
 
-  it('translates the class and status in each tile', async () => {
-    localStorage.setItem('language', 'de');
+  it('shows English class and status labels on animal tiles', async () => {
     const okapi = { ...animal(1, 'Okapi'), iucnStatus: 'endangered' } as Animal;
     const dog = { ...animal(2, 'Dog'), iucnStatus: null } as unknown as Animal;
     const { element } = await render([okapi, dog]);
@@ -219,15 +159,13 @@ describe('AnimalsList translation', () => {
     const dogTile = tiles.find((tile) =>
       tile.querySelector('.card-name')!.textContent!.includes('Dog'),
     )!;
-    expect(okapiTile.querySelector('.card-line')!.textContent!.trim()).toBe('S\u00e4ugetier');
-    expect(okapiTile.querySelector('.card-badge')!.textContent!.trim()).toBe(
-      'Stark gef\u00e4hrdet',
-    );
+    expect(okapiTile.querySelector('.card-line')!.textContent!.trim()).toBe('Mammal');
+    expect(okapiTile.querySelector('.card-badge')!.textContent!.trim()).toBe('Endangered');
     expect(okapiTile.querySelector('.card-badge')!.getAttribute('data-status')).toBe('endangered');
-    expect(dogTile.querySelector('.card-badge')!.textContent!.trim()).toBe('Status unbekannt');
+    expect(dogTile.querySelector('.card-badge')!.textContent!.trim()).toBe('Status unknown');
   });
 
-  it('translates the match hints', async () => {
+  it('shows English match hints for habitat and range results', async () => {
     const okapi = {
       ...animal(1, 'Okapi'),
       habitat: 'rainforest canopy',
@@ -239,17 +177,13 @@ describe('AnimalsList translation', () => {
     search().dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(hint()).toBe('Matches habitat');
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(hint()).toBe('Treffer im Lebensraum');
     search().value = 'congo';
     search().dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(hint()).toBe('Treffer in der Verbreitung');
+    expect(hint()).toBe('Matches range');
   });
 
-  it('shows a translated error when the animals cannot be loaded', async () => {
-    localStorage.setItem('language', 'de');
+  it('shows an English error when the animals cannot be loaded', async () => {
     TestBed.configureTestingModule({
       imports: [AnimalsList],
       providers: [
@@ -271,12 +205,7 @@ describe('AnimalsList translation', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const message = () => element.querySelector('.list-error p')!.textContent!.trim();
-    expect(message()).toBe(
-      'Die Tiere konnten nicht geladen werden. Bitte versuche es sp\u00e4ter noch einmal.',
-    );
-    expect(message()).not.toContain('Http failure');
-    TestBed.inject(LanguageService).setLanguage('en');
-    fixture.detectChanges();
     expect(message()).toBe('Could not load the animals. Please try again later.');
+    expect(message()).not.toContain('Http failure');
   });
 });

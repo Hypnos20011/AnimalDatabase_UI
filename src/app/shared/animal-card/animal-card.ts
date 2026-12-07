@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LanguageService } from '../i18n/language.service';
 import { wikimediaSrcset } from '../wikimedia-image';
 
 const PORTRAIT_ASPECT_RATIO = 0.85;
@@ -23,7 +22,6 @@ export type AnimalCardSize = 'hero' | 'side' | 'row';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnimalCard {
-  protected readonly i18n = inject(LanguageService);
   readonly animal = input.required<AnimalCardAnimal>();
   readonly line = input('');
   readonly badge = input<string | null>(null);

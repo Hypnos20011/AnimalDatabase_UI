@@ -1,6 +1,6 @@
 <section class="quiz" aria-labelledby="quiz-title">
   <div class="quiz-head">
-    <h2 id="quiz-title">{{ i18n.t('quiz.title') }}</h2>
+    <h2 id="quiz-title">Fact quiz</h2>
     <div #optionsRoot class="quiz-options-root">
       <div class="quiz-control-group">
         <button
@@ -9,7 +9,7 @@
           [attr.aria-pressed]="dailyMode()"
           (click)="setDailyMode(!dailyMode())"
         >
-          {{ i18n.t('quiz.daily') }}
+          Daily challenge
         </button>
         @if (showFilters()) {
           <button
@@ -20,13 +20,15 @@
             [attr.aria-expanded]="optionsExpanded()"
             (click)="toggleOptions()"
           >
-            <span>{{ i18n.t('quiz.options') }}</span>
+            <span>Options</span>
             @if (classFilter()) {
-              <span class="badge quiz-filter-badge">{{ i18n.tValue('class', classFilter()) }}</span>
+              <span class="badge quiz-filter-badge">{{
+                displayLabel('class', classFilter())
+              }}</span>
             }
             @if (habitatFilter()) {
               <span class="badge quiz-filter-badge">{{
-                i18n.tValue('habitat', habitatFilter())
+                displayLabel('habitat', habitatFilter())
               }}</span>
             }
           </button>
@@ -42,18 +44,16 @@
           <div class="quiz-filters">
             @if (classes().length > 0) {
               <label>
-                <span>{{ i18n.t('quiz.filter.class') }}</span>
+                <span>Class</span>
                 <select
                   #classSelect
                   class="filter-class control-soft"
                   (change)="setClassFilter(classSelect.value)"
                 >
-                  <option value="" [selected]="!classFilter()">
-                    {{ i18n.t('quiz.filter.all') }}
-                  </option>
+                  <option value="" [selected]="!classFilter()">All</option>
                   @for (cls of classes(); track cls) {
                     <option [value]="cls" [selected]="cls === classFilter()">
-                      {{ i18n.tValue('class', cls) }}
+                      {{ displayLabel('class', cls) }}
                     </option>
                   }
                 </select>
@@ -61,18 +61,16 @@
             }
             @if (habitats().length > 0) {
               <label>
-                <span>{{ i18n.t('quiz.filter.habitat') }}</span>
+                <span>Habitat</span>
                 <select
                   #habitatSelect
                   class="filter-habitat control-soft"
                   (change)="setHabitatFilter(habitatSelect.value)"
                 >
-                  <option value="" [selected]="!habitatFilter()">
-                    {{ i18n.t('quiz.filter.all') }}
-                  </option>
+                  <option value="" [selected]="!habitatFilter()">All</option>
                   @for (habitat of habitats(); track habitat) {
                     <option [value]="habitat" [selected]="habitat === habitatFilter()">
-                      {{ i18n.tValue('habitat', habitat) }}
+                      {{ displayLabel('habitat', habitat) }}
                     </option>
                   }
                 </select>
@@ -85,7 +83,7 @@
                 [attr.aria-pressed]="practiceMode()"
                 (click)="setPracticeMode(!practiceMode())"
               >
-                {{ i18n.t('quiz.practice', { count: missedCount() }) }}
+                Practice missed ({{ missedCount() }})
               </button>
             }
           </div>
@@ -107,23 +105,23 @@
   <div class="quiz-scorebar quiz-actions">
     <dl class="quiz-score">
       <div>
-        <dt>{{ i18n.t('quiz.score') }}</dt>
+        <dt>Score</dt>
         <dd data-stat="score">{{ score() }}/{{ played() }}</dd>
       </div>
       <div>
-        <dt>{{ i18n.t('quiz.streak') }}</dt>
+        <dt>Streak</dt>
         <dd data-stat="streak">{{ streak() }}</dd>
       </div>
       <div>
-        <dt>{{ i18n.t('quiz.best') }}</dt>
+        <dt>Best streak</dt>
         <dd data-stat="best">
           <span>{{ best() }}</span>
           @if (best() > 0) {
             <button
               type="button"
               class="share-best icon-button"
-              [attr.aria-label]="i18n.t('quiz.share.best')"
-              [attr.title]="i18n.t('quiz.share.best')"
+              aria-label="Share best streak"
+              title="Share best streak"
               (click)="shareBest()"
             >
               <svg
@@ -165,22 +163,22 @@
   </div>
 
   @if (error()) {
-    <p class="error-message" role="alert">{{ i18n.t('quiz.loadError') }}</p>
+    <p class="error-message" role="alert">Could not load the quiz. Please try again later.</p>
   } @else if (finished()) {
     <div #resultCard class="quiz-round-done" tabindex="-1">
       @if (dailyMode()) {
         <p class="state-message visually-hidden" data-daily="done">{{ dailyDoneText() }}</p>
       }
       <section class="round-summary result-card" aria-labelledby="round-summary-title">
-        <h3 id="round-summary-title">{{ i18n.t('quiz.summary.title') }}</h3>
-        <p>{{ i18n.t('quiz.summary.score', { score: score(), total: progressTotal() }) }}</p>
+        <h3 id="round-summary-title">Round complete!</h3>
+        <p>You got {{ score() }} of {{ progressTotal() }} right.</p>
         @if (runBestStreak() > 0) {
-          <p>{{ i18n.t('quiz.streak') }}: {{ runBestStreak() }}</p>
+          <p>Streak: {{ runBestStreak() }}</p>
         }
         @if (summaryMisses().length === 0) {
-          <p>{{ i18n.t('quiz.summary.perfect') }}</p>
+          <p>Perfect round! Every answer was right.</p>
         } @else {
-          <h4>{{ i18n.t('quiz.summary.missed') }}</h4>
+          <h4>Animals to review</h4>
           <ul class="round-missed-list">
             @for (animal of summaryMisses(); track animal.id) {
               <li>
@@ -192,21 +190,21 @@
       </section>
       @if (dailyMode()) {
         <article class="result-card" data-share="card" aria-labelledby="daily-card-title">
-          <p class="kicker" id="daily-card-title">{{ i18n.t('quiz.share.cardTitle') }}</p>
+          <p class="kicker" id="daily-card-title">Unusual Animals · Daily challenge</p>
           <p class="date" data-share="date">{{ dailyDateLabel() }}</p>
           <p class="stat" data-share="score">
             <span class="value">{{ score() }}/{{ progressTotal() }}</span>
-            <span class="label">{{ i18n.t('quiz.score') }}</span>
+            <span class="label">Score</span>
           </p>
           <p class="stat" data-share="streak">
             <span class="value">{{ runBestStreak() }}</span>
-            <span class="label">{{ i18n.t('quiz.streak') }}</span>
+            <span class="label">Streak</span>
           </p>
           <a class="link" data-share="link" routerLink="/quiz">{{ quizLink() }}</a>
           <button
             type="button"
             class="share-result btn btn-secondary btn-sm"
-            [attr.aria-label]="i18n.t('quiz.share.result')"
+            aria-label="Share result"
             (click)="shareDaily()"
           >
             <svg
@@ -225,7 +223,7 @@
               <path d="M12 3v12" />
               <path d="M7 8l5-5 5 5" />
             </svg>
-            {{ i18n.t('quiz.share.result') }}
+            Share result
           </button>
           <p
             class="share-status"
@@ -243,19 +241,19 @@
         }
         <div class="quiz-actions">
           <button type="button" class="daily-again btn btn-primary" (click)="restart()">
-            {{ i18n.t('quiz.daily.again') }}
+            Try again
           </button>
           <button
             type="button"
             class="daily-exit btn btn-secondary btn-sm"
             (click)="setDailyMode(false)"
           >
-            {{ i18n.t('quiz.daily.exit') }}
+            Back to quiz
           </button>
         </div>
       } @else {
         <button type="button" class="round-again btn btn-primary" (click)="restart()">
-          {{ i18n.t('quiz.summary.again') }}
+          Play another round
         </button>
       }
     </div>
@@ -316,7 +314,7 @@
     </div>
     @if (!answered()) {
       <button type="button" class="show-solution btn btn-secondary btn-sm" (click)="showSolution()">
-        {{ i18n.t('quiz.showSolution') }}
+        Show solution
       </button>
     }
     <div class="quiz-feedback" aria-live="polite">
@@ -326,7 +324,7 @@
         </p>
         @if (r.fact) {
           <p class="fun-fact">
-            <span class="fun-fact-label">{{ i18n.t('quiz.funFact') }}</span>
+            <span class="fun-fact-label">Fun fact</span>
             {{ factText(r) }}
           </p>
         }
@@ -334,28 +332,28 @@
           <button #nextButton type="button" class="next btn btn-primary" (click)="next()">
             {{ nextLabel() }}
           </button>
-          <a class="learn-more" [routerLink]="['/animals', r.answer.id]">{{
-            i18n.t('quiz.learnMore', { name: r.answer.commonName })
-          }}</a>
+          <a class="learn-more" [routerLink]="['/animals', r.answer.id]"
+            >Read about the {{ r.answer.commonName }}</a
+          >
           @if (!dailyMode() && played() > 1) {
             <button type="button" class="restart btn btn-secondary btn-sm" (click)="restart()">
-              {{ i18n.t('quiz.restart') }}
+              Start over
             </button>
           }
         </div>
       }
     </div>
   } @else if (loading()) {
-    <p class="state-message">{{ i18n.t('quiz.loading') }}</p>
+    <p class="state-message">Loading...</p>
   } @else if (dailyMode()) {
     <div class="quiz-empty quiz-actions">
-      <p class="state-message">{{ i18n.t('quiz.daily.empty') }}</p>
+      <p class="state-message">Not enough matching facts for today's challenge.</p>
       <button
         type="button"
         class="daily-exit btn btn-secondary btn-sm"
         (click)="setDailyMode(false)"
       >
-        {{ i18n.t('quiz.daily.exit') }}
+        Back to quiz
       </button>
     </div>
   } @else if (poolRestricted()) {
@@ -367,7 +365,7 @@
           class="exit-practice btn btn-secondary btn-sm"
           (click)="setPracticeMode(false)"
         >
-          {{ i18n.t('quiz.practice.exit') }}
+          Back to all animals
         </button>
       }
       @if (filterActive()) {
@@ -376,11 +374,13 @@
           class="reset-filters btn btn-secondary btn-sm"
           (click)="clearFilters()"
         >
-          {{ i18n.t('quiz.filter.reset') }}
+          Show all animals
         </button>
       }
     </div>
   } @else {
-    <p class="state-message">{{ i18n.t('quiz.notEnough') }}</p>
+    <p class="state-message">
+      The quiz needs at least four animals and a fact that matches one of them.
+    </p>
   }
 </section>

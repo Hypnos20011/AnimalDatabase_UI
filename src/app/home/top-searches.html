@@ -2,10 +2,10 @@
   <section class="top-searches" aria-labelledby="top-searches-title">
     <header class="section-head">
       <div class="section-head-copy">
-        <h2 id="top-searches-title">{{ i18n.t('home.top.title') }}</h2>
-        <p>{{ i18n.t('home.top.subtitle') }}</p>
+        <h2 id="top-searches-title">Top searches</h2>
+        <p>What other visitors are curious about</p>
       </div>
-      <div class="tabs" role="tablist" [attr.aria-label]="i18n.t('home.top.title')">
+      <div class="tabs" role="tablist" aria-label="Top searches">
         @for (tab of searchTabs; track tab.days) {
           <button
             #tab
@@ -40,10 +40,10 @@
         </div>
       } @else if (low()) {
         <div class="low-state">
-          <p>{{ i18n.t('home.top.low') }}</p>
+          <p>Not enough searches in this period yet.</p>
           @if (days() !== 0) {
             <button type="button" class="ghost-button" (click)="showAllTime()">
-              {{ i18n.t('home.top.showAll') }}
+              Show all time
             </button>
           }
         </div>

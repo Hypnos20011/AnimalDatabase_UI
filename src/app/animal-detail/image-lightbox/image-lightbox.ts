@@ -10,7 +10,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { AnimalImage } from '../../animal-model/animal-image.model';
-import { LanguageService } from '../../shared/i18n/language.service';
 import { wikimediaSrcset } from '../../shared/wikimedia-image';
 
 type Point = { x: number; y: number };
@@ -39,7 +38,6 @@ export class ImageLightbox implements OnDestroy {
   readonly isOpen = signal(false);
 
   private readonly document = inject(DOCUMENT);
-  readonly i18n = inject(LanguageService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('closeButton');
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');

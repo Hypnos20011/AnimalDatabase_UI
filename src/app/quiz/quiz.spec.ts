@@ -3,7 +3,6 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { QUIZ_FACT_LIST, QuizFact } from './quiz-facts';
 import {
   buildDailyPlan,
@@ -35,16 +34,8 @@ function testFact(commonName: string): QuizFact {
   return {
     scientificName: `Species ${commonName}`,
     commonName,
-    question: {
-      en: `Which fact matches ${commonName}?`,
-      de: `Welcher Fakt passt zu ${commonName}?`,
-      fr: `Quel fait correspond à ${commonName} ?`,
-    },
-    fact: {
-      en: `${commonName} fact.`,
-      de: `${commonName} Fakt.`,
-      fr: `${commonName} fait.`,
-    },
+    question: `Which fact matches ${commonName}?`,
+    fact: `${commonName} fact.`,
   };
 }
 
@@ -181,16 +172,22 @@ const liveCatalog = [
 ];
 
 describe('curated facts', () => {
-  it('has a reviewed fact in English, German, and French for each question', () => {
-    expect(QUIZ_FACT_LIST.length).toBeGreaterThanOrEqual(15);
+  it('has one reviewed English question and fact string for each animal', () => {
+    expect(QUIZ_FACT_LIST).toHaveLength(44);
     const names = new Set<string>();
     for (const fact of QUIZ_FACT_LIST) {
+      expect(Object.keys(fact).sort()).toEqual([
+        'commonName',
+        'fact',
+        'question',
+        'scientificName',
+      ]);
       expect(names.has(fact.scientificName)).toBe(false);
       names.add(fact.scientificName);
-      for (const language of ['en', 'de', 'fr'] as const) {
-        expect(fact.question[language].trim().length).toBeGreaterThan(10);
-        expect(fact.fact[language].trim().length).toBeGreaterThan(10);
-      }
+      expect(typeof fact.question).toBe('string');
+      expect(typeof fact.fact).toBe('string');
+      expect(fact.question.trim().length).toBeGreaterThan(10);
+      expect(fact.fact.trim().length).toBeGreaterThan(10);
     }
   });
 
@@ -632,15 +629,9 @@ describe('daily challenge helpers', () => {
 });
 describe('Quiz', () => {
   beforeEach(() => localStorage.clear());
-  afterEach(() => {
-    localStorage.clear();
-    TestBed.inject(LanguageService).setLanguage('en');
-  });
+  afterEach(() => localStorage.clear());
 
-  async function setup(
-    getAll = vi.fn((_lang?: string) => of(zoo)),
-    facts: readonly QuizFact[] = testFacts,
-  ) {
+  async function setup(getAll = vi.fn(() => of(zoo)), facts: readonly QuizFact[] = testFacts) {
     TestBed.configureTestingModule({
       imports: [Quiz],
       providers: [
@@ -684,7 +675,7 @@ describe('Quiz', () => {
   it('starts with a fact question and keeps its photo hidden until answered', async () => {
     const { fixture, element, choices, stat, getAll } = await setup();
 
-    expect(getAll).toHaveBeenCalledWith('en');
+    expect(getAll).toHaveBeenCalledWith();
     expect(getComputedStyle(fixture.nativeElement).maxWidth).toBe('768px');
     expect(getComputedStyle(fixture.nativeElement).marginInline).toBe('auto');
     expect(getComputedStyle(element.querySelector('.quiz-score')!).flexWrap).toBe('wrap');
@@ -952,58 +943,29 @@ describe('Quiz', () => {
     );
   });
 
-  it('keeps the planned questions and progress when the language changes', async () => {
-    const german = photos.map((a) => ({ ...a, commonName: `${a.commonName} DE` }));
-    const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : photos));
-    const { fixture, element, refresh } = await setup(getAll);
-    const quiz = fixture.componentInstance;
-    const ids = quiz.plan()!.map((r) => r.answer.id);
-    quiz.choose(quiz.round()!.answer);
-    await refresh();
-    quiz.next();
-    await refresh();
-    TestBed.inject(LanguageService).setLanguage('de');
-    await refresh();
-    expect(quiz.plan()!.map((r) => r.answer.id)).toEqual(ids);
-    expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
-      'Frage 2 von 10',
-    );
-    expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.value).toBe(1);
-    expect(quiz.round()!.answer.commonName).toContain(' DE');
-  });
-
-  it('localizes progress, finish and perfect summary in German and French', async () => {
+  it('shows English progress, finish and perfect summary', async () => {
     const { fixture, element, refresh } = await setup();
     const quiz = fixture.componentInstance;
-    const language = TestBed.inject(LanguageService);
-    language.setLanguage('de');
-    await refresh();
     expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
-      'Frage 1 von 5',
+      'Question 1 of 5',
     );
     for (let i = 0; i < zoo.length; i++) {
       quiz.choose(quiz.round()!.answer);
       await refresh();
       if (i === zoo.length - 1) {
-        expect(element.querySelector('button.next')!.textContent).toContain('Ergebnis ansehen');
+        expect(element.querySelector('button.next')!.textContent).toContain('See results');
       }
       quiz.next();
       await refresh();
     }
-    expect(element.querySelector('.round-summary')!.textContent).toContain('Runde abgeschlossen!');
+    expect(element.querySelector('.round-summary')!.textContent).toContain('Round complete!');
     expect(element.querySelector('.round-summary')!.textContent).toContain(
-      'Perfekte Runde! Alles richtig.',
-    );
-    language.setLanguage('fr');
-    await refresh();
-    expect(element.querySelector('.round-summary')!.textContent).toContain('Manche terminée !');
-    expect(element.querySelector('.round-summary')!.textContent).toContain(
-      'Manche parfaite ! Tout est juste.',
+      'Perfect round! Every answer was right.',
     );
     quiz.restart();
     await refresh();
     expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
-      'Question 1 sur 5',
+      'Question 1 of 5',
     );
     for (let i = 0; i < zoo.length - 1; i++) {
       quiz.choose(quiz.round()!.answer);
@@ -1011,7 +973,7 @@ describe('Quiz', () => {
     }
     quiz.choose(quiz.round()!.answer);
     await refresh();
-    expect(element.querySelector('button.next')!.textContent).toContain('Voir les résultats');
+    expect(element.querySelector('button.next')!.textContent).toContain('See results');
   });
 
   it('uses only fact questions when no animal in the pool has a photo', async () => {
@@ -1205,45 +1167,6 @@ describe('Quiz', () => {
     expect(element.querySelector('[role="alert"]')!.textContent).toContain(
       'Could not load the quiz',
     );
-  });
-
-  it('reloads in German and keeps the current round', async () => {
-    const german = zoo.map((a) => ({ ...a, commonName: `${a.commonName} DE` }));
-    const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : zoo));
-    const { element, choices, photo, refresh } = await setup(getAll);
-
-    TestBed.inject(LanguageService).setLanguage('de');
-    await refresh();
-
-    expect(getAll).toHaveBeenCalledWith('de');
-    expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
-    expect(element.querySelector('.quiz-photo-slot img')).toBeNull();
-    expect(choices().every((b) => b.textContent!.includes(' DE'))).toBe(true);
-    expect(element.querySelector('h2')!.textContent).toBe('Faktenquiz');
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Welcher Fakt passt zu Okapi?');
-  });
-
-  it('uses French labels', async () => {
-    localStorage.setItem('language', 'fr');
-    const { element, choice, refresh, answerName } = await setup();
-
-    expect(element.querySelector('h2')!.textContent).toBe('Quiz des faits');
-    choice(answerName()).click();
-    await refresh();
-    expect(element.querySelector('button.next')!.textContent!.trim()).toBe('Animal suivant');
-  });
-
-  it('localizes the photo question in German and French', async () => {
-    localStorage.setItem('language', 'de');
-    const { element, refresh } = await setup(
-      vi.fn(() => of(photos)),
-      [],
-    );
-
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Welches Tier ist das?');
-    TestBed.inject(LanguageService).setLanguage('fr');
-    await refresh();
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Quel est cet animal ?');
   });
 
   describe('best streak', () => {
@@ -1440,30 +1363,6 @@ describe('Quiz', () => {
       expect(practice()).toBeNull();
     });
 
-    it('keeps practice mode across a language switch', async () => {
-      localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
-      const german = photos.map((a) => ({ ...a, commonName: `${a.commonName} DE` }));
-      const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : photos));
-      const { element, practice, choices, refresh } = await setup(getAll);
-      practice()!.click();
-      await refresh();
-
-      TestBed.inject(LanguageService).setLanguage('de');
-      await refresh();
-
-      expect(practice()!.getAttribute('aria-pressed')).toBe('true');
-      expect(practice()!.textContent!.trim()).toBe('Fehler üben (4)');
-      expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
-      expect(choices().every((b) => b.textContent!.includes(' DE'))).toBe(true);
-    });
-
-    it('labels practice mode in French', async () => {
-      localStorage.setItem('language', 'fr');
-      localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2]));
-      const { practice } = await setup(vi.fn(() => of(photos)));
-      expect(practice()!.textContent!.trim()).toBe('Réviser les ratés (2)');
-    });
-
     it('combines practice mode with class filters', async () => {
       localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 3, 5, 6, 7]));
       const { element, choices, practice, refresh } = await setup(vi.fn(() => of(wild)));
@@ -1621,35 +1520,6 @@ describe('Quiz', () => {
       await refresh();
       expect(dailyBtn(element).getAttribute('aria-pressed')).toBe('false');
     });
-
-    it('labels daily mode in German and French', async () => {
-      localStorage.setItem('language', 'de');
-      const de = await setup(vi.fn(() => of(many)));
-      expect(dailyBtn(de.element).textContent!.trim()).toBe('Tägliche Herausforderung');
-
-      TestBed.inject(LanguageService).setLanguage('fr');
-      await de.refresh();
-      expect(dailyBtn(de.element).textContent!.trim()).toBe('Défi du jour');
-    });
-
-    it('keeps daily mode across a language switch', async () => {
-      const german = many.map((a) => ({ ...a, commonName: `${a.commonName} DE` }));
-      const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : many));
-      const { element, refresh } = await setup(getAll);
-      dailyBtn(element).click();
-      await refresh();
-
-      TestBed.inject(LanguageService).setLanguage('de');
-      await refresh();
-
-      expect(dailyBtn(element).getAttribute('aria-pressed')).toBe('true');
-      expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
-      expect(element.querySelector('.quiz-photo-slot img')).toBeNull();
-      expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Welcher Fakt/);
-      expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
-        'Frage 1 von 10',
-      );
-    });
   });
   describe('filters', () => {
     const select = (element: HTMLElement, name: 'class' | 'habitat') =>
@@ -1662,7 +1532,7 @@ describe('Quiz', () => {
       await refresh();
     };
 
-    it('lists translated filters in a closed popover that opens without starting a round', async () => {
+    it('lists English filters in a closed popover that opens without starting a round', async () => {
       localStorage.setItem(QUIZ_MISSED_STORAGE, JSON.stringify([1, 2, 3, 4]));
       const { element, fixture } = await setup(vi.fn(() => of(wild)));
       const button = element.querySelector<HTMLButtonElement>('button.quiz-options')!;
@@ -1776,18 +1646,13 @@ describe('Quiz', () => {
       expect(options(habitat)).toEqual(['All', 'Forest', 'Freshwater', 'Ocean', 'Wetland']);
     });
 
-    it('filters by a non-first habitat and retains it across normalized reloads', async () => {
+    it('filters by a non-first habitat and retains it across normalized filters', async () => {
       const animals = [wild[0], wild[2], wild[4], wild[6]].map((item) => ({
         ...item,
-        habitatTypes: ['forest', 'ocean'],
+        habitatTypes: [' Forest ', 'OCEAN'],
       }));
       animals.push(wild[1]);
-      const german = animals.map((item) => ({
-        ...item,
-        habitatTypes: item.habitatTypes.map((type) => ` ${type.toUpperCase()} `),
-      }));
-      const getAll = vi.fn((lang?: string) => of(lang === 'de' ? german : animals));
-      const { fixture, element, choices, refresh } = await setup(getAll);
+      const { fixture, element, choices, refresh } = await setup(vi.fn(() => of(animals)));
 
       await change(select(element, 'habitat'), 'ocean', refresh);
       expect(
@@ -1805,38 +1670,10 @@ describe('Quiz', () => {
           ),
       ).toBe(true);
 
-      TestBed.inject(LanguageService).setLanguage('de');
-      await refresh();
+      await change(select(element, 'class'), 'mammal', refresh);
       expect(select(element, 'habitat').value).toBe('ocean');
       expect(fixture.componentInstance.habitatFilter()).toBe('ocean');
-      expect(options(select(element, 'habitat'))).toEqual(['Alle', 'Ozean', 'Süßwasser', 'Wald']);
-    });
-
-    it('uses German and French labels', async () => {
-      localStorage.setItem('language', 'de');
-      const de = await setup(vi.fn(() => of(wild)));
-      expect(de.element.querySelector('button.quiz-options')!.textContent!.trim()).toContain(
-        'Optionen',
-      );
-      expect(options(select(de.element, 'class'))).toEqual([
-        'Alle',
-        'Amphibie',
-        'S\u00e4ugetier',
-        'Vogel',
-      ]);
-      expect(de.element.querySelector('.quiz-filters')!.textContent).toContain('Lebensraum');
-
-      TestBed.inject(LanguageService).setLanguage('fr');
-      await de.refresh();
-      expect(de.element.querySelector('button.quiz-options')!.textContent!.trim()).toContain(
-        'Options',
-      );
-      expect(options(select(de.element, 'class'))).toEqual([
-        'Tous',
-        'Amphibien',
-        'Mammif\u00e8re',
-        'Oiseau',
-      ]);
+      expect(options(select(element, 'habitat'))).toEqual(['All', 'Forest', 'Freshwater', 'Ocean']);
     });
 
     it('only asks about animals of the chosen class and habitat', async () => {

@@ -33,7 +33,7 @@
   </span>
   @if (rank(); as cardRank) {
     <span class="rank" aria-hidden="true">{{ cardRank }}</span>
-    <span class="visually-hidden">{{ i18n.t('home.rank', { rank: cardRank }) }}</span>
+    <span class="visually-hidden">Rank {{ cardRank }}</span>
   }
   <div class="card-content">
     <div class="card-copy" [class.has-portrait-hero]="portraitHero()">

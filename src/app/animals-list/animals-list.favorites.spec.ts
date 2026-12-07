@@ -170,15 +170,4 @@ describe('AnimalsList favorites', () => {
     expect(chip().getAttribute('aria-pressed')).toBe('false');
     expect(rowNames()).toHaveLength(3);
   });
-
-  it('shows German favorites texts', async () => {
-    localStorage.setItem('language', 'de');
-    const { fixture, element, chip, star } = await setup();
-
-    expect(chip().textContent!.trim()).toBe('Nur Favoriten');
-    expect(star('Okapi').getAttribute('aria-label')).toBe('Okapi zu Favoriten hinzufügen');
-    chip().click();
-    fixture.detectChanges();
-    expect(element.querySelector('.list-empty')!.textContent).toContain('Noch keine Favoriten.');
-  });
 });

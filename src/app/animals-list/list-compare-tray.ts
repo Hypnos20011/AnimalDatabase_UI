@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { Animal } from '../animal-model/animal.model';
 import { CompareService } from '../compare/compare.service';
-import { LanguageService } from '../shared/i18n/language.service';
 
 @Component({
   selector: 'app-list-compare-tray',
@@ -12,7 +11,6 @@ import { LanguageService } from '../shared/i18n/language.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListCompareTray {
-  protected readonly i18n = inject(LanguageService);
   protected readonly compare = inject(CompareService);
   readonly items = input.required<Animal[]>();
   protected readonly canCompare = computed(
@@ -20,6 +18,6 @@ export class ListCompareTray {
   );
 
   protected removeLabel(animal: Animal): string {
-    return this.i18n.t('compare.remove', { name: animal.commonName });
+    return `Remove ${animal.commonName} from compare`;
   }
 }

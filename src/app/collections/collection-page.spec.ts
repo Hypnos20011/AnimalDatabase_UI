@@ -4,7 +4,6 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { CollectionPage } from './collection-page';
 
 function animal(id: number, patch: Partial<Animal> = {}): Animal {
@@ -67,13 +66,9 @@ describe('CollectionPage', () => {
     localStorage.clear();
   });
 
-  afterEach(() => {
-    TestBed.inject(LanguageService).setLanguage('en');
-  });
-
   async function mount(
     theme: string,
-    publicAnimals: (language: string) => Observable<Animal[]> = () => of(animals),
+    publicAnimals: () => Observable<Animal[]> = () => of(animals),
   ) {
     const catalog = { publicAnimals: vi.fn(publicAnimals) };
     TestBed.configureTestingModule({
@@ -198,48 +193,6 @@ describe('CollectionPage', () => {
     expect(element.querySelector('.collection-measure-switch')).toBeNull();
   });
 
-  it('updates the measure labels and intro when the language changes', async () => {
-    const { fixture, element } = await mount('tiny');
-    const i18n = TestBed.inject(LanguageService);
-    const measureSwitch = element.querySelector('.collection-measure-switch')!;
-    const intro = element.querySelector('.collection-header p')!;
-    fixture.componentRef.setInput('measure', 'wingspan');
-
-    i18n.setLanguage('de');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(measureSwitch.getAttribute('aria-label')).toBe('Maß');
-    expect(measureSwitch.textContent).toContain('Spannweite');
-    expect(intro.textContent).toContain('Spannweite von höchstens 15 cm');
-
-    fixture.componentRef.setInput('measure', 'legspan');
-    fixture.detectChanges();
-    expect(measureSwitch.textContent).toContain('Beinspannweite');
-    expect(intro.textContent).toContain('Beinspannweite von höchstens 15 cm');
-    expect(element.querySelector('.collection-stat')?.textContent).toBe(
-      'Beinspannweite bis zu 10 cm',
-    );
-
-    fixture.componentRef.setInput('measure', 'wingspan');
-    fixture.detectChanges();
-    i18n.setLanguage('fr');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(measureSwitch.getAttribute('aria-label')).toBe('Mesure');
-    expect(measureSwitch.textContent).toContain('Envergure');
-    expect(intro.textContent).toContain('envergure ne dépasse pas 15 cm');
-
-    fixture.componentRef.setInput('measure', 'legspan');
-    fixture.detectChanges();
-    expect(measureSwitch.textContent).toContain('Envergure des pattes');
-    expect(intro.textContent).toContain('envergure des pattes ne dépasse pas 15 cm');
-    expect(element.querySelector('.collection-stat')?.textContent).toBe(
-      'Envergure des pattes jusqu’à 10 cm',
-    );
-  });
-
   it('shows only at-risk statuses with their status colours and no rank numbers', async () => {
     const riskAnimals = [
       animal(1, { commonName: 'Endangered', iucnStatus: 'endangered' }),
@@ -264,35 +217,26 @@ describe('CollectionPage', () => {
     expect(rows[2].querySelector('.collection-stat')?.textContent).toBe('Endangered');
   });
 
-  it('sorts longest-lived animals and localizes the page title and metrics when language changes', async () => {
+  it('sorts collections and updates their English page titles and metrics', async () => {
     const { fixture, element, catalog } = await mount('tiny');
-    const i18n = TestBed.inject(LanguageService);
     const title = TestBed.inject(Title);
 
     expect(title.getTitle()).toBe('Tiny ones · Unusual Animals');
-    i18n.setLanguage('de');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(catalog.publicAnimals).toHaveBeenCalledWith('de');
-    expect(element.querySelector('h1')?.textContent).toBe('Winzlinge');
-    expect(element.querySelector('.collection-stat')?.textContent).toBe('Bis zu 10 cm');
-    expect(title.getTitle()).toBe('Winzlinge · Ungewöhnliche Tiere');
+    expect(element.querySelector('h1')?.textContent).toBe('Tiny ones');
+    expect(element.querySelector('.collection-stat')?.textContent).toBe('Up to 10 cm');
+    expect(catalog.publicAnimals).toHaveBeenCalledWith();
 
     fixture.componentRef.setInput('theme', 'longest');
     fixture.detectChanges();
-    expect(title.getTitle()).toBe('Am längsten lebend · Ungewöhnliche Tiere');
+    expect(title.getTitle()).toBe('Living the longest · Unusual Animals');
     expect(
       Array.from(element.querySelectorAll('.collection-name')).map((name) => name.textContent),
     ).toEqual(['Pocket bird', 'Tiny frog']);
-    expect(element.querySelector('.collection-stat')?.textContent).toBe('Bis zu 50 Jahre');
+    expect(element.querySelector('.collection-stat')?.textContent).toBe('Up to 50 years');
 
     fixture.componentRef.setInput('theme', 'at-risk');
     fixture.detectChanges();
-    expect(element.querySelector('.collection-stat')?.textContent).toBe(
-      i18n.tValue('iucn', 'critically endangered'),
-    );
+    expect(element.querySelector('.collection-stat')?.textContent).toBe('Critically endangered');
   });
 
   it('shows loading and empty states with both navigation links', async () => {

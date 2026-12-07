@@ -1,5 +1,5 @@
 <section class="featured" aria-labelledby="featured-heading">
-  <h2 class="visually-hidden" id="featured-heading">{{ i18n().t('home.featured') }}</h2>
+  <h2 class="visually-hidden" id="featured-heading">{{ featuredLabel() }}</h2>
   @if (animals()[0]; as hero) {
     <div class="featured-grid">
       <app-animal-card

@@ -7,7 +7,7 @@
         [routerLink]="['/animals']"
         [queryParams]="group() === 'class' ? { class: item.value } : { habitat: item.value }"
       >
-        <span>{{ i18n.tValue(group(), item.value) }}</span>
+        <span>{{ displayLabel(group(), item.value) }}</span>
         <span class="chip-count" aria-hidden="true">{{ item.count }}</span>
       </a>
     }

@@ -13,7 +13,7 @@ import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { AnimalRow } from '../shared/animal-row/animal-row';
-import { LanguageService } from '../shared/i18n/language.service';
+import { formatCount } from '../shared/plural';
 import {
   ThemeDefinition,
   themeForSlug,
@@ -30,7 +30,6 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CollectionPage {
-  protected readonly i18n = inject(LanguageService);
   protected readonly theme = input.required<string>();
   protected readonly measure = input<string>();
   protected readonly currentTheme = computed(() => themeForSlug(this.theme()));
@@ -42,13 +41,13 @@ export class CollectionPage {
   protected readonly themeAnimals = computed(() => {
     const theme = this.currentTheme();
     const selector = theme?.slug === 'tiny' ? this.selectedMeasure().selector : theme?.selector;
-    return selector ? selector(this.animals(), this.i18n.language()) : [];
+    return selector ? selector(this.animals()) : [];
   });
   protected readonly countText = computed(() =>
-    this.i18n.tPlural('collection.count', this.themeAnimals().length),
+    formatCount(this.themeAnimals().length, { one: 'animal', other: 'animals' }),
   );
-  protected readonly browseText = computed(() =>
-    this.i18n.tPlural('home.browseAll', this.animals().length),
+  protected readonly browseText = computed(
+    () => `Browse all ${formatCount(this.animals().length, { one: 'animal', other: 'animals' })}`,
   );
   private readonly catalog = inject(AnimalCatalogService);
   private readonly route = inject(ActivatedRoute);
@@ -59,11 +58,10 @@ export class CollectionPage {
 
   constructor() {
     effect((onCleanup) => {
-      const language = this.i18n.language();
       this.retryCount();
       this.loading.set(true);
       this.failed.set(false);
-      const request: Subscription = this.catalog.publicAnimals(language).subscribe({
+      const request: Subscription = this.catalog.publicAnimals().subscribe({
         next: (animals) => {
           this.animals.set(animals);
           this.loading.set(false);
@@ -79,19 +77,19 @@ export class CollectionPage {
 
     effect(() => {
       const theme = this.currentTheme();
-      const name = theme ? this.i18n.t(theme.titleKey) : 'Collection';
-      this.title.setTitle(this.i18n.t('collection.title', { name }));
+      const name = theme?.title ?? 'Collection';
+      this.title.setTitle(`${name} · Unusual Animals`);
     });
   }
 
   protected formatMetric(animal: Animal, theme: ThemeDefinition): string {
     const formatter =
       theme.slug === 'tiny' ? this.selectedMeasure().formatMetric : theme.formatMetric;
-    return formatter(animal, this.i18n);
+    return formatter(animal);
   }
 
-  protected introKey(theme: ThemeDefinition): ThemeDefinition['introKey'] {
-    return theme.slug === 'tiny' ? this.selectedMeasure().introKey : theme.introKey;
+  protected intro(theme: ThemeDefinition): string {
+    return theme.slug === 'tiny' ? this.selectedMeasure().intro : theme.intro;
   }
 
   protected selectMeasure(measure: TinyMeasure['queryValue']): void {

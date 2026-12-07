@@ -7,7 +7,6 @@ import { TopSearch } from '../animal-model/top-search.model';
 import { AnimalListState } from '../animals-list/animal-list-state';
 import { FavoriteItem, FavoritesService } from '../animals-list/favorites.service';
 import { RecentlyViewedItem, RecentlyViewedService } from '../animals-list/recently-viewed.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { SearchService } from '../animals-list/search.service';
 import { TopSearchDays } from '../animals-list/top-search-window';
@@ -95,7 +94,6 @@ describe('Home', () => {
     options: {
       animals?: Animal[];
       catalogRequest?: Observable<Animal[]>;
-      catalogByLanguage?: (language: string) => Observable<Animal[]>;
       topSearchRequest?: Observable<TopSearch[]>;
       topSearches?: TopSearch[];
       recordRequest?: () => Observable<void>;
@@ -103,10 +101,7 @@ describe('Home', () => {
     } = {},
   ) {
     const animals = options.animals ?? catalogAnimals;
-    const publicAnimals = vi.fn(
-      (language: string) =>
-        options.catalogByLanguage?.(language) ?? options.catalogRequest ?? of(animals),
-    );
+    const publicAnimals = vi.fn(() => options.catalogRequest ?? of(animals));
     const getTop = vi.fn(() => options.topSearchRequest ?? of(options.topSearches ?? topSearches));
     const record = vi.fn(() => options.recordRequest?.() ?? of(undefined));
     const days = signal<TopSearchDays>(30);
@@ -126,16 +121,13 @@ describe('Home', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const router = TestBed.inject(Router);
-    const i18n = TestBed.inject(LanguageService);
     return {
       fixture,
       element: fixture.nativeElement as HTMLElement,
-      publicAnimals,
       getTop,
       record,
       days,
       router,
-      i18n,
     };
   }
 
@@ -373,32 +365,6 @@ describe('Home', () => {
     expect(submit.textContent?.trim()).toBe('Search animals');
   });
 
-  it('refreshes home suggestions when the language changes', async () => {
-    const english = [animal(1, { commonName: 'Gray wolf', scientificName: 'Canis lupus' })];
-    const german = [animal(1, { commonName: 'Grauwolf', scientificName: 'Canis lupus' })];
-    const { fixture, element, publicAnimals, i18n } = await setup({
-      catalogByLanguage: (language) => of(language === 'de' ? german : english),
-    });
-    const input = element.querySelector<HTMLInputElement>('#home-search-input')!;
-    input.focus();
-    input.value = 'gray';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    expect(element.querySelector('[role="option"]')?.textContent).toContain('Gray wolf');
-
-    i18n.setLanguage('de');
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(publicAnimals).toHaveBeenLastCalledWith('de');
-    expect(element.querySelector('[role="option"]')).toBeNull();
-
-    input.value = 'grau';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    expect(element.querySelector('[role="option"]')?.textContent).toContain('Grauwolf');
-    i18n.setLanguage('en');
-  });
-
   it('shows recent and favorite rows only for catalog animals in service order', async () => {
     const recentItems = signal<RecentlyViewedItem[]>([
       { id: 4, commonName: 'Old name' },
@@ -505,27 +471,6 @@ describe('Home', () => {
     fixture.detectChanges();
     expect(catalog.publicAnimals).toHaveBeenCalledTimes(2);
     expect(element.querySelector('.featured')).not.toBeNull();
-  });
-
-  it('keeps featured ids while reloading the catalog for a language change', async () => {
-    const { element, fixture, i18n, publicAnimals } = await setup();
-    const ids = Array.from(element.querySelectorAll('.featured a.animal-card')).map((link) =>
-      link.getAttribute('href'),
-    );
-    i18n.setLanguage('de');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(publicAnimals).toHaveBeenCalledWith('en');
-    expect(publicAnimals).toHaveBeenCalledWith('de');
-    expect(i18n.language()).toBe('de');
-    const updatedElement = fixture.nativeElement as HTMLElement;
-    expect(
-      Array.from(updatedElement.querySelectorAll('.featured a.animal-card')).map((link) =>
-        link.getAttribute('href'),
-      ),
-    ).toEqual(ids);
   });
 
   it('scrolls and focuses a fragment target, clears it, and can repeat the same navigation', async () => {

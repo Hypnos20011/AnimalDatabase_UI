@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { Animal } from '../../animal-model/animal.model';
-import { LanguageService } from '../i18n/language.service';
 import { AnimalSearchBox } from './animal-search-box';
 
 const animals = [
@@ -23,17 +22,6 @@ function keyEvent(key: string): KeyboardEvent {
 }
 
 describe('AnimalSearchBox', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    document.documentElement.lang = '';
-  });
-
-  afterEach(() => {
-    TestBed.inject(LanguageService).setLanguage('en');
-    localStorage.clear();
-    document.documentElement.lang = '';
-  });
-
   async function setup() {
     TestBed.configureTestingModule({ imports: [AnimalSearchBox] });
     const fixture = TestBed.createComponent(AnimalSearchBox);
@@ -79,12 +67,6 @@ describe('AnimalSearchBox', () => {
     expect(element.querySelectorAll('[role="option"]')).toHaveLength(2);
     expect(element.querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe(
       '2 suggestions available',
-    );
-
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(element.querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe(
-      '2 Vorschläge verfügbar',
     );
   });
 

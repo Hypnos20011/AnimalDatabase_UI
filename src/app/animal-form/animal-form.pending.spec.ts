@@ -6,8 +6,6 @@ import { AnimalForm } from './animal-form';
 import { Animal } from '../animal-model/animal.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
-import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
 
 describe('AnimalForm pending submission', () => {
   const animal = {
@@ -56,16 +54,10 @@ describe('AnimalForm pending submission', () => {
       update: vi.fn(() => of(pending)),
       importFromWikipedia: vi.fn(() => of(importData)),
     };
-    const refresh = vi.fn();
     TestBed.configureTestingModule({
       imports: [AnimalForm],
-      providers: [
-        provideRouter([]),
-        { provide: AnimalService, useValue: service },
-        { provide: MissingTranslationCountService, useValue: { refresh } },
-      ],
+      providers: [provideRouter([]), { provide: AnimalService, useValue: service }],
     });
-    const i18n = TestBed.inject(LanguageService);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(AnimalForm);
     if (id) fixture.componentRef.setInput('id', id);
@@ -75,20 +67,17 @@ describe('AnimalForm pending submission', () => {
       form: fixture.componentInstance,
       element: fixture.nativeElement as HTMLElement,
       service,
-      refresh,
       navigate,
-      i18n,
     };
   }
 
   it('shows the pending confirmation without navigating', () => {
-    const { fixture, form, element, navigate, refresh } = setup();
+    const { fixture, form, element, navigate } = setup();
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
     fixture.detectChanges();
 
     expect(navigate).not.toHaveBeenCalled();
-    expect(refresh).toHaveBeenCalledOnce();
     expect(form.saving()).toBe(false);
     expect(element.querySelector('form')).toBeNull();
     expect(element.querySelector('.wiki-import')).toBeNull();
@@ -190,55 +179,51 @@ describe('AnimalForm pending submission', () => {
     expect(form.importMessage()).toBe('');
   });
 
-  it('navigates to the created animal and refreshes the count for an approved create', () => {
-    const { form, navigate, refresh } = setup(of(approved));
+  it('navigates to the created animal after an approved create', () => {
+    const { form, navigate } = setup(of(approved));
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
-    expect(refresh).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledWith(['/animals', 1], { replaceUrl: true });
   });
 
   it.each([undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, '1'])(
-    'falls back to the list and refreshes the count for an unusable create ID (%p)',
+    'falls back to the list for an unusable create ID (%p)',
     (id) => {
       const result = id === undefined ? { status: 'approved' } : { ...approved, id };
-      const { form, navigate, refresh } = setup(of(result as unknown as Animal));
+      const { form, navigate } = setup(of(result as unknown as Animal));
       form.form.controls.commonName.setValue('Okapi');
       form.submit();
-      expect(refresh).toHaveBeenCalledOnce();
       expect(navigate).toHaveBeenCalledWith(['/animals'], { replaceUrl: true });
     },
   );
 
   it('preserves edit navigation even if the response is pending', () => {
-    const { form, service, navigate, refresh } = setup(of(pending), '1');
+    const { form, service, navigate } = setup(of(pending), '1');
     form.submit();
     expect(service.update).toHaveBeenCalledOnce();
-    expect(refresh).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledWith(['/animals', '1'], { replaceUrl: true });
   });
 
-  it('uses the localized access denied message for a 403 instead of the server body', () => {
-    const { fixture, form, element, navigate, i18n } = setup(
+  it('uses the English access denied message for a 403 instead of the server body', () => {
+    const { fixture, form, element, navigate } = setup(
       throwError(() => new HttpErrorResponse({ status: 403, error: 'Server message' })),
     );
-    i18n.setLanguage('de');
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
     fixture.detectChanges();
-    expect(form.error()).toBe(i18n.t('admin.accessDenied'));
+    expect(form.error()).toBe('You do not have permission to perform this action.');
     expect(element.querySelector('.field-error')?.textContent?.trim()).toBe(
-      i18n.t('admin.accessDenied'),
+      'You do not have permission to perform this action.',
     );
     expect(form.saving()).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it('uses the access denied message when an edit is forbidden', () => {
-    const { form, service, navigate, i18n } = setup(of(pending), '1');
+    const { form, service, navigate } = setup(of(pending), '1');
     service.update.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })));
     form.submit();
-    expect(form.error()).toBe(i18n.t('admin.accessDenied'));
+    expect(form.error()).toBe('You do not have permission to perform this action.');
     expect(form.saving()).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
   });

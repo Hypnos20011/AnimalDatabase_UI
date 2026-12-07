@@ -8,8 +8,6 @@ import { Animal } from '../animal-model/animal.model';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { signal } from '@angular/core';
-import { MissingTranslationCountService } from '../shared/missing-translation-count.service';
-import { LanguageService } from '../shared/i18n/language.service';
 
 type DialogShim = { showModal?: () => void; close?: () => void };
 
@@ -120,8 +118,6 @@ describe('AnimalDetail delete confirmation', () => {
 
   it('confirm deletes the animal and goes back to the list', async () => {
     const { service, navigate, settle, query } = await setup(() => of(undefined));
-    const refresh = vi.spyOn(TestBed.inject(MissingTranslationCountService), 'refresh');
-
     query<HTMLButtonElement>('.actions .delete').click();
     await settle();
     query<HTMLButtonElement>('.confirm-delete').click();
@@ -130,7 +126,6 @@ describe('AnimalDetail delete confirmation', () => {
     expect(service.delete).toHaveBeenCalledTimes(1);
     expect(service.delete).toHaveBeenCalledWith(2);
     expect(navigate).toHaveBeenCalledWith(['/animals']);
-    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it('shows a busy Delete button while the request runs', async () => {
@@ -177,7 +172,7 @@ describe('AnimalDetail delete confirmation', () => {
     await settle();
 
     expect(query('[role="alert"]').textContent?.trim()).toBe(
-      TestBed.inject(LanguageService).t('admin.accessDenied'),
+      'You do not have permission to perform this action.',
     );
   });
 });

@@ -1,6 +1,6 @@
-<section class="compare-tray" role="region" [attr.aria-label]="i18n.t('compare.strip')">
+<section class="compare-tray" role="region" aria-label="Compare">
   <div class="compare-tray-content">
-    <strong class="compare-tray-label">{{ i18n.t('compare.strip') }}</strong>
+    <strong class="compare-tray-label">Compare</strong>
     <ul class="compare-tray-items">
       @for (animal of items(); track animal.id) {
         <li>
@@ -23,11 +23,9 @@
     </ul>
     <div class="compare-tray-actions">
       @if (canCompare()) {
-        <a class="btn btn-primary" routerLink="/compare">{{ i18n.t('compare.now') }}</a>
+        <a class="btn btn-primary" routerLink="/compare">Compare now</a>
       }
-      <button type="button" class="pill pill-sm" (click)="compare.clear()">
-        {{ i18n.t('compare.clear') }}
-      </button>
+      <button type="button" class="pill pill-sm" (click)="compare.clear()">Clear</button>
     </div>
   </div>
 </section>

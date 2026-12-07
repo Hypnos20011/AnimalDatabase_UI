@@ -4,7 +4,6 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService } from '../shared/animal.service';
-import { LanguageService } from '../shared/i18n/language.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 
 function okapi(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
@@ -34,16 +33,10 @@ function okapi(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
   } as WikipediaImport;
 }
 
-describe('AnimalForm i18n', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    TestBed.resetTestingModule();
-  });
+describe('AnimalForm English UI', () => {
+  beforeEach(() => TestBed.resetTestingModule());
 
-  afterEach(() => localStorage.clear());
-
-  function setup(language: 'en' | 'de' | 'fr', overrides: Record<string, unknown> = {}) {
-    localStorage.setItem('language', language);
+  function setup(overrides: Record<string, unknown> = {}) {
     const service = {
       getAll: vi.fn(() => of([])),
       create: vi.fn((): Observable<unknown> => of({ id: 5 })),
@@ -63,8 +56,8 @@ describe('AnimalForm i18n', () => {
     return { fixture, form: fixture.componentInstance, element, service };
   }
 
-  it('shows the English labels by default', () => {
-    const { element } = setup('en');
+  it('shows English labels and the empty image preview hint', () => {
+    const { element } = setup();
     expect(element.querySelector('h2')?.textContent).toBe('Add animal');
     expect(element.textContent).toContain('Scientific name');
     expect(element.querySelector('fieldset.images legend')?.textContent).toBe('Pictures');
@@ -74,81 +67,49 @@ describe('AnimalForm i18n', () => {
     expect(element.querySelector('button[type=submit]')?.textContent?.trim()).toBe('Save');
   });
 
-  it('shows German labels, buttons and placeholders', () => {
-    const { element } = setup('de');
-    expect(element.querySelector('h2')?.textContent).toBe('Tier hinzufügen');
-    expect(element.textContent).toContain('Wissenschaftlicher Name');
-    expect(element.textContent).toContain('Lifespan');
-    expect(element.textContent).toContain('Bildnachweis');
-    expect(element.querySelector('.preview-hint')?.textContent?.trim()).toBe(
-      'Noch kein Bild. Wenn Wikipedia keines hat, füge eine Bild-URL von Wikimedia Commons ein.',
-    );
-    expect(element.querySelector('fieldset.images legend')?.textContent).toBe('Bilder');
-    expect(element.querySelector('button[type=submit]')?.textContent?.trim()).toBe('Speichern');
-    expect(element.querySelector('a.btn-secondary')?.textContent).toBe('Abbrechen');
-    const wikiInput = element.querySelector('.wiki-import input') as HTMLInputElement;
-    expect(wikiInput.placeholder).toBe('Tiername, z. B. Schuhschnabel');
-  });
-
-  it('shows the empty image preview hint in French', () => {
-    const { element } = setup('fr');
-
-    expect(element.querySelector('.preview-hint')?.textContent?.trim()).toBe(
-      'Pas encore d’image. Si Wikipédia n’en a pas, colle une URL d’image de Wikimedia Commons.',
-    );
-  });
-
-  it('translates class, IUCN and habitat options but keeps their values', () => {
-    const { element } = setup('de');
+  it('shows English class, IUCN and habitat labels without changing stored values', () => {
+    const { element } = setup();
     const option = (control: string, value: string) =>
       element.querySelector(
         `select[formControlName=${control}] option[value="${value}"]`,
       ) as HTMLOptionElement;
-    expect(option('taxonomicClass', 'mammal').textContent).toBe('Säugetier');
-    expect(option('iucnStatus', 'least concern').textContent).toBe('Nicht gefährdet');
+    expect(option('taxonomicClass', 'mammal').textContent).toBe('Mammal');
+    expect(option('iucnStatus', 'least concern').textContent).toBe('Least concern');
     expect(element.querySelector('.habitat-types legend')?.textContent?.trim()).toBe(
-      'Lebensraumtypen',
+      'Habitat types',
     );
     const habitatLabel = (value: string) =>
       Array.from(element.querySelectorAll<HTMLLabelElement>('.habitat-type-option'))
         .find((label) => label.querySelector('input')?.value === value)
         ?.textContent?.trim();
-    expect(habitatLabel('deep sea')).toBe('Tiefsee');
-    expect(habitatLabel('savanna')).toBe('Savanne');
+    expect(habitatLabel('deep sea')).toBe('Deep sea');
+    expect(habitatLabel('savanna')).toBe('Savanna');
     expect(element.querySelector('.habitat-types input[value=""]')).toBeNull();
-    expect(TestBed.inject(LanguageService).tValue('habitat', 'savanna')).toBe('Savanne');
   });
 
-  it('shows general validation errors in German and measurement errors in English', () => {
-    const { fixture, form, element } = setup('de');
+  it('shows English validation messages and rejects a reversed measurement range', () => {
+    const { fixture, form, element } = setup();
     form.form.controls.commonName.setValue('');
     form.form.patchValue({ weightMin: 10, weightMax: 5, lifespanMax: 2.5 });
     form.submit();
     fixture.detectChanges();
     const text = element.textContent ?? '';
-    expect(text).toContain('Der Name ist ein Pflichtfeld.');
+    expect(text).toContain('Common name is required.');
     expect(text).toContain('Enter a valid range; the minimum must not exceed the maximum.');
     expect(form.form.controls.lifespanMax.valid).toBe(true);
   });
 
-  it('switches labels right after the language changes', () => {
-    const { fixture, element } = setup('en');
-    TestBed.inject(LanguageService).setLanguage('de');
-    fixture.detectChanges();
-    expect(element.querySelector('h2')?.textContent).toBe('Tier hinzufügen');
-  });
-
-  it('reports a Wikipedia fill in German with plural counts', () => {
-    const { form } = setup('de');
+  it('reports a Wikipedia fill in English with plural counts', () => {
+    const { form } = setup();
     form.wikiUrl.set('Okapi');
     form.importFromWikipedia();
     expect(form.importMessage()).toBe(
-      '2 Felder aus Wikipedia ausgefüllt. Bitte vor dem Speichern prüfen.',
+      'Filled in 2 fields from Wikipedia. Check them before saving.',
     );
   });
 
   it('uses the singular for one filled field', () => {
-    const { form } = setup('en', {
+    const { form } = setup({
       importFromWikipedia: vi.fn(() => of(okapi({ scientificName: null }))),
     });
     form.wikiUrl.set('Okapi');
@@ -156,8 +117,8 @@ describe('AnimalForm i18n', () => {
     expect(form.importMessage()).toBe('Filled in 1 field from Wikipedia. Check it before saving.');
   });
 
-  it('localizes the rate limit message', () => {
-    const { form } = setup('de', {
+  it('reports rate limits in English', () => {
+    const { form } = setup({
       importFromWikipedia: vi.fn(() =>
         throwError(
           () =>
@@ -170,30 +131,11 @@ describe('AnimalForm i18n', () => {
     });
     form.wikiUrl.set('Okapi');
     form.importFromWikipedia();
-    expect(form.importError()).toBe(
-      'Zu viele Abfragen. Bitte in 20 Sekunden noch einmal versuchen.',
-    );
+    expect(form.importError()).toBe('Too many lookups. Try again in 20 seconds.');
   });
 
-  it('does not render manual translation fields or a translate action', () => {
-    const { element } = setup('de');
-
-    expect(element.querySelector('[formControlName="commonNameDe"]')).toBeNull();
-    expect(element.querySelector('[formControlName="commonNameFr"]')).toBeNull();
-    expect(element.textContent).not.toContain('Ins Deutsche und Französische übersetzen');
-  });
-
-  it('localizes the save fallback error', () => {
-    const { form } = setup('de', {
-      create: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 500 }))),
-    });
-    form.form.controls.commonName.setValue('Okapi');
-    form.submit();
-    expect(form.error()).toBe('Das Tier konnte nicht gespeichert werden');
-  });
-
-  it('saves an unspecified image without a generated caption in German', () => {
-    const { form, service } = setup('de');
+  it('saves an unspecified image without a generated caption', () => {
+    const { form, service } = setup();
     form.form.controls.commonName.setValue('Okapi');
     form.imageRows.at(0).get('url')?.setValue('https://upload.wikimedia.org/okapi.jpg');
     form.submit();
@@ -202,5 +144,14 @@ describe('AnimalForm i18n', () => {
         images: [expect.objectContaining({ kind: 'unspecified', caption: null })],
       }),
     );
+  });
+
+  it('does not render translation controls or actions', () => {
+    const { form, element } = setup();
+
+    expect(Object.keys(form.form.controls)).not.toContain('commonNameDe');
+    expect(Object.keys(form.form.controls)).not.toContain('commonNameFr');
+    expect(element.querySelector('.translation-actions')).toBeNull();
+    expect(element.querySelector('.translation-texts')).toBeNull();
   });
 });

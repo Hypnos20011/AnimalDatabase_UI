@@ -17,17 +17,17 @@ export interface TopSearchCard {
   rank: number;
 }
 
-export function classCounts(animals: readonly Animal[], language: string): HomeCount[] {
+export function classCounts(animals: readonly Animal[]): HomeCount[] {
   const counts = countValues(animals, (animal) => {
     const value = animal.taxonomicClass?.trim();
     return value ? [value] : [];
   });
-  return counts.sort((left, right) => left.value.localeCompare(right.value, language));
+  return counts.sort((left, right) => left.value.localeCompare(right.value, 'en'));
 }
 
-export function habitatCounts(animals: readonly Animal[], language: string): HomeCount[] {
+export function habitatCounts(animals: readonly Animal[]): HomeCount[] {
   const counts = countValues(animals, (animal) => [...new Set(animal.habitatTypes ?? [])]);
-  return counts.sort((left, right) => left.value.localeCompare(right.value, language));
+  return counts.sort((left, right) => left.value.localeCompare(right.value, 'en'));
 }
 
 export function mapTopSearchCards(
