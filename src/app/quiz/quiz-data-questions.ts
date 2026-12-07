@@ -15,7 +15,6 @@ const DATA_QUESTION_TYPES = [
   'weight-max',
   'weight-min',
   'lifespan-max',
-  'lifespan-min',
   'iucn',
   'habitat',
   'class',
@@ -34,7 +33,7 @@ type AnimalClass = (typeof ANIMAL_CLASSES)[number];
 type IucnTarget =
   'least concern' | 'near threatened' | 'vulnerable' | 'endangered' | 'critically endangered';
 type NumericQuestionType =
-  'length-max' | 'length-min' | 'weight-max' | 'weight-min' | 'lifespan-max' | 'lifespan-min';
+  'length-max' | 'length-min' | 'weight-max' | 'weight-min' | 'lifespan-max';
 type NumericValueKey =
   | 'lengthMmMin'
   | 'lengthMmMax'
@@ -150,13 +149,6 @@ const NUMERIC_QUESTION_SPECS: Record<NumericQuestionType, NumericQuestionSpec> =
     direction: 'max',
     text: 'Which of these animals lives the longest?',
   },
-  'lifespan-min': {
-    minKey: 'lifespanMonthsMin',
-    maxKey: 'lifespanMonthsMax',
-    kind: 'lifespan',
-    direction: 'min',
-    text: 'Which of these animals lives the shortest?',
-  },
 };
 
 const FAMILY_ORDER = ['size', 'lifespan', 'iucn', 'habitat', 'class'] as const;
@@ -233,7 +225,7 @@ function questionFamily(type: DataQuestionType): DataQuestionFamily {
     type === 'weight-min'
   )
     return 'size';
-  if (type === 'lifespan-max' || type === 'lifespan-min') return 'lifespan';
+  if (type === 'lifespan-max') return 'lifespan';
   return type;
 }
 

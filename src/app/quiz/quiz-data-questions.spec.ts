@@ -11,7 +11,7 @@ import {
 import type { QuizRound } from './quiz';
 
 type NumericQuestionType =
-  'length-max' | 'length-min' | 'weight-max' | 'weight-min' | 'lifespan-max' | 'lifespan-min';
+  'length-max' | 'length-min' | 'weight-max' | 'weight-min' | 'lifespan-max';
 type NumericKey =
   | 'lengthMmMin'
   | 'lengthMmMax'
@@ -37,7 +37,6 @@ const NUMERIC_KEYS: Record<NumericQuestionType, readonly [NumericKey, NumericKey
   'weight-max': ['weightGramsMin', 'weightGramsMax'],
   'weight-min': ['weightGramsMin', 'weightGramsMax'],
   'lifespan-max': ['lifespanMonthsMin', 'lifespanMonthsMax'],
-  'lifespan-min': ['lifespanMonthsMin', 'lifespanMonthsMax'],
 };
 
 function animal(id: number, commonName: string, values: Partial<Animal> = {}): Animal {
@@ -129,13 +128,13 @@ describe('quiz data question helpers', () => {
     ]);
     expect(dataWinners('weight-max', null, maxOnly).map((item) => item.id)).toEqual([1]);
 
-    const shortestLifespan = numericPool('lifespan-min', [
-      [1, 2],
-      [10, 12],
-      [20, 25],
-      [40, 50],
+    const longestLifespan = numericPool('lifespan-max', [
+      [null, 100],
+      [null, 40],
+      [null, 20],
+      [null, 10],
     ]);
-    expect(dataWinners('lifespan-min', null, shortestLifespan).map((item) => item.id)).toEqual([1]);
+    expect(dataWinners('lifespan-max', null, longestLifespan).map((item) => item.id)).toEqual([1]);
 
     const invalidRanges: readonly (readonly [number | null, number | null])[] = [
       [1, null],
@@ -284,7 +283,7 @@ describe('quiz data question helpers', () => {
     expect(round?.choices.filter((choice) => choice.taxonomicClass === 'mammal')).toHaveLength(3);
   });
 
-  it('alternates size and lifespan direction when the opposite direction is feasible', () => {
+  it('alternates size direction when the opposite direction is feasible', () => {
     const lengthPool = numericPool('length-max', [
       [1, 2],
       [10, 12],
@@ -295,16 +294,6 @@ describe('quiz data question helpers', () => {
     expect(dataWinners('length-max', null, lengthPool)).toHaveLength(1);
     expect(buildDataRound(lengthPool, () => 0, new Set(), 'length-max')?.data?.type).toBe(
       'length-min',
-    );
-
-    const lifespanPool = numericPool('lifespan-max', [
-      [1, 2],
-      [10, 12],
-      [20, 25],
-      [40, 50],
-    ]);
-    expect(buildDataRound(lifespanPool, () => 0, new Set(), 'lifespan-max')?.data?.type).toBe(
-      'lifespan-min',
     );
   });
 
@@ -336,7 +325,6 @@ describe('quiz data question helpers', () => {
       [{ type: 'weight-max', target: null }, 'Which of these animals is the heaviest?'],
       [{ type: 'weight-min', target: null }, 'Which of these animals is the lightest?'],
       [{ type: 'lifespan-max', target: null }, 'Which of these animals lives the longest?'],
-      [{ type: 'lifespan-min', target: null }, 'Which of these animals lives the shortest?'],
       [
         { type: 'iucn', target: 'critically endangered' },
         'Which of these animals is listed as Critically endangered on the IUCN Red List?',
@@ -418,6 +406,14 @@ describe('quiz data question helpers', () => {
     for (const [question, choices, expected] of questionCases) {
       expect(dataRevealText(roundFor(question, choices))).toBe(expected);
     }
+  });
+
+  it('does not support shortest-lifespan questions', () => {
+    const unsupportedQuestion = {
+      type: 'lifespan-min',
+      target: null,
+    } as unknown as Parameters<typeof dataQuestionText>[0];
+    expect(dataQuestionText(unsupportedQuestion)).toBe('');
   });
 
   it('produces only rounds with one independently valid answer across seeded messy pools', () => {
@@ -566,14 +562,7 @@ function independentlyCorrectChoices(round: QuizRound): Animal[] {
   const category = (value: string | null | undefined) => value?.trim().toLowerCase() ?? '';
 
   if (
-    [
-      'length-max',
-      'length-min',
-      'weight-max',
-      'weight-min',
-      'lifespan-max',
-      'lifespan-min',
-    ].includes(question.type)
+    ['length-max', 'length-min', 'weight-max', 'weight-min', 'lifespan-max'].includes(question.type)
   ) {
     const [minKey, maxKey] = NUMERIC_KEYS[question.type as NumericQuestionType];
     const interval = (animal: Animal) => {
