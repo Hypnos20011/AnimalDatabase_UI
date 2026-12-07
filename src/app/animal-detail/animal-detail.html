@@ -231,19 +231,18 @@
                   <dt>Habitat types</dt>
                   <dd>
                     @if (habitatTypes.length) {
-                      <div class="habitat-chips">
-                        @for (type of habitatTypes; track type; let last = $last) {
-                          <a
-                            class="habitat-chip pill pill-sm"
-                            [routerLink]="['/animals']"
-                            [queryParams]="{ habitat: type }"
-                            >{{ displayLabel('habitat', type) }}</a
-                          >
-                          @if (!last) {
-                            <span>, </span>
-                          }
+                      <ul class="habitat-chips">
+                        @for (type of habitatTypes; track type) {
+                          <li>
+                            <a
+                              class="habitat-chip pill pill-sm"
+                              [routerLink]="['/animals']"
+                              [queryParams]="{ habitat: type }"
+                              >{{ displayLabel('habitat', type) }}</a
+                            >
+                          </li>
                         }
-                      </div>
+                      </ul>
                     } @else {
                       {{ emptyStatText }}
                     }

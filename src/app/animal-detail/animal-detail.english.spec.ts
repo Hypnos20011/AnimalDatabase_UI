@@ -249,8 +249,12 @@ describe('AnimalDetail English UI', () => {
     const habitatFact = Array.from(element.querySelectorAll('.facts .fact')).find(
       (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Habitat types',
     );
+    const habitatList = habitatFact!.querySelector('ul.habitat-chips');
+    expect(habitatList).not.toBeNull();
+    expect(habitatList!.textContent).not.toContain(',');
+    expect(habitatList!.querySelectorAll('li')).toHaveLength(2);
     expect(
-      Array.from(habitatFact!.querySelectorAll('.habitat-chip')).map((chip) =>
+      Array.from(habitatList!.querySelectorAll('.habitat-chip')).map((chip) =>
         chip.textContent!.trim(),
       ),
     ).toEqual(['Ocean', 'Freshwater']);

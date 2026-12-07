@@ -139,6 +139,26 @@ describe('AnimalsList favorites', () => {
     expect(star('Axolotl').textContent!.trim()).toBe('☆');
   });
 
+  it('uses plain icon controls in card and compact views', async () => {
+    const { fixture, element } = await setup();
+    const expectPlainIcons = () => {
+      const buttons = Array.from(
+        element.querySelectorAll<HTMLButtonElement>('.tile-actions button'),
+      );
+      expect(buttons.length).toBeGreaterThan(0);
+      for (const button of buttons) {
+        expect(button.classList).toContain('icon-button');
+        expect(button.classList).not.toContain('pill');
+      }
+    };
+
+    expectPlainIcons();
+
+    fixture.componentInstance.listView.set('compact');
+    fixture.detectChanges();
+    expectPlainIcons();
+  });
+
   it('shows only favorites when the favorites chip is on', async () => {
     const { fixture, chip, rowNames } = await setup({
       seed: [favorite(3, 'Tapir', '2026-11-01T10:00:00.000Z')],

@@ -126,6 +126,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .stat-habitats .habitat-chips {
@@ -205,6 +208,22 @@
 
 .detail-actions {
   margin-top: 1.5rem;
+}
+
+.print-action {
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.print-action:hover:not(:disabled) {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.print-action:active:not(:disabled) {
+  background: transparent;
+  color: var(--color-accent);
 }
 
 .favorite-heart {
