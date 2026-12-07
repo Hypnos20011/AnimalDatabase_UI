@@ -73,6 +73,8 @@ describe('AnimalDetail print button', () => {
     expect(toggles[2].classList).toContain('favorite-toggle');
     expect(toggles[3]).toBe(button());
     expect(button().getAttribute('type')).toBe('button');
+    expect(button().classList).toContain('icon-button');
+    expect(button().classList).not.toContain('pill');
     expect(button().getAttribute('aria-label')).toBe('Print Okapi');
     expect(button().getAttribute('title')).toBe('Print Okapi');
   });
