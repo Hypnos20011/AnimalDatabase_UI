@@ -28,6 +28,14 @@ import {
 } from './quiz-share';
 import { QUIZ_FACT_LIST, QuizFact } from './quiz-facts';
 import { viennaDateKey } from '../shared/vienna-date';
+import {
+  buildDataRound,
+  dataQuestionKey,
+  dataQuestionText,
+  dataRevealText as buildDataRevealText,
+  DataQuestion,
+  DataQuestionType,
+} from './quiz-data-questions';
 
 export const QUIZ_CHOICES = 4;
 
@@ -53,11 +61,12 @@ export const QUIZ_FACTS = new InjectionToken<readonly QuizFact[]>('QUIZ_FACTS', 
   factory: () => QUIZ_FACT_LIST,
 });
 
-export type QuizRoundKind = 'fact' | 'photo';
+export type QuizRoundKind = 'fact' | 'photo' | 'data';
 
 export interface QuizRound {
   kind: QuizRoundKind;
   fact: QuizFact | null;
+  data: DataQuestion | null;
   answer: Animal;
   choices: Animal[];
 }
@@ -319,6 +328,7 @@ export function buildFactRound(
   return {
     kind: 'fact',
     fact: picked.fact,
+    data: null,
     answer: picked.answer,
     choices,
   };
@@ -334,7 +344,7 @@ function photoRoundForAnswer(
   const choices = pickChoices(answer, named, random);
   if (!choices) return null;
   const fact = linkedFacts(facts, named).find((item) => item.answer.id === answer.id)?.fact ?? null;
-  return { kind: 'photo', fact, answer, choices };
+  return { kind: 'photo', fact, data: null, answer, choices };
 }
 
 export function buildPhotoRound(
@@ -362,10 +372,30 @@ export function buildRoundPlan(
   if (new Set(named.map(nameKey)).size < QUIZ_CHOICES) return [];
   const plan: QuizRound[] = [];
   const used = new Set<number>();
+  const usedDataQuestions = new Set<string>();
+  let previousDataType: DataQuestionType | undefined;
   const factsWithAnswers = linkedFacts(facts, named);
   const candidates = (kind: QuizRoundKind) =>
     kind === 'fact' ? factsWithAnswers.map((item) => item.answer) : named.filter(hasPhoto);
   for (let slot = 0; slot < count && plan.length < count; slot++) {
+    if (slot % 3 === 2) {
+      const dataRound = buildDataRound(
+        named,
+        random,
+        new Set([...avoid, ...used]),
+        previousDataType,
+        { usedAnswerIds: used, usedQuestions: usedDataQuestions },
+      );
+      if (dataRound) {
+        plan.push(dataRound);
+        used.add(dataRound.answer.id);
+        if (dataRound.data) {
+          previousDataType = dataRound.data.type;
+          usedDataQuestions.add(dataQuestionKey(dataRound.data));
+        }
+        continue;
+      }
+    }
     const wanted: QuizRoundKind = slot % 2 === 0 ? 'fact' : 'photo';
     const build = (kind: QuizRoundKind) => {
       const available = candidates(kind).filter((animal) => !used.has(animal.id));
@@ -534,7 +564,13 @@ export class Quiz {
     const answer = byId.get(round.answer.id);
     const choices = round.choices.map((choice) => byId.get(choice.id));
     if (!answer || choices.some((choice) => !choice)) return null;
-    return { kind: round.kind, fact: round.fact, answer, choices: choices as Animal[] };
+    return {
+      kind: round.kind,
+      fact: round.fact,
+      data: round.data,
+      answer,
+      choices: choices as Animal[],
+    };
   }
 
   private refreshPlan(): boolean {
@@ -822,7 +858,12 @@ export class Quiz {
 
   questionText(round: QuizRound): string {
     if (round.kind === 'photo') return 'Which animal is this?';
+    if (round.kind === 'data' && round.data) return dataQuestionText(round.data);
     return round.fact?.question ?? '';
+  }
+
+  dataRevealText(round: QuizRound): string {
+    return buildDataRevealText(round);
   }
 
   photoAlt(round: QuizRound): string {
