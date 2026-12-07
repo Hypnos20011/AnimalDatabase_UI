@@ -69,72 +69,55 @@ describe('AnimalsList favorites', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const section = () => element.querySelector<HTMLElement>('section.favorites');
-    const links = () =>
-      Array.from(element.querySelectorAll<HTMLAnchorElement>('a.favorite-link')).map((link) => ({
-        text: link.textContent!.trim(),
-        href: link.getAttribute('href'),
-      }));
     const rowNames = () =>
-      Array.from(element.querySelectorAll('.row .name')).map((name) => name.textContent!.trim());
+      Array.from(element.querySelectorAll('.list-tile .card-name')).map((name) =>
+        name.textContent!.trim(),
+      );
     const star = (name: string) =>
-      Array.from(element.querySelectorAll<HTMLLIElement>('li.row'))
-        .find((row) => row.querySelector('.name')!.textContent!.trim() === name)!
-        .querySelector<HTMLButtonElement>('button.favorite-toggle')!;
+      Array.from(element.querySelectorAll<HTMLLIElement>('.list-tile'))
+        .find((tile) => tile.querySelector('.card-name')!.textContent!.trim() === name)!
+        .querySelector<HTMLButtonElement>('.favorite-toggle')!;
     const chip = () => element.querySelector<HTMLButtonElement>('button.favorites-chip')!;
     const favorites = TestBed.inject(FavoritesService);
-    return { fixture, element, section, links, rowNames, star, chip, favorites };
+    return { fixture, element, rowNames, star, chip, favorites };
   }
 
-  it('shows the empty favorites message when nothing is starred', async () => {
-    const { section, links } = await setup();
+  it('shows the favorites empty state when the favorites-only filter has no matches', async () => {
+    const { fixture, element, chip, rowNames } = await setup();
+    chip().click();
+    fixture.detectChanges();
 
-    expect(section()!.querySelector('h3')!.textContent).toContain('Favorites');
-    expect(section()!.querySelector('.favorites-empty')!.textContent).toContain(
-      'No favorites yet.',
-    );
-    expect(links()).toEqual([]);
-  });
-
-  it('lists favorites most recently starred first with current names', async () => {
-    const { links } = await setup({
-      seed: [
-        favorite(1, 'Old Okapi name', '2026-11-01T10:00:00.000Z'),
-        favorite(3, 'Tapir', '2026-11-04T10:00:00.000Z'),
-      ],
-    });
-
-    expect(links()).toEqual([
-      { text: 'Tapir', href: '/animals/3' },
-      { text: 'Okapi', href: '/animals/1' },
-    ]);
+    expect(element.querySelector('.list-empty')!.textContent).toContain('No favorites yet.');
+    expect(rowNames()).toEqual([]);
   });
 
   it('hides missing favorites without deleting stored entries', async () => {
-    const { links, favorites } = await setup({
+    const { fixture, chip, rowNames, favorites } = await setup({
       seed: [
         favorite(1, 'Okapi', '2026-11-01T10:00:00.000Z'),
         favorite(99, 'Ghost', '2026-11-02T10:00:00.000Z'),
       ],
     });
+    chip().click();
+    fixture.detectChanges();
 
-    expect(links()).toEqual([{ text: 'Okapi', href: '/animals/1' }]);
+    expect(rowNames()).toEqual(['Okapi']);
     expect(favorites.favorites().map((item) => item.id)).toEqual([99, 1]);
     expect(JSON.parse(localStorage.getItem(FAVORITES_STORAGE)!)).toHaveLength(2);
   });
 
   it('keeps stored favorites when the animals fail to load', async () => {
-    const { section, favorites } = await setup({
+    const { element, favorites } = await setup({
       fail: true,
       seed: [favorite(1, 'Okapi', '2026-11-01T10:00:00.000Z')],
     });
 
-    expect(section()).toBeNull();
+    expect(element.querySelector('.list-error')).not.toBeNull();
     expect(favorites.favorites()).toHaveLength(1);
   });
 
   it('stars and unstars an animal from its row', async () => {
-    const { fixture, star, links, favorites } = await setup();
+    const { fixture, star, favorites } = await setup();
     const button = star('Axolotl');
 
     expect(button.getAttribute('aria-pressed')).toBe('false');
@@ -148,7 +131,6 @@ describe('AnimalsList favorites', () => {
     expect(star('Axolotl').getAttribute('aria-pressed')).toBe('true');
     expect(star('Axolotl').getAttribute('aria-label')).toBe('Remove Axolotl from favorites');
     expect(star('Axolotl').textContent!.trim()).toBe('★');
-    expect(links()).toEqual([{ text: 'Axolotl', href: '/animals/2' }]);
 
     star('Axolotl').click();
     fixture.detectChanges();
@@ -181,7 +163,7 @@ describe('AnimalsList favorites', () => {
     chip().click();
     fixture.detectChanges();
 
-    element.querySelector<HTMLButtonElement>('.filter-bar button.clear')!.click();
+    element.querySelector<HTMLButtonElement>('.active-filters button.clear')!.click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.favoritesOnly()).toBe(false);
@@ -191,13 +173,12 @@ describe('AnimalsList favorites', () => {
 
   it('shows German favorites texts', async () => {
     localStorage.setItem('language', 'de');
-    const { section, chip, star } = await setup();
+    const { fixture, element, chip, star } = await setup();
 
-    expect(section()!.querySelector('h3')!.textContent).toContain('Favoriten');
-    expect(section()!.querySelector('.favorites-empty')!.textContent).toContain(
-      'Noch keine Favoriten.',
-    );
     expect(chip().textContent!.trim()).toBe('Nur Favoriten');
     expect(star('Okapi').getAttribute('aria-label')).toBe('Okapi zu Favoriten hinzufügen');
+    chip().click();
+    fixture.detectChanges();
+    expect(element.querySelector('.list-empty')!.textContent).toContain('Noch keine Favoriten.');
   });
 });

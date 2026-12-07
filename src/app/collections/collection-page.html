@@ -45,40 +45,13 @@
         <ol class="collection-list">
           @for (animal of themeAnimals(); track animal.id; let index = $index) {
             <li>
-              <a
-                class="collection-row"
-                [class.has-rank]="hasRank(theme)"
-                [routerLink]="['/animals', animal.id]"
-              >
-                @if (hasRank(theme)) {
-                  <span class="collection-rank" aria-hidden="true">{{ index + 1 }}</span>
-                }
-                <span class="collection-thumbnail">
-                  @if (animal.thumbnailUrl && !imageFailed(animal.id)) {
-                    <img
-                      [src]="animal.thumbnailUrl"
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      (error)="onImageError(animal.id)"
-                    />
-                  } @else {
-                    <span class="collection-placeholder" aria-hidden="true"></span>
-                  }
-                </span>
-                <span class="collection-copy">
-                  <span class="collection-name">{{ animal.commonName }}</span>
-                  @if (animal.scientificName) {
-                    <em class="collection-scientific">{{ animal.scientificName }}</em>
-                  }
-                </span>
-                <span
-                  class="collection-stat"
-                  [class.status]="status(animal, theme)"
-                  [attr.data-status]="status(animal, theme)"
-                  >{{ formatMetric(animal, theme) }}</span
-                >
-              </a>
+              <app-animal-row
+                [animal]="animal"
+                [rank]="hasRank(theme) ? index + 1 : null"
+                [stat]="formatMetric(animal, theme)"
+                [statStatus]="status(animal, theme)"
+                [subtitle]="animal.scientificName"
+              />
             </li>
           }
         </ol>

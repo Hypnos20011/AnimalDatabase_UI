@@ -1,0 +1,130 @@
+<div class="modal-backdrop" (click)="close.emit()">
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="filters-title"
+    (click)="$event.stopPropagation()"
+    (keydown)="onDialogKeydown($event)"
+  >
+    <div class="modal-header">
+      <h3 id="filters-title">{{ i18n.t('list.filters') }}</h3>
+      <button
+        #closeButton
+        type="button"
+        class="close icon-button"
+        [attr.aria-label]="i18n.t('list.close')"
+        (click)="close.emit()"
+      >
+        &times;
+      </button>
+    </div>
+    <div class="filters">
+      <div class="filter-chips">
+        <span class="chip-label">{{ i18n.t('list.filter.class') }}</span>
+        @for (value of classes(); track value) {
+          <button
+            type="button"
+            class="pill pill-sm"
+            [attr.aria-pressed]="isClassActive(value)"
+            (click)="toggleClass(value)"
+          >
+            {{ i18n.tValue('class', value) }}
+          </button>
+        }
+      </div>
+
+      <div class="filter-chips">
+        <span class="chip-label">{{ i18n.t('list.filter.status') }}</span>
+        @for (status of statuses(); track status) {
+          <button
+            type="button"
+            class="pill pill-sm"
+            [attr.aria-pressed]="isStatusActive(status)"
+            (click)="toggleStatus(status)"
+          >
+            {{ i18n.tValue('iucn', status) }} · {{ statusCount(status) }}
+          </button>
+        }
+      </div>
+
+      <div class="filter-chips">
+        <span class="chip-label">{{ i18n.t('list.filter.habitat') }}</span>
+        @for (habitat of habitats(); track habitat) {
+          <button
+            type="button"
+            class="pill pill-sm"
+            [attr.aria-pressed]="isHabitatActive(habitat)"
+            (click)="toggleHabitat(habitat)"
+          >
+            {{ i18n.tValue('habitat', habitat) }} · {{ habitatCount(habitat) }}
+          </button>
+        }
+      </div>
+
+      <div class="filter-chips">
+        <span class="chip-label">{{ i18n.t('list.filter.type') }}</span>
+        <button
+          type="button"
+          class="pill pill-sm"
+          [attr.aria-pressed]="state.filterType() === 'wild'"
+          (click)="toggleType()"
+        >
+          {{ i18n.t('list.filter.wildOnly') }}
+        </button>
+      </div>
+
+      <div class="filter-ranges">
+        <span class="chip-label">{{ i18n.t('list.filter.length') }}</span>
+        <input
+          type="number"
+          class="control-soft"
+          min="0"
+          step="0.1"
+          [placeholder]="i18n.t('list.filter.from')"
+          [value]="state.lengthFrom() ?? ''"
+          (input)="state.lengthFrom.set(toNumber($any($event.target).value))"
+        />
+        <input
+          type="number"
+          class="control-soft"
+          min="0"
+          step="0.1"
+          [placeholder]="i18n.t('list.filter.to')"
+          [value]="state.lengthTo() ?? ''"
+          (input)="state.lengthTo.set(toNumber($any($event.target).value))"
+        />
+      </div>
+
+      <div class="filter-ranges">
+        <span class="chip-label">{{ i18n.t('list.filter.weight') }}</span>
+        <input
+          type="number"
+          class="control-soft"
+          min="0"
+          step="0.1"
+          [placeholder]="i18n.t('list.filter.from')"
+          [value]="state.weightFrom() ?? ''"
+          (input)="state.weightFrom.set(toNumber($any($event.target).value))"
+        />
+        <input
+          type="number"
+          class="control-soft"
+          min="0"
+          step="0.1"
+          [placeholder]="i18n.t('list.filter.to')"
+          [value]="state.weightTo() ?? ''"
+          (input)="state.weightTo.set(toNumber($any($event.target).value))"
+        />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="pill pill-sm" (click)="clearAll.emit()">
+        {{ i18n.t('list.clearAll') }}
+      </button>
+      <button type="button" class="apply btn btn-primary" (click)="close.emit()">
+        {{ showAnimalsLabel() }}
+      </button>
+    </div>
+  </div>
+</div>

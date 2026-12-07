@@ -12,6 +12,7 @@ import { Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { AnimalRow } from '../shared/animal-row/animal-row';
 import { LanguageService } from '../shared/i18n/language.service';
 import {
   ThemeDefinition,
@@ -23,7 +24,7 @@ import {
 
 @Component({
   selector: 'app-collection-page',
-  imports: [RouterLink],
+  imports: [RouterLink, AnimalRow],
   templateUrl: './collection-page.html',
   styleUrl: './collection-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

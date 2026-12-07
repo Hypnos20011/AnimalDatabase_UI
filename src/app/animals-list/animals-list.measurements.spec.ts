@@ -183,7 +183,7 @@ describe('AnimalsList canonical measurements', () => {
     list.clearAll();
     setInput(root, 0, '10');
     setInput(root, 2, '1');
-    list.toggleHabitats('forest');
+    list.selectedHabitats.set(new Set(['forest']));
     expect(names(list.filteredAnimals())).toEqual(['Boundary', 'Range']);
     expect(list.activeFilterCount()).toBe(3);
     fixture.detectChanges();
@@ -206,7 +206,7 @@ describe('AnimalsList canonical measurements', () => {
 
     setInput(root, 0, '10');
     setInput(root, 2, '1');
-    list.toggleType();
+    list.filterType.set('wild');
     list.onSortChange('weight-desc');
     expect(names(list.sortedAnimals())).toEqual(['Range', 'Boundary', 'Max', 'Min']);
     list.query.set('boundary');

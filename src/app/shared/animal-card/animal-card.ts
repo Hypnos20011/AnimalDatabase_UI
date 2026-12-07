@@ -30,6 +30,8 @@ export class AnimalCard {
   readonly badgeStatus = input<string | null>(null);
   readonly rank = input<number | null>(null);
   readonly size = input<AnimalCardSize>('row');
+  readonly subtitle = input<string | null>(null);
+  readonly lift = input(true);
   readonly kicker = input<string | null>(null);
   readonly readMore = input<string | null>(null);
 

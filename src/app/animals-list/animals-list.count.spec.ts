@@ -35,7 +35,7 @@ function animal(id: number, commonName: string): Animal {
 }
 
 describe('AnimalsList filter button count', () => {
-  async function buttonText(animals: Animal[]) {
+  async function render(animals: Animal[]) {
     TestBed.configureTestingModule({
       imports: [AnimalsList],
       providers: [
@@ -47,6 +47,14 @@ describe('AnimalsList filter button count', () => {
     });
     TestBed.inject(LanguageService).setLanguage('en');
     const fixture = TestBed.createComponent(AnimalsList);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  async function buttonText(animals: Animal[]) {
+    const fixture = await render(animals);
     fixture.componentInstance.filtersOpen.set(true);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -54,6 +62,12 @@ describe('AnimalsList filter button count', () => {
     const button = (fixture.nativeElement as HTMLElement).querySelector('.apply')!;
     return button.textContent!.trim();
   }
+
+  it('does not add a nested main landmark', async () => {
+    const fixture = await render([animal(1, 'Okapi')]);
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('main')).toBeNull();
+  });
 
   it('says animal for one result', async () => {
     expect(await buttonText([animal(1, 'Okapi')])).toBe('Show 1 animal');

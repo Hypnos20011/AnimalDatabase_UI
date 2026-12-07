@@ -141,7 +141,7 @@ describe('AnimalsList habitat filter', () => {
 
   it('hides animals with no habitat types after a habitat is selected', async () => {
     const fixture = await setup();
-    fixture.componentInstance.toggleHabitats('ocean');
+    fixture.componentInstance.selectedHabitats.set(new Set(['ocean']));
 
     expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
       'Okapi',
@@ -185,8 +185,7 @@ describe('AnimalsList habitat filter', () => {
   it('combines several selected habitats', async () => {
     const fixture = await setup();
     const component = fixture.componentInstance;
-    component.toggleHabitats('forest');
-    component.toggleHabitats('deep sea');
+    component.selectedHabitats.set(new Set(['forest', 'deep sea']));
     expect(
       component
         .filteredAnimals()
@@ -195,27 +194,27 @@ describe('AnimalsList habitat filter', () => {
     ).toEqual([1, 2, 4]);
   });
 
-  it('removes a habitat when toggled twice', async () => {
+  it('removes a habitat when its active filter is removed', async () => {
     const fixture = await setup();
     const component = fixture.componentInstance;
-    component.toggleHabitats('forest');
-    component.toggleHabitats('forest');
-    expect(component.isHabitatsActive('forest')).toBe(false);
+    component.selectedHabitats.set(new Set(['forest']));
+    const filter = component.activeFilters().find((item) => item.type === 'habitat')!;
+    component.removeFilter(filter);
+    expect(component.selectedHabitats().has('forest')).toBe(false);
     expect(component.filteredAnimals().length).toBe(6);
   });
 
   it('counts selected habitats in the active filter count', async () => {
     const fixture = await setup();
     const component = fixture.componentInstance;
-    component.toggleHabitats('forest');
-    component.toggleHabitats('grassland');
+    component.selectedHabitats.set(new Set(['forest', 'grassland']));
     expect(component.activeFilterCount()).toBe(2);
   });
 
   it('clears the habitat selection with clear all', async () => {
     const fixture = await setup();
     const component = fixture.componentInstance;
-    component.toggleHabitats('forest');
+    component.selectedHabitats.set(new Set(['forest']));
     component.clearAll();
     expect(component.selectedHabitats().size).toBe(0);
     expect(component.filteredAnimals().length).toBe(6);

@@ -1,0 +1,33 @@
+<section class="compare-tray" role="region" [attr.aria-label]="i18n.t('compare.strip')">
+  <div class="compare-tray-content">
+    <strong class="compare-tray-label">{{ i18n.t('compare.strip') }}</strong>
+    <ul class="compare-tray-items">
+      @for (animal of items(); track animal.id) {
+        <li>
+          <a class="compare-tray-item" [routerLink]="['/animals', animal.id]">
+            @if (animal.thumbnailUrl) {
+              <img [src]="animal.thumbnailUrl" alt="" loading="lazy" decoding="async" />
+            }
+            <span>{{ animal.commonName }}</span>
+          </a>
+          <button
+            type="button"
+            class="compare-tray-remove icon-button pill"
+            [attr.aria-label]="removeLabel(animal)"
+            (click)="compare.remove(animal.id)"
+          >
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </li>
+      }
+    </ul>
+    <div class="compare-tray-actions">
+      @if (canCompare()) {
+        <a class="btn btn-primary" routerLink="/compare">{{ i18n.t('compare.now') }}</a>
+      }
+      <button type="button" class="pill pill-sm" (click)="compare.clear()">
+        {{ i18n.t('compare.clear') }}
+      </button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,33 @@
+<a
+  class="collection-row"
+  [class.has-rank]="rank() !== null"
+  [routerLink]="['/animals', animal().id]"
+>
+  @if (rank() !== null) {
+    <span class="collection-rank" aria-hidden="true">{{ rank() }}</span>
+  }
+  <span class="collection-thumbnail">
+    @if (animal().thumbnailUrl && !imageFailed()) {
+      <img
+        [src]="animal().thumbnailUrl"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        (error)="imageFailed.set(true)"
+      />
+    } @else {
+      <span class="collection-placeholder" aria-hidden="true"></span>
+    }
+  </span>
+  <span class="collection-copy">
+    <span class="collection-name">{{ animal().commonName }}</span>
+    @if (subtitle() || animal().scientificName) {
+      <em class="collection-scientific">{{ subtitle() || animal().scientificName }}</em>
+    }
+  </span>
+  @if (stat()) {
+    <span class="collection-stat" [class.status]="statStatus()" [attr.data-status]="statStatus()">{{
+      stat()
+    }}</span>
+  }
+</a>

@@ -13,6 +13,8 @@ export type SortOption =
   | 'weight-asc'
   | 'newest';
 
+export type ListView = 'cards' | 'compact';
+
 @Injectable({ providedIn: 'root' })
 export class AnimalListState {
   query = signal('');
@@ -26,6 +28,8 @@ export class AnimalListState {
   weightTo = signal<number | null>(null);
   sortBy = signal<SortOption>('relevance');
   favoritesOnly = signal(false);
+  visibleCount = signal(36);
+  listView = signal<ListView>('cards');
   topSearchDays = signal<TopSearchDays>(DEFAULT_TOP_SEARCH_DAYS);
   randomPool = signal<number[]>([]);
   scrollY = signal<number>(0);

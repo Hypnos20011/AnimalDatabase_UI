@@ -26,6 +26,12 @@
   transform: translateY(-2px);
 }
 
+.animal-card.no-lift,
+.animal-card.no-lift:hover {
+  border-color: transparent;
+  transform: none;
+}
+
 .image-frame {
   position: relative;
   display: block;
@@ -114,6 +120,10 @@
   color: var(--tone, var(--color-accent));
   font-size: 0.75rem;
   font-weight: 700;
+}
+
+.card-badge[data-status='unknown'] {
+  color: var(--color-muted);
 }
 
 .rank {

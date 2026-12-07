@@ -6,7 +6,6 @@ import { AnimalDetail } from './animal-detail/animal-detail';
 import { AnimalForm } from './animal-form/animal-form';
 import { Home } from './home/home';
 import { Stats } from './animal-stats/stats';
-import { AnimalsList } from './animals-list/animals-list';
 import { Compare } from './compare/compare';
 import { Quiz } from './quiz/quiz';
 import { CollectionPage } from './collections/collection-page';
@@ -34,7 +33,8 @@ describe('routes', () => {
     ]);
     expect(route('').component).toBe(Home);
     expect(route('').title).toBe('Unusual Animals');
-    expect(route('animals').component).toBe(AnimalsList);
+    expect(route('animals').loadComponent).toBeDefined();
+    expect(route('animals').pathMatch).toBe('full');
     expect(route('animals').title).toBe('Animals · Unusual Animals');
     expect(route('collections/:theme').canActivate).toEqual([collectionThemeGuard]);
     expect(route('collections/:theme').title).toBe('Collection · Unusual Animals');
@@ -69,6 +69,9 @@ describe('routes', () => {
     await expect(route('admin/missing').loadComponent!()).resolves.toBe(MissingTranslations);
     await expect(route('admin/review').loadComponent!()).resolves.toBe(Review);
     await expect(route('collections/:theme').loadComponent!()).resolves.toBe(CollectionPage);
+    await expect(route('animals').loadComponent!()).resolves.toBe(
+      (await import('./animals-list/animals-list')).AnimalsList,
+    );
     await expect(route('animals/new').loadComponent!()).resolves.toBe(AnimalForm);
     await expect(route('animals/:id/edit').loadComponent!()).resolves.toBe(AnimalForm);
     await expect(route('animals/:id').loadComponent!()).resolves.toBe(AnimalDetail);
