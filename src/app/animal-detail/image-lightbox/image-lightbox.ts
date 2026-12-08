@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { AnimalImage } from '../../animal-model/animal-image.model';
-import { wikimediaSrcset } from '../../shared/wikimedia-image';
+import { photoSource, PhotoSource } from '../../shared/photo-source';
 
 type Point = { x: number; y: number };
 type PointerState = Point & { start: Point; moved: boolean };
@@ -34,8 +34,11 @@ export class ImageLightbox implements OnDestroy {
 
   readonly zoom = signal(1);
   readonly pan = signal<Point>({ x: 0, y: 0 });
-  readonly srcset = wikimediaSrcset;
   readonly isOpen = signal(false);
+
+  protected photoSourceFor(image: AnimalImage): PhotoSource | null {
+    return photoSource(image.url, image.media);
+  }
 
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

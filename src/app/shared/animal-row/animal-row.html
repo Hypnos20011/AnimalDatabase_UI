@@ -8,12 +8,17 @@
   }
   <span class="collection-thumbnail">
     @if (animal().thumbnailUrl && !imageFailed()) {
+      @let source = imageSource();
       <img
-        [src]="animal().thumbnailUrl"
+        [src]="source?.src"
+        [attr.srcset]="source?.srcset"
+        sizes="72px"
+        [attr.width]="source?.width"
+        [attr.height]="source?.height"
         alt=""
         loading="lazy"
         decoding="async"
-        (error)="imageFailed.set(true)"
+        (error)="onImageError()"
       />
     } @else {
       <span class="collection-placeholder" aria-hidden="true"></span>

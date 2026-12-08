@@ -25,6 +25,7 @@ function animal(id: number, patch: Partial<Animal> = {}): Animal {
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
     thumbnailUrl: null,
+    thumbnail: null,
     status: 'approved',
     ...patch,
   } as unknown as Animal;
@@ -147,9 +148,27 @@ describe('home data selectors', () => {
 
   it('maps top searches to catalog animals, drops unknown ids and reranks gaps', () => {
     const searches: TopSearch[] = [
-      { animalId: 99, commonName: 'Missing', thumbnailUrl: '/missing.jpg', searchCount: 20 },
-      { animalId: 2, commonName: 'English name', thumbnailUrl: '/fallback.jpg', searchCount: 10 },
-      { animalId: 1, commonName: 'Old name', thumbnailUrl: null, searchCount: 8 },
+      {
+        animalId: 99,
+        commonName: 'Missing',
+        thumbnailUrl: '/missing.jpg',
+        thumbnail: null,
+        searchCount: 20,
+      },
+      {
+        animalId: 2,
+        commonName: 'English name',
+        thumbnailUrl: '/fallback.jpg',
+        thumbnail: null,
+        searchCount: 10,
+      },
+      {
+        animalId: 1,
+        commonName: 'Old name',
+        thumbnailUrl: null,
+        thumbnail: null,
+        searchCount: 8,
+      },
     ];
     const catalog = [
       animal(1, { commonName: 'Catalog one', thumbnailUrl: '/one.jpg' }),
@@ -158,12 +177,22 @@ describe('home data selectors', () => {
 
     expect(mapTopSearchCards(searches, catalog)).toEqual([
       {
-        animal: { id: 2, commonName: 'Catalog two', thumbnailUrl: '/fallback.jpg' },
+        animal: {
+          id: 2,
+          commonName: 'Catalog two',
+          thumbnailUrl: '/fallback.jpg',
+          thumbnail: null,
+        },
         searchCount: 10,
         rank: 1,
       },
       {
-        animal: { id: 1, commonName: 'Catalog one', thumbnailUrl: '/one.jpg' },
+        animal: {
+          id: 1,
+          commonName: 'Catalog one',
+          thumbnailUrl: '/one.jpg',
+          thumbnail: null,
+        },
         searchCount: 8,
         rank: 2,
       },
@@ -172,8 +201,14 @@ describe('home data selectors', () => {
 
   it('returns fewer than three mapped top searches for the low state', () => {
     const searches: TopSearch[] = [
-      { animalId: 1, commonName: 'One', thumbnailUrl: null, searchCount: 2 },
-      { animalId: 99, commonName: 'Missing', thumbnailUrl: null, searchCount: 1 },
+      { animalId: 1, commonName: 'One', thumbnailUrl: null, thumbnail: null, searchCount: 2 },
+      {
+        animalId: 99,
+        commonName: 'Missing',
+        thumbnailUrl: null,
+        thumbnail: null,
+        searchCount: 1,
+      },
     ];
 
     expect(mapTopSearchCards(searches, [animal(1)])).toHaveLength(1);

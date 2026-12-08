@@ -10,24 +10,32 @@
     @if (containedImage() && imageUrl(); as url) {
       <img
         class="image-backdrop"
-        [src]="url"
+        [src]="imageSource()?.src"
+        [attr.srcset]="imageSource()?.srcset"
+        [sizes]="size() === 'hero' ? '(max-width: 700px) 100vw, 66vw' : '320px'"
+        [attr.width]="imageSource()?.width"
+        [attr.height]="imageSource()?.height"
         alt=""
         aria-hidden="true"
-        [attr.loading]="size() === 'hero' ? 'eager' : 'lazy'"
+        [attr.loading]="priority() ? 'eager' : 'lazy'"
+        [attr.fetchpriority]="priority() ? 'high' : null"
         decoding="async"
       />
     }
     @if (showImage()) {
       <img
         class="main-photo"
-        [src]="imageUrl()"
-        [attr.srcset]="imageSrcset()"
+        [src]="imageSource()?.src"
+        [attr.srcset]="imageSource()?.srcset"
         [sizes]="size() === 'hero' ? '(max-width: 700px) 100vw, 66vw' : '320px'"
+        [attr.width]="imageSource()?.width"
+        [attr.height]="imageSource()?.height"
         alt=""
-        [attr.loading]="size() === 'hero' ? 'eager' : 'lazy'"
+        [attr.loading]="priority() ? 'eager' : 'lazy'"
+        [attr.fetchpriority]="priority() ? 'high' : null"
         decoding="async"
         (load)="onImageLoad($event)"
-        (error)="failedUrl.set(imageUrl())"
+        (error)="onImageError()"
       />
     }
   </span>

@@ -806,6 +806,41 @@ describe('Quiz', () => {
     expect(element.querySelector('.result')).toBeNull();
   });
 
+  it('uses self-hosted quiz photos then falls back before hiding a broken original', async () => {
+    const { fixture, element, refresh } = await setup();
+    const quiz = fixture.componentInstance;
+    const baseRound = buildPhotoRound(testFacts, photos, () => 0)!;
+    const media = {
+      src: '/media/3f/example-960.webp',
+      srcset: '/media/3f/example-480.webp 480w, /media/3f/example-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const url = 'https://upload.wikimedia.org/wikipedia/commons/3/3f/example.jpg';
+    const answer = { ...baseRound.answer, thumbnailUrl: url, thumbnail: media };
+    quiz.round.set({
+      ...baseRound,
+      answer,
+      choices: baseRound.choices.map((choice) => (choice.id === answer.id ? answer : choice)),
+    });
+    await refresh();
+    const image = () => element.querySelector<HTMLImageElement>('.quiz-photo img');
+
+    expect(image()?.getAttribute('src')).toBe(media.src);
+    expect(image()?.getAttribute('srcset')).toBe(media.srcset);
+    expect(image()?.getAttribute('width')).toBe('960');
+    expect(image()?.getAttribute('height')).toBe('640');
+    expect(image()?.getAttribute('loading')).toBe('eager');
+    expect(image()?.getAttribute('fetchpriority')).toBeNull();
+    image()!.dispatchEvent(new Event('error'));
+    await refresh();
+    expect(image()?.getAttribute('src')).toBe(url);
+    expect(image()?.getAttribute('srcset')).toContain('1280w');
+    image()!.dispatchEvent(new Event('error'));
+    await refresh();
+    expect(image()).toBeNull();
+  });
+
   it('shows a fixed data question and reveals the comparison after answering', async () => {
     const { fixture, element, choice, refresh, answerName } = await setup(
       vi.fn(() => of(dataQuestionAnimals())),

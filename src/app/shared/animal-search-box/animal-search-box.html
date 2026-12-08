@@ -33,14 +33,18 @@
         (click)="choose(animal)"
       >
         @if (animal.thumbnailUrl) {
+          @let source = photoSourceFor(animal);
           <img
             class="thumb"
-            [src]="animal.thumbnailUrl"
-            [attr.srcset]="srcset(animal.thumbnailUrl)"
+            [src]="source?.src"
+            [attr.srcset]="source?.srcset"
             sizes="44px"
+            [attr.width]="source?.width"
+            [attr.height]="source?.height"
             [alt]="animal.commonName"
+            loading="lazy"
             decoding="async"
-            (error)="$any($event.target).style.visibility = 'hidden'"
+            (error)="onPhotoError(animal, $event)"
           />
         }
         <div class="suggestion-text">

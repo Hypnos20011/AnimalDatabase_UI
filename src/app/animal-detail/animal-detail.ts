@@ -23,7 +23,8 @@ import { BackToOriginService } from '../shared/back-to-origin.service';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { formatMeasurementRange, MeasurementKind } from '../shared/unit-conversion';
 import { ConfirmDialog } from '../shared/confirm-dialog/confirm-dialog';
-import { sameName, wikimediaSrcset } from '../shared/wikimedia-image';
+import { sameName } from '../shared/wikimedia-image';
+import { photoSource, PhotoSource } from '../shared/photo-source';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { displayLabel } from '../shared/display-labels';
 import { RecentlyViewedService } from '../animals-list/recently-viewed.service';
@@ -59,7 +60,6 @@ const COLLECTION_TITLES: Record<string, string> = {
   styleUrl: './animal-detail.css',
 })
 export class AnimalDetail {
-  readonly srcset = wikimediaSrcset;
   protected readonly displayLabel = displayLabel;
 
   measurement(min: number | null, max: number | null, kind: MeasurementKind): string {
@@ -161,11 +161,17 @@ export class AnimalDetail {
   loading = signal(true);
   images = signal<AnimalImage[]>([]);
   private failedImageIds = signal<Set<number>>(new Set());
+  private fallbackImageIds = signal<Set<number>>(new Set());
+  protected readonly priorityHeroId = signal<number | null>(null);
   protected galleryIndex = signal(0);
   galleryImages = computed(() =>
     this.images().filter((image) => !this.failedImageIds().has(image.id)),
   );
   heroImage = computed(() => this.galleryImages()[this.galleryIndex()] ?? null);
+  protected readonly lightboxImage = computed(() => {
+    const image = this.heroImage();
+    return image && this.fallbackImageIds().has(image.id) ? { ...image, media: null } : image;
+  });
   galleryPosition = computed(() => this.galleryIndex() + 1);
   galleryCounter = computed(() => `${this.galleryPosition()} / ${this.galleryImages().length}`);
   galleryPositionLabel = computed(
@@ -237,25 +243,6 @@ export class AnimalDetail {
       const key = this.admin.key();
       untracked(() => this.load(id, key));
     });
-    effect(() => {
-      const images = this.galleryImages();
-      const index = this.galleryIndex();
-      if (images.length < 2) return;
-      const current = images[index];
-      if (!current || typeof Image === 'undefined') return;
-      const neighbors = new Set([
-        images[(index - 1 + images.length) % images.length],
-        images[(index + 1) % images.length],
-      ]);
-      neighbors.forEach((image) => {
-        if (image.id === current.id) return;
-        const preload = new Image();
-        const srcset = this.srcset(image.url);
-        if (srcset) preload.srcset = srcset;
-        preload.sizes = '(max-width: 900px) 100vw, 720px';
-        preload.src = image.url;
-      });
-    });
   }
 
   load(id: number, key: string | null): void {
@@ -311,12 +298,15 @@ export class AnimalDetail {
     this.imagesLoading.set(true);
     this.galleryIndex.set(0);
     this.failedImageIds.set(new Set());
+    this.fallbackImageIds.set(new Set());
+    this.priorityHeroId.set(null);
     this.heroFailed.set(false);
     this.imagesRequest?.unsubscribe();
     this.imagesRequest = this.animalService.getImages(animalId).subscribe({
       next: (data) => {
         if (!this.isCurrentView(animalId, key)) return;
         this.images.set(data);
+        this.priorityHeroId.set(data[0]?.id ?? null);
         this.imagesLoading.set(false);
       },
       error: () => {
@@ -330,6 +320,37 @@ export class AnimalDetail {
   onHeroError(imageId: number): void {
     const current = this.heroImage();
     if (!current || current.id !== imageId) return;
+    if (this.photoSourceFor(current)?.selfHosted) {
+      this.fallbackImageIds.update((ids) => new Set(ids).add(imageId));
+      return;
+    }
+    this.markPhotoFailed(imageId);
+  }
+
+  onGalleryImageError(imageId: number): void {
+    const image = this.images().find((item) => item.id === imageId);
+    if (!image) return;
+    if (this.photoSourceFor(image)?.selfHosted) {
+      this.fallbackImageIds.update((ids) => new Set(ids).add(imageId));
+      return;
+    }
+    this.markPhotoFailed(imageId);
+  }
+
+  protected photoSourceFor(image: AnimalImage | null): PhotoSource | null {
+    if (!image) return null;
+    const media = this.fallbackImageIds().has(image.id) ? null : image.media;
+    return photoSource(image.url, media);
+  }
+
+  private markPhotoFailed(imageId: number): void {
+    const current = this.heroImage();
+    if (!current || current.id !== imageId) {
+      const failed = new Set(this.failedImageIds());
+      failed.add(imageId);
+      this.failedImageIds.set(failed);
+      return;
+    }
     const images = this.galleryImages();
     if (images.length < 2) {
       this.heroFailed.set(true);
@@ -355,6 +376,7 @@ export class AnimalDetail {
   showImage(index: number): void {
     const images = this.galleryImages();
     if (!Number.isInteger(index) || index < 0 || index >= images.length) return;
+    this.priorityHeroId.set(null);
     this.lightbox()?.resetView();
     this.galleryIndex.set(index);
     afterNextRender(

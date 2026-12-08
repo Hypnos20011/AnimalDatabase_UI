@@ -8,7 +8,7 @@ import { Animal } from '../../animal-model/animal.model';
 import { apiErrorMessage } from '../../shared/api-error';
 import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
-import { wikimediaSrcset } from '../../shared/wikimedia-image';
+import { PhotoSource, photoSource } from '../../shared/photo-source';
 
 @Component({
   selector: 'app-review-animals',
@@ -21,7 +21,21 @@ export class ReviewAnimals {
   private animalCatalog = inject(AnimalCatalogService);
   private destroyRef = inject(DestroyRef);
   private loadRequest?: Subscription;
-  readonly srcset = wikimediaSrcset;
+  private readonly fallbackPhotoIds = signal<Set<number>>(new Set());
+  private readonly failedPhotoIds = signal<Set<number>>(new Set());
+  protected photoSourceFor(animal: Animal): PhotoSource | null {
+    if (this.failedPhotoIds().has(animal.id)) return null;
+    const media = this.fallbackPhotoIds().has(animal.id) ? null : animal.thumbnail;
+    return photoSource(animal.thumbnailUrl, media);
+  }
+
+  protected onPhotoError(animal: Animal): void {
+    if (this.photoSourceFor(animal)?.selfHosted) {
+      this.fallbackPhotoIds.update((ids) => new Set(ids).add(animal.id));
+    } else {
+      this.failedPhotoIds.update((ids) => new Set(ids).add(animal.id));
+    }
+  }
   rows = signal<Animal[]>([]);
   displayRows = computed(() =>
     this.rows().map((animal) => ({

@@ -279,6 +279,46 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.gallery-thumbnails')).toBeNull();
   });
 
+  it('prioritizes only the initial hero and falls back from self-hosted lightbox media', async () => {
+    const media = {
+      src: '/media/9f/okapi-960.webp',
+      srcset: '/media/9f/okapi-480.webp 480w, /media/9f/okapi-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const { fixture, element, component, settle } = await setup([{ ...photo, media }, secondPhoto]);
+    const hero = () => element.querySelector<HTMLImageElement>('.hero-image')!;
+    const thumbnails = () => element.querySelectorAll<HTMLImageElement>('.gallery-thumbnail img');
+
+    expect(hero().getAttribute('src')).toBe(media.src);
+    expect(hero().getAttribute('srcset')).toBe(media.srcset);
+    expect(hero().getAttribute('width')).toBe('960');
+    expect(hero().getAttribute('height')).toBe('640');
+    expect(hero().getAttribute('loading')).toBe('eager');
+    expect(hero().getAttribute('fetchpriority')).toBe('high');
+    expect(thumbnails()[0].getAttribute('src')).toBe(media.src);
+    expect(thumbnails()[0].getAttribute('loading')).toBe('lazy');
+
+    hero().click();
+    await settle();
+    const lightboxImage = () => element.querySelector<HTMLImageElement>('.lightbox-image')!;
+    expect(lightboxImage().getAttribute('src')).toBe(media.src);
+    hero().dispatchEvent(new Event('error'));
+    await settle();
+    expect(lightboxImage().getAttribute('src')).toBe(photo.url);
+    expect(hero().getAttribute('src')).toBe(photo.url);
+    expect(component.noPhoto()).toBe(false);
+
+    hero().dispatchEvent(new Event('error'));
+    await settle();
+    expect(component.galleryImages().map((image) => image.id)).toEqual([secondPhoto.id]);
+    component.showImage(0);
+    await settle();
+    expect(hero().getAttribute('loading')).toBe('lazy');
+    expect(hero().getAttribute('fetchpriority')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.lightbox-image')).not.toBeNull();
+  });
+
   it('renders selectable thumbnails in order and removes failed photos from the strip', async () => {
     const images = [
       { ...photo, caption: null, attribution: null, sourcePageUrl: null },

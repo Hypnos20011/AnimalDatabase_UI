@@ -38,6 +38,7 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     profile: null,
     sourceUrl: null,
     thumbnailUrl: null,
+    thumbnail: null,
     createdAt: '2026-10-08T10:00:00',
     updatedAt: '2026-10-08T10:00:00',
     status: 'approved',

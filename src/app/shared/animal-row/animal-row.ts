@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Animal } from '../../animal-model/animal.model';
+import { photoSource } from '../photo-source';
 
 @Component({
   selector: 'app-animal-row',
@@ -16,4 +17,14 @@ export class AnimalRow {
   readonly statStatus = input<string | null>(null);
   readonly subtitle = input<string | null>(null);
   readonly imageFailed = signal(false);
+  private readonly fallbackImage = signal(false);
+  protected readonly imageSource = computed(() => {
+    const animal = this.animal();
+    return photoSource(animal.thumbnailUrl, this.fallbackImage() ? null : animal.thumbnail);
+  });
+
+  protected onImageError(): void {
+    if (this.imageSource()?.selfHosted) this.fallbackImage.set(true);
+    else this.imageFailed.set(true);
+  }
 }

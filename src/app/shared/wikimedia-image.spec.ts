@@ -24,12 +24,32 @@ describe('wikimediaSrcset', () => {
     );
   });
 
-  it('offers small thumbnails for an original file and keeps it as the largest choice', () => {
+  it('offers standard thumbnail widths for an original JPEG without listing the original', () => {
     const root = 'https://upload.wikimedia.org/wikipedia/commons';
-    expect(wikimediaSrcset(`${root}/9/9f/Okapia_%2817zz%29.jpg`)).toBe(
+    const original = `${root}/9/9f/Okapia_%2817zz%29.jpg`;
+    const srcset = wikimediaSrcset(original)!;
+    expect(srcset).toBe(
       `${root}/thumb/9/9f/Okapia_%2817zz%29.jpg/250px-Okapia_%2817zz%29.jpg 250w, ` +
         `${root}/thumb/9/9f/Okapia_%2817zz%29.jpg/500px-Okapia_%2817zz%29.jpg 500w, ` +
-        `${root}/9/9f/Okapia_%2817zz%29.jpg 1280w`,
+        `${root}/thumb/9/9f/Okapia_%2817zz%29.jpg/960px-Okapia_%2817zz%29.jpg 960w, ` +
+        `${root}/thumb/9/9f/Okapia_%2817zz%29.jpg/1280px-Okapia_%2817zz%29.jpg 1280w`,
+    );
+    expect(srcset).not.toContain(original);
+  });
+
+  it('offers standard thumbnail widths for an original PNG without listing the original', () => {
+    const root = 'https://upload.wikimedia.org/wikipedia/commons';
+    const original = `${root}/9/9f/Okapia.png`;
+    const srcset = wikimediaSrcset(original)!;
+    expect(srcset).toContain(`${root}/thumb/9/9f/Okapia.png/1280px-Okapia.png 1280w`);
+    expect(srcset).not.toContain(original);
+  });
+
+  it('builds thumbnail candidates for originals with query suffixes', () => {
+    const root = 'https://upload.wikimedia.org/wikipedia/commons';
+    const original = `${root}/e/ef/Condylura.jpg?utm_source=api&thumbnail_unscaled`;
+    expect(wikimediaSrcset(original)).toContain(
+      `${root}/thumb/e/ef/Condylura.jpg/1280px-Condylura.jpg 1280w`,
     );
   });
 
@@ -42,6 +62,11 @@ describe('wikimediaSrcset', () => {
 
   it('gives nothing for other hosts and tiny thumbnails', () => {
     expect(wikimediaSrcset('https://example.com/thumb/a/1280px-a.jpg')).toBeNull();
+    expect(
+      wikimediaSrcset(
+        'https://example.com/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/1280px-Axolotl_ganz.jpg',
+      ),
+    ).toBeNull();
     expect(wikimediaSrcset(`${base}250px-Axolotl_ganz.jpg`)).toBeNull();
     expect(wikimediaSrcset(null)).toBeNull();
   });

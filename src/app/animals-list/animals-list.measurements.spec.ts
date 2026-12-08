@@ -43,6 +43,7 @@ function animal(
     profile: null,
     sourceUrl: null,
     thumbnailUrl: null,
+    thumbnail: null,
     status: 'approved',
     submittedBy: 'admin',
     reviewedAt: null,
