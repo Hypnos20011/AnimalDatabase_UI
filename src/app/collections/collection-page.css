@@ -1,7 +1,3 @@
-.collection-page {
-  max-width: 52rem;
-  margin-inline: auto;
-}
 
 .collection-header {
   margin-bottom: 1.5rem;
@@ -13,9 +9,7 @@
 }
 
 .collection-header p,
-.collection-count,
-.collection-scientific,
-.collection-rank {
+.collection-count {
   color: var(--color-muted);
 }
 
@@ -41,10 +35,48 @@
   margin: 0 0 0.75rem;
 }
 
-.collection-list {
+.collection-podium,
+.collection-grid {
+  display: grid;
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.collection-podium {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  padding: 0.25rem 0.5rem;
+}
+
+.collection-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  padding: 0.25rem 0.5rem;
+}
+
+.collection-podium li,
+.collection-grid li {
+  min-width: 0;
+}
+
+.podium-first {
+  grid-column: 2 / span 2;
+  grid-row: 1;
+}
+
+.podium-second {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.podium-third {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+.collection-grid-ranked {
+  margin-top: 0.75rem;
 }
 
 .collection-state,
@@ -70,5 +102,35 @@
   color: var(--color-text);
 }
 
+@media (max-width: 1000px) and (min-width: 601px) {
+  .collection-podium {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .podium-first {
+    grid-column: 2;
+  }
+
+  .podium-third {
+    grid-column: 3;
+  }
+}
+
 @media (max-width: 600px) {
+  .collection-podium {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .podium-first,
+  .podium-second,
+  .podium-third {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
 }

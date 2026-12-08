@@ -65,6 +65,41 @@ describe('AnimalCard', () => {
     expect(fixture.nativeElement.querySelector('.size-hero .rank')).not.toBeNull();
   });
 
+  it('renders podium sizes with prominent stats and keeps responsive images lazy', () => {
+    const media = {
+      src: '/media/3f/example-960.webp',
+      srcset: '/media/3f/example-480.webp 480w, /media/3f/example-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const fixture = setup({
+      thumbnailUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/3f/example.jpg',
+      thumbnail: media,
+    });
+    fixture.componentRef.setInput('size', 'podium-first');
+    fixture.componentRef.setInput('rank', 1);
+    fixture.componentRef.setInput('stat', 'Up to 512 years');
+    fixture.detectChanges();
+
+    const first = fixture.nativeElement.querySelector('a.animal-card') as HTMLAnchorElement;
+    const image = first.querySelector('img') as HTMLImageElement;
+    expect(first.classList.contains('size-podium-first')).toBe(true);
+    expect(first.querySelector('.card-stat')?.textContent).toBe('Up to 512 years');
+    expect(first.querySelector('.visually-hidden')?.textContent).toBe('Rank 1');
+    expect(image.getAttribute('sizes')).toBe('(max-width: 700px) 100vw, 40vw');
+    expect(image.getAttribute('srcset')).toBe(media.srcset);
+    expect(image.getAttribute('loading')).toBe('lazy');
+    expect(image.getAttribute('fetchpriority')).toBeNull();
+
+    fixture.componentRef.setInput('size', 'podium');
+    fixture.componentRef.setInput('rank', 2);
+    fixture.detectChanges();
+
+    expect(first.classList.contains('size-podium')).toBe(true);
+    expect(first.querySelector('.rank')?.textContent).toBe('2');
+    expect(image.getAttribute('sizes')).toBe('(max-width: 700px) 100vw, 30vw');
+  });
+
   it('uses self-hosted media, exact srcsets, dimensions, and priority when requested', () => {
     const thumbnail = {
       src: '/media/3f/example-960.webp',

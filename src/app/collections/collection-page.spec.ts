@@ -85,7 +85,7 @@ describe('CollectionPage', () => {
 
   it('renders the tiny collection in order with ranks, stats, images and fallback links', async () => {
     const { fixture, element } = await mount('tiny');
-    const rows = Array.from(element.querySelectorAll<HTMLAnchorElement>('.collection-row'));
+    const cards = Array.from(element.querySelectorAll<HTMLAnchorElement>('.animal-card'));
 
     expect(element.querySelector('h1')?.textContent).toBe('Tiny ones');
     expect(element.querySelector('.collection-header p')?.textContent).toContain('15 cm or less');
@@ -110,20 +110,21 @@ describe('CollectionPage', () => {
       'false',
     ]);
     expect(measureButtons.map((button) => button.tabIndex)).toEqual([0, -1, -1]);
-    expect(rows.map((row) => row.querySelector('.collection-name')?.textContent)).toEqual([
+    expect(cards.map((card) => card.querySelector('.card-name')?.textContent)).toEqual([
       'Tiny frog',
       'Pocket bird',
     ]);
-    expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/animals/1', '/animals/2']);
-    expect(rows.map((row) => row.querySelector('.collection-rank')?.textContent)).toEqual([
+    expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/animals/1', '/animals/2']);
+    expect(cards.map((card) => card.querySelector('.rank')?.textContent)).toEqual([
       '1',
       '2',
     ]);
-    expect(rows[0].querySelector('.collection-scientific')?.textContent).toBe('Frogus minimus');
-    expect(rows[0].querySelector('.collection-stat')?.textContent).toBe('Up to 10 cm');
-    expect(rows[0].querySelector('img')?.getAttribute('alt')).toBe('');
-    expect(rows[0].querySelector('img')?.getAttribute('loading')).toBe('lazy');
-    expect(rows[1].querySelector('.collection-placeholder')).not.toBeNull();
+    expect(cards[0].querySelector('.scientific-name')?.textContent).toBe('Frogus minimus');
+    expect(cards[0].querySelector('.card-stat')?.textContent).toBe('Up to 10 cm');
+    expect(cards[0].querySelector('img')?.getAttribute('alt')).toBe('');
+    expect(cards[0].querySelector('img')?.getAttribute('loading')).toBe('lazy');
+    expect(cards[1].querySelector('.image-frame img')).toBeNull();
+    expect(cards[1].querySelector('.image-frame')).not.toBeNull();
     expect(element.querySelector('.collection-links a[href="/"]')?.textContent).toContain(
       'Back to home',
     );
@@ -131,9 +132,112 @@ describe('CollectionPage', () => {
       'Browse all 5 animals',
     );
 
-    rows[0].querySelector('img')!.dispatchEvent(new Event('error'));
+    cards[0].querySelector('img')!.dispatchEvent(new Event('error'));
     fixture.detectChanges();
-    expect(rows[0].querySelector('.collection-placeholder')).not.toBeNull();
+    expect(cards[0].querySelector('.image-frame img')).toBeNull();
+    expect(cards[0].getAttribute('href')).toBe('/animals/1');
+  });
+
+  it('renders a three-place podium first in DOM order and continuous ranks in the grid', async () => {
+    const media = {
+      src: '/media/3f/animal-960.webp',
+      srcset: '/media/3f/animal-480.webp 480w, /media/3f/animal-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const rankedAnimals = [
+      animal(11, {
+        commonName: 'First place',
+        scientificName: 'Species primus',
+        lifespanMonthsMax: 1200,
+        thumbnailUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/3f/animal.jpg',
+        thumbnail: media,
+      }),
+      animal(12, { commonName: 'Second place', lifespanMonthsMax: 1080 }),
+      animal(13, { commonName: 'Third place', lifespanMonthsMax: 960 }),
+      animal(14, { commonName: 'Fourth place', lifespanMonthsMax: 840 }),
+      animal(15, { commonName: 'Fifth place', lifespanMonthsMax: 720 }),
+    ];
+    const { element } = await mount('longest', () => of(rankedAnimals));
+    const podium = Array.from(
+      element.querySelectorAll<HTMLAnchorElement>('.collection-podium .animal-card'),
+    );
+    const grid = element.querySelector<HTMLOListElement>('.collection-grid-ranked');
+    const gridCards = Array.from(grid!.querySelectorAll<HTMLAnchorElement>('.animal-card'));
+    const allCards = [...podium, ...gridCards];
+
+    expect(podium.map((card) => card.querySelector('.card-name')?.textContent)).toEqual([
+      'First place',
+      'Second place',
+      'Third place',
+    ]);
+    expect(podium.map((card) => card.querySelector('.rank')?.textContent)).toEqual(['1', '2', '3']);
+    expect(podium[0].classList.contains('size-podium-first')).toBe(true);
+    expect(podium[1].classList.contains('size-podium')).toBe(true);
+    expect(podium[2].classList.contains('size-podium')).toBe(true);
+    expect(podium[0].querySelector('.card-stat')?.textContent).toBe('Up to 100 years');
+    expect(grid?.getAttribute('start')).toBe('4');
+    expect(gridCards.map((card) => card.querySelector('.rank')?.textContent)).toEqual(['4', '5']);
+    expect(allCards.map((card) => card.querySelector('.visually-hidden')?.textContent)).toEqual([
+      'Rank 1',
+      'Rank 2',
+      'Rank 3',
+      'Rank 4',
+      'Rank 5',
+    ]);
+    expect(allCards.map((card) => card.getAttribute('href'))).toEqual([
+      '/animals/11',
+      '/animals/12',
+      '/animals/13',
+      '/animals/14',
+      '/animals/15',
+    ]);
+    const image = podium[0].querySelector('img')!;
+    expect(image.getAttribute('src')).toBe(media.src);
+    expect(image.getAttribute('srcset')).toBe(media.srcset);
+    expect(image.getAttribute('loading')).toBe('lazy');
+    expect(image.getAttribute('fetchpriority')).toBeNull();
+  });
+
+  it('renders one ranked animal without empty podium slots or a grid', async () => {
+    const { element } = await mount('longest', () =>
+      of([animal(6, { commonName: 'Only animal', lifespanMonthsMax: 600 })]),
+    );
+    const podium = element.querySelectorAll('.collection-podium .animal-card');
+
+    expect(podium).toHaveLength(1);
+    expect(podium[0].classList.contains('size-podium-first')).toBe(true);
+    expect(podium[0].querySelector('.rank')?.textContent).toBe('1');
+    expect(element.querySelector('.collection-grid-ranked')).toBeNull();
+  });
+
+  it('renders only the two available podium ranks and no grid', async () => {
+    const { element } = await mount('longest', () =>
+      of([
+        animal(6, { commonName: 'First animal', lifespanMonthsMax: 600 }),
+        animal(7, { commonName: 'Second animal', lifespanMonthsMax: 480 }),
+      ]),
+    );
+    const podium = Array.from(element.querySelectorAll('.collection-podium .animal-card'));
+
+    expect(podium).toHaveLength(2);
+    expect(podium.map((card) => card.querySelector('.rank')?.textContent)).toEqual(['1', '2']);
+    expect(element.querySelector('.collection-grid-ranked')).toBeNull();
+  });
+
+  it('keeps three ranked animals in the podium without an empty grid', async () => {
+    const { element } = await mount('longest', () =>
+      of([
+        animal(6, { lifespanMonthsMax: 600 }),
+        animal(7, { lifespanMonthsMax: 480 }),
+        animal(8, { lifespanMonthsMax: 360 }),
+      ]),
+    );
+    const podium = Array.from(element.querySelectorAll('.collection-podium .animal-card'));
+
+    expect(podium).toHaveLength(3);
+    expect(podium.map((card) => card.querySelector('.rank')?.textContent)).toEqual(['1', '2', '3']);
+    expect(element.querySelector('.collection-grid-ranked')).toBeNull();
   });
 
   it('switches the tiny collection to wingspan and falls back for invalid measures', async () => {
@@ -147,17 +251,17 @@ describe('CollectionPage', () => {
 
     expect(intro()).toContain('wingspan of 15 cm or less');
     expect(element.querySelector('.collection-count')?.textContent).toBe('1 animal');
-    expect(element.querySelectorAll('.collection-row')).toHaveLength(1);
-    expect(element.querySelector('.collection-name')?.textContent).toBe('Privet hawk moth');
-    expect(element.querySelector('.collection-rank')?.textContent).toBe('1');
-    expect(element.querySelector('.collection-stat')?.textContent).toBe('Wingspan up to 12 cm');
+    expect(element.querySelectorAll('.animal-card')).toHaveLength(1);
+    expect(element.querySelector('.card-name')?.textContent).toBe('Privet hawk moth');
+    expect(element.querySelector('.rank')?.textContent).toBe('1');
+    expect(element.querySelector('.card-stat')?.textContent).toBe('Wingspan up to 12 cm');
     expect(selectedMeasure()).toContain('Wingspan');
 
     fixture.componentRef.setInput('measure', 'foo');
     fixture.detectChanges();
 
     expect(element.querySelector('.collection-count')?.textContent).toBe('2 animals');
-    expect(element.querySelectorAll('.collection-row')).toHaveLength(2);
+    expect(element.querySelectorAll('.animal-card')).toHaveLength(2);
     expect(intro()).toContain('body length of 15 cm or less');
     expect(selectedMeasure()).toContain('Body length');
   });
@@ -171,9 +275,9 @@ describe('CollectionPage', () => {
       'leg span of 15 cm or less',
     );
     expect(element.querySelector('.collection-count')?.textContent).toBe('1 animal');
-    expect(element.querySelectorAll('.collection-row')).toHaveLength(1);
-    expect(element.querySelector('.collection-name')?.textContent).toBe('Ordinary animal');
-    expect(element.querySelector('.collection-stat')?.textContent).toBe('Leg span up to 10 cm');
+    expect(element.querySelectorAll('.animal-card')).toHaveLength(1);
+    expect(element.querySelector('.card-name')?.textContent).toBe('Ordinary animal');
+    expect(element.querySelector('.card-stat')?.textContent).toBe('Leg span up to 10 cm');
     expect(
       element.querySelector('.collection-measure-switch [aria-checked="true"]')?.textContent,
     ).toContain('Leg span');
@@ -202,19 +306,19 @@ describe('CollectionPage', () => {
       animal(5, { commonName: 'Pending', iucnStatus: 'endangered', status: 'pending' }),
     ];
     const { element } = await mount('at-risk', () => of(riskAnimals));
-    const rows = Array.from(element.querySelectorAll<HTMLElement>('.collection-row'));
+    const cards = Array.from(element.querySelectorAll<HTMLElement>('.collection-grid .animal-card'));
 
-    expect(rows.map((row) => row.querySelector('.collection-name')?.textContent)).toEqual([
+    expect(element.querySelector('.collection-podium')).toBeNull();
+    expect(cards.map((card) => card.querySelector('.card-name')?.textContent)).toEqual([
       'Wild extinct',
       'Critical',
       'Endangered',
     ]);
-    expect(rows.every((row) => row.querySelector('.collection-rank') === null)).toBe(true);
-    expect(rows[2].querySelector('.collection-stat')?.getAttribute('data-status')).toBe(
+    expect(cards.every((card) => card.querySelector('.rank') === null)).toBe(true);
+    expect(cards[2].querySelector('.card-badge')?.getAttribute('data-status')).toBe(
       'endangered',
     );
-    expect(rows[2].querySelector('.collection-stat')?.classList.contains('status')).toBe(true);
-    expect(rows[2].querySelector('.collection-stat')?.textContent).toBe('Endangered');
+    expect(cards[2].querySelector('.card-badge')?.textContent).toBe('Endangered');
   });
 
   it('sorts collections and updates their English page titles and metrics', async () => {
@@ -223,20 +327,20 @@ describe('CollectionPage', () => {
 
     expect(title.getTitle()).toBe('Tiny ones · Unusual Animals');
     expect(element.querySelector('h1')?.textContent).toBe('Tiny ones');
-    expect(element.querySelector('.collection-stat')?.textContent).toBe('Up to 10 cm');
+    expect(element.querySelector('.card-stat')?.textContent).toBe('Up to 10 cm');
     expect(catalog.publicAnimals).toHaveBeenCalledWith();
 
     fixture.componentRef.setInput('theme', 'longest');
     fixture.detectChanges();
     expect(title.getTitle()).toBe('Living the longest · Unusual Animals');
     expect(
-      Array.from(element.querySelectorAll('.collection-name')).map((name) => name.textContent),
+      Array.from(element.querySelectorAll('.card-name')).map((name) => name.textContent),
     ).toEqual(['Pocket bird', 'Tiny frog']);
-    expect(element.querySelector('.collection-stat')?.textContent).toBe('Up to 50 years');
+    expect(element.querySelector('.card-stat')?.textContent).toBe('Up to 50 years');
 
     fixture.componentRef.setInput('theme', 'at-risk');
     fixture.detectChanges();
-    expect(element.querySelector('.collection-stat')?.textContent).toBe('Critically endangered');
+    expect(element.querySelector('.card-badge')?.textContent).toBe('Critically endangered');
   });
 
   it('shows loading and empty states with both navigation links', async () => {
@@ -273,6 +377,6 @@ describe('CollectionPage', () => {
     fixture.detectChanges();
 
     expect(catalog.publicAnimals).toHaveBeenCalledTimes(2);
-    expect(element.querySelector('.collection-row')).not.toBeNull();
+    expect(element.querySelector('.animal-card')).not.toBeNull();
   });
 });
