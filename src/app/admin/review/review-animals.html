@@ -16,8 +16,21 @@
       @let animal = row.animal;
       <li>
         <div class="animal-header">
-          @if (animal.thumbnailUrl; as thumbnail) {
-            <img [src]="thumbnail" [attr.srcset]="srcset(thumbnail)" sizes="64px" alt="" />
+          @if (animal.thumbnailUrl) {
+            @let source = photoSourceFor(animal);
+            @if (source) {
+              <img
+                [src]="source.src"
+                [attr.srcset]="source.srcset"
+                sizes="64px"
+                [attr.width]="source.width"
+                [attr.height]="source.height"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                (error)="onPhotoError(animal)"
+              />
+            }
           }
           <div>
             <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>

@@ -48,15 +48,21 @@
             @for (animal of animals(); track animal.id) {
               <th scope="col" class="animal-head">
                 <span class="thumb" aria-hidden="true">
-                  @if (animal.thumbnailUrl; as thumb) {
-                    <img
-                      [src]="thumb"
-                      [attr.srcset]="srcset(thumb)"
-                      sizes="160px"
-                      alt=""
-                      decoding="async"
-                      (error)="$any($event.target).style.visibility = 'hidden'"
-                    />
+                  @if (animal.thumbnailUrl) {
+                    @let source = photoSourceFor(animal);
+                    @if (source) {
+                      <img
+                        [src]="source.src"
+                        [attr.srcset]="source.srcset"
+                        sizes="160px"
+                        [attr.width]="source.width"
+                        [attr.height]="source.height"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        (error)="onPhotoError(animal)"
+                      />
+                    }
                   }
                 </span>
                 <a class="animal-name" [routerLink]="['/animals', animal.id]">{{

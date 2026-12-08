@@ -1,3 +1,5 @@
+import type { PhotoMedia } from '../shared/photo-source';
+
 export interface AnimalImage {
   id: number;
   animalId: number;
@@ -6,6 +8,7 @@ export interface AnimalImage {
   caption: string | null;
   attribution: string | null;
   sourcePageUrl: string | null;
+  media: PhotoMedia | null;
   sortOrder: number;
   createdAt: string;
 }

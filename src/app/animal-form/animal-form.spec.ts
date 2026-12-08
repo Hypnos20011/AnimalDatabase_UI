@@ -808,6 +808,12 @@ describe('AnimalForm image previews', () => {
     id: 1,
     commonName: 'Okapi',
     isDomesticated: false,
+    thumbnail: {
+      src: '/media/ab/okapi-960.webp',
+      srcset: '/media/ab/okapi-960.webp 960w',
+      width: 960,
+      height: 640,
+    },
   } as Animal;
 
   function setup() {
@@ -1019,6 +1025,12 @@ describe('AnimalForm image reordering', () => {
     caption: `Caption ${index}`,
     attribution: `Credit ${index}`,
     sourcePageUrl: `https://commons.wikimedia.org/wiki/File:Image-${index}.jpg`,
+    media: {
+      src: `/media/${index}/image-${index}-960.webp`,
+      srcset: `/media/${index}/image-${index}-960.webp 960w`,
+      width: 960,
+      height: 640,
+    },
     sortOrder: index,
   }));
 
@@ -1058,7 +1070,7 @@ describe('AnimalForm image reordering', () => {
       (candidate) => candidate.textContent?.trim() === label,
     )!;
 
-  it('moves complete loaded rows and submits them in the new order', () => {
+  it('reorders loaded rows and excludes media and thumbnail from the PUT body', () => {
     const { fixture, form, update, getImages } = setup(images, '1');
     const element = fixture.nativeElement as HTMLElement;
     const urls = images.map((image) => image.url);
@@ -1084,6 +1096,7 @@ describe('AnimalForm image reordering', () => {
     form.submit();
 
     expect(update).toHaveBeenCalledOnce();
+    expect(update.mock.calls[0][1]).not.toHaveProperty('thumbnail');
     const savedImages = (update.mock.calls[0][1] as { images: unknown[] }).images;
     expect(savedImages).toEqual([
       {

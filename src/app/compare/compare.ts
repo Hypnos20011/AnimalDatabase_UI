@@ -17,7 +17,7 @@ import { AnimalService } from '../shared/animal.service';
 import { displayLabel } from '../shared/display-labels';
 import { formatMeasurementRange, MeasurementKind } from '../shared/unit-conversion';
 import { profileSnippet, splitProfile } from '../shared/profile';
-import { wikimediaSrcset } from '../shared/wikimedia-image';
+import { PhotoSource, photoSource } from '../shared/photo-source';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { COMPARE_MAX, CompareService } from './compare.service';
 
@@ -45,7 +45,21 @@ export class Compare implements OnInit {
   protected compare = inject(CompareService);
   private request?: Subscription;
   private loadedKey: string | null | undefined;
-  readonly srcset = wikimediaSrcset;
+  private readonly fallbackPhotoIds = signal<Set<number>>(new Set());
+  private readonly failedPhotoIds = signal<Set<number>>(new Set());
+  protected photoSourceFor(animal: Animal): PhotoSource | null {
+    if (this.failedPhotoIds().has(animal.id)) return null;
+    const media = this.fallbackPhotoIds().has(animal.id) ? null : animal.thumbnail;
+    return photoSource(animal.thumbnailUrl, media);
+  }
+
+  protected onPhotoError(animal: Animal): void {
+    if (this.photoSourceFor(animal)?.selfHosted) {
+      this.fallbackPhotoIds.update((ids) => new Set(ids).add(animal.id));
+    } else {
+      this.failedPhotoIds.update((ids) => new Set(ids).add(animal.id));
+    }
+  }
 
   animals = signal<Animal[]>([]);
   loading = signal(false);

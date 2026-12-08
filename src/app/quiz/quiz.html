@@ -258,16 +258,20 @@
       }
     </div>
   } @else if (round(); as r) {
-    @let photoSrc = photoUrl(r);
+    @let photo = photoSourceFor(r);
+    @let photoSrc = photo?.src;
     @let photoRevealed = r.kind === 'photo' || answered();
     <div class="quiz-photo-slot">
       @if (photoRevealed && photoSrc; as src) {
         <figure class="quiz-photo">
           <img
             [src]="src"
-            [attr.srcset]="srcset(src)"
+            [attr.srcset]="photo?.srcset"
             sizes="(max-width: 600px) 100vw, 48rem"
+            [attr.width]="photo?.width"
+            [attr.height]="photo?.height"
             [alt]="photoAlt(r)"
+            loading="eager"
             decoding="async"
             (error)="photoFailed()"
           />

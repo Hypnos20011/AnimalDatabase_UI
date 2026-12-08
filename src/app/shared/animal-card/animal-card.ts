@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { wikimediaSrcset } from '../wikimedia-image';
+import { PhotoMedia, photoSource } from '../photo-source';
 
 const PORTRAIT_ASPECT_RATIO = 0.85;
 const WIDE_ASPECT_RATIO = 1.7;
@@ -9,6 +9,7 @@ export interface AnimalCardAnimal {
   id: number;
   commonName: string;
   thumbnailUrl: string | null;
+  thumbnail?: PhotoMedia | null;
   scientificName?: string | null;
 }
 
@@ -28,15 +29,22 @@ export class AnimalCard {
   readonly badgeStatus = input<string | null>(null);
   readonly rank = input<number | null>(null);
   readonly size = input<AnimalCardSize>('row');
+  readonly priority = input(false);
   readonly subtitle = input<string | null>(null);
   readonly lift = input(true);
   readonly kicker = input<string | null>(null);
   readonly readMore = input<string | null>(null);
 
   protected readonly failedUrl = signal<string | null>(null);
-  protected readonly imageUrl = computed(() => this.animal().thumbnailUrl?.trim() || null);
+  protected readonly fallbackUrl = signal<string | null>(null);
+  protected readonly imageSource = computed(() => {
+    const animal = this.animal();
+    const url = animal.thumbnailUrl?.trim() ?? '';
+    return photoSource(url, this.fallbackUrl() === url ? null : animal.thumbnail);
+  });
+  protected readonly imageUrl = computed(() => this.imageSource()?.src ?? null);
   protected readonly showImage = computed(
-    () => !!this.imageUrl() && this.failedUrl() !== this.imageUrl(),
+    () => !!this.imageSource() && this.failedUrl() !== this.animal().thumbnailUrl?.trim(),
   );
   protected readonly loadedImage = signal<{ url: string; aspectRatio: number } | null>(null);
   protected readonly containedImage = computed(() => {
@@ -55,12 +63,22 @@ export class AnimalCard {
       this.containedImage() &&
       (this.loadedImage()?.aspectRatio ?? 0) < PORTRAIT_ASPECT_RATIO,
   );
-  protected readonly imageSrcset = computed(() => wikimediaSrcset(this.imageUrl()));
-
   protected onImageLoad(event: Event): void {
     const image = event.target as HTMLImageElement;
     const url = this.imageUrl();
     if (!url || image.naturalWidth === 0 || image.naturalHeight === 0) return;
     this.loadedImage.set({ url, aspectRatio: image.naturalWidth / image.naturalHeight });
+  }
+
+  protected onImageError(): void {
+    const source = this.imageSource();
+    const url = this.animal().thumbnailUrl?.trim() ?? '';
+    if (!source || !url) return;
+    if (source.selfHosted) {
+      this.fallbackUrl.set(url);
+      this.loadedImage.set(null);
+      return;
+    }
+    this.failedUrl.set(url);
   }
 }

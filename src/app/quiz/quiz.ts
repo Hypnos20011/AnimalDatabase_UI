@@ -17,7 +17,7 @@ import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { isPublicAnimal } from '../shared/animal-status';
 import { displayLabel } from '../shared/display-labels';
-import { wikimediaSrcset } from '../shared/wikimedia-image';
+import { PhotoSource, photoSource } from '../shared/photo-source';
 import {
   formatQuizDate,
   QUIZ_CARD_FILE,
@@ -445,11 +445,11 @@ export class Quiz {
   private injector = inject(Injector);
   private cardFile = inject(QUIZ_CARD_FILE);
   private facts = inject(QUIZ_FACTS);
-  readonly srcset = wikimediaSrcset;
 
   private request?: Subscription;
   private animals = signal<Animal[]>([]);
   private brokenPhotos = new Set<number>();
+  private fallbackPhotos = signal<Set<number>>(new Set());
   private nextButton = viewChild<ElementRef<HTMLButtonElement>>('nextButton');
   private choiceButtons = viewChildren<ElementRef<HTMLButtonElement>>('choiceButton');
   private resultCard = viewChild<ElementRef<HTMLElement>>('resultCard');
@@ -819,8 +819,13 @@ export class Quiz {
   }
 
   photoFailed(): void {
-    const id = this.round()?.answer.id;
-    if (id == null || this.finished()) return;
+    const round = this.round();
+    if (!round || this.finished()) return;
+    const id = round.answer.id;
+    if (this.photoSourceFor(round)?.selfHosted) {
+      this.fallbackPhotos.update((ids) => new Set(ids).add(id));
+      return;
+    }
     this.brokenPhotos.add(id);
   }
 
@@ -877,9 +882,14 @@ export class Quiz {
   }
 
   photoUrl(round: QuizRound): string | null {
-    if (this.brokenPhotos.has(round.answer.id)) return null;
-    const url = round.answer.thumbnailUrl?.trim();
-    return url || null;
+    return this.photoSourceFor(round)?.src ?? null;
+  }
+
+  protected photoSourceFor(round: QuizRound): PhotoSource | null {
+    const id = round.answer.id;
+    if (this.brokenPhotos.has(id)) return null;
+    const media = this.fallbackPhotos().has(id) ? null : round.answer.thumbnail;
+    return photoSource(round.answer.thumbnailUrl, media);
   }
 
   emptyText(): string {

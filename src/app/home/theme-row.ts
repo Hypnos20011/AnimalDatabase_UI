@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AnimalCard } from '../shared/animal-card/animal-card';
+import { PhotoMedia } from '../shared/photo-source';
 import { scrollCardRow } from '../shared/card-row-scroll';
 import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 
@@ -9,6 +10,7 @@ export interface ThemeCard {
     id: number;
     commonName: string;
     thumbnailUrl: string | null;
+    thumbnail?: PhotoMedia | null;
     scientificName?: string | null;
   };
   line: string;

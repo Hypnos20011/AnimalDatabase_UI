@@ -53,6 +53,7 @@ const topSearches: TopSearch[] = catalogAnimals.slice(0, 3).map((item, index) =>
   animalId: item.id,
   commonName: `English ${item.commonName}`,
   thumbnailUrl: item.thumbnailUrl,
+  thumbnail: item.thumbnail,
   searchCount: 20 - index,
 }));
 
@@ -139,6 +140,24 @@ describe('Home', () => {
     );
     expect(element.querySelectorAll('.featured .size-hero')).toHaveLength(1);
     expect(element.querySelectorAll('.featured .size-side')).toHaveLength(2);
+    expect(
+      Array.from(element.querySelectorAll<HTMLImageElement>('.featured .main-photo')).every(
+        (image) =>
+          image.getAttribute('loading') === 'eager' &&
+          image.getAttribute('fetchpriority') === 'high',
+      ),
+    ).toBe(true);
+    const nonFeaturedImages = element.querySelectorAll<HTMLImageElement>(
+      '.theme-row .main-photo, .top-searches .main-photo',
+    );
+    expect(nonFeaturedImages.length).toBeGreaterThan(0);
+    expect(
+      Array.from(nonFeaturedImages).every(
+        (image) =>
+          image.getAttribute('loading') === 'lazy' &&
+          image.getAttribute('fetchpriority') === null,
+      ),
+    ).toBe(true);
     expect(element.querySelector('.top-searches')).not.toBeNull();
     expect(element.querySelectorAll('.theme-row')).toHaveLength(2);
     expect(

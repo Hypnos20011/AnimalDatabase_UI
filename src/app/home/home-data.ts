@@ -46,6 +46,7 @@ export function mapTopSearchCards(
         id: animal.id,
         commonName: animal.commonName?.trim() || search.commonName,
         thumbnailUrl: animal.thumbnailUrl || search.thumbnailUrl,
+        thumbnail: animal.thumbnail ?? search.thumbnail,
       },
       searchCount: search.searchCount,
       rank: cards.length + 1,

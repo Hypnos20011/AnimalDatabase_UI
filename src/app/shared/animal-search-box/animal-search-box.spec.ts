@@ -8,6 +8,13 @@ const animals = [
     commonName: 'Lion',
     scientificName: 'Panthera leo',
     thumbnailUrl: 'https://example.test/lion.jpg',
+    thumbnail: {
+      src: 'https://photos.example.test/lion-960.webp',
+      srcset:
+        'https://photos.example.test/lion-480.webp 480w, https://photos.example.test/lion-960.webp 960w',
+      width: 960,
+      height: 640,
+    },
   },
   {
     id: 2,
@@ -68,6 +75,23 @@ describe('AnimalSearchBox', () => {
     expect(element.querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe(
       '2 suggestions available',
     );
+  });
+
+  it('uses self-hosted suggestion media and falls back before hiding a broken image', async () => {
+    const { fixture, element, type } = await setup();
+    type('pan');
+    const image = () => element.querySelector<HTMLImageElement>('.suggestions img')!;
+
+    expect(image().getAttribute('src')).toBe(animals[0].thumbnail?.src);
+    expect(image().getAttribute('srcset')).toBe(animals[0].thumbnail?.srcset);
+    expect(image().getAttribute('width')).toBe('960');
+    expect(image().getAttribute('height')).toBe('640');
+    image().dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(image().getAttribute('src')).toBe(animals[0].thumbnailUrl);
+    image().dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(image().style.visibility).toBe('hidden');
   });
 
   it('wraps arrow keys, scrolls the active option and updates ARIA state', async () => {

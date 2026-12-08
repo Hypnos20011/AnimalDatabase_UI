@@ -1,3 +1,5 @@
+import type { PhotoMedia } from '../shared/photo-source';
+
 export type AnimalReviewStatus = 'pending' | 'approved' | 'rejected';
 export type AnimalSubmitter = 'tester' | 'admin';
 
@@ -28,6 +30,7 @@ export interface Animal {
   profile: string | null;
   sourceUrl: string | null;
   thumbnailUrl: string | null;
+  thumbnail: PhotoMedia | null;
   status: AnimalReviewStatus;
   submittedBy: AnimalSubmitter;
   reviewedAt: string | null;
@@ -50,6 +53,7 @@ export type NewAnimal = Omit<
   | 'createdAt'
   | 'updatedAt'
   | 'thumbnailUrl'
+  | 'thumbnail'
   | 'status'
   | 'submittedBy'
   | 'reviewedAt'

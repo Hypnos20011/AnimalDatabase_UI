@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import type { Animal } from '../../animal-model/animal.model';
 import { pluralWord } from '../plural';
-import { wikimediaSrcset } from '../wikimedia-image';
+import { photoSource, PhotoSource } from '../photo-source';
 import { normalizeText } from '../../animals-list/animal-search';
 
 let nextSearchBoxId = 0;
@@ -39,7 +39,19 @@ export class AnimalSearchBox {
   readonly suggestionChosen = output<Animal>();
   readonly submitted = output<string>();
 
-  protected readonly srcset = wikimediaSrcset;
+  private readonly fallbackPhotoIds = signal<Set<number>>(new Set());
+  protected photoSourceFor(animal: Animal): PhotoSource | null {
+    const media = this.fallbackPhotoIds().has(animal.id) ? null : animal.thumbnail;
+    return photoSource(animal.thumbnailUrl, media);
+  }
+
+  protected onPhotoError(animal: Animal, event: Event): void {
+    if (this.photoSourceFor(animal)?.selfHosted) {
+      this.fallbackPhotoIds.update((ids) => new Set(ids).add(animal.id));
+      return;
+    }
+    (event.target as HTMLImageElement).style.visibility = 'hidden';
+  }
   protected readonly resolvedInputId = computed(() => this.inputId() || this.generatedInputId);
   protected readonly listboxId = computed(() => `${this.resolvedInputId()}-suggestions`);
   protected readonly hintId = computed(() => `${this.resolvedInputId()}-hint`);

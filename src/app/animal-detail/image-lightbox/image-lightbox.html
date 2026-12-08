@@ -78,18 +78,22 @@
     >
       @if (image(); as current) {
         @for (photo of [current]; track photo.id) {
+          @let source = photoSourceFor(photo);
           <div class="lightbox-photo-frame">
             <img
               #imageElement
               class="lightbox-image"
               draggable="false"
-              [src]="photo.url"
-              [attr.srcset]="srcset(photo.url)"
+              [src]="source?.src"
+              [attr.srcset]="source?.srcset"
               sizes="100vw"
+              [attr.width]="source?.width"
+              [attr.height]="source?.height"
               [alt]="photo.caption ?? animalName()"
               [class.is-zoomed]="zoom() > 1"
               [style.transform]="imageTransform()"
               decoding="async"
+              loading="lazy"
               (dragstart)="onDragStart($event)"
               (error)="imageError.emit(photo.id)"
             />

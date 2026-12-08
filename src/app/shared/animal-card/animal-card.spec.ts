@@ -41,7 +41,7 @@ describe('AnimalCard', () => {
     expect(fixture.nativeElement.textContent).toContain('A complete one-line fact.');
   });
 
-  it('uses eager loading for a hero and displays the optional badge and rank', () => {
+  it('keeps hero images lazy unless priority is requested and displays the optional badge and rank', () => {
     const fixture = setup({ scientificName: 'Daubentonia madagascariensis' });
     fixture.componentRef.setInput('size', 'hero');
     fixture.componentRef.setInput('badge', 'CR');
@@ -50,7 +50,8 @@ describe('AnimalCard', () => {
     fixture.detectChanges();
     const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
 
-    expect(image.getAttribute('loading')).toBe('eager');
+    expect(image.getAttribute('loading')).toBe('lazy');
+    expect(image.getAttribute('fetchpriority')).toBeNull();
     expect(fixture.nativeElement.querySelector('.scientific-name')?.textContent).toContain(
       'Daubentonia madagascariensis',
     );
@@ -62,6 +63,45 @@ describe('AnimalCard', () => {
       'Rank 2',
     );
     expect(fixture.nativeElement.querySelector('.size-hero .rank')).not.toBeNull();
+  });
+
+  it('uses self-hosted media, exact srcsets, dimensions, and priority when requested', () => {
+    const thumbnail = {
+      src: '/media/3f/example-960.webp',
+      srcset: '/media/3f/example-480.webp 480w, /media/3f/example-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const fixture = setup({
+      thumbnailUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/3f/example.jpg',
+      thumbnail,
+    });
+    fixture.componentRef.setInput('priority', true);
+    fixture.detectChanges();
+    const image = fixture.nativeElement.querySelector('.main-photo') as HTMLImageElement;
+
+    expect(image.getAttribute('src')).toBe(thumbnail.src);
+    expect(image.getAttribute('srcset')).toBe(thumbnail.srcset);
+    expect(image.getAttribute('width')).toBe('960');
+    expect(image.getAttribute('height')).toBe('640');
+    expect(image.getAttribute('loading')).toBe('eager');
+    expect(image.getAttribute('fetchpriority')).toBe('high');
+  });
+
+  it('uses absolute self-hosted URLs without rewriting them', () => {
+    const thumbnail = {
+      src: 'https://photos.example.com/example-960.webp',
+      srcset: 'https://photos.example.com/example-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const fixture = setup({ thumbnailUrl: 'https://example.org/example.jpg', thumbnail });
+    const image = fixture.nativeElement.querySelector('.main-photo') as HTMLImageElement;
+
+    expect(image.getAttribute('src')).toBe(thumbnail.src);
+    expect(image.getAttribute('srcset')).toBe(thumbnail.srcset);
+    expect(image.getAttribute('width')).toBe('960');
+    expect(image.getAttribute('height')).toBe('640');
   });
 
   it('uses an explicit subtitle and can disable hover lift for list tiles', () => {
@@ -92,7 +132,11 @@ describe('AnimalCard', () => {
 
     expect(frame.classList.contains('is-contained-image')).toBe(true);
     expect(image.classList.contains('main-photo')).toBe(true);
-    expect(frame.querySelector('.image-backdrop')?.getAttribute('alt')).toBe('');
+    const backdrop = frame.querySelector('.image-backdrop') as HTMLImageElement;
+    expect(backdrop.getAttribute('alt')).toBe('');
+    expect(backdrop.getAttribute('src')).toBe(image.getAttribute('src'));
+    expect(backdrop.getAttribute('loading')).toBe(image.getAttribute('loading'));
+    expect(backdrop.getAttribute('fetchpriority')).toBe(image.getAttribute('fetchpriority'));
     expect(
       fixture.nativeElement.querySelector('.card-copy')?.classList.contains('has-portrait-hero'),
     ).toBe(true);
@@ -187,6 +231,38 @@ describe('AnimalCard', () => {
 
     expect(fixture.nativeElement.querySelector('.main-photo')).toBeNull();
     expect(fixture.nativeElement.querySelector('a.animal-card')).not.toBeNull();
+  });
+
+  it('falls back from a failed self-hosted image before hiding the original', () => {
+    const media = {
+      src: '/media/3f/example-960.webp',
+      srcset: '/media/3f/example-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const fixture = setup({
+      thumbnail: media,
+    });
+    const firstImage = fixture.nativeElement.querySelector('.main-photo') as HTMLImageElement;
+    expect(firstImage.getAttribute('src')).toBe(media.src);
+    expect(firstImage.getAttribute('srcset')).toBe(media.srcset);
+    expect(firstImage.getAttribute('width')).toBe('960');
+    expect(firstImage.getAttribute('height')).toBe('640');
+    const failImage = () => {
+      const image = fixture.nativeElement.querySelector('.main-photo') as HTMLImageElement;
+      image.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+    };
+
+    failImage();
+    expect(
+      (fixture.nativeElement.querySelector('.main-photo') as HTMLImageElement).getAttribute('src'),
+    ).toBe(
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/example.jpg/500px-example.jpg',
+    );
+    failImage();
+
+    expect(fixture.nativeElement.querySelector('.main-photo')).toBeNull();
   });
 
   it('renders without an image URL', () => {

@@ -27,10 +27,10 @@ const animal = {
 } as unknown as Animal;
 
 describe('AnimalRow', () => {
-  function setup() {
+  function setup(value: Animal = animal) {
     TestBed.configureTestingModule({ imports: [AnimalRow], providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(AnimalRow);
-    fixture.componentRef.setInput('animal', animal);
+    fixture.componentRef.setInput('animal', value);
     fixture.componentRef.setInput('rank', 3);
     fixture.componentRef.setInput('stat', 'Critically endangered');
     fixture.componentRef.setInput('statStatus', 'critically endangered');
@@ -71,5 +71,24 @@ describe('AnimalRow', () => {
     expect(
       fixture.nativeElement.querySelector('.collection-placeholder')?.getAttribute('aria-hidden'),
     ).toBe('true');
+  });
+
+  it('uses the self-hosted image first, then falls back to the original URL', () => {
+    const media = {
+      src: '/media/aa/example-960.webp',
+      srcset: '/media/aa/example-480.webp 480w, /media/aa/example-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const fixture = setup({ ...animal, thumbnail: media });
+    const image = () => fixture.nativeElement.querySelector('img') as HTMLImageElement;
+
+    expect(image().getAttribute('src')).toBe(media.src);
+    expect(image().getAttribute('srcset')).toBe(media.srcset);
+    expect(image().getAttribute('width')).toBe('960');
+    expect(image().getAttribute('height')).toBe('640');
+    image().dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(image().getAttribute('src')).toBe(animal.thumbnailUrl);
   });
 });

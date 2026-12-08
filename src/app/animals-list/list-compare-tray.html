@@ -6,7 +6,20 @@
         <li>
           <a class="compare-tray-item" [routerLink]="['/animals', animal.id]">
             @if (animal.thumbnailUrl) {
-              <img [src]="animal.thumbnailUrl" alt="" loading="lazy" decoding="async" />
+              @let source = photoSourceFor(animal);
+              @if (source) {
+                <img
+                  [src]="source.src"
+                  [attr.srcset]="source.srcset"
+                  sizes="32px"
+                  [attr.width]="source.width"
+                  [attr.height]="source.height"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  (error)="onPhotoError(animal)"
+                />
+              }
             }
             <span>{{ animal.commonName }}</span>
           </a>

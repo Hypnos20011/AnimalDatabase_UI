@@ -20,12 +20,17 @@
                   aria-label="Enlarge photo"
                   (click)="openLightbox(imageOpener)"
                 >
+                  @let source = photoSourceFor(hero);
                   <img
                     class="hero-image"
-                    [src]="image.url"
-                    [attr.srcset]="srcset(image.url)"
+                    [src]="source?.src"
+                    [attr.srcset]="source?.srcset"
                     sizes="(max-width: 900px) 100vw, 600px"
+                    [attr.width]="source?.width"
+                    [attr.height]="source?.height"
                     [alt]="image.caption ?? animal()!.commonName"
+                    [attr.loading]="priorityHeroId() === hero.id ? 'eager' : 'lazy'"
+                    [attr.fetchpriority]="priorityHeroId() === hero.id ? 'high' : null"
                     decoding="async"
                     (error)="onHeroError(image.id)"
                   />
@@ -62,6 +67,7 @@
           @if (galleryImages().length > 1) {
             <div class="thumbnail-strip" appHorizontalWheel role="group" aria-label="All photos">
               @for (image of galleryImages(); track image.id; let i = $index) {
+                @let source = photoSourceFor(image);
                 <button
                   type="button"
                   class="gallery-thumbnail"
@@ -70,7 +76,17 @@
                   aria-label="Photo {{ i + 1 }} of {{ galleryImages().length }}"
                   (click)="showImage(i)"
                 >
-                  <img [src]="image.url" [attr.srcset]="srcset(image.url)" sizes="72px" alt="" />
+                  <img
+                    [src]="source?.src"
+                    [attr.srcset]="source?.srcset"
+                    sizes="72px"
+                    [attr.width]="source?.width"
+                    [attr.height]="source?.height"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    (error)="onGalleryImageError(image.id)"
+                  />
                 </button>
               }
             </div>
@@ -94,7 +110,7 @@
           }
           <app-image-lightbox
             #lightbox
-            [image]="heroImage()"
+            [image]="lightboxImage()"
             [animalName]="animal()!.commonName"
             [imageCount]="galleryImages().length"
             [captionVisible]="!!heroImage() && showCaption(heroImage()!)"
