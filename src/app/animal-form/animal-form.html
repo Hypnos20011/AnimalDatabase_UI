@@ -319,8 +319,17 @@
               formControlName="url"
               placeholder="https://upload.wikimedia.org/..."
               type="url"
+              (blur)="lookupImageCredit(i)"
             />
           </label>
+          <p class="hint image-lookup-hint">
+            You can paste a Wikimedia file link or an
+            <a href="https://openverse.org" target="_blank" rel="noopener noreferrer">Openverse</a>
+            image link.
+          </p>
+          @if (imageCreditLookupMessage(i); as lookupMessage) {
+            <p class="field-error" role="alert">{{ lookupMessage }}</p>
+          }
           @if (imageInvalid('images.' + i + '.url')) {
             <p class="field-error">That doesn't look like an image link.</p>
           }
@@ -329,7 +338,7 @@
             <input
               type="text"
               maxlength="500"
-              placeholder="Artist / license"
+              placeholder="Artist name"
               formControlName="attribution"
             />
           </label>
@@ -342,6 +351,27 @@
             />
           </label>
           @if (imageInvalid('images.' + i + '.sourcePageUrl')) {
+            <p class="field-error">That doesn't look like an https:// link.</p>
+          }
+          <label>
+            Licence
+            <input
+              type="text"
+              maxlength="80"
+              placeholder="CC BY 2.0"
+              formControlName="licenseName"
+            />
+          </label>
+          <label>
+            Licence link
+            <input
+              type="url"
+              maxlength="500"
+              placeholder="https://creativecommons.org/licenses/..."
+              formControlName="licenseUrl"
+            />
+          </label>
+          @if (imageInvalid('images.' + i + '.licenseUrl')) {
             <p class="field-error">That doesn't look like an https:// link.</p>
           }
           <div class="preview-frame">

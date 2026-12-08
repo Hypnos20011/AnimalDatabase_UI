@@ -95,17 +95,14 @@
             @if (showCaption(hero)) {
               <figcaption class="hero-caption">{{ hero.caption }}</figcaption>
             }
-            @if (hero.attribution?.trim()) {
-              <p class="image-credit">
-                <span>Credit: </span>
-                @if (hero.sourcePageUrl; as sourcePageUrl) {
-                  <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{
-                    hero.attribution
-                  }}</a>
-                } @else {
-                  <span>{{ hero.attribution }}</span>
-                }
-              </p>
+            @if (hero.attribution?.trim() || hero.licenseName?.trim()) {
+              <app-image-credit
+                class="image-credit"
+                [attribution]="hero.attribution"
+                [sourcePageUrl]="hero.sourcePageUrl"
+                [licenseName]="hero.licenseName"
+                [licenseUrl]="hero.licenseUrl"
+              />
             }
           }
           <app-image-lightbox

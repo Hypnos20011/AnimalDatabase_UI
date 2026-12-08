@@ -8,6 +8,8 @@ export interface AnimalImage {
   caption: string | null;
   attribution: string | null;
   sourcePageUrl: string | null;
+  licenseName: string | null;
+  licenseUrl: string | null;
   media: PhotoMedia | null;
   sortOrder: number;
   createdAt: string;

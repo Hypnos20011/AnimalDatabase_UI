@@ -191,6 +191,8 @@ describe('AnimalDetail hero', () => {
     caption: 'Okapi in the forest',
     attribution: 'Forest photographer',
     sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Okapi_forest.jpg',
+    licenseName: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
   } as AnimalImage;
   const thirdPhoto = {
     ...photo,
@@ -273,7 +275,9 @@ describe('AnimalDetail hero', () => {
     ]);
 
     expect(element.querySelector('.hero-caption')?.textContent?.trim()).toBe('Okapi in the forest');
-    expect(element.querySelector('.image-credit')?.textContent).toContain('Forest photographer');
+    expect(element.querySelector('.image-credit')?.textContent?.trim()).toBe(
+      'Credit: Forest photographer',
+    );
     expect(element.querySelector('.gallery-arrow')).toBeNull();
     expect(element.querySelector('.gallery-counter')).toBeNull();
     expect(element.querySelector('.gallery-thumbnails')).toBeNull();
@@ -537,23 +541,27 @@ describe('AnimalDetail hero', () => {
     );
   });
 
-  it('shows image credit under the photo when attribution is set', async () => {
+  it('shows linked artist and licence credit under the photo', async () => {
     const { element } = await setup([
       {
         ...photo,
-        attribution: 'Charles J. Sharp / CC BY-SA 4.0',
+        attribution: 'Charles J. Sharp',
         sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg',
+        licenseName: 'CC BY-SA 4.0',
+        licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
       },
     ]);
 
     const credit = element.querySelector('.hero .image-credit');
     expect(credit?.textContent).toContain('Credit');
-    expect(credit?.textContent).toContain('Charles J. Sharp / CC BY-SA 4.0');
-    const link = credit?.querySelector('a');
-    expect(link?.getAttribute('href')).toBe(
+    expect(credit?.textContent?.trim()).toBe('Credit: Charles J. Sharp, CC BY-SA 4.0');
+    const links = Array.from(credit?.querySelectorAll('a') ?? []);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg',
-    );
-    expect(link?.getAttribute('rel')).toContain('noopener');
+      'https://creativecommons.org/licenses/by-sa/4.0/',
+    ]);
+    expect(links.every((link) => link.getAttribute('target') === '_blank')).toBe(true);
+    expect(links.every((link) => link.getAttribute('rel') === 'noopener noreferrer')).toBe(true);
   });
 
   it('opens the modal from the photo button without opening from gallery controls or credit', async () => {
@@ -910,8 +918,8 @@ describe('AnimalDetail hero', () => {
     await settle();
     expect(element.querySelector('.lightbox-image')?.getAttribute('src')).toBe(secondPhoto.url);
     expect(element.querySelector('.lightbox-caption')?.textContent).toContain(secondPhoto.caption);
-    expect(element.querySelector('.lightbox-credit')?.textContent).toContain(
-      secondPhoto.attribution,
+    expect(element.querySelector('.lightbox-credit')?.textContent?.trim()).toBe(
+      'Credit: Forest photographer, CC BY-SA 4.0',
     );
     expect(counter()).toBe('2 / 3');
     next();

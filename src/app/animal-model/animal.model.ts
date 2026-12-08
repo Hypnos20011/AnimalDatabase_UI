@@ -45,6 +45,8 @@ export interface NewAnimalImage {
   caption: string | null;
   attribution: string | null;
   sourcePageUrl: string | null;
+  licenseName: string | null;
+  licenseUrl: string | null;
 }
 
 export type NewAnimal = Omit<

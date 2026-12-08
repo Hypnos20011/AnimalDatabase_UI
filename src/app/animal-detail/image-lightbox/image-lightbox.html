@@ -167,17 +167,14 @@
     @if (captionVisible() && current.caption?.trim()) {
       <p class="lightbox-caption">{{ current.caption }}</p>
     }
-    @if (current.attribution?.trim()) {
-      <p class="lightbox-credit">
-        <span>Credit: </span>
-        @if (current.sourcePageUrl; as sourcePageUrl) {
-          <a [href]="sourcePageUrl" target="_blank" rel="noopener noreferrer">{{
-            current.attribution
-          }}</a>
-        } @else {
-          <span>{{ current.attribution }}</span>
-        }
-      </p>
+    @if (current.attribution?.trim() || current.licenseName?.trim()) {
+      <app-image-credit
+        class="lightbox-credit"
+        [attribution]="current.attribution"
+        [sourcePageUrl]="current.sourcePageUrl"
+        [licenseName]="current.licenseName"
+        [licenseUrl]="current.licenseUrl"
+      />
     }
   }
 </dialog>

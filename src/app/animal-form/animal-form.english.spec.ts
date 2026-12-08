@@ -27,6 +27,8 @@ function okapi(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
     imageUrl: null,
     attribution: null,
     sourcePageUrl: null,
+    licenseName: null,
+    licenseUrl: null,
     sourceUrl: null,
     warnings: [],
     ...overrides,
@@ -64,6 +66,20 @@ describe('AnimalForm English UI', () => {
     expect(element.querySelector('.preview-hint')?.textContent?.trim()).toBe(
       'No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.',
     );
+    const lookupHint = element.querySelector<HTMLElement>('.image-lookup-hint')!;
+    expect(lookupHint.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'You can paste a Wikimedia file link or an Openverse image link.',
+    );
+    const openverseLink = lookupHint.querySelector<HTMLAnchorElement>('a')!;
+    expect(openverseLink.href).toBe('https://openverse.org/');
+    expect(openverseLink.target).toBe('_blank');
+    expect(openverseLink.rel).toBe('noopener noreferrer');
+    expect(
+      element.querySelector<HTMLInputElement>('input[formControlName="attribution"]')?.placeholder,
+    ).toBe('Artist name');
+    expect(
+      element.querySelector<HTMLInputElement>('input[formControlName="licenseName"]')?.placeholder,
+    ).toBe('CC BY 2.0');
     expect(element.querySelector('button[type=submit]')?.textContent?.trim()).toBe('Save');
   });
 

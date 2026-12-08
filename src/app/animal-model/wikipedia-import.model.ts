@@ -19,6 +19,8 @@ export interface WikipediaImport {
   imageUrl: string | null;
   attribution: string | null;
   sourcePageUrl: string | null;
+  licenseName: string | null;
+  licenseUrl: string | null;
   sourceUrl: string | null;
   warnings: string[];
 }

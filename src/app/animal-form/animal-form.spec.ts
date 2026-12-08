@@ -2,9 +2,10 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { AnimalForm } from './animal-form';
-import { AnimalService } from '../shared/animal.service';
+import { AnimalService, type ImageCreditLookup } from '../shared/animal.service';
+import { AdminKeyService } from '../admin/admin-key.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { Animal } from '../animal-model/animal.model';
 import { it } from 'vitest';
@@ -37,8 +38,10 @@ function shoebill(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
     rangeRegion: 'Central tropical Africa',
     profile: 'The shoebill is a large long-legged wading bird.',
     imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Shoebill.jpg',
-    attribution: 'Charles J. Sharp / CC BY-SA 4.0',
+    attribution: 'Charles J. Sharp',
     sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Shoebill.jpg',
+    licenseName: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
     sourceUrl: 'https://en.wikipedia.org/wiki/Shoebill',
     warnings: [],
     ...overrides,
@@ -82,7 +85,7 @@ describe('AnimalForm Wikipedia lookup', () => {
     form.importFromWikipedia();
     expect(form.form.controls.habitat.value).toBe('Freshwater swamps');
     expect(form.form.controls.rangeRegion.value).toBe('Central tropical Africa');
-    expect(form.importMessage()).toContain('Filled in 15 fields');
+    expect(form.importMessage()).toContain('Filled in 17 fields');
   });
 
   it('fills canonical measurements including height in appropriate display units', () => {
@@ -116,7 +119,7 @@ describe('AnimalForm Wikipedia lookup', () => {
         lifespanUnit: 'month',
       }),
     );
-    expect(form.importMessage()).toContain('Filled in 19 fields');
+    expect(form.importMessage()).toContain('Filled in 21 fields');
   });
   it('fills image credit fields from the lookup', () => {
     const form = setup(shoebill());
@@ -126,10 +129,29 @@ describe('AnimalForm Wikipedia lookup', () => {
     expect(image.get('url')?.value).toBe(
       'https://upload.wikimedia.org/wikipedia/commons/a/a1/Shoebill.jpg',
     );
-    expect(image.get('attribution')?.value).toBe('Charles J. Sharp / CC BY-SA 4.0');
+    expect(image.get('attribution')?.value).toBe('Charles J. Sharp');
     expect(image.get('sourcePageUrl')?.value).toBe(
       'https://commons.wikimedia.org/wiki/File:Shoebill.jpg',
     );
+    expect(image.get('licenseName')?.value).toBe('CC BY-SA 4.0');
+    expect(image.get('licenseUrl')?.value).toBe('https://creativecommons.org/licenses/by-sa/4.0/');
+  });
+
+  it('does not overwrite typed image credits during a Wikipedia import', () => {
+    const form = setup(shoebill());
+    const image = form.imageRows.at(0);
+    image.get('attribution')?.setValue('My photographer');
+    image.get('sourcePageUrl')?.setValue('https://example.com/my-source');
+    image.get('licenseName')?.setValue('My licence');
+    image.get('licenseUrl')?.setValue('https://example.com/my-licence');
+
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+
+    expect(image.get('attribution')?.value).toBe('My photographer');
+    expect(image.get('sourcePageUrl')?.value).toBe('https://example.com/my-source');
+    expect(image.get('licenseName')?.value).toBe('My licence');
+    expect(image.get('licenseUrl')?.value).toBe('https://example.com/my-licence');
   });
 
   it('keeps typed habitat and range when the lookup has none', () => {
@@ -140,7 +162,7 @@ describe('AnimalForm Wikipedia lookup', () => {
     form.importFromWikipedia();
     expect(form.form.controls.habitat.value).toBe('Papyrus marshes');
     expect(form.form.controls.rangeRegion.value).toBe('South Sudan');
-    expect(form.importMessage()).toContain('Filled in 13 fields');
+    expect(form.importMessage()).toContain('Filled in 15 fields');
   });
 });
 
@@ -350,6 +372,8 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
     expect(image.get('url')?.value).toBe('');
     expect(image.get('attribution')?.value).toBe('');
     expect(image.get('sourcePageUrl')?.value).toBe('');
+    expect(image.get('licenseName')?.value).toBe('');
+    expect(image.get('licenseUrl')?.value).toBe('');
   });
 
   it('keeps a picture the user entered', () => {
@@ -362,14 +386,20 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
     image.get('url')?.setValue(own);
     image.get('attribution')?.setValue('My credit');
     image.get('sourcePageUrl')?.setValue('https://example.com/own');
+    image.get('licenseName')?.setValue('My licence');
+    image.get('licenseUrl')?.setValue('https://example.com/licence');
     lookUp(form, 'cat');
     expect(image.get('url')?.value).toBe(own);
     expect(image.get('attribution')?.value).toBe('My credit');
     expect(image.get('sourcePageUrl')?.value).toBe('https://example.com/own');
+    expect(image.get('licenseName')?.value).toBe('My licence');
+    expect(image.get('licenseUrl')?.value).toBe('https://example.com/licence');
     lookUp(form, 'blue-ringed octopus');
     expect(image.get('url')?.value).toBe(own);
     expect(image.get('attribution')?.value).toBe('My credit');
     expect(image.get('sourcePageUrl')?.value).toBe('https://example.com/own');
+    expect(image.get('licenseName')?.value).toBe('My licence');
+    expect(image.get('licenseUrl')?.value).toBe('https://example.com/licence');
   });
 
   it('clears values left over from the earlier lookup', () => {
@@ -1025,6 +1055,8 @@ describe('AnimalForm image reordering', () => {
     caption: `Caption ${index}`,
     attribution: `Credit ${index}`,
     sourcePageUrl: `https://commons.wikimedia.org/wiki/File:Image-${index}.jpg`,
+    licenseName: `CC BY ${index}.0`,
+    licenseUrl: `https://creativecommons.org/licenses/by/${index}.0/`,
     media: {
       src: `/media/${index}/image-${index}-960.webp`,
       srcset: `/media/${index}/image-${index}-960.webp 960w`,
@@ -1077,6 +1109,8 @@ describe('AnimalForm image reordering', () => {
 
     expect(getImages).toHaveBeenCalledOnce();
     expect(rowUrls(element)).toEqual(urls);
+    expect(form.imageRows.at(0).get('licenseName')?.value).toBe(images[0].licenseName);
+    expect(form.imageRows.at(0).get('licenseUrl')?.value).toBe(images[0].licenseUrl);
 
     button(element.querySelectorAll('.image-row')[0], 'Move down').click();
     fixture.detectChanges();
@@ -1105,6 +1139,8 @@ describe('AnimalForm image reordering', () => {
         caption: 'Caption 1',
         attribution: 'Credit 1',
         sourcePageUrl: images[1].sourcePageUrl,
+        licenseName: images[1].licenseName,
+        licenseUrl: images[1].licenseUrl,
       },
       {
         kind: 'unspecified',
@@ -1112,6 +1148,8 @@ describe('AnimalForm image reordering', () => {
         caption: 'Caption 2',
         attribution: 'Credit 2',
         sourcePageUrl: images[2].sourcePageUrl,
+        licenseName: images[2].licenseName,
+        licenseUrl: images[2].licenseUrl,
       },
       {
         kind: 'unspecified',
@@ -1119,6 +1157,8 @@ describe('AnimalForm image reordering', () => {
         caption: 'Caption 0',
         attribution: 'Credit 0',
         sourcePageUrl: images[0].sourcePageUrl,
+        licenseName: images[0].licenseName,
+        licenseUrl: images[0].licenseUrl,
       },
     ]);
   });
@@ -1251,5 +1291,128 @@ describe('AnimalForm image reordering', () => {
     form.removeImageRow(0);
 
     expect(form.imageRows.length).toBe(1);
+  });
+});
+
+describe('AnimalForm image credit lookup', () => {
+  const openversePage = 'https://openverse.org/?id=7f6d2fb2-1234-4a56-9876-123456789abc';
+  const lookupResult: ImageCreditLookup = {
+    url: 'https://images.openverse.org/example.jpg',
+    attribution: 'API author',
+    sourcePageUrl: 'https://openverse.org/image/7f6d2fb2-1234-4a56-9876-123456789abc',
+    licenseName: 'CC BY 2.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
+  };
+
+  function setup(response: Observable<ImageCreditLookup>, role = 'tester') {
+    const lookupImagesCredit = vi.fn(() => response);
+    const service = { getAll: vi.fn(() => of([])), lookupImagesCredit };
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideRouter(testRoutes),
+        { provide: AnimalService, useValue: service },
+        { provide: AdminKeyService, useValue: { role: () => role } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.detectChanges();
+    return {
+      fixture,
+      form: fixture.componentInstance,
+      element: fixture.nativeElement as HTMLElement,
+      service,
+    };
+  }
+
+  function blurImageUrl(element: HTMLElement): void {
+    element
+      .querySelector<HTMLInputElement>('input[formControlName="url"]')!
+      .dispatchEvent(new Event('blur'));
+  }
+
+  it('fills only empty credit fields, replaces the URL, and clears lookup-filled values on edit', () => {
+    const { fixture, form, element, service } = setup(of(lookupResult));
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    row.get('attribution')?.setValue('My author');
+    row.get('licenseName')?.setValue('My licence');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(service.lookupImagesCredit).toHaveBeenCalledWith(openversePage);
+    expect(row.get('url')?.value).toBe(lookupResult.url);
+    expect(row.get('attribution')?.value).toBe('My author');
+    expect(row.get('licenseName')?.value).toBe('My licence');
+    expect(row.get('sourcePageUrl')?.value).toBe(lookupResult.sourcePageUrl);
+    expect(row.get('licenseUrl')?.value).toBe(lookupResult.licenseUrl);
+
+    row.get('url')?.setValue('https://example.com/user-photo.jpg');
+    expect(row.get('attribution')?.value).toBe('My author');
+    expect(row.get('licenseName')?.value).toBe('My licence');
+    expect(row.get('sourcePageUrl')?.value).toBe('');
+    expect(row.get('licenseUrl')?.value).toBe('');
+  });
+
+  it('shows the ND server message without changing other fields or breaking the preview', () => {
+    const { fixture, form, element, service } = setup(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error:
+              'This image does not allow changes (ND licence). The site crops photos and adds text, so it cannot be used.',
+          }),
+      ),
+    );
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    row.get('attribution')?.setValue('Typed author');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(service.lookupImagesCredit).toHaveBeenCalledOnce();
+    expect(row.get('url')?.value).toBe(openversePage);
+    expect(row.get('attribution')?.value).toBe('Typed author');
+    const message =
+      'This image does not allow changes (ND licence). The site crops photos and adds text, so it cannot be used.';
+    expect(form.imageCreditLookupMessage(0)).toBe(message);
+    expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(message);
+    expect(row.get('sourcePageUrl')?.value).toBe('');
+    expect(row.get('licenseName')?.value).toBe('');
+    expect(row.get('licenseUrl')?.value).toBe('');
+    expect(form.previewFailed(openversePage)).toBe(false);
+  });
+
+  it('skips direct image URLs and complete credits', () => {
+    const { fixture, form, element, service } = setup(of(lookupResult));
+    const row = form.imageRows.at(0);
+
+    row.get('url')?.setValue('https://images.openverse.org/example.jpg');
+    fixture.detectChanges();
+    blurImageUrl(element);
+    expect(service.lookupImagesCredit).not.toHaveBeenCalled();
+
+    row.get('url')?.setValue(openversePage);
+    row.get('attribution')?.setValue('Existing author');
+    row.get('sourcePageUrl')?.setValue('https://example.com/source');
+    row.get('licenseName')?.setValue('Public domain');
+    row.get('licenseUrl')?.setValue('https://example.com/licence');
+    fixture.detectChanges();
+    blurImageUrl(element);
+    expect(service.lookupImagesCredit).not.toHaveBeenCalled();
+  });
+
+  it('does not look up image credits unless signed in as a tester or admin', () => {
+    const { fixture, form, element, service } = setup(of(lookupResult), 'viewer');
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    fixture.detectChanges();
+    blurImageUrl(element);
+    expect(service.lookupImagesCredit).not.toHaveBeenCalled();
   });
 });

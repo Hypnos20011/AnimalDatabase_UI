@@ -25,6 +25,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AdminKeyService } from '../admin/admin-key.service';
 import { AnimalService } from '../shared/animal.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model';
@@ -97,6 +98,40 @@ const minNotAboveMax: ValidatorFn = (group: AbstractControl): ValidationErrors |
   }).map(([min]) => min as string);
   return reversed.length > 0 ? { minAboveMax: reversed } : null;
 };
+
+const IMAGE_CREDIT_FIELDS = ['attribution', 'sourcePageUrl', 'licenseName', 'licenseUrl'] as const;
+type ImageCreditField = (typeof IMAGE_CREDIT_FIELDS)[number];
+type ImageCreditValues = Partial<Record<ImageCreditField, string>>;
+
+interface ImageCreditLookupState {
+  resolvedUrl: string;
+  values: ImageCreditValues;
+}
+
+function isImageCreditLookupUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return false;
+
+    const host = url.hostname.toLowerCase();
+    if (host === 'commons.wikimedia.org' || host === 'www.commons.wikimedia.org') {
+      return (
+        /^\/wiki\/file(?::|%3a)/i.test(url.pathname) ||
+        (url.pathname.toLowerCase() === '/w/index.php' &&
+          /^file:/i.test(url.searchParams.get('title') ?? ''))
+      );
+    }
+
+    if (host === 'openverse.org' || host === 'www.openverse.org') {
+      return (
+        /^\/(?:[^/]+\/)?image\/[^/]+\/?$/i.test(url.pathname) ||
+        !!url.searchParams.get('id')?.trim()
+      );
+    }
+  } catch {}
+
+  return false;
+}
 
 @Component({
   selector: 'app-animal-form',
@@ -180,6 +215,10 @@ export class AnimalForm {
   private savedImageUrl = '';
   private savedScientificName = '';
   private importedValues = new Map<string, unknown>();
+  private importedImageCredits = new Map<FormGroup, ImageCreditValues>();
+  private imageCreditLookups = new Map<FormGroup, ImageCreditLookupState>();
+  private pendingImageCreditLookups = new Map<FormGroup, string>();
+  private imageCreditLookupMessages = signal<ReadonlyMap<FormGroup, string>>(new Map());
   private cancelImports = new Subject<void>();
   private activeUnits: Record<MeasurementKind, MeasurementUnit> = {
     length: 'cm',
@@ -453,6 +492,7 @@ export class AnimalForm {
 
   addAnother(): void {
     this.cancelImports.next();
+    this.resetImageCreditState();
     this.imageRows.clear();
     this.imageRows.push(this.createImageRow());
     this.form.reset(this.initialFormValue);
@@ -544,6 +584,78 @@ export class AnimalForm {
   imageInvalid(key: string): boolean {
     const control = this.form.get(key);
     return !!control && control.touched && control.invalid;
+  }
+
+  imageCreditLookupMessage(index: number): string {
+    const row = this.imageRows.at(index) as FormGroup;
+    return this.imageCreditLookupMessages().get(row) ?? '';
+  }
+
+  lookupImageCredit(index: number): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (!row) return;
+
+    const url = this.text(row.get('url')?.value as string | null);
+    if (!url || !isImageCreditLookupUrl(url)) return;
+    if (
+      IMAGE_CREDIT_FIELDS.every(
+        (field) => this.text(row.get(field)?.value as string | null) !== null,
+      )
+    ) {
+      return;
+    }
+
+    const role = this.injector.get(AdminKeyService).role();
+    if (role !== 'admin' && role !== 'tester') return;
+    if (this.pendingImageCreditLookups.get(row) === url) return;
+
+    this.setImageCreditLookupMessage(row, '');
+    this.pendingImageCreditLookups.set(row, url);
+    const finish = () => {
+      if (this.pendingImageCreditLookups.get(row) === url) {
+        this.pendingImageCreditLookups.delete(row);
+      }
+    };
+
+    this.animalService
+      .lookupImagesCredit(url)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (
+            !this.imageRows.controls.includes(row) ||
+            this.text(row.get('url')?.value as string | null) !== url
+          ) {
+            return;
+          }
+
+          const resolvedUrl = this.text(result.url);
+          if (!resolvedUrl) return;
+
+          const values: ImageCreditValues = {};
+          for (const field of IMAGE_CREDIT_FIELDS) {
+            const control = row.get(field);
+            const value = this.text(result[field]);
+            if (control && !this.text(control.value as string | null) && value) {
+              control.setValue(value);
+              values[field] = value;
+            }
+          }
+
+          this.imageCreditLookups.set(row, { resolvedUrl, values });
+          if (resolvedUrl !== url) row.get('url')?.setValue(resolvedUrl);
+        },
+        error: (error) => {
+          finish();
+          if (
+            this.imageRows.controls.includes(row) &&
+            this.text(row.get('url')?.value as string | null) === url
+          ) {
+            this.setImageCreditLookupMessage(row, this.imageCreditLookupErrorMessage(error));
+          }
+        },
+        complete: finish,
+      });
   }
 
   importFromWikipedia(): void {
@@ -644,7 +756,7 @@ export class AnimalForm {
       data.lifespanMonthsMax ?? null,
     );
     if (data.sourceUrl) this.form.controls.sourceUrl.setValue(data.sourceUrl);
-    const firstRow = this.imageRows.at(0);
+    const firstRow = this.imageRows.at(0) as FormGroup;
     const imageControl = firstRow.get('url');
 
     if (!imageControl) return filled;
@@ -668,18 +780,48 @@ export class AnimalForm {
       this.importedImageUrl = next;
       if (next) {
         filled++;
-        const attribution = (data.attribution ?? '').trim();
-        const sourcePageUrl = (data.sourcePageUrl ?? '').trim();
-        firstRow.get('attribution')?.setValue(attribution);
-        firstRow.get('sourcePageUrl')?.setValue(sourcePageUrl);
-        if (attribution) filled++;
-        if (sourcePageUrl) filled++;
-      } else {
-        firstRow.get('attribution')?.setValue('');
-        firstRow.get('sourcePageUrl')?.setValue('');
       }
+      filled += this.applyImportedImageCredits(
+        firstRow,
+        next
+          ? data
+          : { attribution: null, sourcePageUrl: null, licenseName: null, licenseUrl: null },
+      );
     }
     if (filled > 0) this.importedFromWikipedia.set(true);
+    return filled;
+  }
+
+  private applyImportedImageCredits(
+    row: FormGroup,
+    data: Pick<WikipediaImport, ImageCreditField>,
+  ): number {
+    const imported = this.importedImageCredits.get(row) ?? {};
+    let filled = 0;
+
+    for (const field of IMAGE_CREDIT_FIELDS) {
+      const control = row.get(field);
+      if (!control) continue;
+
+      const current = this.text(control.value as string | null);
+      const previous = imported[field];
+      if (current && (previous === undefined || !this.sameValue(current, previous))) {
+        if (previous !== undefined) delete imported[field];
+        continue;
+      }
+
+      const value = this.text(data[field]);
+      control.setValue(value ?? '');
+      if (value) {
+        imported[field] = value;
+        filled++;
+      } else {
+        delete imported[field];
+      }
+    }
+
+    if (Object.keys(imported).length > 0) this.importedImageCredits.set(row, imported);
+    else this.importedImageCredits.delete(row);
     return filled;
   }
 
@@ -823,6 +965,8 @@ export class AnimalForm {
       url: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
       attribution: ['', [Validators.maxLength(500)]],
       sourcePageUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
+      licenseName: ['', [Validators.maxLength(80)]],
+      licenseUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
     });
     const urlControl = row.get('url');
     let previousUrl = String(urlControl?.value ?? '');
@@ -836,6 +980,7 @@ export class AnimalForm {
           updated.delete(url);
           return updated;
         });
+        if (url !== previousUrl) this.onImageUrlChanged(row, url);
         previousUrl = url;
       });
     return row;
@@ -962,7 +1107,12 @@ export class AnimalForm {
 
   removeImageRow(index: number): void {
     if (index > 0 && index < this.imageRows.length) {
+      const row = this.imageRows.at(index) as FormGroup;
       this.imageRows.removeAt(index);
+      this.importedImageCredits.delete(row);
+      this.imageCreditLookups.delete(row);
+      this.pendingImageCreditLookups.delete(row);
+      this.setImageCreditLookupMessage(row, '');
     }
   }
 
@@ -973,6 +1123,7 @@ export class AnimalForm {
   private loadAnimal(id: number): void {
     this.loadingAnimal.set(true);
     this.error.set('');
+    this.resetImageCreditState();
     forkJoin({
       animal: this.animalService.getById(id),
       images: this.animalService.getImages(id),
@@ -1019,6 +1170,8 @@ export class AnimalForm {
             url: image.url,
             attribution: image.attribution ?? '',
             sourcePageUrl: image.sourcePageUrl ?? '',
+            licenseName: image.licenseName ?? '',
+            licenseUrl: image.licenseUrl ?? '',
           });
           this.imageRows.push(row);
           this.originalCaptions.set(image.url, image.caption);
@@ -1051,10 +1204,52 @@ export class AnimalForm {
           caption,
           attribution: this.text(field.get('attribution')?.value as string | null),
           sourcePageUrl: this.text(field.get('sourcePageUrl')?.value as string | null),
+          licenseName: this.text(field.get('licenseName')?.value as string | null),
+          licenseUrl: this.text(field.get('licenseUrl')?.value as string | null),
         });
       }
     }
     return images;
+  }
+
+  private onImageUrlChanged(row: FormGroup, value: string): void {
+    const lookup = this.imageCreditLookups.get(row);
+    if (lookup && value.trim() !== lookup.resolvedUrl) {
+      for (const [field, filledValue] of Object.entries(lookup.values)) {
+        const control = row.get(field);
+        if (control && this.sameValue(control.value, filledValue)) control.setValue('');
+      }
+      this.imageCreditLookups.delete(row);
+    }
+
+    this.setImageCreditLookupMessage(row, '');
+  }
+
+  private setImageCreditLookupMessage(row: FormGroup, message: string): void {
+    this.imageCreditLookupMessages.update((messages) => {
+      const next = new Map(messages);
+      if (message) next.set(row, message);
+      else next.delete(row);
+      return next;
+    });
+  }
+
+  private resetImageCreditState(): void {
+    this.importedImageCredits.clear();
+    this.imageCreditLookups.clear();
+    this.pendingImageCreditLookups.clear();
+    this.imageCreditLookupMessages.set(new Map());
+  }
+
+  private imageCreditLookupErrorMessage(error: unknown): string {
+    if (
+      error instanceof HttpErrorResponse &&
+      typeof error.error?.detail === 'string' &&
+      error.error.detail.trim()
+    ) {
+      return error.error.detail.trim();
+    }
+    return apiErrorMessage(error, 'Could not look up image credit.');
   }
 
   private rateLimitText(err: HttpErrorResponse): string {
