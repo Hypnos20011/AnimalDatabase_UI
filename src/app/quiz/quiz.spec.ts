@@ -932,6 +932,18 @@ describe('Quiz', () => {
     expect(document.activeElement).toBe(element.querySelector('button.next'));
   });
 
+  it('keeps the fun fact copy unchanged for fact rounds', async () => {
+    const { fixture, element, choice, refresh, answerName } = await setup();
+    const expectedFact = fixture.componentInstance.round()!.fact!.fact;
+
+    choice(answerName()).click();
+    await refresh();
+
+    expect(element.querySelector('.fun-fact-label')!.textContent!.trim()).toBe('Fun fact');
+    expect(element.querySelector('.fun-fact')!.textContent).toContain(expectedFact);
+    expect(element.querySelector('.data-reveal')).toBeNull();
+  });
+
   it('returns to the quiz header when advancing from a scrolled result', async () => {
     const { element, choice, refresh, answerName } = await setup();
     choice(answerName()).click();
