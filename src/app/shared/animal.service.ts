@@ -6,6 +6,14 @@ import { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { environment } from '../../environments/environment';
 
+export interface ImageCreditLookup {
+  url: string;
+  attribution: string | null;
+  sourcePageUrl: string | null;
+  licenseName: string | null;
+  licenseUrl: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnimalService {
   private http = inject(HttpClient);
@@ -55,6 +63,12 @@ export class AnimalService {
   importFromWikipedia(query: string): Observable<WikipediaImport> {
     return this.http.get<WikipediaImport>(`${environment.apiUrl}/wikipedia/import`, {
       params: { q: query },
+    });
+  }
+
+  lookupImagesCredit(url: string): Observable<ImageCreditLookup> {
+    return this.http.get<ImageCreditLookup>(`${environment.apiUrl}/images/lookup`, {
+      params: { url },
     });
   }
 }

@@ -27,6 +27,10 @@ describe('AnimalForm pending submission', () => {
     commonName: 'Okapi',
     scientificName: 'Okapia johnstoni',
     imageUrl: 'https://example.com/okapi.jpg',
+    attribution: null,
+    sourcePageUrl: null,
+    licenseName: null,
+    licenseUrl: null,
     warnings: ['Warning'],
     lengthMmMin: null,
     lengthMmMax: null,
@@ -125,7 +129,13 @@ describe('AnimalForm pending submission', () => {
     expect(form.form.pristine).toBe(true);
     expect(form.form.untouched).toBe(true);
     expect(form.imageRows.length).toBe(1);
-    expect(form.imageRows.at(0).value).toEqual({ url: '', attribution: '', sourcePageUrl: '' });
+    expect(form.imageRows.at(0).value).toEqual({
+      url: '',
+      attribution: '',
+      sourcePageUrl: '',
+      licenseName: '',
+      licenseUrl: '',
+    });
     expect(form.wikiUrl()).toBe('');
     expect(form.importMessage()).toBe('');
     expect(form.importError()).toBe('');

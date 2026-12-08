@@ -35,6 +35,8 @@ const importResult = (iucnTaxonId: number | null): WikipediaImport => ({
   imageUrl: null,
   attribution: null,
   sourcePageUrl: null,
+  licenseName: null,
+  licenseUrl: null,
   sourceUrl: null,
   warnings: [],
 });

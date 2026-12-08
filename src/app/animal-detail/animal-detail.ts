@@ -37,6 +37,7 @@ import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { ImageLightbox } from './image-lightbox/image-lightbox';
 import { SimilarAnimals } from './similar-animals/similar-animals';
 import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
+import { ImageCredit } from '../shared/image-credit/image-credit';
 
 export const SHARE_STATUS_MS = 3000;
 
@@ -55,6 +56,7 @@ const COLLECTION_TITLES: Record<string, string> = {
     ImageLightbox,
     SimilarAnimals,
     HorizontalWheelScroll,
+    ImageCredit,
   ],
   templateUrl: './animal-detail.html',
   styleUrl: './animal-detail.css',

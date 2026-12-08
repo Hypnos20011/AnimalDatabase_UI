@@ -11,12 +11,14 @@ import {
 } from '@angular/core';
 import { AnimalImage } from '../../animal-model/animal-image.model';
 import { photoSource, PhotoSource } from '../../shared/photo-source';
+import { ImageCredit } from '../../shared/image-credit/image-credit';
 
 type Point = { x: number; y: number };
 type PointerState = Point & { start: Point; moved: boolean };
 
 @Component({
   selector: 'app-image-lightbox',
+  imports: [ImageCredit],
   templateUrl: './image-lightbox.html',
   styleUrl: './image-lightbox.css',
 })

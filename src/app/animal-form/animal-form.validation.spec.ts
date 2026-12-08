@@ -235,7 +235,25 @@ describe('AnimalForm number checks', () => {
     expect(control.valid).toBe(true);
   });
 
-  it('includes attribution fields when collecting images', () => {
+  it('limits licence names and only accepts https licence links', () => {
+    const { form } = setup();
+    const name = form.imageRows.at(0).get('licenseName')!;
+    const link = form.imageRows.at(0).get('licenseUrl')!;
+
+    name.setValue('Public domain');
+    expect(name.valid).toBe(true);
+    name.setValue('x'.repeat(81));
+    expect(name.hasError('maxlength')).toBe(true);
+
+    link.setValue('http://creativecommons.org/licenses/by/4.0/');
+    expect(link.invalid).toBe(true);
+    link.setValue('https://creativecommons.org/licenses/by/4.0/');
+    expect(link.valid).toBe(true);
+    link.setValue('');
+    expect(link.valid).toBe(true);
+  });
+
+  it('includes attribution and licence fields when collecting images', () => {
     const create = vi.fn(() => of({ id: 9 }));
     const { form } = setup(create);
     form.form.controls.commonName.setValue('Okapi');
@@ -243,18 +261,22 @@ describe('AnimalForm number checks', () => {
     image.get('url')!.setValue(
       'https://upload.wikimedia.org/wikipedia/commons/9/9f/Okapia_johnstoni_17zz.jpg',
     );
-    image.get('attribution')!.setValue('Charles J. Sharp / CC BY-SA 4.0');
+    image.get('attribution')!.setValue('Charles J. Sharp');
     image.get('sourcePageUrl')!.setValue(
       'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg',
     );
+    image.get('licenseName')!.setValue('CC BY-SA 4.0');
+    image.get('licenseUrl')!.setValue('https://creativecommons.org/licenses/by-sa/4.0/');
     form.submit();
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         images: [
           expect.objectContaining({
             kind: 'unspecified',
-            attribution: 'Charles J. Sharp / CC BY-SA 4.0',
+            attribution: 'Charles J. Sharp',
             sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg',
+            licenseName: 'CC BY-SA 4.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
           }),
         ],
       }),
