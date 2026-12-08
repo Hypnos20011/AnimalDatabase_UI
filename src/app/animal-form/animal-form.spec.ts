@@ -1070,7 +1070,7 @@ describe('AnimalForm image reordering', () => {
       (candidate) => candidate.textContent?.trim() === label,
     )!;
 
-  it('moves loaded media rows and submits only editable image fields in the new order', () => {
+  it('reorders loaded rows and excludes media and thumbnail from the PUT body', () => {
     const { fixture, form, update, getImages } = setup(images, '1');
     const element = fixture.nativeElement as HTMLElement;
     const urls = images.map((image) => image.url);

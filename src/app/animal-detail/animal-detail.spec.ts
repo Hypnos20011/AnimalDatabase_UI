@@ -279,7 +279,7 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.gallery-thumbnails')).toBeNull();
   });
 
-  it('prioritizes only the initial hero and falls back from self-hosted lightbox media', async () => {
+  it('falls back from a failed self-hosted hero before broken-photo handling', async () => {
     const media = {
       src: '/media/9f/okapi-960.webp',
       srcset: '/media/9f/okapi-480.webp 480w, /media/9f/okapi-960.webp 960w',
