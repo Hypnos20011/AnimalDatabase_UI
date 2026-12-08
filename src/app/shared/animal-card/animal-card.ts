@@ -13,7 +13,7 @@ export interface AnimalCardAnimal {
   scientificName?: string | null;
 }
 
-export type AnimalCardSize = 'hero' | 'side' | 'row';
+export type AnimalCardSize = 'hero' | 'side' | 'row' | 'podium-first' | 'podium';
 
 @Component({
   selector: 'app-animal-card',
@@ -29,6 +29,7 @@ export class AnimalCard {
   readonly badgeStatus = input<string | null>(null);
   readonly rank = input<number | null>(null);
   readonly size = input<AnimalCardSize>('row');
+  readonly stat = input('');
   readonly priority = input(false);
   readonly subtitle = input<string | null>(null);
   readonly lift = input(true);
@@ -37,6 +38,13 @@ export class AnimalCard {
 
   protected readonly failedUrl = signal<string | null>(null);
   protected readonly fallbackUrl = signal<string | null>(null);
+  protected readonly imageSizes = computed(() => {
+    const size = this.size();
+    if (size === 'hero') return '(max-width: 700px) 100vw, 66vw';
+    if (size === 'podium-first') return '(max-width: 700px) 100vw, 40vw';
+    if (size === 'podium') return '(max-width: 700px) 100vw, 30vw';
+    return '320px';
+  });
   protected readonly imageSource = computed(() => {
     const animal = this.animal();
     const url = animal.thumbnailUrl?.trim() ?? '';

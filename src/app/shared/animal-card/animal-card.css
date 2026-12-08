@@ -116,6 +116,15 @@
   white-space: nowrap;
 }
 
+.card-stat {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .card-badge {
   color: var(--tone, var(--color-accent));
   font-size: 0.75rem;
@@ -145,6 +154,12 @@
   border: 0;
 }
 
+.size-podium-first,
+.size-podium {
+  min-height: 100%;
+  justify-content: flex-end;
+}
+
 .size-hero .image-frame,
 .size-side .image-frame {
   position: absolute;
@@ -152,8 +167,17 @@
   aspect-ratio: auto;
 }
 
+.size-podium-first .image-frame,
+.size-podium .image-frame {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+}
+
 .size-hero::after,
-.size-side::after {
+.size-side::after,
+.size-podium-first::after,
+.size-podium::after {
   position: absolute;
   inset: 0;
   background: var(--scrim-gradient);
@@ -172,6 +196,18 @@
   padding: 1rem;
 }
 
+.size-podium-first .card-content {
+  min-height: 22rem;
+  justify-content: flex-end;
+  padding: 1.25rem;
+}
+
+.size-podium .card-content {
+  min-height: 16rem;
+  justify-content: flex-end;
+  padding: 1rem;
+}
+
 .card-kicker {
   color: var(--color-accent);
   font-size: var(--font-size-kicker, 0.75rem);
@@ -186,6 +222,34 @@
 
 .size-side .card-name {
   font-size: 1.25rem;
+}
+
+.size-podium-first .card-name {
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+}
+
+.size-podium .card-name {
+  font-size: 1.25rem;
+}
+
+.size-podium-first .rank {
+  font-size: 3.5rem;
+}
+
+.size-podium .rank {
+  font-size: 3rem;
+}
+
+.size-podium-first .scientific-name,
+.size-podium .scientific-name,
+.size-podium-first .card-stat,
+.size-podium .card-stat {
+  color: var(--color-text);
+}
+
+.size-podium-first .card-stat,
+.size-podium .card-stat {
+  font-size: 1.1rem;
 }
 
 .scientific-name {

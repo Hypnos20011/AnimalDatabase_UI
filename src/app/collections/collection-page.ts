@@ -12,7 +12,7 @@ import { Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
-import { AnimalRow } from '../shared/animal-row/animal-row';
+import { AnimalCard } from '../shared/animal-card/animal-card';
 import { formatCount } from '../shared/plural';
 import {
   ThemeDefinition,
@@ -24,7 +24,7 @@ import {
 
 @Component({
   selector: 'app-collection-page',
-  imports: [RouterLink, AnimalRow],
+  imports: [RouterLink, AnimalCard],
   templateUrl: './collection-page.html',
   styleUrl: './collection-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +43,12 @@ export class CollectionPage {
     const selector = theme?.slug === 'tiny' ? this.selectedMeasure().selector : theme?.selector;
     return selector ? selector(this.animals()) : [];
   });
+  protected readonly podiumAnimals = computed(() =>
+    this.currentTheme()?.showRank ? this.themeAnimals().slice(0, 3) : [],
+  );
+  protected readonly gridAnimals = computed(() =>
+    this.currentTheme()?.showRank ? this.themeAnimals().slice(3) : this.themeAnimals(),
+  );
   protected readonly countText = computed(() =>
     formatCount(this.themeAnimals().length, { one: 'animal', other: 'animals' }),
   );
@@ -54,7 +60,6 @@ export class CollectionPage {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly retryCount = signal(0);
-  private readonly failedImages = signal<Set<number>>(new Set());
 
   constructor() {
     effect((onCleanup) => {
@@ -121,22 +126,6 @@ export class CollectionPage {
     const nextIndex = (index + direction + buttons.length) % buttons.length;
     buttons[nextIndex].focus();
     this.selectMeasure(this.tinyMeasures[nextIndex].queryValue);
-  }
-
-  protected status(animal: Animal, theme: ThemeDefinition): string | null {
-    return theme.metric === 'status' ? animal.iucnStatus : null;
-  }
-
-  protected hasRank(theme: ThemeDefinition): boolean {
-    return theme.showRank;
-  }
-
-  protected imageFailed(id: number): boolean {
-    return this.failedImages().has(id);
-  }
-
-  protected onImageError(id: number): void {
-    this.failedImages.update((ids) => new Set(ids).add(id));
   }
 
   protected retry(): void {

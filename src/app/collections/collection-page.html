@@ -37,20 +37,53 @@
       <p class="collection-count" aria-live="polite">{{ countText() }}</p>
       @if (themeAnimals().length === 0) {
         <p class="collection-empty">No animals match this collection right now.</p>
-      } @else {
-        <ol class="collection-list">
-          @for (animal of themeAnimals(); track animal.id; let index = $index) {
-            <li>
-              <app-animal-row
+      } @else if (theme.showRank) {
+        <ol class="collection-podium" aria-label="Top ranked animals">
+          @for (animal of podiumAnimals(); track animal.id; let index = $index) {
+            <li
+              [class.podium-first]="index === 0"
+              [class.podium-second]="index === 1"
+              [class.podium-third]="index === 2"
+            >
+              <app-animal-card
                 [animal]="animal"
-                [rank]="hasRank(theme) ? index + 1 : null"
+                [size]="index === 0 ? 'podium-first' : 'podium'"
+                [rank]="index + 1"
                 [stat]="formatMetric(animal, theme)"
-                [statStatus]="status(animal, theme)"
                 [subtitle]="animal.scientificName"
               />
             </li>
           }
         </ol>
+        @if (gridAnimals().length > 0) {
+          <ol class="collection-grid collection-grid-ranked" start="4" aria-label="Other ranked animals">
+            @for (animal of gridAnimals(); track animal.id; let index = $index) {
+              <li>
+                <app-animal-card
+                  [animal]="animal"
+                  size="row"
+                  [rank]="index + 4"
+                  [stat]="formatMetric(animal, theme)"
+                  [subtitle]="animal.scientificName"
+                />
+              </li>
+            }
+          </ol>
+        }
+      } @else {
+        <ul class="collection-grid">
+          @for (animal of gridAnimals(); track animal.id) {
+            <li>
+              <app-animal-card
+                [animal]="animal"
+                size="row"
+                [badge]="formatMetric(animal, theme)"
+                [badgeStatus]="animal.iucnStatus"
+                [subtitle]="animal.scientificName"
+              />
+            </li>
+          }
+        </ul>
       }
     }
 

@@ -3,6 +3,8 @@
   [class.size-hero]="size() === 'hero'"
   [class.size-side]="size() === 'side'"
   [class.size-row]="size() === 'row'"
+  [class.size-podium-first]="size() === 'podium-first'"
+  [class.size-podium]="size() === 'podium'"
   [class.no-lift]="!lift()"
   [routerLink]="['/animals', animal().id]"
 >
@@ -12,7 +14,7 @@
         class="image-backdrop"
         [src]="imageSource()?.src"
         [attr.srcset]="imageSource()?.srcset"
-        [sizes]="size() === 'hero' ? '(max-width: 700px) 100vw, 66vw' : '320px'"
+        [sizes]="imageSizes()"
         [attr.width]="imageSource()?.width"
         [attr.height]="imageSource()?.height"
         alt=""
@@ -27,7 +29,7 @@
         class="main-photo"
         [src]="imageSource()?.src"
         [attr.srcset]="imageSource()?.srcset"
-        [sizes]="size() === 'hero' ? '(max-width: 700px) 100vw, 66vw' : '320px'"
+        [sizes]="imageSizes()"
         [attr.width]="imageSource()?.width"
         [attr.height]="imageSource()?.height"
         alt=""
@@ -56,6 +58,9 @@
       }
       @if (badge()) {
         <span class="card-badge" [attr.data-status]="badgeStatus()">{{ badge() }}</span>
+      }
+      @if (stat()) {
+        <span class="card-stat">{{ stat() }}</span>
       }
       @if (line()) {
         <span class="card-line">{{ line() }}</span>
