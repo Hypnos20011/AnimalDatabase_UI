@@ -76,7 +76,7 @@
 }
 
 .collection-grid-ranked {
-  margin-top: 0.75rem;
+  margin-top: 1.75rem;
 }
 
 .collection-state,
@@ -132,5 +132,9 @@
   .collection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
+  }
+
+  .collection-grid-ranked {
+    margin-top: 1rem;
   }
 }

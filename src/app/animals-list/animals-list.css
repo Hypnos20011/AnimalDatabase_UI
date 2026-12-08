@@ -131,18 +131,35 @@
 }
 
 .tile-actions .icon-button:hover:not(:disabled) {
-  background: transparent;
   color: var(--color-text);
 }
 
 .tile-actions .icon-button:active:not(:disabled) {
-  background: transparent;
   color: var(--color-accent);
 }
 
 .tile-actions .is-favorite,
 .tile-actions .is-compared {
   color: var(--color-accent);
+}
+
+.list-tile .tile-actions .icon-button:not(:disabled) {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  color: var(--color-text);
+}
+
+.list-tile .tile-actions .icon-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+}
+
+.list-tile .tile-actions .icon-button:active:not(:disabled) {
+  color: var(--color-accent);
+}
+
+.list-tile .tile-actions .icon-button:is(.is-favorite, .is-compared) {
+  color: var(--color-accent);
+  border: 2px solid var(--color-accent);
 }
 
 .tile-actions button:focus-visible {

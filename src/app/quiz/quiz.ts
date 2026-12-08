@@ -32,7 +32,7 @@ import {
   buildDataRound,
   dataQuestionKey,
   dataQuestionText,
-  dataRevealText as buildDataRevealText,
+  dataReveal as buildDataReveal,
   DataQuestion,
   DataQuestionType,
 } from './quiz-data-questions';
@@ -867,8 +867,8 @@ export class Quiz {
     return round.fact?.question ?? '';
   }
 
-  dataRevealText(round: QuizRound): string {
-    return buildDataRevealText(round);
+  dataReveal(round: QuizRound) {
+    return buildDataReveal(round);
   }
 
   photoAlt(round: QuizRound): string {

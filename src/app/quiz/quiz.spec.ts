@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { QUIZ_FACT_LIST, QuizFact } from './quiz-facts';
-import { dataQuestionKey, dataQuestionText, dataRevealText } from './quiz-data-questions';
+import { dataQuestionKey, dataQuestionText, dataReveal } from './quiz-data-questions';
 import {
   buildDailyPlan,
   buildFactRound,
@@ -867,7 +867,17 @@ describe('Quiz', () => {
     choice(answerName()).click();
     await refresh();
 
-    expect(element.querySelector('.data-reveal')!.textContent!.trim()).toBe(dataRevealText(round));
+    const reveal = element.querySelector('.data-reveal')!;
+    const expected = dataReveal(round)!;
+    expect(reveal.querySelector('.data-reveal-answer')!.textContent!.trim()).toBe(
+      `${expected.answer.name}: ${expected.answer.value}`,
+    );
+    expect(reveal.querySelector('.data-reveal-heading')!.textContent!.trim()).toBe('Others');
+    expect(
+      Array.from(reveal.querySelectorAll('.data-reveal-others li')).map((row) =>
+        row.textContent!.trim(),
+      ),
+    ).toEqual(expected.others.map((other) => `${other.name}: ${other.value}`));
     expect(element.querySelector('.fun-fact')).toBeNull();
   });
 
@@ -908,11 +918,13 @@ describe('Quiz', () => {
       '16px',
     );
     expect(photo().alt).toBe('Okapi');
+    expect(element.querySelector('.fun-fact-label')!.textContent!.trim()).toBe('Fun fact');
     expect(element.querySelector('.fun-fact')!.textContent).toContain('Okapi fact.');
     expect(element.querySelector('button.show-solution')).toBeNull();
     expect(element.querySelector('.result')!.textContent!.trim()).toBe('Correct! It is the Okapi.');
     expect(choice('Okapi').classList).toContain('is-correct');
     expect(choices().every((b) => b.disabled)).toBe(true);
+    expect(getComputedStyle(choices().find((button) => !button.classList.contains('is-correct'))!).opacity).toBe('1');
     expect(stat('score')).toBe('1/1');
     expect(stat('streak')).toBe('1');
     expect(stat('best')).toBe('1');
@@ -967,7 +979,9 @@ describe('Quiz', () => {
   });
 
   it('alternates from a fact round to a photo round and back to a fact round', async () => {
-    const { element, choice, choices, refresh, answerName } = await setup(vi.fn(() => of(photos)));
+    const { fixture, element, choice, choices, refresh, answerName } = await setup(
+      vi.fn(() => of(photos)),
+    );
     const photoSlot = element.querySelector<HTMLElement>('.quiz-photo-slot')!;
     const photoPrompt = element.querySelector('.quiz-prompt')!;
     const photoChoices = element.querySelector('.quiz-choices')!;
@@ -995,8 +1009,10 @@ describe('Quiz', () => {
     expect(element.querySelector('.result')).toBeNull();
     expect(document.activeElement).toBe(choices()[0]);
 
+    const photoFact = fixture.componentInstance.round()!.fact!.fact;
     choices()[0].click();
     await refresh();
+    expect(element.querySelector('.fun-fact')!.textContent).toContain(photoFact);
     element.querySelector<HTMLButtonElement>('button.next')!.click();
     await refresh();
     expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Which fact matches .+\?$/);
