@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { App } from './app';
 import { RandomAnimalService } from './shared/random-animal.service';
+import { AnimalService } from './shared/animal.service';
 import { AdminKeyService } from './admin/admin-key.service';
 import { FavoritesService } from './animals-list/favorites.service';
 
@@ -18,12 +20,17 @@ function activateSummaryWithKeyboard(summary: HTMLElement, key: 'Enter' | ' '): 
 describe('App', () => {
   const open = vi.fn();
   const lock = vi.fn();
+  const getIucnCitation = vi.fn(() =>
+    of({ redListVersion: null as string | null, citation: null as string | null }),
+  );
   const unlocked = signal(false);
   const role = signal<'admin' | 'tester' | 'none'>('none');
 
   beforeEach(async () => {
     open.mockReset();
     lock.mockReset();
+    getIucnCitation.mockReset();
+    getIucnCitation.mockReturnValue(of({ redListVersion: null, citation: null }));
     unlocked.set(false);
     role.set('none');
     localStorage.clear();
@@ -32,6 +39,7 @@ describe('App', () => {
       providers: [
         provideRouter([]),
         { provide: RandomAnimalService, useValue: { open } },
+        { provide: AnimalService, useValue: { getIucnCitation } },
         { provide: AdminKeyService, useValue: { unlocked, role, lock } },
       ],
     }).compileComponents();
@@ -144,6 +152,86 @@ describe('App', () => {
       'Photos may be cropped, resized and shown with overlaid text or gradients. Credits and licences are listed with each photo.',
     );
     expect(element.querySelector('main .site-credits')).toBeNull();
+  });
+
+  it('shows the footer credits in order with safe source links', async () => {
+    const { element } = await render();
+    const paragraphs = Array.from(
+      element.querySelectorAll<HTMLParagraphElement>('.footer-licences-panel .site-credits'),
+    );
+    const text = (paragraph: HTMLParagraphElement) =>
+      paragraph.textContent?.replace(/\s+/g, ' ').trim();
+
+    expect(paragraphs).toHaveLength(3);
+    expect(text(paragraphs[0])).toBe(
+      'Photos may be cropped, resized and shown with overlaid text or gradients. Credits and licences are listed with each photo.',
+    );
+    expect(text(paragraphs[1])).toBe(
+      'Data and photos from Wikipedia, Wikimedia Commons, AnAge, FishBase and SeaLifeBase.',
+    );
+    expect(text(paragraphs[2])).toBe(
+      'Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org',
+    );
+    const links = Array.from(paragraphs[1].querySelectorAll<HTMLAnchorElement>('a'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'https://www.wikipedia.org',
+      'https://commons.wikimedia.org',
+      'https://genomics.senescence.info/species/',
+      'https://www.fishbase.se',
+      'https://www.sealifebase.se',
+    ]);
+    expect(links.every((link) => link.target === '_blank')).toBe(true);
+    expect(links.every((link) => link.rel === 'noopener noreferrer')).toBe(true);
+  });
+
+  it('loads the IUCN citation only on the first open and renders it as text', async () => {
+    const citation =
+      'IUCN 2026. IUCN Red List of Threatened Species. Version 2026-2 <www.iucnredlist.org>';
+    getIucnCitation.mockReturnValue(of({ redListVersion: '2026-2', citation }));
+    const { fixture, element } = await render();
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    const citationLine = element.querySelector<HTMLElement>('.footer-citation')!;
+    const toggle = (open: boolean) => {
+      disclosure.open = open;
+      disclosure.dispatchEvent(new Event('toggle'));
+      fixture.detectChanges();
+    };
+
+    expect(getIucnCitation).not.toHaveBeenCalled();
+    toggle(true);
+    expect(getIucnCitation).toHaveBeenCalledTimes(1);
+    expect(citationLine.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      `Conservation status: ${citation}`,
+    );
+    expect(citationLine.children).toHaveLength(0);
+    toggle(false);
+    toggle(true);
+    expect(getIucnCitation).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the static citation fallback when the citation is null', async () => {
+    const { fixture, element } = await render();
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    disclosure.open = true;
+    disclosure.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('.footer-citation')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org',
+    );
+  });
+
+  it('keeps the static citation fallback when the citation request fails', async () => {
+    getIucnCitation.mockReturnValue(throwError(() => new Error('offline')));
+    const { fixture, element } = await render();
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    disclosure.open = true;
+    disclosure.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+
+    expect(element.querySelector('.footer-citation')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org',
+    );
   });
 
   it('uses a decorative chevron that follows the native licence disclosure', async () => {

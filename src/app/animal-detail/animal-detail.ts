@@ -103,6 +103,29 @@ export class AnimalDetail {
       !!img.caption?.trim() && !sameName(img.caption, animal?.commonName, animal?.scientificName)
     );
   }
+
+  protected iucnAssessmentHref(value: string | null | undefined): string | null {
+    const href = value?.trim();
+    if (!href) return null;
+
+    try {
+      const url = new URL(href);
+      return url.protocol === 'https:' && url.hostname ? href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  protected iucnAssessmentDetails(
+    version: string | null | undefined,
+    year: number | null | undefined,
+  ): string {
+    const redListVersion = version?.trim() ?? '';
+    let details = redListVersion ? ` (${redListVersion})` : '';
+    if (year !== null && year !== undefined) details += `, assessed ${year}`;
+    return details;
+  }
+
   id = input.required<string>();
 
   private animalService = inject(AnimalService);

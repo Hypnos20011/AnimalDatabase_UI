@@ -197,6 +197,7 @@ export class AnimalForm {
 
   editing = computed(() => !!this.id());
   loadingAnimal = signal(false);
+  protected readonly iucnStatusSourceHint = signal<string | null>(null);
   saving = signal(false);
   submittedPending = signal<Animal | null>(null);
   wikiUrl = signal('');
@@ -492,6 +493,7 @@ export class AnimalForm {
 
   addAnother(): void {
     this.cancelImports.next();
+    this.iucnStatusSourceHint.set(null);
     this.resetImageCreditState();
     this.imageRows.clear();
     this.imageRows.push(this.createImageRow());
@@ -1122,6 +1124,7 @@ export class AnimalForm {
 
   private loadAnimal(id: number): void {
     this.loadingAnimal.set(true);
+    this.iucnStatusSourceHint.set(null);
     this.error.set('');
     this.resetImageCreditState();
     forkJoin({
@@ -1129,6 +1132,12 @@ export class AnimalForm {
       images: this.animalService.getImages(id),
     }).subscribe({
       next: ({ animal, images }) => {
+        const assessmentYear = animal.iucnAssessmentYear;
+        this.iucnStatusSourceHint.set(
+          animal.iucnStatusSource === 'iucn-red-list'
+            ? `From the IUCN Red List${assessmentYear !== null && assessmentYear !== undefined ? ` (assessed ${assessmentYear})` : ''}. It is refreshed when you save, so a typed change will be replaced.`
+            : null,
+        );
         this.form.patchValue({
           commonName: animal.commonName,
           scientificName: animal.scientificName ?? '',
