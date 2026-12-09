@@ -278,6 +278,97 @@
     min-height: 20rem;
     padding: 1.15rem;
   }
+
+  .animal-card.size-podium-first,
+  .animal-card.size-podium {
+    height: auto;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+
+  .animal-card.size-podium-first .image-frame,
+  .animal-card.size-podium .image-frame {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .animal-card.size-podium-first::after,
+  .animal-card.size-podium::after {
+    display: none;
+  }
+
+  .animal-card.size-podium-first .card-content,
+  .animal-card.size-podium .card-content {
+    min-height: 5.75rem;
+    justify-content: flex-start;
+    gap: 0.2rem;
+    padding: 0.5rem;
+    text-shadow: none;
+  }
+
+  .animal-card.size-podium-first .card-content {
+    min-height: 6.25rem;
+  }
+
+  .size-podium-first .card-name,
+  .size-podium .card-name {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .size-podium-first .scientific-name,
+  .size-podium .scientific-name {
+    display: none;
+  }
+
+  .size-podium-first .card-stat,
+  .size-podium .card-stat {
+    font-size: 0.78rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .size-podium-first .rank,
+  .size-podium .rank {
+    top: 0.25rem;
+    left: 0.35rem;
+    font-size: 1.25rem;
+  }
+
+  .ranked-grid-card .card-name {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .ranked-grid-card .scientific-name {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-style: italic;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,7 +11,19 @@
             [disabled]="!canScrollPrevious()"
             (click)="scroll(-1)"
           >
-            <span aria-hidden="true">‹</span>
+            <svg
+              viewBox="0 0 40 40"
+              width="40"
+              height="40"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M24 4L8 20l16 16" />
+            </svg>
           </button>
           <button
             type="button"
@@ -20,7 +32,19 @@
             [disabled]="!canScrollNext()"
             (click)="scroll(1)"
           >
-            <span aria-hidden="true">›</span>
+            <svg
+              viewBox="0 0 40 40"
+              width="40"
+              height="40"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M16 4l16 16-16 16" />
+            </svg>
           </button>
         </div>
       }

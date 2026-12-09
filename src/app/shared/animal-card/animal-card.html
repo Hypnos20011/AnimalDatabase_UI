@@ -5,6 +5,7 @@
   [class.size-row]="size() === 'row'"
   [class.size-podium-first]="size() === 'podium-first'"
   [class.size-podium]="size() === 'podium'"
+  [class.ranked-grid-card]="rankedGrid()"
   [class.no-lift]="!lift()"
   [routerLink]="['/animals', animal().id]"
 >
@@ -52,7 +53,7 @@
       }
       <h3 class="card-name">{{ animal().commonName }}</h3>
       @if (subtitle(); as subtitleText) {
-        <em class="scientific-name">{{ subtitleText }}</em>
+        <em class="scientific-name" [attr.title]="rankedGrid() ? subtitleText : null">{{ subtitleText }}</em>
       } @else if (size() === 'hero' && animal().scientificName) {
         <em class="scientific-name">{{ animal().scientificName }}</em>
       }
