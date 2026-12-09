@@ -918,7 +918,7 @@ describe('Quiz', () => {
       '16px',
     );
     expect(photo().alt).toBe('Okapi');
-    expect(element.querySelector('.fun-fact-label')!.textContent!.trim()).toBe('Fun fact');
+    expect(element.querySelector('.fun-fact-label')!.textContent!.trim()).toBe('Did you know?');
     expect(element.querySelector('.fun-fact')!.textContent).toContain('Okapi fact.');
     expect(element.querySelector('button.show-solution')).toBeNull();
     expect(element.querySelector('.result')!.textContent!.trim()).toBe('Correct! It is the Okapi.');
@@ -939,7 +939,7 @@ describe('Quiz', () => {
     choice(answerName()).click();
     await refresh();
 
-    expect(element.querySelector('.fun-fact-label')!.textContent!.trim()).toBe('Fun fact');
+    expect(element.querySelector('.fun-fact-label')!.textContent!.trim()).toBe('Did you know?');
     expect(element.querySelector('.fun-fact')!.textContent).toContain(expectedFact);
     expect(element.querySelector('.data-reveal')).toBeNull();
   });

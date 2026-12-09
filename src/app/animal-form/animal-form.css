@@ -130,6 +130,10 @@ form > .field-error {
   gap: 0.5rem;
 }
 
+.image-row-toolbar .btn {
+  min-height: 44px;
+}
+
 .image-actions {
   display: flex;
 }

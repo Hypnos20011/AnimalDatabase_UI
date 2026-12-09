@@ -11,9 +11,11 @@
 }
 
 .home-intro h2 {
+  max-width: 32ch;
   margin: 0;
   font-size: clamp(1.2rem, 5.6vw, var(--font-size-h2, 2.75rem));
   line-height: 1.05;
+  text-wrap: balance;
 }
 
 .home-search {

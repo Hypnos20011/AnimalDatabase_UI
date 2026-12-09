@@ -136,7 +136,7 @@ describe('Home', () => {
     const { element, getTop } = await setup();
 
     expect(element.querySelector('h2')?.textContent).toContain(
-      "Meet the world's strangest animals.",
+      "Meet the world's weirdest and most wonderful animals.",
     );
     expect(element.querySelectorAll('.featured .size-hero')).toHaveLength(1);
     expect(element.querySelectorAll('.featured .size-side')).toHaveLength(2);

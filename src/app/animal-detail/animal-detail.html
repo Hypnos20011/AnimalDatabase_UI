@@ -425,11 +425,12 @@
             <button
               type="button"
               class="pill detail-action favorite-action favorite-toggle"
+              [class.is-favorite]="isFavorite()"
               [attr.aria-pressed]="isFavorite()"
               [attr.aria-label]="favoriteLabel()"
               (click)="toggleFavorite()"
             >
-              <span class="favorite-heart" aria-hidden="true">{{ isFavorite() ? '♥' : '♡' }}</span>
+              <span class="favorite-icon" aria-hidden="true">{{ isFavorite() ? '★' : '☆' }}</span>
               {{ isFavorite() ? 'Saved' : 'Favorite' }}
             </button>
             <button
@@ -482,7 +483,7 @@
 
     @if (funFact()) {
       <aside class="fun-fact">
-        <span class="fun-fact-label">Fun fact</span>
+        <span class="fun-fact-label">Did you know?</span>
         <p>{{ funFact() }}</p>
       </aside>
     }

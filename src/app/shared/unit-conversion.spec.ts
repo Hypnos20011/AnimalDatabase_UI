@@ -86,13 +86,19 @@ describe('unit conversion', () => {
     expect(formatMeasurementRange(201.6, 201.6, 'lifespan', units)).toBe('16.8 years');
   });
 
+  it('limits displayed measurements to two decimals without rounding non-zero values to zero', () => {
+    expect(formatMeasurementRange(1794, 2107, 'weight', units)).toBe('1.79–2.11 kg');
+    expect(formatMeasurementRange(1234.5, 1234.5, 'length', units)).toBe('1.23 m');
+    expect(formatMeasurementRange(0.002, 0.002, 'weight', units)).toBe('0.002 g');
+  });
+
   it('formats English singular, plural and open ranges without losing canonical precision', () => {
     expect(formatMeasurementRange(1, 1, 'lifespan', units)).toBe('1 month');
     expect(formatMeasurementRange(18, 18, 'lifespan', units)).toBe('18 months');
     expect(formatMeasurementRange(null, 50.4, 'lifespan', units)).toBe('up to 4.2 years');
     expect(formatMeasurementRange(25, null, 'lifespan', units)).toBe('at least 25 months');
     expect(formatMeasurementRange(null, 2500, 'length', units)).toBe('up to 2.5 m');
-    expect(formatMeasurementRange(1000.001, 1000.001, 'weight', units)).toBe('1.000001 kg');
+    expect(formatMeasurementRange(1000.001, 1000.001, 'weight', units)).toBe('1 kg');
     expect(formatMeasurementRange(null, null, 'length', units)).toBe('');
   });
 });

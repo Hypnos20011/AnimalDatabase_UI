@@ -87,8 +87,13 @@ const positiveInteger: ValidatorFn = (control: AbstractControl): ValidationError
 
 const RANGES = Object.values(MEASUREMENTS).map(({ min, max }) => [min, max] as const);
 
-const roundInputValue = (value: number | null): number | null =>
-  value === null ? null : Number(value.toPrecision(10));
+const roundInputValue = (value: number | null, unit: MeasurementUnit): number | null => {
+  if (value === null) return null;
+  const decimals = unit === 'month' || unit === 'year' ? 1 : 2;
+  const formatted = new Intl.NumberFormat('en', { maximumFractionDigits: decimals }).format(value);
+  const rounded = Number(formatted.replaceAll(',', ''));
+  return value !== 0 && rounded === 0 ? Number(value.toPrecision(2)) : rounded;
+};
 
 const minNotAboveMax: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const reversed = RANGES.filter(([min, max]) => {
@@ -577,7 +582,9 @@ export class AnimalForm {
       const control = this.form.get(key);
       const value = control?.value;
       if (control && value !== null && value !== '') {
-        control.setValue(roundInputValue(convertUnit(Number(value), kind, previousUnit, nextUnit)));
+        control.setValue(
+          roundInputValue(convertUnit(Number(value), kind, previousUnit, nextUnit), nextUnit),
+        );
       }
     }
     this.activeUnits[kind] = nextUnit;
@@ -841,6 +848,7 @@ export class AnimalForm {
         const previous = this.importedValues.get(key) as number;
         const displayedPrevious = roundInputValue(
           fromCanonical(previous, kind, this.activeUnits[kind]),
+          this.activeUnits[kind],
         );
         const control = this.form.get(key);
         if (this.sameValue(control?.value, displayedPrevious)) control?.setValue(null);
@@ -858,7 +866,7 @@ export class AnimalForm {
       [config.max, max],
     ] as const) {
       if (value !== null) {
-        this.form.get(key)?.setValue(roundInputValue(fromCanonical(value, kind, unit)));
+        this.form.get(key)?.setValue(roundInputValue(fromCanonical(value, kind, unit), unit));
         this.importedValues.set(key, value);
         filled++;
       }
@@ -875,8 +883,8 @@ export class AnimalForm {
     const unit = chooseDisplayUnit(kind, min, max);
     this.form.get(config.unit)?.setValue(unit);
     this.activeUnits[kind] = unit;
-    this.form.get(config.min)?.setValue(roundInputValue(fromCanonical(min, kind, unit)));
-    this.form.get(config.max)?.setValue(roundInputValue(fromCanonical(max, kind, unit)));
+    this.form.get(config.min)?.setValue(roundInputValue(fromCanonical(min, kind, unit), unit));
+    this.form.get(config.max)?.setValue(roundInputValue(fromCanonical(max, kind, unit), unit));
   }
 
   private canonical(
@@ -1008,6 +1016,28 @@ export class AnimalForm {
     const row = this.imageRows.at(from);
     this.imageRows.removeAt(from);
     this.imageRows.insert(to, row);
+  }
+
+  swapWithMainImage(index: number): void {
+    if (!Number.isInteger(index) || index <= 0 || index >= this.imageRows.length) return;
+
+    const mainRow = this.imageRows.at(0);
+    const selectedRow = this.imageRows.at(index);
+    this.imageRows.removeAt(index);
+    this.imageRows.removeAt(0);
+    this.imageRows.insert(0, selectedRow);
+    this.imageRows.insert(index, mainRow);
+    this.form.markAsDirty();
+
+    afterNextRender(
+      () => {
+        const mainPhotoInput = this.elementRef.nativeElement.querySelector(
+          '.image-row input[formControlName="url"]',
+        ) as HTMLInputElement | null;
+        mainPhotoInput?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   startImageDrag(event: DragEvent, index: number): void {

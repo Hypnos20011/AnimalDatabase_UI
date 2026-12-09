@@ -167,7 +167,7 @@ describe('Compare', () => {
     expect(row('iucn')).toEqual(['Endangered', 'Critically endangered']);
     expect(row('type')).toEqual(['Wild', 'Domesticated']);
     expect(row('highlight')).toEqual([
-      'Fun fact It cleans its ears with its tongue.',
+      'Did you know? It cleans its ears with its tongue.',
       'Profile A salamander that keeps its larval features.',
     ]);
   });

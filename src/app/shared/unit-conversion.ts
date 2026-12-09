@@ -1,4 +1,4 @@
-import { formatRange } from './format-range';
+import { formatNumber, formatRange } from './format-range';
 import { WordUnit } from './plural';
 
 export type MeasurementKind = 'length' | 'wingspan' | 'legSpan' | 'height' | 'weight' | 'lifespan';
@@ -35,6 +35,8 @@ const MAX_CANONICAL: Record<MeasurementKind, number> = {
   weight: 9999999999.999,
   lifespan: 99999.9,
 };
+
+const twoSignificantDigits = new Intl.NumberFormat('en', { maximumSignificantDigits: 2 });
 
 export function factorFor(kind: MeasurementKind, unit: MeasurementUnit): number {
   const factor = FACTORS[kind][unit];
@@ -109,20 +111,13 @@ export function formatMeasurementRange(
   const factor = factorFor(kind, unit);
   const displayMin = min === null ? null : min / factor;
   const displayMax = max === null ? null : max / factor;
-  const decimals =
-    unit === 'mm'
-      ? 2
-      : unit === 'cm'
-        ? 3
-        : unit === 'm'
-          ? 5
-          : unit === 'g'
-            ? 3
-            : unit === 'kg'
-              ? 6
-              : unit === 'month'
-                ? 1
-                : 1;
+  const decimals = unit === 'month' || unit === 'year' ? 1 : 2;
   const suffix = unit === 'month' ? units.month : unit === 'year' ? units.year : unit;
-  return formatRange(displayMin, displayMax, suffix, decimals);
+  const formatMeasurementNumber = (value: number, fractionDigits: number): string => {
+    const formatted = formatNumber(value, fractionDigits);
+    return value !== 0 && Number(formatted.replaceAll(',', '')) === 0
+      ? twoSignificantDigits.format(value)
+      : formatted;
+  };
+  return formatRange(displayMin, displayMax, suffix, decimals, formatMeasurementNumber);
 }

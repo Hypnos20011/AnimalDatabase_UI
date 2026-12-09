@@ -121,6 +121,43 @@ describe('AnimalForm Wikipedia lookup', () => {
     );
     expect(form.importMessage()).toContain('Filled in 21 fields');
   });
+
+  it('shows imported measurement inputs with at most two decimals', () => {
+    const form = setup(
+      shoebill({
+        weightGramsMin: 1794,
+        weightGramsMax: 2107,
+      }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+
+    expect(form.form.controls.weightUnit.value).toBe('kg');
+    expect(form.form.controls.weightMin.value).toBe(1.79);
+    expect(form.form.controls.weightMax.value).toBe(2.11);
+  });
+
+  it('does not round a small imported measurement to zero', () => {
+    const tiny = setup(shoebill({ weightGramsMin: 0.002, weightGramsMax: 0.002 }));
+    tiny.wikiUrl.set('Shoebill');
+    tiny.importFromWikipedia();
+    expect(tiny.form.controls.weightMin.value).toBe(0.002);
+  });
+
+  it('keeps typed precision until a unit change rounds the displayed value', () => {
+    const form = setup(shoebill());
+    form.form.controls.weightMin.setValue(1.794);
+    expect(form.form.controls.weightMin.value).toBe(1.794);
+
+    form.form.controls.weightUnit.setValue('g');
+    form.changeUnit('weight');
+    expect(form.form.controls.weightMin.value).toBe(1794);
+
+    form.form.controls.weightUnit.setValue('kg');
+    form.changeUnit('weight');
+    expect(form.form.controls.weightMin.value).toBe(1.79);
+  });
+
   it('fills image credit fields from the lookup', () => {
     const form = setup(shoebill());
     form.wikiUrl.set('Shoebill');
@@ -272,7 +309,7 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
     );
 
     lookUp(form, 'first');
-    expect(form.form.controls.lengthMin.value).toBe(12.3456789);
+    expect(form.form.controls.lengthMin.value).toBe(12.35);
     lookUp(form, 'second');
 
     expect(form.form.controls.lengthMin.value).toBeNull();
@@ -1161,6 +1198,55 @@ describe('AnimalForm image reordering', () => {
         licenseUrl: images[0].licenseUrl,
       },
     ]);
+  });
+
+  it('makes a selected image the main photo, focuses it, and saves all rows in the new order', async () => {
+    const fourthImage = {
+      ...images[0],
+      url: 'https://example.com/image-3.jpg',
+      caption: 'Caption 3',
+      attribution: 'Credit 3',
+      sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Image-3.jpg',
+      licenseName: 'CC BY 3.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+    };
+    const rows = [...images, fourthImage];
+    const { fixture, form, update } = setup(rows, '1');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const urls = rows.map((image) => image.url);
+    const imageRows = element.querySelectorAll('.image-row');
+
+    expect(form.form.dirty).toBe(false);
+    expect(
+      Array.from(imageRows[0].querySelectorAll('button')).some(
+        (candidate) => candidate.textContent?.trim() === 'Make main photo',
+      ),
+    ).toBe(false);
+    button(imageRows[3], 'Make main photo').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(rowUrls(element)).toEqual([urls[3], urls[1], urls[2], urls[0]]);
+    expect(form.form.dirty).toBe(true);
+    expect(document.activeElement).toBe(
+      element.querySelector('.image-row input[formControlName="url"]'),
+    );
+
+    form.submit();
+    expect(update).toHaveBeenCalledOnce();
+    const savedImages = (update.mock.calls[0][1] as { images: unknown[] }).images;
+    expect(savedImages).toEqual([fourthImage, rows[1], rows[2], rows[0]].map((image) => ({
+      kind: 'unspecified',
+      url: image.url,
+      caption: image.caption,
+      attribution: image.attribution,
+      sourcePageUrl: image.sourcePageUrl,
+      licenseName: image.licenseName,
+      licenseUrl: image.licenseUrl,
+    })));
   });
 
   it('reorders only from the drag handle and clears its state after dropping', () => {
