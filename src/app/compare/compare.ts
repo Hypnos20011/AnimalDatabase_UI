@@ -285,7 +285,7 @@ export class Compare implements OnInit {
   }
 
   highlightLabel(kind: 'funFact' | 'profile'): string {
-    return kind === 'funFact' ? 'Fun fact' : 'Profile';
+    return kind === 'funFact' ? 'Did you know?' : 'Profile';
   }
 }
 

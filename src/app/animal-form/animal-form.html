@@ -300,8 +300,8 @@
         On Wikipedia, right-click the photo and choose "Copy image address", then paste it here.
       </p>
       <p class="hint">
-        The first picture is the main photo on the animal's page. Drag or use the buttons to change
-        the order.
+        The first picture is the main photo on the animal's page. Drag, use the buttons or press Make
+        main photo to change the order.
       </p>
       @for (row of imageRows.controls; track row; let i = $index) {
         <div
@@ -415,6 +415,15 @@
               >
                 ↕
               </button>
+              @if (i > 0) {
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="swapWithMainImage(i)"
+                >
+                  Make main photo
+                </button>
+              }
               <button
                 type="button"
                 class="btn btn-secondary btn-sm"

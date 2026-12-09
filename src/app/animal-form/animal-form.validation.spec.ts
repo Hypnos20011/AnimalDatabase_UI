@@ -330,7 +330,7 @@ describe('AnimalForm canonical edit', () => {
     }));
   });
 
-  it('loads 25 months as months and rounds populated inputs to ten significant digits', () => {
+  it('loads 25 months as months and rounds populated inputs to two decimal places', () => {
     const animal = {
       id: 1,
       commonName: 'Okapi',
@@ -362,7 +362,7 @@ describe('AnimalForm canonical edit', () => {
 
     expect(form.form.controls.lifespanUnit.value).toBe('month');
     expect(form.form.controls.lifespanMin.value).toBe(25);
-    expect(form.form.controls.lengthMin.value).toBe(12.3456789);
+    expect(form.form.controls.lengthMin.value).toBe(12.35);
     for (const control of Object.values(form.form.controls)) {
       if (typeof control.value === 'number') {
         expect(Number(control.value.toPrecision(10))).toBe(control.value);

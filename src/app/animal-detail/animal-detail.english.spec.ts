@@ -134,6 +134,12 @@ describe('AnimalDetail English UI', () => {
     expect(text('.back')).toBe('Back to home');
   });
 
+  it('labels the animal fact as Did you know?', async () => {
+    const { text } = await render();
+
+    expect(text('.fun-fact-label')).toBe('Did you know?');
+  });
+
   it('uses the English label for every back destination', async () => {
     const { fixture, text } = await render();
     const origin = TestBed.inject(BackToOriginService).origin;

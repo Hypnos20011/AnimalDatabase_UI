@@ -18,11 +18,12 @@ export function formatRange(
   max: number | null | undefined,
   unit: RangeUnit,
   decimals = 1,
+  numberFormatter: (value: number, decimals: number) => string = formatNumber,
 ): string {
   const hasMin = min !== null && min !== undefined && !Number.isNaN(Number(min));
   const hasMax = max !== null && max !== undefined && !Number.isNaN(Number(max));
-  const low = hasMin ? formatNumber(Number(min), decimals) : '';
-  const high = hasMax ? formatNumber(Number(max), decimals) : '';
+  const low = hasMin ? numberFormatter(Number(min), decimals) : '';
+  const high = hasMax ? numberFormatter(Number(max), decimals) : '';
 
   if (hasMin && hasMax) {
     return low === high ? `${low} ${unitFor(unit, low)}` : `${low}–${high} ${unitFor(unit, null)}`;
