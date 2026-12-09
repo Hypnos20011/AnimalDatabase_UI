@@ -13,12 +13,46 @@
   display: flex;
   gap: 0.5rem;
 }
+.similar-controls .similar-scroll {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  line-height: 1;
+  text-shadow: none;
+  transition: color var(--transition);
+}
+.similar-controls .similar-scroll:hover:not(:disabled),
+.similar-controls .similar-scroll:focus-visible:not(:disabled),
+.similar-controls .similar-scroll:active:not(:disabled) {
+  background: transparent;
+  color: var(--color-text);
+}
+.similar-controls .similar-scroll:disabled {
+  background: transparent;
+  color: var(--color-muted);
+  opacity: 0.4;
+}
 .similar-animals .card-row {
   padding-block: 0.25rem 0.5rem;
 }
 @media (hover: none) and (pointer: coarse) {
   .similar-controls {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .similar-controls .similar-scroll {
+    transition: none;
   }
 }
 @media print {

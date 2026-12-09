@@ -76,7 +76,7 @@
 }
 
 .collection-grid-ranked {
-  margin-top: 0.75rem;
+  margin-top: 1.75rem;
 }
 
 .collection-state,
@@ -118,19 +118,39 @@
 
 @media (max-width: 600px) {
   .collection-podium {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
   }
 
-  .podium-first,
-  .podium-second,
-  .podium-third {
+  .podium-second {
     grid-column: 1;
-    grid-row: auto;
+    grid-row: 1;
+  }
+
+  .podium-first {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .podium-third {
+    grid-column: 3;
+    grid-row: 1;
   }
 
   .collection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
+  }
+
+  .collection-grid-ranked li {
+    display: flex;
+  }
+
+  .collection-grid-ranked li > app-animal-card {
+    flex: 1;
+  }
+
+  .collection-grid-ranked {
+    margin-top: 1rem;
   }
 }

@@ -132,6 +132,7 @@ describe('App', () => {
     const main = element.querySelector('main')!;
     const footer = element.querySelector('footer.site-footer')!;
     const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    const credits = element.querySelector<HTMLElement>('.site-footer .site-credits')!;
     expect(imageLink.textContent?.trim()).toBe('Images from Wikimedia Commons');
     expect(imageLink.getAttribute('href')).toBe('https://commons.wikimedia.org');
     expect(imageLink.getAttribute('target')).toBe('_blank');
@@ -139,7 +140,9 @@ describe('App', () => {
     expect(main.nextElementSibling).toBe(footer);
     expect(disclosure.open).toBe(false);
     expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Licences and credits');
-    expect(element.querySelector('.site-footer .site-credits')?.textContent).toContain('CC BY-SA');
+    expect(credits.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Photos may be cropped, resized and shown with overlaid text or gradients. Credits and licences are listed with each photo.',
+    );
     expect(element.querySelector('main .site-credits')).toBeNull();
   });
 

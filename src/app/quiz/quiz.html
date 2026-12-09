@@ -327,7 +327,20 @@
           {{ resultText(r) }}
         </p>
         @if (r.kind === 'data') {
-          <p class="data-reveal">{{ dataRevealText(r) }}</p>
+          @let reveal = dataReveal(r);
+          @if (reveal) {
+            <div class="data-reveal">
+              <p class="data-reveal-answer">{{ reveal.answer.name }}: {{ reveal.answer.value }}</p>
+              <p class="data-reveal-heading fun-fact-label">Others</p>
+              <ul class="data-reveal-others">
+                @for (other of reveal.others; track other.name) {
+                  <li>
+                    {{ other.name }}: <span class="data-reveal-value">{{ other.value }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
         } @else if (r.fact) {
           <p class="fun-fact">
             <span class="fun-fact-label">Fun fact</span>

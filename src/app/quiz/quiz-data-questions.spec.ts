@@ -4,7 +4,7 @@ import { HABITAT_TYPES } from '../shared/habitat-types';
 import {
   dataWinners,
   dataQuestionText,
-  dataRevealText,
+  dataReveal,
   buildDataRound,
   QUIZ_DATA_MARGIN,
 } from './quiz-data-questions';
@@ -339,7 +339,14 @@ describe('quiz data question helpers', () => {
   });
 
   it('formats all data reveals with site labels, converted ranges, and no more than three habitat tags', () => {
-    const questionCases: readonly [QuizRound['data'] & {}, Animal[], string][] = [
+    const questionCases: readonly [
+      QuizRound['data'] & {},
+      Animal[],
+      {
+        answer: { name: string; value: string };
+        others: { name: string; value: string }[];
+      },
+    ][] = [
       [
         { type: 'length-max', target: null },
         [
@@ -348,7 +355,14 @@ describe('quiz data question helpers', () => {
           animal(3, 'Humpback whale', { lengthMmMin: 1000, lengthMmMax: 1250 }),
           animal(4, 'Minke whale', { lengthMmMin: 500, lengthMmMax: 750 }),
         ],
-        'Blue whale: 1.5–2 m. Others: Fin whale: up to 2.5 m; Humpback whale: 1–1.25 m; Minke whale: 50–75 cm.',
+        {
+          answer: { name: 'Blue whale', value: '1.5–2 m' },
+          others: [
+            { name: 'Fin whale', value: 'up to 2.5 m' },
+            { name: 'Humpback whale', value: '1–1.25 m' },
+            { name: 'Minke whale', value: '50–75 cm' },
+          ],
+        },
       ],
       [
         { type: 'weight-max', target: null },
@@ -358,7 +372,14 @@ describe('quiz data question helpers', () => {
           animal(3, 'Whale three', { weightGramsMin: 500, weightGramsMax: 1000 }),
           animal(4, 'Whale four', { weightGramsMin: 100, weightGramsMax: 300 }),
         ],
-        'Heavy whale: 2–3 kg. Others: Whale two: up to 1.5 kg; Whale three: 0.5–1 kg; Whale four: 100–300 g.',
+        {
+          answer: { name: 'Heavy whale', value: '2–3 kg' },
+          others: [
+            { name: 'Whale two', value: 'up to 1.5 kg' },
+            { name: 'Whale three', value: '0.5–1 kg' },
+            { name: 'Whale four', value: '100–300 g' },
+          ],
+        },
       ],
       [
         { type: 'lifespan-max', target: null },
@@ -368,7 +389,14 @@ describe('quiz data question helpers', () => {
           animal(3, 'Gecko', { lifespanMonthsMin: 6, lifespanMonthsMax: 9 }),
           animal(4, 'Skink', { lifespanMonthsMin: 1, lifespanMonthsMax: 3 }),
         ],
-        'Tortoise: 2–3 years. Others: Lizard: up to 12 months; Gecko: 6–9 months; Skink: 1–3 months.',
+        {
+          answer: { name: 'Tortoise', value: '2–3 years' },
+          others: [
+            { name: 'Lizard', value: 'up to 12 months' },
+            { name: 'Gecko', value: '6–9 months' },
+            { name: 'Skink', value: '1–3 months' },
+          ],
+        },
       ],
       [
         { type: 'iucn', target: 'critically endangered' },
@@ -378,7 +406,14 @@ describe('quiz data question helpers', () => {
           animal(3, 'Whale three', { iucnStatus: 'vulnerable' }),
           animal(4, 'Whale four', { iucnStatus: 'near threatened' }),
         ],
-        'Vaquita: Critically endangered. Others: Whale two: Least concern; Whale three: Vulnerable; Whale four: Near threatened.',
+        {
+          answer: { name: 'Vaquita', value: 'Critically endangered' },
+          others: [
+            { name: 'Whale two', value: 'Least concern' },
+            { name: 'Whale three', value: 'Vulnerable' },
+            { name: 'Whale four', value: 'Near threatened' },
+          ],
+        },
       ],
       [
         { type: 'habitat', target: 'forest' },
@@ -390,7 +425,14 @@ describe('quiz data question helpers', () => {
           animal(3, 'Whale three', { habitatTypes: ['desert'] }),
           animal(4, 'Whale four', { habitatTypes: ['mountains'] }),
         ],
-        'Orangutan: Forest, Tropical rainforest, Wetland. Others: Whale two: Ocean; Whale three: Desert; Whale four: Mountains.',
+        {
+          answer: { name: 'Orangutan', value: 'Forest, Tropical rainforest, Wetland' },
+          others: [
+            { name: 'Whale two', value: 'Ocean' },
+            { name: 'Whale three', value: 'Desert' },
+            { name: 'Whale four', value: 'Mountains' },
+          ],
+        },
       ],
       [
         { type: 'class', target: 'amphibian' },
@@ -400,11 +442,18 @@ describe('quiz data question helpers', () => {
           animal(3, 'Whale three', { taxonomicClass: 'bird' }),
           animal(4, 'Whale four', { taxonomicClass: 'reptile' }),
         ],
-        'Axolotl: amphibian. Others: Whale two: mammal; Whale three: bird; Whale four: reptile.',
+        {
+          answer: { name: 'Axolotl', value: 'amphibian' },
+          others: [
+            { name: 'Whale two', value: 'mammal' },
+            { name: 'Whale three', value: 'bird' },
+            { name: 'Whale four', value: 'reptile' },
+          ],
+        },
       ],
     ];
     for (const [question, choices, expected] of questionCases) {
-      expect(dataRevealText(roundFor(question, choices))).toBe(expected);
+      expect(dataReveal(roundFor(question, choices))).toEqual(expected);
     }
   });
 

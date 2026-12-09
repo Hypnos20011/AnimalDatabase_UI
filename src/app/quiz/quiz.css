@@ -145,11 +145,34 @@
 }
 
 .fun-fact {
-  margin: 0 0 0.75rem;
+  margin: 0 0 1.25rem;
 }
 
 .data-reveal {
+  margin: 0 0 1.25rem;
+  line-height: 1.5;
+}
+
+.data-reveal-answer {
   margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.data-reveal .data-reveal-heading {
+  margin: 0 0 0.4rem;
+}
+
+.data-reveal-others {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+}
+
+.data-reveal-value {
+  color: var(--color-muted);
 }
 
 .fun-fact-label {
@@ -185,7 +208,8 @@
 }
 
 .choice:disabled {
-  opacity: 0.5;
+  opacity: 1;
+  color: var(--color-text);
   cursor: not-allowed;
 }
 

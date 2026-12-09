@@ -32,6 +32,7 @@ export class AnimalCard {
   readonly stat = input('');
   readonly priority = input(false);
   readonly subtitle = input<string | null>(null);
+  readonly rankedGrid = input(false);
   readonly lift = input(true);
   readonly kicker = input<string | null>(null);
   readonly readMore = input<string | null>(null);

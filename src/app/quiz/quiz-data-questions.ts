@@ -499,11 +499,27 @@ function revealValue(animal: Animal, question: DataQuestion): string {
   return categoryKey(animal.taxonomicClass) ?? '';
 }
 
-export function dataRevealText(round: QuizRound): string {
+export interface DataRevealValue {
+  name: string;
+  value: string;
+}
+
+export interface DataReveal {
+  answer: DataRevealValue;
+  others: DataRevealValue[];
+}
+
+export function dataReveal(round: QuizRound): DataReveal | null {
   const question = round.data;
-  if (!question) return '';
-  const others = round.choices
-    .filter((animal) => animal.id !== round.answer.id)
-    .map((animal) => `${animal.commonName}: ${revealValue(animal, question)}`);
-  return `${round.answer.commonName}: ${revealValue(round.answer, question)}. Others: ${others.join('; ')}.`;
+  if (!question) return null;
+  const revealValueFor = (animal: Animal): DataRevealValue => ({
+    name: animal.commonName,
+    value: revealValue(animal, question),
+  });
+  return {
+    answer: revealValueFor(round.answer),
+    others: round.choices
+      .filter((animal) => animal.id !== round.answer.id)
+      .map(revealValueFor),
+  };
 }
