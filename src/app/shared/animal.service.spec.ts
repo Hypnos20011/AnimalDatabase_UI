@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AnimalService } from './animal.service';
+import { IucnCitation } from '../animal-model/animal.model';
 import { environment } from '../../environments/environment';
 
 describe('AnimalService', () => {
@@ -33,6 +34,20 @@ describe('AnimalService', () => {
     expect(req.request.params.has('lang')).toBe(false);
     expect(req.request.urlWithParams).toBe(`${url}/7`);
     req.flush({});
+  });
+
+  it('gets the IUCN citation', () => {
+    const body = {
+      redListVersion: '2026-2',
+      citation: 'IUCN 2026. IUCN Red List of Threatened Species. Version 2026-2 <www.iucnredlist.org>',
+    };
+    let response: IucnCitation | undefined;
+    service.getIucnCitation().subscribe((citation) => (response = citation));
+    const req = http.expectOne(`${environment.apiUrl}/iucn/citation`);
+
+    expect(req.request.method).toBe('GET');
+    req.flush(body);
+    expect(response).toEqual(body);
   });
 
   it('getImages does not send lang', () => {

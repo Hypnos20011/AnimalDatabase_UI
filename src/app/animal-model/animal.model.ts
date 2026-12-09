@@ -24,6 +24,10 @@ export interface Animal {
   lifespanMonthsMax: number | null;
   iucnStatus: string | null;
   iucnTaxonId: number | null;
+  iucnStatusSource?: string | null;
+  iucnAssessmentYear?: number | null;
+  iucnRedListVersion?: string | null;
+  iucnAssessmentUrl?: string | null;
   habitat: string | null;
   habitatTypes: string[];
   rangeRegion: string | null;
@@ -37,6 +41,11 @@ export interface Animal {
   reviewNote: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface IucnCitation {
+  redListVersion: string | null;
+  citation: string | null;
 }
 
 export interface NewAnimalImage {
@@ -60,6 +69,10 @@ export type NewAnimal = Omit<
   | 'submittedBy'
   | 'reviewedAt'
   | 'reviewNote'
+  | 'iucnStatusSource'
+  | 'iucnAssessmentYear'
+  | 'iucnRedListVersion'
+  | 'iucnAssessmentUrl'
 > & {
   images: NewAnimalImage[];
 };

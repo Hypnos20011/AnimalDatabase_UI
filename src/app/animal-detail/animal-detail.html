@@ -176,6 +176,7 @@
           @let emptyStatText = 'Not filled in';
           @let detailAnimal = animal()!;
           @let iucnStatus = detailAnimal.iucnStatus?.trim() ?? '';
+          @let iucnAssessmentUrl = iucnAssessmentHref(detailAnimal.iucnAssessmentUrl);
           @let bodyLength =
             measurement(detailAnimal.lengthMmMin, detailAnimal.lengthMmMax, 'length');
           @let wingspan =
@@ -204,7 +205,17 @@
                   <dt>IUCN status</dt>
                   <dd>
                     @if (iucnStatus) {
-                      @if (
+                      @if (iucnAssessmentUrl; as href) {
+                        <a
+                          class="status"
+                          [attr.data-status]="iucnStatus"
+                          [href]="href"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="IUCN Red List page"
+                          >{{ displayLabel('iucn', iucnStatus) }}</a
+                        >
+                      } @else if (
                         detailAnimal.iucnTaxonId !== null && detailAnimal.iucnTaxonId !== undefined
                       ) {
                         <a
@@ -223,6 +234,22 @@
                       }
                     } @else {
                       {{ emptyStatText }}
+                    }
+                    @if (iucnStatus && detailAnimal.iucnStatusSource === 'iucn-red-list') {
+                      <small class="fact-source">
+                        Source:
+                        @if (iucnAssessmentUrl; as href) {<a
+                          [href]="href"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >IUCN Red List</a
+                        >} @else {<span>IUCN Red List</span>}{{
+                          iucnAssessmentDetails(
+                            detailAnimal.iucnRedListVersion,
+                            detailAnimal.iucnAssessmentYear
+                          )
+                        }}
+                      </small>
                     }
                   </dd>
                 </div>

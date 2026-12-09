@@ -147,6 +147,29 @@
   overflow-wrap: anywhere;
 }
 
+.fact-source {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-transform: none;
+}
+
+.fact-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.fact-source a:hover,
+.fact-source a:focus-visible {
+  color: var(--color-accent);
+}
+
 .stat.is-empty dd {
   color: var(--color-muted);
 }
@@ -192,14 +215,18 @@
   background: var(--color-surface);
 }
 
-.fun-fact-label {
-  display: block;
-  margin-bottom: 0.45rem;
+.fun-fact-label,
+.profile h3 {
   color: var(--color-accent);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.fun-fact-label {
+  display: block;
+  margin-bottom: 0.45rem;
 }
 
 .fun-fact p {
@@ -211,22 +238,26 @@
 }
 
 .profile {
-  margin-top: 1.5rem;
+  margin-top: 0.25rem;
+  padding: 1.25rem 0;
+  border-block: 1px solid var(--color-border);
 }
 
 .profile h3 {
-  margin-bottom: 0.75rem;
-  font-size: 1.6rem;
-  letter-spacing: -0.02em;
+  margin: 0 0 0.6rem;
 }
 
 .profile p {
-  max-width: 56rem;
+  max-width: 65ch;
   margin: 0;
-  color: #cfd5d8;
-  font-size: 1.05rem;
+  color: var(--color-text);
+  font-size: 1.1rem;
   line-height: 1.7;
   white-space: pre-line;
+}
+
+.profile + app-similar-animals {
+  margin-top: 0.75rem;
 }
 
 .detail-actions,

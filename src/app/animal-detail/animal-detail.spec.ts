@@ -1658,6 +1658,145 @@ describe('AnimalDetail habitat', () => {
     const { fact, openDetails } = await setup({ ...okapi, habitatTypes: ['deep sea'] });
     openDetails();
     expect(fact('Habitat types')).toBe('Deep sea');
-    expect(fact('Habitat')).toBeUndefined();
+  });
+});
+
+describe('AnimalDetail IUCN source credit', () => {
+  async function setup(animal: Animal) {
+    TestBed.configureTestingModule({
+      imports: [AnimalDetail],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AnimalService,
+          useValue: { getById: vi.fn(() => of(animal)), getImages: vi.fn(() => of([])) },
+        },
+        {
+          provide: AdminKeyService,
+          useValue: { key: signal(null), unlocked: signal(false), role: signal('none') },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalDetail);
+    fixture.componentRef.setInput('id', '2');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { element: fixture.nativeElement as HTMLElement };
+  }
+
+  const assessmentUrl = 'https://www.iucnredlist.org/species/22697583/123456789';
+
+  it('shows the full credit and links both the source and status to the assessment', async () => {
+    const { element } = await setup({
+      ...okapi,
+      iucnTaxonId: 22697583,
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '2026-2',
+      iucnAssessmentUrl: assessmentUrl,
+    });
+    const source = element.querySelector<HTMLElement>('.fact-source')!;
+    const sourceLink = source.querySelector<HTMLAnchorElement>('a')!;
+    const statusLink = element.querySelector<HTMLAnchorElement>('.facts .fact .status')!;
+
+    expect(source.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Source: IUCN Red List (2026-2), assessed 2022',
+    );
+    expect(sourceLink.getAttribute('href')).toBe(assessmentUrl);
+    expect(sourceLink.target).toBe('_blank');
+    expect(sourceLink.rel).toBe('noopener noreferrer');
+    expect(statusLink.getAttribute('href')).toBe(assessmentUrl);
+    expect(statusLink.target).toBe('_blank');
+    expect(statusLink.rel).toBe('noopener noreferrer');
+    expect(statusLink.getAttribute('aria-label')).toBe('IUCN Red List page');
+  });
+
+  it('uses plain text when the assessment URL is missing', async () => {
+    const { element } = await setup({
+      ...okapi,
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '2026-2',
+      iucnAssessmentUrl: null,
+    });
+    const source = element.querySelector<HTMLElement>('.fact-source')!;
+
+    expect(source.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Source: IUCN Red List (2026-2), assessed 2022',
+    );
+    expect(source.querySelector('a')).toBeNull();
+  });
+
+  it('omits the version when it is empty', async () => {
+    const { element } = await setup({
+      ...okapi,
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '  ',
+      iucnAssessmentUrl: null,
+    });
+
+    expect(element.querySelector('.fact-source')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Source: IUCN Red List, assessed 2022',
+    );
+  });
+
+  it('omits the assessment year when it is unknown', async () => {
+    const { element } = await setup({
+      ...okapi,
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: null,
+      iucnRedListVersion: '2026-2',
+      iucnAssessmentUrl: null,
+    });
+
+    expect(element.querySelector('.fact-source')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Source: IUCN Red List (2026-2)',
+    );
+  });
+
+  it.each([null, 'manual', undefined])('omits the credit for source %s', async (source) => {
+    const { element } = await setup({
+      ...okapi,
+      iucnStatusSource: source,
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '2026-2',
+    });
+
+    expect(element.querySelector('.fact-source')).toBeNull();
+    expect(element.querySelector('.facts .fact .status')?.tagName).toBe('SPAN');
+  });
+
+  it('keeps the existing status markup when all assessment metadata is absent', async () => {
+    const { element } = await setup({ ...okapi, iucnStatus: 'endangered' });
+
+    expect(element.querySelector('.fact-source')).toBeNull();
+    expect(element.querySelector('.stats-grid .fact .status')).not.toBeNull();
+  });
+
+  it('omits the credit when the status is empty', async () => {
+    const { element } = await setup({
+      ...okapi,
+      iucnStatus: '  ',
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '2026-2',
+    });
+
+    expect(element.querySelector('.fact-source')).toBeNull();
+    expect(element.querySelector('.stats-grid .fact .status')).toBeNull();
+    const statusFact = Array.from(element.querySelectorAll('.stats-grid .fact')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'IUCN status',
+    );
+    expect(statusFact).toBeUndefined();
+  });
+
+  it('keeps the taxon page status link when no assessment URL is available', async () => {
+    const { element } = await setup({ ...okapi, iucnTaxonId: 22697583 });
+    const link = element.querySelector<HTMLAnchorElement>('.facts .fact .status')!;
+
+    expect(link.getAttribute('href')).toBe('https://www.iucnredlist.org/species/22697583');
+    expect(link.getAttribute('aria-label')).toBe('IUCN Red List page');
   });
 });

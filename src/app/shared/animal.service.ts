@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Animal, NewAnimal } from '../animal-model/animal.model';
+import { Animal, IucnCitation, NewAnimal } from '../animal-model/animal.model';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { environment } from '../../environments/environment';
@@ -26,6 +26,10 @@ export class AnimalService {
 
   getById(id: number): Observable<Animal> {
     return this.http.get<Animal>(`${this.apiUrl}/${id}`);
+  }
+
+  getIucnCitation(): Observable<IucnCitation> {
+    return this.http.get<IucnCitation>(`${environment.apiUrl}/iucn/citation`);
   }
 
   getImages(animalId: number): Observable<AnimalImage[]> {

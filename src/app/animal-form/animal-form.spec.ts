@@ -7,7 +7,7 @@ import { AnimalForm } from './animal-form';
 import { AnimalService, type ImageCreditLookup } from '../shared/animal.service';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
-import { Animal } from '../animal-model/animal.model';
+import { Animal, NewAnimal } from '../animal-model/animal.model';
 import { it } from 'vitest';
 
 @Component({ standalone: true, template: '' })
@@ -1414,5 +1414,185 @@ describe('AnimalForm image credit lookup', () => {
     fixture.detectChanges();
     blurImageUrl(element);
     expect(service.lookupImagesCredit).not.toHaveBeenCalled();
+  });
+});
+
+const iucnSourceAnimal = (id: number, overrides: Partial<Animal> = {}): Animal =>
+  ({
+    id,
+    commonName: 'Okapi',
+    scientificName: 'Okapia johnstoni',
+    family: 'Giraffidae',
+    taxonomicClass: 'mammal',
+    isDomesticated: false,
+    ...emptyMeasurements,
+    iucnStatus: 'endangered',
+    iucnTaxonId: 22697583,
+    iucnStatusSource: 'iucn-red-list',
+    iucnAssessmentYear: 2022,
+    iucnRedListVersion: '2026-2',
+    iucnAssessmentUrl: 'https://www.iucnredlist.org/species/22697583/123456789',
+    habitat: null,
+    habitatTypes: [],
+    rangeRegion: null,
+    profile: null,
+    sourceUrl: null,
+    thumbnailUrl: null,
+    thumbnail: null,
+    status: 'approved',
+    submittedBy: 'admin',
+    reviewedAt: null,
+    reviewNote: null,
+    createdAt: '2026-10-08T10:00:00',
+    updatedAt: '2026-10-08T10:00:00',
+    ...overrides,
+  }) as Animal;
+
+describe('AnimalForm IUCN Red List source', () => {
+  async function setup(id?: string, animals: Animal[] = [iucnSourceAnimal(1)]) {
+    const create = vi.fn((_animal: NewAnimal) => of(iucnSourceAnimal(2)));
+    const update = vi.fn((_id: number, _animal: NewAnimal) => of(animals[0]));
+    const service = {
+      getAll: vi.fn(() => of([])),
+      getById: vi.fn((animalId: number) => of(animals.find((animal) => animal.id === animalId)!)),
+      getImages: vi.fn(() => of([])),
+      create,
+      update,
+    };
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [provideRouter(testRoutes), { provide: AnimalService, useValue: service }],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    if (id) fixture.componentRef.setInput('id', id);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const form = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
+    const sourceHint = () =>
+      Array.from(element.querySelectorAll<HTMLElement>('.hint')).find((hint) =>
+        hint.textContent?.includes('From the IUCN Red List'),
+      );
+    return { fixture, form, service, sourceHint };
+  }
+
+  it('shows the source and assessment year for a Red List animal', async () => {
+    const { sourceHint } = await setup('1');
+
+    expect(sourceHint()?.textContent?.trim()).toBe(
+      'From the IUCN Red List (assessed 2022). It is refreshed when you save, so a typed change will be replaced.',
+    );
+  });
+
+  it('shows the shorter source note when the assessment year is unknown', async () => {
+    const animal = iucnSourceAnimal(1, { iucnAssessmentYear: null });
+    const { sourceHint } = await setup('1', [animal]);
+
+    expect(sourceHint()?.textContent?.trim()).toBe(
+      'From the IUCN Red List. It is refreshed when you save, so a typed change will be replaced.',
+    );
+  });
+
+  it('does not show the source note for another status source', async () => {
+    const animal = iucnSourceAnimal(1, { iucnStatusSource: 'manual' });
+    const { sourceHint } = await setup('1', [animal]);
+
+    expect(sourceHint()).toBeUndefined();
+  });
+
+  it('clears the source note when a different animal is loaded or the form resets', async () => {
+    const first = iucnSourceAnimal(1);
+    const second = iucnSourceAnimal(2, { iucnStatusSource: 'manual' });
+    const { fixture, form, sourceHint } = await setup('1', [first, second]);
+
+    expect(sourceHint()).toBeDefined();
+    fixture.componentRef.setInput('id', '2');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(sourceHint()).toBeUndefined();
+
+    fixture.componentRef.setInput('id', '1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(sourceHint()).toBeDefined();
+    form.addAnother();
+    fixture.detectChanges();
+    expect(sourceHint()).toBeUndefined();
+  });
+
+  it('keeps read-only IUCN metadata out of the create payload', async () => {
+    const { form, service } = await setup();
+    form.form.patchValue({ commonName: 'Okapi', taxonomicClass: 'mammal' });
+    form.submit();
+
+    expect(service.create).toHaveBeenCalledOnce();
+    expect(Object.keys(service.create.mock.calls[0][0]).sort()).toEqual(
+      [
+        'commonName',
+        'scientificName',
+        'family',
+        'taxonomicClass',
+        'isDomesticated',
+        'lengthMmMin',
+        'lengthMmMax',
+        'wingspanMmMin',
+        'wingspanMmMax',
+        'legSpanMmMin',
+        'legSpanMmMax',
+        'heightMmMin',
+        'heightMmMax',
+        'weightGramsMin',
+        'weightGramsMax',
+        'lifespanMonthsMin',
+        'lifespanMonthsMax',
+        'iucnStatus',
+        'iucnTaxonId',
+        'habitat',
+        'habitatTypes',
+        'rangeRegion',
+        'profile',
+        'sourceUrl',
+        'images',
+      ].sort(),
+    );
+  });
+
+  it('keeps read-only IUCN metadata out of the update payload', async () => {
+    const { form, service } = await setup('1');
+    form.submit();
+
+    expect(service.update).toHaveBeenCalledOnce();
+    expect(Object.keys(service.update.mock.calls[0][1]).sort()).toEqual(
+      [
+        'commonName',
+        'scientificName',
+        'family',
+        'taxonomicClass',
+        'isDomesticated',
+        'lengthMmMin',
+        'lengthMmMax',
+        'wingspanMmMin',
+        'wingspanMmMax',
+        'legSpanMmMin',
+        'legSpanMmMax',
+        'heightMmMin',
+        'heightMmMax',
+        'weightGramsMin',
+        'weightGramsMax',
+        'lifespanMonthsMin',
+        'lifespanMonthsMax',
+        'iucnStatus',
+        'iucnTaxonId',
+        'habitat',
+        'habitatTypes',
+        'rangeRegion',
+        'profile',
+        'sourceUrl',
+        'images',
+      ].sort(),
+    );
   });
 });

@@ -227,6 +227,9 @@
           <option [value]="status">{{ displayLabel('iucn', status) }}</option>
         }
       </select>
+      @if (iucnStatusSourceHint(); as hint) {
+        <p class="hint">{{ hint }}</p>
+      }
     </label>
 
     <label>
