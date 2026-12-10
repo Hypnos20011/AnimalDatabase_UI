@@ -86,7 +86,12 @@
             <tr [class.is-same]="row.same" [attr.data-row]="row.key">
               <th scope="row">{{ row.label }}</th>
               @for (value of row.values; track $index) {
-                <td>{{ value }}</td>
+                <td
+                  [class.is-muted]="value === '—' || value === 'Unknown'"
+                  [attr.aria-label]="value === '—' ? 'Not filled in' : null"
+                >
+                  {{ value }}
+                </td>
               }
             </tr>
           }

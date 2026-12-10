@@ -106,6 +106,7 @@
                     sizes="72px"
                     [attr.width]="source?.width"
                     [attr.height]="source?.height"
+                    [style.object-position]="thumbnailObjectPosition(image)"
                     alt=""
                     loading="lazy"
                     decoding="async"
@@ -175,7 +176,7 @@
 
           @let emptyStatText = 'Not filled in';
           @let detailAnimal = animal()!;
-          @let iucnStatus = detailAnimal.iucnStatus?.trim() ?? '';
+          @let iucnStatus = knownIucnStatus(detailAnimal.iucnStatus);
           @let iucnAssessmentUrl = iucnAssessmentHref(detailAnimal.iucnAssessmentUrl);
           @let bodyLength =
             measurement(detailAnimal.lengthMmMin, detailAnimal.lengthMmMax, 'length');
@@ -254,40 +255,40 @@
                   </dd>
                 </div>
               }
-              @if (admin.unlocked() || bodyLength) {
+              @if (bodyLength || isUnknownMeasurement(detailAnimal, 'length')) {
                 <div class="fact stat" [class.is-empty]="!bodyLength">
                   <dt>Body length</dt>
-                  <dd>{{ bodyLength || emptyStatText }}</dd>
+                  <dd>{{ bodyLength || (isUnknownMeasurement(detailAnimal, 'length') ? 'Unknown' : emptyStatText) }}</dd>
                 </div>
               }
-              @if (admin.unlocked() || wingspan) {
+              @if (wingspan || isUnknownMeasurement(detailAnimal, 'wingspan')) {
                 <div class="fact stat" [class.is-empty]="!wingspan">
                   <dt>Wingspan</dt>
-                  <dd>{{ wingspan || emptyStatText }}</dd>
+                  <dd>{{ wingspan || (isUnknownMeasurement(detailAnimal, 'wingspan') ? 'Unknown' : emptyStatText) }}</dd>
                 </div>
               }
-              @if (legSpan || (admin.unlocked() && isLegSpanClass(detailAnimal.taxonomicClass))) {
+              @if (legSpan || isUnknownMeasurement(detailAnimal, 'legSpan')) {
                 <div class="fact stat" [class.is-empty]="!legSpan">
                   <dt>Leg span</dt>
-                  <dd>{{ legSpan || emptyStatText }}</dd>
+                  <dd>{{ legSpan || (isUnknownMeasurement(detailAnimal, 'legSpan') ? 'Unknown' : emptyStatText) }}</dd>
                 </div>
               }
-              @if (admin.unlocked() || shoulderHeight) {
+              @if (shoulderHeight || isUnknownMeasurement(detailAnimal, 'height')) {
                 <div class="fact stat" [class.is-empty]="!shoulderHeight">
                   <dt>Shoulder height</dt>
-                  <dd>{{ shoulderHeight || emptyStatText }}</dd>
+                  <dd>{{ shoulderHeight || (isUnknownMeasurement(detailAnimal, 'height') ? 'Unknown' : emptyStatText) }}</dd>
                 </div>
               }
-              @if (admin.unlocked() || weight) {
+              @if (weight || isUnknownMeasurement(detailAnimal, 'weight')) {
                 <div class="fact stat" [class.is-empty]="!weight">
                   <dt>Weight</dt>
-                  <dd>{{ weight || emptyStatText }}</dd>
+                  <dd>{{ weight || (isUnknownMeasurement(detailAnimal, 'weight') ? 'Unknown' : emptyStatText) }}</dd>
                 </div>
               }
-              @if (admin.unlocked() || lifespan) {
+              @if (lifespan || isUnknownMeasurement(detailAnimal, 'lifespan')) {
                 <div class="fact stat" [class.is-empty]="!lifespan">
                   <dt>Lifespan</dt>
-                  <dd>{{ lifespan || emptyStatText }}</dd>
+                  <dd>{{ lifespan || (isUnknownMeasurement(detailAnimal, 'lifespan') ? 'Unknown' : emptyStatText) }}</dd>
                 </div>
               }
               @if (admin.unlocked() || habitatTypes.length) {
@@ -333,12 +334,6 @@
                   <dd>{{ displayLabel('class', taxonomicClass) }}</dd>
                 </div>
               }
-              <div class="fact extra-detail">
-                <dt>Type</dt>
-                <dd>
-                  {{ animal()!.isDomesticated ? 'Domesticated' : 'Wild' }}
-                </dd>
-              </div>
               @if (animal()!.habitat) {
                 <div class="fact extra-detail">
                   <dt>Habitat</dt>

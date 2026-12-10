@@ -14,7 +14,6 @@ function animal(id: number, commonName: string): Animal {
     scientificName: null,
     family: null,
     taxonomicClass: 'mammal',
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     heightMmMin: null,
@@ -84,14 +83,7 @@ describe('AnimalsList English UI', () => {
     const labels = Array.from(element.querySelectorAll('.modal .chip-label')).map((label) =>
       label.textContent!.trim(),
     );
-    expect(labels).toEqual([
-      'Class:',
-      'Status:',
-      'Habitat:',
-      'Type:',
-      'Length (cm):',
-      'Weight (kg):',
-    ]);
+    expect(labels).toEqual(['Class:', 'Status:', 'Habitat:', 'Length (cm):', 'Weight (kg):']);
     expect(text('#filters-title')).toBe('Filters');
     expect(element.querySelector('.modal .close')!.getAttribute('aria-label')).toBe('Close');
     const placeholders = Array.from(
@@ -145,12 +137,12 @@ describe('AnimalsList English UI', () => {
     expect(chips).toContain('Mammal');
     expect(chips).toContain('Endangered · 1');
     expect(chips).toContain('Forest · 1');
-    expect(chips).toContain('Wild only');
+    expect(chips).not.toContain('Wild only');
   });
 
   it('shows English class and status labels on animal tiles', async () => {
     const okapi = { ...animal(1, 'Okapi'), iucnStatus: 'endangered' } as Animal;
-    const dog = { ...animal(2, 'Dog'), iucnStatus: null } as unknown as Animal;
+    const dog = { ...animal(2, 'Dog'), iucnStatus: 'unknown' } as unknown as Animal;
     const { element } = await render([okapi, dog]);
     const tiles = Array.from(element.querySelectorAll('.list-tile'));
     const okapiTile = tiles.find((tile) =>
@@ -162,7 +154,7 @@ describe('AnimalsList English UI', () => {
     expect(okapiTile.querySelector('.card-line')!.textContent!.trim()).toBe('Mammal');
     expect(okapiTile.querySelector('.card-badge')!.textContent!.trim()).toBe('Endangered');
     expect(okapiTile.querySelector('.card-badge')!.getAttribute('data-status')).toBe('endangered');
-    expect(dogTile.querySelector('.card-badge')!.textContent!.trim()).toBe('Status unknown');
+    expect(dogTile.querySelector('.card-badge')).toBeNull();
   });
 
   it('shows English match hints for habitat and range results', async () => {

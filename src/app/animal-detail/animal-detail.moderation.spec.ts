@@ -17,7 +17,6 @@ const animal = (status: 'approved' | 'pending' | 'rejected', submittedBy = 'test
     scientificName: null,
     family: null,
     taxonomicClass: null,
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     heightMmMin: null,

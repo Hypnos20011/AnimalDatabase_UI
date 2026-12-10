@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService } from '../shared/animal.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
+import { provideFormOptions } from './animal-form-test-support';
 
 @Component({ standalone: true, template: '' })
 class TestRoute {}
@@ -47,6 +48,7 @@ describe('AnimalForm IUCN taxon ID', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
+        provideFormOptions(),
         provideRouter(testRoutes),
         {
           provide: AnimalService,
@@ -57,7 +59,12 @@ describe('AnimalForm IUCN taxon ID', () => {
     const fixture = TestBed.createComponent(AnimalForm);
     fixture.detectChanges();
     const form = fixture.componentInstance;
-    form.form.controls.commonName.setValue('Okapi');
+    form.form.patchValue({
+      commonName: 'Okapi',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
     return { fixture, form, create, importFromWikipedia };
   }
 

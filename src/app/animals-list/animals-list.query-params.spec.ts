@@ -32,7 +32,6 @@ describe('AnimalsList query params', () => {
       state.selectedClasses.set(new Set(['mammal']));
       state.selectedStatuses.set(new Set(['least concern']));
       state.selectedHabitats.set(new Set(['forest']));
-      state.filterType.set('wild');
       state.lengthFrom.set(10);
       state.weightTo.set(2);
       state.sortBy.set('weight-desc');
@@ -64,7 +63,6 @@ describe('AnimalsList query params', () => {
     expect(state.selectedStatuses()).toEqual(new Set(['critically endangered', 'endangered']));
     expect(state.favoritesOnly()).toBe(true);
     expect(state.sortBy()).toBe('length-asc');
-    expect(state.filterType()).toBe('all');
     expect(state.lengthFrom()).toBeNull();
     expect(state.weightTo()).toBeNull();
     expect(state.scrollY()).toBe(0);
@@ -78,7 +76,6 @@ describe('AnimalsList query params', () => {
     expect(state.selectedClasses()).toEqual(new Set(['mammal']));
     expect(state.selectedStatuses()).toEqual(new Set(['least concern']));
     expect(state.selectedHabitats()).toEqual(new Set(['forest']));
-    expect(state.filterType()).toBe('wild');
     expect(state.lengthFrom()).toBe(10);
     expect(state.weightTo()).toBe(2);
     expect(state.sortBy()).toBe('weight-desc');

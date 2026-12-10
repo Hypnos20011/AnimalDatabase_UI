@@ -9,7 +9,6 @@ export interface Animal {
   scientificName: string | null;
   family: string | null;
   taxonomicClass: string | null;
-  isDomesticated: boolean;
   lengthMmMin: number | null;
   lengthMmMax: number | null;
   wingspanMmMin: number | null;
@@ -30,11 +29,16 @@ export interface Animal {
   iucnAssessmentUrl?: string | null;
   habitat: string | null;
   habitatTypes: string[];
+  rangeAreas?: string[];
+  rangeCountries?: string[];
+  unknownFacts?: string[];
   rangeRegion: string | null;
   profile: string | null;
   sourceUrl: string | null;
   thumbnailUrl: string | null;
   thumbnail: PhotoMedia | null;
+  thumbnailFocusX?: number | null;
+  thumbnailFocusY?: number | null;
   status: AnimalReviewStatus;
   submittedBy: AnimalSubmitter;
   reviewedAt: string | null;
@@ -56,6 +60,8 @@ export interface NewAnimalImage {
   sourcePageUrl: string | null;
   licenseName: string | null;
   licenseUrl: string | null;
+  focusX: number | null;
+  focusY: number | null;
 }
 
 export type NewAnimal = Omit<

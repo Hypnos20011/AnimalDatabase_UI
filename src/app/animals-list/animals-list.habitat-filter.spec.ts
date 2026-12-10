@@ -14,7 +14,6 @@ function animal(id: number, commonName: string, habitatTypes: string[]): Animal 
     scientificName: null,
     family: null,
     taxonomicClass: 'mammal',
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     heightMmMin: null,

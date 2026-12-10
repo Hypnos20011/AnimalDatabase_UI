@@ -17,6 +17,7 @@ import {
 import type { Animal } from '../../animal-model/animal.model';
 import { pluralWord } from '../plural';
 import { photoSource, PhotoSource } from '../photo-source';
+import { photoObjectPosition } from '../photo-focus';
 import { normalizeText } from '../../animals-list/animal-search';
 
 let nextSearchBoxId = 0;
@@ -43,6 +44,10 @@ export class AnimalSearchBox {
   protected photoSourceFor(animal: Animal): PhotoSource | null {
     const media = this.fallbackPhotoIds().has(animal.id) ? null : animal.thumbnail;
     return photoSource(animal.thumbnailUrl, media);
+  }
+
+  protected thumbnailPosition(animal: Animal): string {
+    return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 50%');
   }
 
   protected onPhotoError(animal: Animal, event: Event): void {

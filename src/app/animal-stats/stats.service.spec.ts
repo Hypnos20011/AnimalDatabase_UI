@@ -29,7 +29,7 @@ describe('StatsService.getStats', () => {
   it('returns the stats the API sends', () => {
     const stats: AnimalStats = {
       totalAnimals: 18,
-      domesticatedAnimals: 2,
+      animalsMissingRangeAreas: 2,
       byClass: { mammal: 9, fish: 2 },
       byIucnStatus: { LC: 4, unknown: 5 },
       byHabitatType: { forest: 3 },

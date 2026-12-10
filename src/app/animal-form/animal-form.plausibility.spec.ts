@@ -5,6 +5,7 @@ import { Animal } from '../animal-model/animal.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { AnimalService } from '../shared/animal.service';
 import { AnimalForm } from './animal-form';
+import { provideFormOptions } from './animal-form-test-support';
 
 type SetupOptions = {
   create?: () => Observable<unknown>;
@@ -28,14 +29,24 @@ function setup(options: SetupOptions = {}) {
   };
   TestBed.configureTestingModule({
     imports: [AnimalForm],
-    providers: [provideRouter([]), { provide: AnimalService, useValue: service }],
+    providers: [
+      provideFormOptions(),
+      provideRouter([]),
+      { provide: AnimalService, useValue: service },
+    ],
   });
   const fixture = TestBed.createComponent(AnimalForm);
   vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   if (animal) fixture.componentRef.setInput('id', String(animal.id));
   fixture.detectChanges();
   const form = fixture.componentInstance;
-  if (!animal) form.form.controls.commonName.setValue('Test animal');
+  const value = form.form.getRawValue();
+  form.form.patchValue({
+    commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
+    habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
+    habitatTypes: value.habitatTypes?.length ? value.habitatTypes : ['forest'],
+    rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
+  });
   return { fixture, form, create, update, importFromWikipedia };
 }
 
@@ -82,12 +93,13 @@ describe('AnimalForm plausibility confirmation', () => {
     fixture.detectChanges();
 
     const lifespan = fixture.nativeElement.querySelector(
-      '[formControlName="lifespanMax"]',
+      '[data-control-name="lifespanMax"]',
     ) as HTMLInputElement;
     expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeNull();
     expect(create).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(lifespan);
-    expect(lifespan.type).toBe('number');
+    expect(lifespan.type).toBe('text');
+    expect(lifespan.inputMode).toBe('decimal');
   });
 
   it('queues multiple warnings and only asks again about unanswered values', () => {
@@ -193,7 +205,6 @@ describe('AnimalForm plausibility confirmation', () => {
       id: 4,
       commonName: 'Fish',
       taxonomicClass: 'fish',
-      isDomesticated: false,
       lengthMmMin: null,
       lengthMmMax: null,
       heightMmMin: null,
@@ -225,7 +236,6 @@ describe('AnimalForm plausibility confirmation', () => {
       id: 4,
       commonName: 'Fish',
       taxonomicClass: 'fish',
-      isDomesticated: false,
       lengthMmMin: null,
       lengthMmMax: null,
       heightMmMin: null,
@@ -325,7 +335,14 @@ describe('AnimalForm plausibility confirmation', () => {
     form.addAnother();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('The import did not find:');
-    form.form.patchValue({ commonName: 'Test animal', taxonomicClass: 'mammal', lifespanMax: 250 });
+    form.form.patchValue({
+      commonName: 'Test animal',
+      taxonomicClass: 'mammal',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+      lifespanMax: 250,
+    });
     form.submit();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).not.toBeNull();
@@ -343,7 +360,7 @@ describe('AnimalForm plausibility confirmation', () => {
 
     expect(form.review()).toBeNull();
     expect(document.activeElement).toBe(
-      fixture.nativeElement.querySelector('[formControlName="lifespanMax"]'),
+      fixture.nativeElement.querySelector('[data-control-name="lifespanMax"]'),
     );
   });
 });

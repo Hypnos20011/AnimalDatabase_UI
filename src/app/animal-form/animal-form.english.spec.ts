@@ -5,6 +5,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService } from '../shared/animal.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
+import { provideFormOptions } from './animal-form-test-support';
 
 function okapi(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
   return {
@@ -48,39 +49,63 @@ describe('AnimalForm English UI', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
+        provideFormOptions(),
         provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
         { provide: AnimalService, useValue: service },
       ],
     });
     const fixture = TestBed.createComponent(AnimalForm);
     fixture.detectChanges();
+    const form = fixture.componentInstance;
+    form.form.patchValue({
+      commonName: 'Okapi',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
     const element = fixture.nativeElement as HTMLElement;
-    return { fixture, form: fixture.componentInstance, element, service };
+    return { fixture, form, element, service };
   }
 
   it('shows English labels and the empty image preview hint', () => {
-    const { element } = setup();
+    const { fixture, form, element } = setup();
     expect(element.querySelector('h2')?.textContent).toBe('Add animal');
     expect(element.textContent).toContain('Scientific name');
     expect(element.querySelector('fieldset.images legend')?.textContent).toBe('Pictures');
     expect(element.querySelector('.preview-hint')?.textContent?.trim()).toBe(
       'No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.',
     );
-    const lookupHint = element.querySelector<HTMLElement>('.image-lookup-hint')!;
-    expect(lookupHint.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'You can paste a Wikimedia file link or an Openverse image link.',
+    expect(element.querySelector('input[formControlName="attribution"]')).toBeNull();
+    expect(element.querySelector('input[formControlName="licenseName"]')).toBeNull();
+    form.imageRows.at(0).get('url')?.setValue('https://openverse.org/image/123');
+    fixture.detectChanges();
+    expect(element.textContent).toContain(
+      'The licence and credit will appear here after the source is checked.',
     );
-    const openverseLink = lookupHint.querySelector<HTMLAnchorElement>('a')!;
-    expect(openverseLink.href).toBe('https://openverse.org/');
-    expect(openverseLink.target).toBe('_blank');
-    expect(openverseLink.rel).toBe('noopener noreferrer');
-    expect(
-      element.querySelector<HTMLInputElement>('input[formControlName="attribution"]')?.placeholder,
-    ).toBe('Artist name');
-    expect(
-      element.querySelector<HTMLInputElement>('input[formControlName="licenseName"]')?.placeholder,
-    ).toBe('CC BY 2.0');
     expect(element.querySelector('button[type=submit]')?.textContent?.trim()).toBe('Save');
+  });
+
+  it('shows the API message for a non-animal article without filling the form', () => {
+    const importFromWikipedia = vi.fn(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: { detail: "That article isn't about an animal." },
+          }),
+      ),
+    );
+    const { fixture, form, element } = setup({ importFromWikipedia });
+    form.form.controls.commonName.setValue('Unchanged animal');
+    form.wikiUrl.set('https://en.wikipedia.org/wiki/Not_an_animal');
+
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect(form.form.controls.commonName.value).toBe('Unchanged animal');
+    expect(element.querySelector('.wiki-import .field-error')?.textContent?.trim()).toBe(
+      "That article isn't about an animal.",
+    );
   });
 
   it('shows English class, IUCN and habitat labels without changing stored values', () => {
@@ -91,6 +116,7 @@ describe('AnimalForm English UI', () => {
       ) as HTMLOptionElement;
     expect(option('taxonomicClass', 'mammal').textContent).toBe('Mammal');
     expect(option('iucnStatus', 'least concern').textContent).toBe('Least concern');
+    expect(option('iucnStatus', '').textContent).toBe('Not set');
     expect(element.querySelector('.habitat-types legend')?.textContent?.trim()).toBe(
       'Habitat types',
     );
@@ -105,6 +131,7 @@ describe('AnimalForm English UI', () => {
 
   it('shows English validation messages and rejects a reversed measurement range', () => {
     const { fixture, form, element } = setup();
+    form.addMeasurement('weight');
     form.form.controls.commonName.setValue('');
     form.form.patchValue({ weightMin: 10, weightMax: 5, lifespanMax: 2.5 });
     form.submit();
@@ -152,8 +179,10 @@ describe('AnimalForm English UI', () => {
 
   it('saves an unspecified image without a generated caption', () => {
     const { form, service } = setup();
-    form.form.controls.commonName.setValue('Okapi');
+    form.form.patchValue({ commonName: 'Okapi', habitat: 'Forest', rangeRegion: 'Worldwide' });
+    form.form.controls.habitatTypes.setValue(['forest']);
     form.imageRows.at(0).get('url')?.setValue('https://upload.wikimedia.org/okapi.jpg');
+    form.imageRows.at(0).patchValue({ focusX: 50, focusY: 50 });
     form.submit();
     expect(service.create).toHaveBeenCalledWith(
       expect.objectContaining({

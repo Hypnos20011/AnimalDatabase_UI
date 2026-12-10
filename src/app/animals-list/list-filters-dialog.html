@@ -62,18 +62,6 @@
         }
       </div>
 
-      <div class="filter-chips">
-        <span class="chip-label">Type:</span>
-        <button
-          type="button"
-          class="pill pill-sm"
-          [attr.aria-pressed]="state.filterType() === 'wild'"
-          (click)="toggleType()"
-        >
-          Wild only
-        </button>
-      </div>
-
       <div class="filter-ranges">
         <span class="chip-label">Length (cm):</span>
         <input

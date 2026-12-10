@@ -8,7 +8,7 @@ import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
 
 function animal(id: number, commonName: string, iucnStatus: string | null): Animal {
-  return { id, commonName, taxonomicClass: 'mammal', isDomesticated: false, iucnStatus } as Animal;
+  return { id, commonName, taxonomicClass: 'mammal', iucnStatus } as Animal;
 }
 
 describe('AnimalsList IUCN badges', () => {
@@ -38,14 +38,13 @@ describe('AnimalsList IUCN badges', () => {
     expect(await tooltips([animal(1, 'Okapi', 'endangered')])).toEqual(['Endangered']);
   });
 
-  it('shows the not evaluated and unknown labels on cards', async () => {
+  it('shows recognized statuses and omits unrecognized status labels', async () => {
     expect(await tooltips([animal(1, 'Okapi', 'not evaluated'), animal(2, 'Dog', null)])).toEqual([
-      'Status unknown',
       'Not evaluated',
     ]);
   });
 
-  it('shows status unknown when there is no status', async () => {
-    expect(await tooltips([animal(1, 'Dog', null)])).toEqual(['Status unknown']);
+  it('omits a badge for missing or unrecognized statuses', async () => {
+    expect(await tooltips([animal(1, 'Dog', null), animal(2, 'Cat', 'unknown')])).toEqual([]);
   });
 });

@@ -41,6 +41,7 @@
             sizes="44px"
             [attr.width]="source?.width"
             [attr.height]="source?.height"
+            [style.object-position]="thumbnailPosition(animal)"
             [alt]="animal.commonName"
             loading="lazy"
             decoding="async"

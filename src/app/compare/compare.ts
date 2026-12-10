@@ -20,6 +20,7 @@ import { profileSnippet, splitProfile } from '../shared/profile';
 import { PhotoSource, photoSource } from '../shared/photo-source';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { COMPARE_MAX, CompareService } from './compare.service';
+import { isKnownIucnStatus } from '../shared/iucn';
 
 export interface CompareRow {
   key: string;
@@ -80,14 +81,22 @@ export class Compare implements OnInit {
       year: { one: 'year', other: 'years' },
     };
     const unknown = 'Unknown';
-    const range = (min: number | null, max: number | null, kind: MeasurementKind) =>
-      formatMeasurementRange(min, max, kind, units) || unknown;
+    const empty = '—';
+    const range = (animal: Animal, min: number | null, max: number | null, kind: MeasurementKind) =>
+      formatMeasurementRange(min, max, kind, units) ||
+      (animal.unknownFacts?.includes(kind) ? unknown : empty);
     const text = (value: string | null | undefined) => value?.trim() || unknown;
     const hasWingspan = animals.some(
-      (animal) => animal.wingspanMmMin != null || animal.wingspanMmMax != null,
+      (animal) =>
+        animal.wingspanMmMin != null ||
+        animal.wingspanMmMax != null ||
+        animal.unknownFacts?.includes('wingspan'),
     );
     const hasLegSpan = animals.some(
-      (animal) => animal.legSpanMmMin != null || animal.legSpanMmMax != null,
+      (animal) =>
+        animal.legSpanMmMin != null ||
+        animal.legSpanMmMax != null ||
+        animal.unknownFacts?.includes('legSpan'),
     );
     const spec: { key: string; label: string; value: (a: Animal) => string }[] = [
       {
@@ -113,7 +122,7 @@ export class Compare implements OnInit {
       {
         key: 'length',
         label: 'Body length',
-        value: (a) => range(a.lengthMmMin, a.lengthMmMax, 'length'),
+        value: (a) => range(a, a.lengthMmMin, a.lengthMmMax, 'length'),
       },
       ...(hasWingspan
         ? [
@@ -121,7 +130,7 @@ export class Compare implements OnInit {
               key: 'wingspan',
               label: 'Wingspan',
               value: (a: Animal) =>
-                range(a.wingspanMmMin ?? null, a.wingspanMmMax ?? null, 'wingspan'),
+                range(a, a.wingspanMmMin ?? null, a.wingspanMmMax ?? null, 'wingspan'),
             },
           ]
         : []),
@@ -131,34 +140,34 @@ export class Compare implements OnInit {
               key: 'legSpan',
               label: 'Leg span',
               value: (a: Animal) =>
-                range(a.legSpanMmMin ?? null, a.legSpanMmMax ?? null, 'legSpan'),
+                range(a, a.legSpanMmMin ?? null, a.legSpanMmMax ?? null, 'legSpan'),
             },
           ]
         : []),
       {
         key: 'height',
         label: 'Shoulder height',
-        value: (a) => range(a.heightMmMin, a.heightMmMax, 'height'),
+        value: (a) => range(a, a.heightMmMin, a.heightMmMax, 'height'),
       },
       {
         key: 'weight',
         label: 'Weight',
-        value: (a) => range(a.weightGramsMin, a.weightGramsMax, 'weight'),
+        value: (a) => range(a, a.weightGramsMin, a.weightGramsMax, 'weight'),
       },
       {
         key: 'lifespan',
         label: 'Lifespan',
-        value: (a) => range(a.lifespanMonthsMin, a.lifespanMonthsMax, 'lifespan'),
+        value: (a) => range(a, a.lifespanMonthsMin, a.lifespanMonthsMax, 'lifespan'),
       },
       {
         key: 'iucn',
         label: 'IUCN status',
-        value: (a) => (a.iucnStatus ? displayLabel('iucn', a.iucnStatus) : unknown),
-      },
-      {
-        key: 'type',
-        label: 'Type',
-        value: (a) => (a.isDomesticated ? 'Domesticated' : 'Wild'),
+        value: (a) => {
+          if (!a.iucnStatus?.trim()) return unknown;
+          return isKnownIucnStatus(a.iucnStatus)
+            ? displayLabel('iucn', a.iucnStatus.trim().toLowerCase())
+            : empty;
+        },
       },
     ];
     return spec.map((row) => {
@@ -167,7 +176,7 @@ export class Compare implements OnInit {
         key: row.key,
         label: row.label,
         values,
-        same: values[0] === values[1] && values[0] !== unknown,
+        same: values[0] === values[1] && values[0] !== unknown && values[0] !== empty,
       };
     });
   });

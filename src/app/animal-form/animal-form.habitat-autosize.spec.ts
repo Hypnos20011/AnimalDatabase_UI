@@ -4,12 +4,12 @@ import { of } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { AnimalForm } from './animal-form';
+import { provideFormOptions } from './animal-form-test-support';
 
 describe('AnimalForm Habitat textarea', () => {
   const loadedAnimal = {
     id: 1,
     commonName: 'Okapi',
-    isDomesticated: false,
     habitat: 'Forest canopy',
   } as Animal;
 
@@ -24,14 +24,22 @@ describe('AnimalForm Habitat textarea', () => {
 
     TestBed.configureTestingModule({
       imports: [AnimalForm],
-      providers: [provideRouter([]), { provide: AnimalService, useValue: animalService }],
+      providers: [
+        provideFormOptions(),
+        provideRouter([]),
+        { provide: AnimalService, useValue: animalService },
+      ],
     });
 
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(AnimalForm);
     if (id) fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
-    fixture.componentInstance.form.controls.commonName.setValue('Okapi');
+    fixture.componentInstance.form.patchValue({
+      commonName: 'Okapi',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
 
     return {
       fixture,
@@ -112,18 +120,27 @@ describe('AnimalForm Habitat textarea', () => {
     );
   });
 
-  it.each([
-    ['normal habitat text', 'Forest canopy', 'Forest canopy'],
-    ['empty habitat text', '', null],
-  ])('preserves %s when saving', (_label, value, expected) => {
+  it('preserves normal habitat text when saving', () => {
     const { form, animalService } = setup();
-    form.form.controls.habitat.setValue(value);
+    form.form.controls.habitat.setValue('Forest canopy');
 
     form.submit();
 
     expect(animalService.create).toHaveBeenCalledWith(
-      expect.objectContaining({ habitat: expected }),
+      expect.objectContaining({ habitat: 'Forest canopy' }),
     );
+  });
+
+  it('requires habitat text before saving', () => {
+    const { fixture, form, animalService, element } = setup();
+    form.form.controls.habitat.setValue('');
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(animalService.create).not.toHaveBeenCalled();
+    expect(form.form.controls.habitat.hasError('required')).toBe(true);
+    expect(element.textContent).toContain('Habitat is required.');
   });
 
   it('keeps the existing 255-character validation and blocks saving longer text', () => {

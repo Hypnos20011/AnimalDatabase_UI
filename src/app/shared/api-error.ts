@@ -11,5 +11,7 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
       .filter((message) => typeof message === 'string');
     if (messages.length > 0) return messages.join(' ');
   }
+  const detail = body?.detail;
+  if (typeof detail === 'string' && detail.trim()) return detail.trim();
   return fallback;
 }

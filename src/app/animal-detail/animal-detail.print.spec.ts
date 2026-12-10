@@ -13,7 +13,6 @@ const okapi = {
   scientificName: 'Okapia johnstoni',
   family: 'Giraffidae',
   taxonomicClass: 'mammal',
-  isDomesticated: false,
   lengthMmMin: null,
   lengthMmMax: null,
   heightMmMin: null,

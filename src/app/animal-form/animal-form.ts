@@ -26,16 +26,22 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AdminKeyService } from '../admin/admin-key.service';
-import { AnimalService } from '../shared/animal.service';
+import { AnimalService, type ImageCreditLookup } from '../shared/animal.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import {
+  FormOptionsService,
+  type FormCountry,
+  type FormOptions,
+  type FormRangeArea,
+} from '../shared/form-options.service';
 import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model';
+import type { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
 import { displayLabel } from '../shared/display-labels';
 import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
-import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import {
   checkAnimalPlausibility,
@@ -72,6 +78,7 @@ const rangeRules = (kind: MeasurementKind): ValidatorFn[] => [
     const unit = control.parent?.get(MEASUREMENTS[kind].unit)?.value as MeasurementUnit | undefined;
     if (unit === undefined) return null;
     const actual = Number(value);
+    if (!Number.isFinite(actual)) return { number: true };
     if (actual > 0 && toCanonical(actual, kind, unit) === 0) return { tooSmallToStore: true };
     const max = maxInUnit(kind, unit);
     return actual > max ? { max: { max, actual } } : null;
@@ -142,7 +149,7 @@ function isImageCreditLookupUrl(value: string): boolean {
   selector: 'app-animal-form',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './animal-form.html',
-  styleUrl: './animal-form.css',
+  styleUrls: ['./animal-form.css', './animal-form-controls.css'],
 })
 export class AnimalForm {
   protected readonly displayLabel = displayLabel;
@@ -157,6 +164,7 @@ export class AnimalForm {
   private fb = inject(FormBuilder);
   private animalService = inject(AnimalService);
   private animalCatalog = inject(AnimalCatalogService);
+  private formOptionsService = inject(FormOptionsService);
   private router = inject(Router);
   private imageDragFrame: number | null = null;
   private imageDragClientY: number | null = null;
@@ -197,8 +205,63 @@ export class AnimalForm {
     'not evaluated',
   ];
 
-  readonly habitatTypes = HABITAT_TYPES;
-  readonly maxHabitatTypes = MAX_HABITAT_TYPES;
+  readonly formOptions = signal<FormOptions | null>(null);
+  readonly formOptionsLoading = signal(true);
+  readonly formOptionsError = signal(false);
+  readonly habitatTypes = computed(() => this.formOptions()?.habitatTypes ?? []);
+  readonly maxHabitatTypes = computed(() => this.formOptions()?.maxHabitatTypes ?? 0);
+  readonly maxImages = computed(() => this.formOptions()?.maxImages ?? 10);
+  readonly measurementKinds: MeasurementKind[] = [
+    'length',
+    'wingspan',
+    'legSpan',
+    'height',
+    'weight',
+    'lifespan',
+  ];
+  readonly measurementLabels: Record<MeasurementKind, string> = {
+    length: 'Length',
+    wingspan: 'Wingspan',
+    legSpan: 'Leg span',
+    height: 'Height',
+    weight: 'Weight',
+    lifespan: 'Lifespan',
+  };
+  readonly measurementRows = signal<MeasurementKind[]>([]);
+  readonly unknownFacts = signal<ReadonlySet<MeasurementKind>>(new Set());
+  readonly addFactMenuOpen = signal(false);
+  readonly addableFacts = computed(() =>
+    this.measurementKinds.filter(
+      (kind) =>
+        !this.measurementRows().includes(kind) &&
+        (kind !== 'wingspan' || this.showWingspan()) &&
+        (kind !== 'legSpan' || this.showLegSpan()),
+    ),
+  );
+  readonly selectedRangeAreas = signal<string[]>([]);
+  readonly selectedRangeCountries = signal<string[]>([]);
+  readonly countryQuery = signal('');
+  readonly activeCountryIndex = signal(-1);
+  readonly countrySuggestions = computed(() => {
+    const options = this.formOptions()?.countries ?? [];
+    const selected = new Set(this.selectedRangeCountries());
+    const query = this.foldSearch(this.countryQuery());
+    if (!query || selected.size >= this.countryLimit()) return [];
+    return options
+      .filter(
+        (country) =>
+          !selected.has(country.code) &&
+          [country.name, country.code].some((value) =>
+            this.foldSearch(value)
+              .split(/\s+/)
+              .some((word) => word.startsWith(query)),
+          ),
+      )
+      .slice(0, 10);
+  });
+  readonly submitAttempted = signal(false);
+  readonly photoFocusErrors = signal<ReadonlySet<FormGroup>>(new Set());
+  readonly lookupResults = signal<ReadonlyMap<FormGroup, ImageCreditLookup>>(new Map());
 
   editing = computed(() => !!this.id());
   loadingAnimal = signal(false);
@@ -223,6 +286,10 @@ export class AnimalForm {
   private importedValues = new Map<string, unknown>();
   private importedImageCredits = new Map<FormGroup, ImageCreditValues>();
   private imageCreditLookups = new Map<FormGroup, ImageCreditLookupState>();
+  private originalImages = new Map<string, AnimalImage>();
+  private loadedImageUrls = new Set<string>();
+  private readonly imageRowKeys = new WeakMap<FormGroup, number>();
+  private nextImageRowKey = 0;
   private pendingImageCreditLookups = new Map<FormGroup, string>();
   private imageCreditLookupMessages = signal<ReadonlyMap<FormGroup, string>>(new Map());
   private cancelImports = new Subject<void>();
@@ -241,7 +308,6 @@ export class AnimalForm {
       scientificName: ['', Validators.maxLength(150)],
       family: ['', Validators.maxLength(120)],
       taxonomicClass: [''],
-      isDomesticated: [false],
       lengthMin: [null as number | null, rangeRules('length')],
       lengthMax: [null as number | null, rangeRules('length')],
       lengthUnit: ['cm' as MeasurementUnit],
@@ -262,19 +328,15 @@ export class AnimalForm {
       lifespanUnit: ['year' as MeasurementUnit],
       iucnStatus: [''],
       iucnTaxonId: [null as number | null, positiveInteger],
-      habitat: ['', Validators.maxLength(255)],
-      habitatTypes: this.fb.nonNullable.control<string[]>(
-        [],
-        Validators.maxLength(MAX_HABITAT_TYPES),
-      ),
-      rangeRegion: ['', Validators.maxLength(255)],
+      habitat: ['', [Validators.required, Validators.maxLength(255)]],
+      habitatTypes: this.fb.nonNullable.control<string[]>([], [Validators.required]),
+      rangeRegion: ['', [Validators.required, Validators.maxLength(255)]],
       profile: ['', Validators.maxLength(20000)],
       sourceUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
       images: this.fb.array([this.createImageRow()]),
     },
     { validators: minNotAboveMax },
   );
-  private readonly initialFormValue = this.form.getRawValue();
   private imageRowsValue = toSignal(this.imageRows.valueChanges, {
     initialValue: this.imageRows.value,
   });
@@ -283,7 +345,7 @@ export class AnimalForm {
   });
   habitatTypesFull = computed(() => {
     this.formValue();
-    return this.form.controls.habitatTypes.value.length >= MAX_HABITAT_TYPES;
+    return this.form.controls.habitatTypes.value.length >= this.maxHabitatTypes();
   });
   showWingspan = computed(() => {
     this.formValue();
@@ -343,9 +405,242 @@ export class AnimalForm {
     const selected = this.form.controls.habitatTypes.value;
     if (selected.includes(type)) {
       this.form.controls.habitatTypes.setValue(selected.filter((item) => item !== type));
-    } else if (selected.length < MAX_HABITAT_TYPES) {
+    } else if (selected.length < this.maxHabitatTypes()) {
       this.form.controls.habitatTypes.setValue([...selected, type]);
     }
+  }
+
+  isAdmin(): boolean {
+    return this.currentAdminRole() === 'admin';
+  }
+
+  isGameRangeRequired(): boolean {
+    return this.isAdmin() && !this.editing();
+  }
+
+  rangeAreaLimit(): number {
+    return this.formOptions()?.maxRangeAreas ?? 0;
+  }
+
+  countryLimit(): number {
+    return this.formOptions()?.maxRangeCountries ?? 0;
+  }
+
+  rangeAreaGroups(): { label: string; areas: FormRangeArea[] }[] {
+    const areas = this.formOptions()?.rangeAreas ?? [];
+    return [
+      { label: 'Continents', areas: areas.filter((area) => area.kind === 'continent') },
+      { label: 'Oceans', areas: areas.filter((area) => area.kind === 'ocean') },
+      { label: 'Worldwide', areas: areas.filter((area) => area.kind === 'worldwide') },
+    ].filter((group) => group.areas.length > 0);
+  }
+
+  rangeAreaName(id: string): string {
+    return this.formOptions()?.rangeAreas.find((area) => area.id === id)?.name ?? id;
+  }
+
+  isRangeAreaSelected(id: string): boolean {
+    return this.selectedRangeAreas().includes(id);
+  }
+
+  isRangeAreaDisabled(id: string): boolean {
+    const worldwideId = this.formOptions()?.rangeAreas.find(
+      (area) => area.kind === 'worldwide',
+    )?.id;
+    if (id !== worldwideId && this.selectedRangeAreas().includes(worldwideId ?? '')) return true;
+    return (
+      id !== worldwideId &&
+      this.selectedRangeAreas().length >= this.rangeAreaLimit() &&
+      !this.isRangeAreaSelected(id)
+    );
+  }
+
+  rangeAreasRequiredError(): boolean {
+    return (
+      this.submitAttempted() && this.isGameRangeRequired() && this.selectedRangeAreas().length === 0
+    );
+  }
+
+  toggleRangeArea(id: string): void {
+    const selected = this.selectedRangeAreas();
+    if (selected.includes(id)) {
+      this.selectedRangeAreas.set(selected.filter((area) => area !== id));
+      return;
+    }
+    const worldwideId = this.formOptions()?.rangeAreas.find(
+      (area) => area.kind === 'worldwide',
+    )?.id;
+    if (this.isRangeAreaDisabled(id) && !selected.includes(worldwideId ?? '')) {
+      return;
+    }
+    this.selectedRangeAreas.set(
+      id === worldwideId ? [id] : [...selected.filter((area) => area !== worldwideId), id],
+    );
+  }
+
+  removeRangeArea(id: string): void {
+    this.selectedRangeAreas.update((areas) => areas.filter((area) => area !== id));
+  }
+
+  onCountrySearchInput(event: Event): void {
+    this.countryQuery.set((event.target as HTMLInputElement).value);
+    this.activeCountryIndex.set(-1);
+  }
+
+  countryOptionId(index: number): string {
+    return `range-country-option-${index}`;
+  }
+
+  activeCountryDescendant(): string | null {
+    return this.activeCountryIndex() >= 0 && this.countrySuggestions()[this.activeCountryIndex()]
+      ? this.countryOptionId(this.activeCountryIndex())
+      : null;
+  }
+
+  onCountrySearchKeydown(event: KeyboardEvent): void {
+    const suggestions = this.countrySuggestions();
+    if (event.key === 'ArrowDown' && suggestions.length > 0) {
+      event.preventDefault();
+      this.activeCountryIndex.update((index) => (index + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp' && suggestions.length > 0) {
+      event.preventDefault();
+      this.activeCountryIndex.update((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
+    } else if (event.key === 'Enter' && suggestions.length > 0) {
+      event.preventDefault();
+      this.addRangeCountry(suggestions[Math.max(0, this.activeCountryIndex())]);
+    } else if (event.key === 'Escape') {
+      this.countryQuery.set('');
+      this.activeCountryIndex.set(-1);
+    }
+  }
+
+  addRangeCountry(country: FormCountry): void {
+    const selected = this.selectedRangeCountries();
+    if (selected.includes(country.code) || selected.length >= this.countryLimit()) return;
+    this.selectedRangeCountries.set([...selected, country.code]);
+    this.countryQuery.set('');
+    this.activeCountryIndex.set(-1);
+  }
+
+  selectedCountry(code: string): FormCountry | undefined {
+    return this.formOptions()?.countries.find((country) => country.code === code);
+  }
+
+  removeRangeCountry(code: string): void {
+    this.selectedRangeCountries.update((countries) =>
+      countries.filter((country) => country !== code),
+    );
+  }
+
+  addMeasurement(kind: MeasurementKind): void {
+    if (!this.addableFacts().includes(kind)) return;
+    this.measurementRows.update((rows) => [...rows, kind]);
+    this.addFactMenuOpen.set(false);
+  }
+
+  removeMeasurement(kind: MeasurementKind): void {
+    this.setMeasurementUnknown(kind, false);
+    const fields = MEASUREMENTS[kind];
+    this.form.get(fields.min)?.setValue(null);
+    this.form.get(fields.max)?.setValue(null);
+    this.measurementRows.update((rows) => rows.filter((item) => item !== kind));
+    this.form.markAsDirty();
+  }
+
+  setMeasurementUnknown(kind: MeasurementKind, unknown: boolean): void {
+    const fields = MEASUREMENTS[kind];
+    const minimum = this.form.get(fields.min);
+    const maximum = this.form.get(fields.max);
+    if (unknown) {
+      this.unknownFacts.update((facts) => new Set(facts).add(kind));
+      minimum?.setValue(null);
+      maximum?.setValue(null);
+      minimum?.disable();
+      maximum?.disable();
+    } else {
+      this.unknownFacts.update((facts) => {
+        const next = new Set(facts);
+        next.delete(kind);
+        return next;
+      });
+      minimum?.enable();
+      maximum?.enable();
+    }
+  }
+
+  isUnknownFact(kind: MeasurementKind): boolean {
+    return this.unknownFacts().has(kind);
+  }
+
+  measurementFields(kind: MeasurementKind): { min: string; max: string; unit: string } {
+    return MEASUREMENTS[kind];
+  }
+
+  measurementUnitOptions(kind: MeasurementKind): MeasurementUnit[] {
+    if (kind === 'weight') return ['g', 'kg'];
+    if (kind === 'lifespan') return ['month', 'year'];
+    return ['mm', 'cm', 'm'];
+  }
+
+  measurementUnitLabel(unit: MeasurementUnit): string {
+    if (unit === 'month') return 'months';
+    if (unit === 'year') return 'years';
+    return unit;
+  }
+
+  setMeasurementInput(event: Event, field: string): void {
+    const input = event.target as HTMLInputElement;
+    const normalized = input.value.replace(',', '.');
+    if (!/^\d*\.?\d*$/.test(normalized)) {
+      const previous = this.form.get(field)?.value;
+      input.value = previous === null || previous === undefined ? '' : String(previous);
+      return;
+    }
+    const kind = this.measurementKinds.find(
+      (item) => MEASUREMENTS[item].min === field || MEASUREMENTS[item].max === field,
+    );
+    if (kind && this.isUnknownFact(kind)) this.setMeasurementUnknown(kind, false);
+    input.value = normalized;
+    this.form.get(field)?.setValue(normalized === '' ? null : (normalized as never));
+  }
+
+  normalizeMeasurementInput(field: string): void {
+    const control = this.form.get(field);
+    const value = control?.value;
+    if (value === null || value === undefined || value === '') return;
+    const number = Number(value);
+    if (Number.isFinite(number)) control?.setValue(number as never);
+  }
+
+  setTaxonIdInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!/^\d*$/.test(input.value)) {
+      input.value = String(this.form.controls.iucnTaxonId.value ?? '');
+      return;
+    }
+    this.form.controls.iucnTaxonId.setValue(input.value ? Number(input.value) : null);
+  }
+
+  private foldSearch(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  private currentAdminRole(): string {
+    try {
+      return this.injector.get(AdminKeyService).role();
+    } catch {
+      return 'none';
+    }
+  }
+
+  isFieldInvalid(key: string): boolean {
+    const control = this.form.get(key);
+    return !!control && control.invalid && (control.touched || this.submitAttempted());
   }
 
   duplicates = computed(() => {
@@ -363,8 +658,49 @@ export class AnimalForm {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.stopImageDragAutoScroll());
+    this.formOptionsService
+      .get()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (options) => {
+          this.formOptions.set(options);
+          this.formOptionsLoading.set(false);
+          if (options) {
+            this.form.controls.habitatTypes.setValidators([
+              Validators.required,
+              Validators.maxLength(options.maxHabitatTypes),
+            ]);
+            this.form.controls.habitatTypes.updateValueAndValidity();
+          } else if (this.formOptionsService.isConfigured) {
+            this.formOptionsError.set(true);
+          }
+        },
+        error: () => {
+          this.formOptionsError.set(true);
+          this.formOptionsLoading.set(false);
+        },
+      });
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.review()) this.review.set(null);
+      for (const kind of this.measurementKinds) {
+        const fields = MEASUREMENTS[kind];
+        const minimum = this.form.get(fields.min)?.value;
+        const maximum = this.form.get(fields.max)?.value;
+        const hasValue =
+          (minimum !== null && minimum !== '') || (maximum !== null && maximum !== '');
+        if (hasValue && !this.measurementRows().includes(kind)) {
+          this.measurementRows.update((rows) => [...rows, kind]);
+        }
+        if (hasValue && this.isUnknownFact(kind)) {
+          this.unknownFacts.update((facts) => {
+            const next = new Set(facts);
+            next.delete(kind);
+            return next;
+          });
+          this.form.get(fields.min)?.enable({ emitEvent: false });
+          this.form.get(fields.max)?.enable({ emitEvent: false });
+        }
+      }
     });
     this.animalService.getAll().subscribe({
       next: (animals) => this.existingAnimals.set(animals),
@@ -375,19 +711,33 @@ export class AnimalForm {
         if (id) this.loadAnimal(Number(id));
       });
     });
-    this.form.controls.isDomesticated.valueChanges.subscribe((isDomesticated) => {
-      if (isDomesticated) {
-        this.form.controls.iucnStatus.setValue('');
-        this.form.controls.iucnStatus.disable();
-      } else {
-        this.form.controls.iucnStatus.enable();
-      }
-    });
   }
 
   submit(): void {
+    this.submitAttempted.set(true);
+    if (
+      this.formOptionsLoading() ||
+      this.formOptionsError() ||
+      (this.formOptionsService.isConfigured && !this.formOptions())
+    ) {
+      this.error.set("Couldn't load the form lists. Reload the page.");
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.focusFirstInvalidControl();
+      return;
+    }
+    if (this.rangeAreasRequiredError()) {
+      this.focusRangeAreas();
+      return;
+    }
+    const missingFocus = this.imageRows.controls.find(
+      (row) => this.isNewPhoto(row as FormGroup) && !this.hasFocusPoint(row as FormGroup),
+    ) as FormGroup | undefined;
+    if (missingFocus) {
+      this.photoFocusErrors.set(new Set([...this.photoFocusErrors(), missingFocus]));
+      this.focusPhotoPreview(missingFocus);
       return;
     }
 
@@ -436,7 +786,6 @@ export class AnimalForm {
       scientificName: this.text(v.scientificName),
       family: this.text(v.family),
       taxonomicClass: this.text(v.taxonomicClass),
-      isDomesticated: !!v.isDomesticated,
       lengthMmMin: this.canonical(v.lengthMin, 'length', v.lengthUnit ?? 'cm'),
       lengthMmMax: this.canonical(v.lengthMax, 'length', v.lengthUnit ?? 'cm'),
       wingspanMmMin: this.canonical(v.wingspanMin, 'wingspan', v.wingspanUnit ?? 'cm'),
@@ -453,10 +802,17 @@ export class AnimalForm {
       iucnTaxonId: v.iucnTaxonId === null ? null : Number(v.iucnTaxonId),
       habitat: this.text((v.habitat ?? '').replace(/\s*[\r\n]+\s*/g, ' ')),
       habitatTypes: [...(v.habitatTypes ?? [])],
+      unknownFacts: this.measurementKinds.filter((kind) => this.unknownFacts().has(kind)),
       rangeRegion: this.text(v.rangeRegion),
       profile: this.text(v.profile),
       sourceUrl: this.text(v.sourceUrl),
       images: this.collectImages(),
+      ...(this.isAdmin()
+        ? {
+            rangeAreas: [...this.selectedRangeAreas()],
+            rangeCountries: [...this.selectedRangeCountries()],
+          }
+        : {}),
     };
 
     this.saving.set(true);
@@ -486,11 +842,20 @@ export class AnimalForm {
         }
       },
       error: (err) => {
-        this.error.set(
+        const message =
           err instanceof HttpErrorResponse && err.status === 403
             ? 'You do not have permission to perform this action.'
-            : apiErrorMessage(err, 'Could not save animal'),
-        );
+            : apiErrorMessage(err, 'Could not save animal');
+        this.error.set(message);
+        if (message.includes('Tap the photo to set its focus point.')) {
+          const row = this.imageRows.controls.find((imageRow) =>
+            this.isNewPhoto(imageRow as FormGroup),
+          ) as FormGroup | undefined;
+          if (row) {
+            this.photoFocusErrors.set(new Set([...this.photoFocusErrors(), row]));
+            this.focusPhotoPreview(row);
+          }
+        }
         this.saving.set(false);
       },
     });
@@ -500,9 +865,59 @@ export class AnimalForm {
     this.cancelImports.next();
     this.iucnStatusSourceHint.set(null);
     this.resetImageCreditState();
-    this.imageRows.clear();
-    this.imageRows.push(this.createImageRow());
-    this.form.reset(this.initialFormValue);
+    if (this.imageRows.length === 0) this.imageRows.push(this.createImageRow());
+    while (this.imageRows.length > 1) this.imageRows.removeAt(this.imageRows.length - 1);
+    this.form.reset({
+      commonName: '',
+      scientificName: '',
+      family: '',
+      taxonomicClass: '',
+      lengthMin: null,
+      lengthMax: null,
+      lengthUnit: 'cm',
+      wingspanMin: null,
+      wingspanMax: null,
+      wingspanUnit: 'cm',
+      legSpanMin: null,
+      legSpanMax: null,
+      legSpanUnit: 'cm',
+      heightMin: null,
+      heightMax: null,
+      heightUnit: 'cm',
+      weightMin: null,
+      weightMax: null,
+      weightUnit: 'kg',
+      lifespanMin: null,
+      lifespanMax: null,
+      lifespanUnit: 'year',
+      iucnStatus: '',
+      iucnTaxonId: null,
+      habitat: '',
+      habitatTypes: [],
+      rangeRegion: '',
+      profile: '',
+      sourceUrl: '',
+      images: [
+        {
+          url: '',
+          attribution: '',
+          sourcePageUrl: '',
+          licenseName: '',
+          licenseUrl: '',
+          focusX: null,
+          focusY: null,
+        },
+      ],
+    });
+    this.enableMeasurementControls();
+    this.measurementRows.set([]);
+    this.unknownFacts.set(new Set());
+    this.selectedRangeAreas.set([]);
+    this.selectedRangeCountries.set([]);
+    this.countryQuery.set('');
+    this.activeCountryIndex.set(-1);
+    this.submitAttempted.set(false);
+    this.photoFocusErrors.set(new Set());
     this.activeUnits = {
       length: 'cm',
       wingspan: 'cm',
@@ -592,7 +1007,154 @@ export class AnimalForm {
 
   imageInvalid(key: string): boolean {
     const control = this.form.get(key);
-    return !!control && control.touched && control.invalid;
+    return !!control && control.invalid && (control.touched || this.submitAttempted());
+  }
+
+  imageRowKey(row: FormGroup): number {
+    let key = this.imageRowKeys.get(row);
+    if (key === undefined) {
+      key = ++this.nextImageRowKey;
+      this.imageRowKeys.set(row, key);
+    }
+    return key;
+  }
+
+  imageCreditLookupPending(index: number): boolean {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    const url = row ? this.text(row.get('url')?.value) : null;
+    return (
+      !!row && !!url && this.pendingImageCreditLookups.get(row) === this.normalizeImageUrl(url)
+    );
+  }
+
+  imageLookupResult(index: number): ImageCreditLookup | null {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    return row ? (this.lookupResults().get(row) ?? null) : null;
+  }
+
+  shouldShowPhotoMetadata(row: FormGroup): boolean {
+    const url = this.text(row.get('url')?.value as string | null);
+    return this.editing() && !!url && !this.isNewPhoto(row);
+  }
+
+  isNewPhoto(row: FormGroup): boolean {
+    const url = this.text(row.get('url')?.value as string | null);
+    return (
+      !!url &&
+      (!this.editing() ||
+        this.isOpenverseReference(url) ||
+        !this.loadedImageUrls.has(this.normalizeImageUrl(url)))
+    );
+  }
+
+  hasFocusPoint(row: FormGroup): boolean {
+    const x = row.get('focusX')?.value;
+    const y = row.get('focusY')?.value;
+    return (
+      typeof x === 'number' &&
+      typeof y === 'number' &&
+      Number.isInteger(x) &&
+      Number.isInteger(y) &&
+      x >= 0 &&
+      x <= 100 &&
+      y >= 0 &&
+      y <= 100
+    );
+  }
+
+  imageFocusPairInvalid(row: FormGroup): boolean {
+    const hasX = this.coordinateOrNull(row.get('focusX')?.value) !== null;
+    const hasY = this.coordinateOrNull(row.get('focusY')?.value) !== null;
+    return hasX !== hasY;
+  }
+
+  isImageControlInvalid(row: FormGroup, field: 'focusX' | 'focusY'): boolean {
+    const control = row.get(field);
+    return !!control && control.invalid && (control.touched || this.submitAttempted());
+  }
+
+  photoFocusError(index: number): boolean {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    return !!row && this.photoFocusErrors().has(row);
+  }
+
+  setPhotoFocus(index: number, event: MouseEvent): void {
+    const frame = event.currentTarget as HTMLElement;
+    const image = frame.querySelector('img.preview') as HTMLImageElement | null;
+    if (!image?.naturalWidth || !image.naturalHeight) return;
+    const bounds = image.getBoundingClientRect();
+    const scale = Math.min(bounds.width / image.naturalWidth, bounds.height / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const left = bounds.left + (bounds.width - width) / 2;
+    const top = bounds.top + (bounds.height - height) / 2;
+    const x = Math.round(Math.min(100, Math.max(0, ((event.clientX - left) / width) * 100)));
+    const y = Math.round(Math.min(100, Math.max(0, ((event.clientY - top) / height) * 100)));
+    this.updatePhotoFocus(index, x, y);
+  }
+
+  movePhotoFocus(index: number, event: KeyboardEvent): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (!row || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 1 : 5;
+    const x = Number(row.get('focusX')?.value ?? 50);
+    const y = Number(row.get('focusY')?.value ?? 50);
+    this.updatePhotoFocus(
+      index,
+      x + (event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0),
+      y + (event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0),
+    );
+  }
+
+  focusMarkerLeft(index: number): number {
+    return this.focusMarkerCoordinate(index, 'x');
+  }
+
+  focusMarkerTop(index: number): number {
+    return this.focusMarkerCoordinate(index, 'y');
+  }
+
+  resetPhotoFocus(index: number): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (!row || this.isNewPhoto(row)) return;
+    row.patchValue({ focusX: null, focusY: null });
+    this.clearPhotoFocusError(row);
+  }
+
+  onPhotoFocusBlur(index: number): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (row && this.isNewPhoto(row) && !this.hasFocusPoint(row)) {
+      this.photoFocusErrors.set(new Set([...this.photoFocusErrors(), row]));
+    }
+  }
+
+  onPhotoFocusInput(index: number): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (row && !this.imageFocusPairInvalid(row)) this.clearPhotoFocusError(row);
+  }
+
+  hasOtherLicense(row: FormGroup): boolean {
+    const name = this.text(row.get('licenseName')?.value as string | null);
+    if (!name) return false;
+    return !this.formOptions()?.licenses.some(
+      (license) => this.foldSearch(license.name) === this.foldSearch(name),
+    );
+  }
+
+  updatePhotoLicense(index: number, event: Event): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (!row) return;
+    const selected = this.text((event.target as HTMLSelectElement).value);
+    row.get('licenseName')?.setValue(selected ?? '');
+    if (!selected) {
+      row.get('licenseUrl')?.setValue('');
+      return;
+    }
+    const license = this.formOptions()?.licenses.find(
+      (option) => this.foldSearch(option.name) === this.foldSearch(selected),
+    );
+    if (license) row.get('licenseUrl')?.setValue(license.url ?? '');
   }
 
   imageCreditLookupMessage(index: number): string {
@@ -606,7 +1168,11 @@ export class AnimalForm {
 
     const url = this.text(row.get('url')?.value as string | null);
     if (!url || !isImageCreditLookupUrl(url)) return;
+    const normalizedUrl = this.normalizeImageUrl(url);
+    const cached = this.lookupResults().get(row);
+    if (cached && this.normalizeImageUrl(cached.url) === normalizedUrl) return;
     if (
+      this.loadedImageUrls.has(normalizedUrl) &&
       IMAGE_CREDIT_FIELDS.every(
         (field) => this.text(row.get(field)?.value as string | null) !== null,
       )
@@ -614,14 +1180,14 @@ export class AnimalForm {
       return;
     }
 
-    const role = this.injector.get(AdminKeyService).role();
+    const role = this.currentAdminRole();
     if (role !== 'admin' && role !== 'tester') return;
-    if (this.pendingImageCreditLookups.get(row) === url) return;
+    if (this.pendingImageCreditLookups.get(row) === normalizedUrl) return;
 
     this.setImageCreditLookupMessage(row, '');
-    this.pendingImageCreditLookups.set(row, url);
+    this.pendingImageCreditLookups.set(row, normalizedUrl);
     const finish = () => {
-      if (this.pendingImageCreditLookups.get(row) === url) {
+      if (this.pendingImageCreditLookups.get(row) === normalizedUrl) {
         this.pendingImageCreditLookups.delete(row);
       }
     };
@@ -633,7 +1199,8 @@ export class AnimalForm {
         next: (result) => {
           if (
             !this.imageRows.controls.includes(row) ||
-            this.text(row.get('url')?.value as string | null) !== url
+            this.normalizeImageUrl(this.text(row.get('url')?.value as string | null) ?? '') !==
+              normalizedUrl
           ) {
             return;
           }
@@ -642,7 +1209,7 @@ export class AnimalForm {
           if (!resolvedUrl) return;
 
           const values: ImageCreditValues = {};
-          for (const field of IMAGE_CREDIT_FIELDS) {
+          for (const field of ['attribution', 'sourcePageUrl'] as const) {
             const control = row.get(field);
             const value = this.text(result[field]);
             if (control && !this.text(control.value as string | null) && value) {
@@ -652,13 +1219,15 @@ export class AnimalForm {
           }
 
           this.imageCreditLookups.set(row, { resolvedUrl, values });
+          this.lookupResults.update((results) => new Map(results).set(row, result));
           if (resolvedUrl !== url) row.get('url')?.setValue(resolvedUrl);
         },
         error: (error) => {
           finish();
           if (
             this.imageRows.controls.includes(row) &&
-            this.text(row.get('url')?.value as string | null) === url
+            this.normalizeImageUrl(this.text(row.get('url')?.value as string | null) ?? '') ===
+              normalizedUrl
           ) {
             this.setImageCreditLookupMessage(row, this.imageCreditLookupErrorMessage(error));
           }
@@ -694,12 +1263,18 @@ export class AnimalForm {
           this.importing.set(false);
         },
         error: (err) => {
+          const detail =
+            err instanceof HttpErrorResponse && typeof err.error?.detail === 'string'
+              ? err.error.detail
+              : '';
           this.importError.set(
             isRateLimited(err)
               ? this.rateLimitText(err)
               : typeof err.error === 'string' && err.error
                 ? err.error
-                : 'Could not load that Wikipedia page.',
+                : detail
+                  ? detail
+                  : 'Could not load that Wikipedia page.',
           );
           this.importing.set(false);
         },
@@ -855,7 +1430,23 @@ export class AnimalForm {
         this.importedValues.delete(key);
       }
     }
-    if (min === null && max === null) return 0;
+    if (min === null && max === null) {
+      const currentMin = this.form.get(config.min)?.value;
+      const currentMax = this.form.get(config.max)?.value;
+      if (
+        (currentMin === null || currentMin === '') &&
+        (currentMax === null || currentMax === '') &&
+        !this.isUnknownFact(kind)
+      ) {
+        this.measurementRows.update((rows) => rows.filter((item) => item !== kind));
+      }
+      return 0;
+    }
+
+    if (!this.measurementRows().includes(kind)) {
+      this.measurementRows.update((rows) => [...rows, kind]);
+    }
+    if (this.isUnknownFact(kind)) this.setMeasurementUnknown(kind, false);
 
     const unit = chooseDisplayUnit(kind, min, max);
     this.form.get(config.unit)?.setValue(unit);
@@ -880,6 +1471,9 @@ export class AnimalForm {
     max: number | null,
   ): void {
     const config = MEASUREMENTS[kind];
+    if ((min !== null || max !== null) && !this.measurementRows().includes(kind)) {
+      this.measurementRows.update((rows) => [...rows, kind]);
+    }
     const unit = chooseDisplayUnit(kind, min, max);
     this.form.get(config.unit)?.setValue(unit);
     this.activeUnits[kind] = unit;
@@ -887,12 +1481,20 @@ export class AnimalForm {
     this.form.get(config.max)?.setValue(roundInputValue(fromCanonical(max, kind, unit), unit));
   }
 
+  private enableMeasurementControls(): void {
+    for (const kind of this.measurementKinds) {
+      const fields = MEASUREMENTS[kind];
+      this.form.get(fields.min)?.enable({ emitEvent: false });
+      this.form.get(fields.max)?.enable({ emitEvent: false });
+    }
+  }
+
   private canonical(
-    value: number | null,
+    value: number | string | null,
     kind: MeasurementKind,
     unit: MeasurementUnit,
   ): number | null {
-    return value === null ? null : toCanonical(value, kind, unit);
+    return value === null ? null : toCanonical(Number(value), kind, unit);
   }
 
   private plausibilityInput(imported = this.importedFromWikipedia()): PlausibilityInput {
@@ -960,7 +1562,7 @@ export class AnimalForm {
     afterNextRender(
       () => {
         const control = this.elementRef.nativeElement.querySelector(
-          `[formControlName="${controlName}"]`,
+          `[data-control-name="${controlName}"], [formControlName="${controlName}"]`,
         ) as HTMLElement | null;
         control?.scrollIntoView?.({ block: 'center' });
         control?.focus();
@@ -970,14 +1572,194 @@ export class AnimalForm {
     );
   }
 
-  private createImageRow(): FormGroup {
-    const row = this.fb.group({
-      url: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
-      attribution: ['', [Validators.maxLength(500)]],
-      sourcePageUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
-      licenseName: ['', [Validators.maxLength(80)]],
-      licenseUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
+  private updatePhotoFocus(index: number, x: number, y: number): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (!row) return;
+    row.patchValue({
+      focusX: Math.round(Math.min(100, Math.max(0, x))),
+      focusY: Math.round(Math.min(100, Math.max(0, y))),
     });
+    row.markAsDirty();
+    this.form.markAsDirty();
+    this.clearPhotoFocusError(row);
+  }
+
+  private focusMarkerCoordinate(index: number, axis: 'x' | 'y'): number {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    if (!row || !this.hasFocusPoint(row)) return 50;
+    const frame = this.elementRef.nativeElement.querySelector(
+      `.image-row[data-image-index="${index}"] .preview-frame`,
+    ) as HTMLElement | null;
+    const image = frame?.querySelector('img.preview') as HTMLImageElement | null;
+    if (!frame || !image?.naturalWidth || !image.naturalHeight) {
+      return Number(row.get(axis === 'x' ? 'focusX' : 'focusY')?.value ?? 50);
+    }
+    const frameBounds = frame.getBoundingClientRect();
+    const imageBounds = image.getBoundingClientRect();
+    if (frameBounds.width === 0 || frameBounds.height === 0) return 50;
+    const scale = Math.min(
+      imageBounds.width / image.naturalWidth,
+      imageBounds.height / image.naturalHeight,
+    );
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+    const focusX = Number(row.get('focusX')?.value ?? 50);
+    const focusY = Number(row.get('focusY')?.value ?? 50);
+    const coordinate =
+      axis === 'x'
+        ? imageBounds.left -
+          frameBounds.left +
+          (imageBounds.width - renderedWidth) / 2 +
+          renderedWidth * (focusX / 100)
+        : imageBounds.top -
+          frameBounds.top +
+          (imageBounds.height - renderedHeight) / 2 +
+          renderedHeight * (focusY / 100);
+    return (coordinate / (axis === 'x' ? frameBounds.width : frameBounds.height)) * 100;
+  }
+
+  private clearPhotoFocusError(row: FormGroup): void {
+    this.photoFocusErrors.update((errors) => {
+      if (!errors.has(row)) return errors;
+      const next = new Set(errors);
+      next.delete(row);
+      return next;
+    });
+  }
+
+  private focusPhotoPreview(row: FormGroup): void {
+    const index = this.imageRows.controls.indexOf(row);
+    afterNextRender(
+      () => {
+        const preview = this.elementRef.nativeElement.querySelector(
+          `.image-row[data-image-index="${index}"] .preview-frame`,
+        ) as HTMLElement | null;
+        preview?.scrollIntoView?.({ block: 'center' });
+        preview?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private focusRangeAreas(): void {
+    afterNextRender(
+      () => {
+        const fieldset = this.elementRef.nativeElement.querySelector(
+          '#game-range-areas',
+        ) as HTMLElement | null;
+        fieldset?.scrollIntoView?.({ block: 'center' });
+        fieldset?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private focusFirstInvalidControl(): void {
+    afterNextRender(
+      () => {
+        const control = this.elementRef.nativeElement.querySelector(
+          '[aria-invalid="true"]',
+        ) as HTMLElement | null;
+        control?.scrollIntoView?.({ block: 'center' });
+        control?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private normalizeImageUrl(value: string): string {
+    try {
+      const trimmed = value.trim();
+      const url = new URL(trimmed);
+      const queryStart = trimmed.indexOf('?');
+      if (queryStart < 0 || !url.search) return this.normalizeWikimediaThumb(trimmed);
+      const fragmentStart = trimmed.indexOf('#', queryStart);
+      const queryParts = url.search.slice(1).split('&').filter(Boolean);
+      const retainedParts = queryParts.filter((part) => {
+        const separator = part.indexOf('=');
+        const key = separator < 0 ? part : part.slice(0, separator);
+        let decodedKey = key;
+        try {
+          decodedKey = decodeURIComponent(key);
+        } catch {}
+        return !decodedKey.startsWith('utm_') && !decodedKey.toLowerCase().startsWith('utm_');
+      });
+      const baseUrl =
+        fragmentStart < 0
+          ? trimmed.slice(0, queryStart)
+          : trimmed.slice(0, queryStart) + trimmed.slice(fragmentStart);
+      const cleaned =
+        retainedParts.length === 0
+          ? baseUrl
+          : trimmed.slice(0, queryStart) +
+            '?' +
+            retainedParts.join('&') +
+            (fragmentStart < 0 ? '' : trimmed.slice(fragmentStart));
+      return this.normalizeWikimediaThumb(cleaned);
+    } catch {
+      return value.trim();
+    }
+  }
+
+  private normalizeWikimediaThumb(value: string): string {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      if (
+        (host !== 'upload.wikimedia.org' && host !== 'thumb.wikimedia.org') ||
+        !url.pathname.includes('/thumb/')
+      ) {
+        return value;
+      }
+      const normalizedPath = url.pathname.replace(/\/\d+px-/g, '/1280px-');
+      return `${url.protocol}//${url.host}${normalizedPath}`;
+    } catch {
+      return value;
+    }
+  }
+
+  private isOpenverseReference(value: string): boolean {
+    try {
+      const host = new URL(value).hostname.toLowerCase();
+      return host === 'openverse.org' || host.endsWith('.openverse.org');
+    } catch {
+      return false;
+    }
+  }
+
+  private coordinateOrNull(value: unknown): number | null {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100
+      ? value
+      : null;
+  }
+
+  private createImageRow(): FormGroup {
+    const row = this.fb.group(
+      {
+        url: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
+        attribution: ['', [Validators.maxLength(500)]],
+        sourcePageUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
+        licenseName: ['', [Validators.maxLength(80)]],
+        licenseUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
+        focusX: [
+          null as number | null,
+          [Validators.min(0), Validators.max(100), Validators.pattern(/^\d+$/)],
+        ],
+        focusY: [
+          null as number | null,
+          [Validators.min(0), Validators.max(100), Validators.pattern(/^\d+$/)],
+        ],
+      },
+      {
+        validators: (group: AbstractControl): ValidationErrors | null => {
+          const x = group.get('focusX')?.value;
+          const y = group.get('focusY')?.value;
+          const hasX = x !== null && x !== undefined && x !== '';
+          const hasY = y !== null && y !== undefined && y !== '';
+          return hasX === hasY ? null : { focusPointPair: true };
+        },
+      },
+    );
     const urlControl = row.get('url');
     let previousUrl = String(urlControl?.value ?? '');
     urlControl?.valueChanges
@@ -990,13 +1772,14 @@ export class AnimalForm {
           updated.delete(url);
           return updated;
         });
-        if (url !== previousUrl) this.onImageUrlChanged(row, url);
+        if (url !== previousUrl) this.onImageUrlChanged(row, url, previousUrl);
         previousUrl = url;
       });
     return row;
   }
 
   addImageRow(): void {
+    if (this.imageRows.length >= this.maxImages()) return;
     this.imageRows.push(this.createImageRow());
   }
 
@@ -1144,12 +1927,18 @@ export class AnimalForm {
       this.importedImageCredits.delete(row);
       this.imageCreditLookups.delete(row);
       this.pendingImageCreditLookups.delete(row);
+      this.lookupResults.update((results) => {
+        const next = new Map(results);
+        next.delete(row);
+        return next;
+      });
+      this.clearPhotoFocusError(row);
       this.setImageCreditLookupMessage(row, '');
     }
   }
 
-  get imageRows(): FormArray {
-    return this.form.get('images') as FormArray;
+  get imageRows(): FormArray<FormGroup> {
+    return this.form.get('images') as FormArray<FormGroup>;
   }
 
   private loadAnimal(id: number): void {
@@ -1173,7 +1962,6 @@ export class AnimalForm {
           scientificName: animal.scientificName ?? '',
           family: animal.family ?? '',
           taxonomicClass: animal.taxonomicClass ?? '',
-          isDomesticated: animal.isDomesticated,
           iucnStatus: animal.iucnStatus ?? '',
           iucnTaxonId: animal.iucnTaxonId ?? null,
           habitat: animal.habitat ?? '',
@@ -1182,6 +1970,11 @@ export class AnimalForm {
           profile: animal.profile ?? '',
           sourceUrl: animal.sourceUrl ?? '',
         });
+        this.enableMeasurementControls();
+        this.measurementRows.set([]);
+        this.unknownFacts.set(new Set());
+        this.selectedRangeAreas.set([...(animal.rangeAreas ?? [])]);
+        this.selectedRangeCountries.set([...(animal.rangeCountries ?? [])]);
         this.setMeasurementValues('length', animal.lengthMmMin, animal.lengthMmMax);
         this.setMeasurementValues(
           'wingspan',
@@ -1196,26 +1989,57 @@ export class AnimalForm {
         this.setMeasurementValues('height', animal.heightMmMin, animal.heightMmMax);
         this.setMeasurementValues('weight', animal.weightGramsMin, animal.weightGramsMax);
         this.setMeasurementValues('lifespan', animal.lifespanMonthsMin, animal.lifespanMonthsMax);
+        const unknownFacts = (animal.unknownFacts ?? []).filter((fact): fact is MeasurementKind =>
+          this.measurementKinds.includes(fact as MeasurementKind),
+        );
+        for (const kind of unknownFacts) {
+          if (!this.measurementRows().includes(kind)) {
+            this.measurementRows.update((rows) => [...rows, kind]);
+          }
+          this.setMeasurementUnknown(kind, true);
+        }
         this.baselineKeys.set(
           new Set(
             checkAnimalPlausibility(this.plausibilityInput(false)).map((warning) => warning.key),
           ),
         );
         this.originalCaptions.clear();
-        this.imageRows.clear();
+        this.originalImages.clear();
+        this.loadedImageUrls.clear();
         for (const image of images) {
-          const row = this.createImageRow();
+          const normalized = this.normalizeImageUrl(image.url);
+          this.originalImages.set(normalized, image);
+          this.loadedImageUrls.add(normalized);
+          this.originalCaptions.set(normalized, image.caption);
+        }
+        while (this.imageRows.length > Math.max(1, images.length)) {
+          this.imageRows.removeAt(this.imageRows.length - 1);
+        }
+        if (images.length === 0) {
+          const row = this.imageRows.at(0) as FormGroup;
+          row.reset({
+            url: '',
+            attribution: '',
+            sourcePageUrl: '',
+            licenseName: '',
+            licenseUrl: '',
+            focusX: null,
+            focusY: null,
+          });
+        }
+        for (const [index, image] of images.entries()) {
+          const row = (this.imageRows.at(index) as FormGroup | undefined) ?? this.createImageRow();
+          if (index >= this.imageRows.length) this.imageRows.push(row);
           row.patchValue({
             url: image.url,
             attribution: image.attribution ?? '',
             sourcePageUrl: image.sourcePageUrl ?? '',
             licenseName: image.licenseName ?? '',
             licenseUrl: image.licenseUrl ?? '',
+            focusX: image.focusX ?? null,
+            focusY: image.focusY ?? null,
           });
-          this.imageRows.push(row);
-          this.originalCaptions.set(image.url, image.caption);
         }
-        if (this.imageRows.length === 0) this.imageRows.push(this.createImageRow());
 
         this.savedScientificName = animal.scientificName ?? '';
         this.savedImageUrl = this.imageRows.at(0).get('url')?.value ?? '';
@@ -1236,31 +2060,100 @@ export class AnimalForm {
     for (const field of this.imageRows.controls) {
       const url = this.text(field.get('url')?.value as string | null);
       if (url != null) {
-        const caption = this.originalCaptions.has(url) ? this.originalCaptions.get(url)! : null;
+        const row = field as FormGroup;
+        const normalized = this.normalizeImageUrl(url);
+        const original = this.originalImages.get(normalized);
+        const newPhoto = this.isNewPhoto(row);
+        const lookup = this.lookupResults().get(row);
         images.push({
           kind: 'unspecified',
           url,
-          caption,
-          attribution: this.text(field.get('attribution')?.value as string | null),
-          sourcePageUrl: this.text(field.get('sourcePageUrl')?.value as string | null),
-          licenseName: this.text(field.get('licenseName')?.value as string | null),
-          licenseUrl: this.text(field.get('licenseUrl')?.value as string | null),
+          caption: original?.caption ?? this.originalCaptions.get(normalized) ?? null,
+          attribution:
+            this.text(field.get('attribution')?.value as string | null) ??
+            (newPhoto ? this.text(lookup?.attribution) : null),
+          sourcePageUrl:
+            this.text(field.get('sourcePageUrl')?.value as string | null) ??
+            (newPhoto ? this.text(lookup?.sourcePageUrl) : null),
+          licenseName: newPhoto
+            ? null
+            : this.text(field.get('licenseName')?.value as string | null),
+          licenseUrl: newPhoto ? null : this.text(field.get('licenseUrl')?.value as string | null),
+          focusX: this.coordinateOrNull(field.get('focusX')?.value),
+          focusY: this.coordinateOrNull(field.get('focusY')?.value),
         });
       }
     }
     return images;
   }
 
-  private onImageUrlChanged(row: FormGroup, value: string): void {
-    const lookup = this.imageCreditLookups.get(row);
-    if (lookup && value.trim() !== lookup.resolvedUrl) {
-      for (const [field, filledValue] of Object.entries(lookup.values)) {
-        const control = row.get(field);
-        if (control && this.sameValue(control.value, filledValue)) control.setValue('');
-      }
-      this.imageCreditLookups.delete(row);
+  private onImageUrlChanged(row: FormGroup, value: string, previous: string): void {
+    const nextUrl = this.normalizeImageUrl(value);
+    const previousUrl = this.normalizeImageUrl(previous);
+    if (nextUrl === previousUrl) {
+      this.setImageCreditLookupMessage(row, '');
+      return;
     }
 
+    const lookupResult = this.lookupResults().get(row);
+    const isLookupResolvedUrl =
+      !!lookupResult && this.normalizeImageUrl(lookupResult.url) === nextUrl;
+    if (!isLookupResolvedUrl && this.imageRows.controls.includes(row)) {
+      const original = this.originalImages.get(nextUrl);
+      if (original) {
+        row.patchValue({
+          attribution: original.attribution ?? '',
+          sourcePageUrl: original.sourcePageUrl ?? '',
+          licenseName: original.licenseName ?? '',
+          licenseUrl: original.licenseUrl ?? '',
+          focusX: original.focusX ?? null,
+          focusY: original.focusY ?? null,
+        });
+      } else {
+        const wasLoadedImage = this.loadedImageUrls.has(previousUrl);
+        if (wasLoadedImage) {
+          row.patchValue({
+            attribution: '',
+            sourcePageUrl: '',
+            licenseName: '',
+            licenseUrl: '',
+            focusX: null,
+            focusY: null,
+          });
+        } else {
+          const lookup = this.imageCreditLookups.get(row);
+          for (const [field, filledValue] of Object.entries(lookup?.values ?? {})) {
+            const control = row.get(field);
+            if (control && this.sameValue(control.value, filledValue)) control.setValue('');
+          }
+          const imported = this.importedImageCredits.get(row);
+          if (imported) {
+            const remaining = { ...imported };
+            for (const [field, importedValue] of Object.entries(imported)) {
+              const control = row.get(field);
+              if (control && this.sameValue(control.value, importedValue)) {
+                control.setValue('');
+                delete remaining[field as ImageCreditField];
+              }
+            }
+            if (Object.keys(remaining).length > 0) this.importedImageCredits.set(row, remaining);
+            else this.importedImageCredits.delete(row);
+          }
+          row.patchValue({ focusX: null, focusY: null });
+        }
+      }
+      this.clearPhotoFocusError(row);
+    }
+
+    if (!isLookupResolvedUrl) {
+      this.imageCreditLookups.delete(row);
+      this.pendingImageCreditLookups.delete(row);
+      this.lookupResults.update((results) => {
+        const next = new Map(results);
+        next.delete(row);
+        return next;
+      });
+    }
     this.setImageCreditLookupMessage(row, '');
   }
 
@@ -1276,8 +2169,13 @@ export class AnimalForm {
   private resetImageCreditState(): void {
     this.importedImageCredits.clear();
     this.imageCreditLookups.clear();
+    this.originalImages.clear();
+    this.originalCaptions.clear();
+    this.loadedImageUrls.clear();
     this.pendingImageCreditLookups.clear();
     this.imageCreditLookupMessages.set(new Map());
+    this.lookupResults.set(new Map());
+    this.photoFocusErrors.set(new Set());
   }
 
   private imageCreditLookupErrorMessage(error: unknown): string {

@@ -10,6 +10,9 @@ export interface AnimalImage {
   sourcePageUrl: string | null;
   licenseName: string | null;
   licenseUrl: string | null;
+  openverseId?: string | null;
+  focusX?: number | null;
+  focusY?: number | null;
   media: PhotoMedia | null;
   sortOrder: number;
   createdAt: string;

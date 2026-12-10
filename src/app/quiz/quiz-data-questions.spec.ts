@@ -119,6 +119,15 @@ describe('quiz data question helpers', () => {
     expect(dataWinners('length-min', null, justUnderMinimumMargin)).toEqual([]);
   });
 
+  it('excludes unknown-only measurements from quiz data rounds', () => {
+    const unknownAnimals = Array.from({ length: 4 }, (_, index) =>
+      animal(index + 1, `Unknown weight ${index + 1}`, { unknownFacts: ['weight'] }),
+    );
+
+    expect(dataWinners('weight-max', null, unknownAnimals)).toEqual([]);
+    expect(buildDataRound(unknownAnimals, mulberry32(27))).toBeNull();
+  });
+
   it('supports max-only point intervals and rejects missing, inverted, nonpositive, and nonfinite ranges', () => {
     const maxOnly = numericPool('weight-max', [
       [null, 1000],

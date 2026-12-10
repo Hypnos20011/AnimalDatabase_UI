@@ -9,7 +9,6 @@ const animal = {
   scientificName: 'Pithecophaga jefferyi',
   family: 'Accipitridae',
   taxonomicClass: 'bird',
-  isDomesticated: false,
   lengthMmMin: null,
   lengthMmMax: null,
   weightGramsMin: null,

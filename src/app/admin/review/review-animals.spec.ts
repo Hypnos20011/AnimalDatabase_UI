@@ -14,6 +14,7 @@ const animal = {
   family: 'Giraffidae',
   taxonomicClass: 'mammal',
   habitatTypes: ['forest'],
+  rangeAreas: [],
   submittedBy: 'tester',
   status: 'pending',
   thumbnailUrl: 'https://example.org/okapi.jpg',
@@ -58,6 +59,7 @@ describe('ReviewAnimals', () => {
     expect(element.textContent).toContain('mammal');
     expect(element.textContent).toContain('forest');
     expect(element.textContent).toContain('Submitted by tester');
+    expect(element.textContent).toContain('No game range yet.');
     expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe(
       'Okapia johnstoni · Giraffidae · mammal · forest',
     );
@@ -163,11 +165,22 @@ describe('ReviewAnimals', () => {
   it('shows the API error for a bad request', () => {
     const { fixture, component, element, api, invalidate } = setup();
     api.approve.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad note' })),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: {
+              title: 'Bad Request',
+              detail: 'Add at least one range area under Game facts before approving.',
+            },
+          }),
+      ),
     );
     component.approve(1);
     fixture.detectChanges();
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Bad note');
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Add at least one range area under Game facts before approving.',
+    );
     expect(invalidate).not.toHaveBeenCalled();
   });
 });

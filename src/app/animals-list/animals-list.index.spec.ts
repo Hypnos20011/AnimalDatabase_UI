@@ -15,7 +15,6 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     scientificName: null,
     family: null,
     taxonomicClass: 'mammal',
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     heightMmMin: null,
@@ -44,7 +43,7 @@ const animals = [
     habitat: 'Dense tropical rainforest',
     habitatTypes: ['forest'],
   }),
-  animal(3, 'Tiger'),
+  animal(3, 'Tiger', { iucnStatus: 'unknown' }),
 ];
 
 describe('AnimalsList index', () => {
@@ -88,10 +87,13 @@ describe('AnimalsList index', () => {
     ]);
   });
 
-  it('shows translated status labels and an unknown fallback on the cards', async () => {
+  it('shows translated recognized status labels and omits invalid statuses', async () => {
     const { tiles } = await render();
-    const badges = tiles().map((tile) => tile.querySelector('.card-badge')!.textContent!.trim());
-    expect(badges).toEqual(['Least concern', 'Endangered', 'Status unknown']);
+    const badges = tiles()
+      .map((tile) => tile.querySelector('.card-badge')?.textContent?.trim())
+      .filter((badge): badge is string => !!badge);
+    expect(badges).toEqual(['Least concern', 'Endangered']);
+    expect(tiles()[2].querySelector('.card-badge')).toBeNull();
   });
 
   it('switches between card and compact list views', async () => {
