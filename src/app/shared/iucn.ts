@@ -20,10 +20,18 @@ export const IUCN_STATUSES_ORDER = [
   'extinct',
   'data deficient',
   'not evaluated',
-];
+] as const;
+
+export type IucnStatus = (typeof IUCN_STATUSES_ORDER)[number];
+
+export function isKnownIucnStatus(
+  status: string | null | undefined,
+): status is IucnStatus {
+  return IUCN_STATUSES_ORDER.includes((status ?? '').trim().toLowerCase() as IucnStatus);
+}
 
 export function iucnRank(status: string): number {
-  const index = IUCN_STATUSES_ORDER.indexOf(status);
+  const index = IUCN_STATUSES_ORDER.indexOf(status.trim().toLowerCase() as IucnStatus);
   if (index === -1) {
     return IUCN_STATUSES_ORDER.length;
   }
@@ -34,10 +42,10 @@ export const NO_STATUS_CODE = '\u2014';
 
 export function iucnCode(status: string | null | undefined): string {
   const key = status?.trim().toLowerCase() ?? '';
-  if (!key) return NO_STATUS_CODE;
-  return CODES[key] ?? key.slice(0, 2).toUpperCase();
+  return isKnownIucnStatus(key) ? CODES[key] : NO_STATUS_CODE;
 }
 
 export function iucnLabel(status: string | null | undefined): string {
-  return status?.trim() ? status.trim().toLowerCase() : 'unknown';
+  const key = status?.trim().toLowerCase() ?? '';
+  return isKnownIucnStatus(key) ? key : '';
 }

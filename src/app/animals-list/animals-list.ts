@@ -27,7 +27,7 @@ import {
   suggestAnimals,
 } from './animal-search';
 import { filter, Subscription } from 'rxjs';
-import { iucnLabel, iucnRank } from '../shared/iucn';
+import { iucnLabel, iucnRank, isKnownIucnStatus } from '../shared/iucn';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FavoritesService } from './favorites.service';
 import { CompareService } from '../compare/compare.service';
@@ -66,7 +66,7 @@ interface ActiveFilter {
   id: string;
   name: string;
   text: string;
-  type: 'class' | 'status' | 'habitat' | 'wild' | 'length' | 'weight';
+  type: 'class' | 'status' | 'habitat' | 'length' | 'weight';
   value?: string;
 }
 
@@ -81,7 +81,7 @@ interface ActiveFilter {
     ListCompareTray,
   ],
   templateUrl: './animals-list.html',
-  styleUrl: './animals-list.css',
+  styleUrls: ['./animals-list.css', './animals-list-layout.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'closeFilters()',
@@ -118,7 +118,6 @@ export class AnimalsList {
   selectedClasses = this.state.selectedClasses;
   selectedStatuses = this.state.selectedStatuses;
   selectedHabitats = this.state.selectedHabitats;
-  filterType = this.state.filterType;
   lengthFrom = this.state.lengthFrom;
   lengthTo = this.state.lengthTo;
   weightFrom = this.state.weightFrom;
@@ -157,8 +156,10 @@ export class AnimalsList {
   statusCounts = computed(() => {
     const counts = new Map<string, number>();
     for (const animal of this.animals()) {
-      if (animal.iucnStatus)
-        counts.set(animal.iucnStatus, (counts.get(animal.iucnStatus) ?? 0) + 1);
+      if (isKnownIucnStatus(animal.iucnStatus)) {
+        const status = animal.iucnStatus.trim().toLowerCase();
+        counts.set(status, (counts.get(status) ?? 0) + 1);
+      }
     }
     return counts;
   });
@@ -176,8 +177,7 @@ export class AnimalsList {
   activeFilterCount = computed(
     () =>
       this.selectedClasses().size +
-      this.selectedStatuses().size +
-      (this.filterType() === 'wild' ? 1 : 0) +
+      Array.from(this.selectedStatuses()).filter(isKnownIucnStatus).length +
       (this.lengthFrom() !== null || this.lengthTo() !== null ? 1 : 0) +
       (this.weightFrom() !== null || this.weightTo() !== null ? 1 : 0) +
       this.selectedHabitats().size +
@@ -208,7 +208,7 @@ export class AnimalsList {
   availableStatuses = computed(() => {
     const set = new Set<string>();
     for (const a of this.animals()) {
-      if (a.iucnStatus) set.add(a.iucnStatus);
+      if (isKnownIucnStatus(a.iucnStatus)) set.add(a.iucnStatus.trim().toLowerCase());
     }
     return Array.from(set).sort((a, b) => iucnRank(a) - iucnRank(b));
   });
@@ -227,9 +227,12 @@ export class AnimalsList {
     const hasQuery = normalizeText(this.query()).length > 0;
     const matches = this.searchMatches();
     const classes = this.selectedClasses();
-    const statuses = this.selectedStatuses();
+    const statuses = new Set(
+      Array.from(this.selectedStatuses())
+        .filter(isKnownIucnStatus)
+        .map((status) => status.trim().toLowerCase()),
+    );
     const habitats = this.selectedHabitats();
-    const type = this.filterType();
     const toMillimeters = (value: number | null) => convertUnit(value, 'length', 'cm', 'mm');
     const toGrams = (value: number | null) => convertUnit(value, 'weight', 'kg', 'g');
     const lengthFrom = toMillimeters(this.lengthFrom());
@@ -254,7 +257,8 @@ export class AnimalsList {
         return false;
       }
 
-      if (statuses.size > 0 && (!animal.iucnStatus || !statuses.has(animal.iucnStatus))) {
+      const status = animal.iucnStatus?.trim().toLowerCase();
+      if (statuses.size > 0 && (!isKnownIucnStatus(status) || !statuses.has(status))) {
         return false;
       }
 
@@ -266,7 +270,7 @@ export class AnimalsList {
         return false;
       }
 
-      return !(type === 'wild' && animal.isDomesticated);
+      return true;
     });
   });
 
@@ -322,6 +326,7 @@ export class AnimalsList {
     const unlocked = this.admin.unlocked();
     return this.visibleAnimals().map((animal) => {
       const status = animal.iucnStatus;
+      const statusLabel = iucnLabel(status);
       const reviewStatus = unlocked ? animalStatusLabel(animal.status) : null;
       const hint = matchHint(matches.get(animal.id));
       const isFavorite = favoriteIds.has(animal.id);
@@ -329,15 +334,15 @@ export class AnimalsList {
       return {
         animal,
         subtitle: animal.scientificName,
-        badge: displayLabel('iucn', iucnLabel(status)),
-        badgeStatus: status ?? 'unknown',
+        badge: statusLabel ? displayLabel('iucn', statusLabel) : '',
+        badgeStatus: statusLabel || 'unknown',
         line: hint
           ? hint
           : animal.taxonomicClass
             ? displayLabel('class', animal.taxonomicClass)
             : '',
-        stat: displayLabel('iucn', iucnLabel(status)),
-        statStatus: status ?? 'unknown',
+        stat: statusLabel ? displayLabel('iucn', statusLabel) : '',
+        statStatus: statusLabel || 'unknown',
         isFavorite,
         isCompared,
         favoriteLabel: `${isFavorite ? 'Remove' : 'Add'} ${animal.commonName} ${isFavorite ? 'from' : 'to'} favorites`,
@@ -353,16 +358,13 @@ export class AnimalsList {
       filters.push({ id: `class:${value}`, name: text, text, type: 'class', value });
     }
     for (const value of this.selectedStatuses()) {
+      if (!isKnownIucnStatus(value)) continue;
       const text = displayLabel('iucn', value);
       filters.push({ id: `status:${value}`, name: text, text, type: 'status', value });
     }
     for (const value of this.selectedHabitats()) {
       const text = displayLabel('habitat', value);
       filters.push({ id: `habitat:${value}`, name: text, text, type: 'habitat', value });
-    }
-    if (this.filterType() === 'wild') {
-      const text = 'Wild only';
-      filters.push({ id: 'wild', name: text, text, type: 'wild' });
     }
     const length = this.rangeFilter('length', 'Length', this.lengthFrom(), this.lengthTo(), 'cm');
     const weight = this.rangeFilter('weight', 'Weight', this.weightFrom(), this.weightTo(), 'kg');
@@ -392,7 +394,13 @@ export class AnimalsList {
       if (filters.query !== undefined) this.query.set(filters.query);
       if (filters.classes) this.selectedClasses.set(new Set(filters.classes));
       if (filters.habitats) this.selectedHabitats.set(new Set(filters.habitats));
-      if (filters.statuses) this.selectedStatuses.set(new Set(filters.statuses));
+      if (filters.statuses) {
+        this.selectedStatuses.set(
+          new Set(
+            filters.statuses.filter(isKnownIucnStatus).map((status) => status.trim().toLowerCase()),
+          ),
+        );
+      }
       if (filters.favoritesOnly) this.favoritesOnly.set(true);
       if (filters.sortBy) this.sortBy.set(filters.sortBy);
       this.state.scrollY.set(0);
@@ -425,7 +433,6 @@ export class AnimalsList {
         [...this.selectedClasses()].sort(),
         [...this.selectedStatuses()].sort(),
         [...this.selectedHabitats()].sort(),
-        this.filterType(),
         this.lengthFrom(),
         this.lengthTo(),
         this.weightFrom(),
@@ -522,9 +529,6 @@ export class AnimalsList {
       case 'habitat':
         this.selectedHabitats.update((values) => without(values, filter.value));
         break;
-      case 'wild':
-        this.filterType.set('all');
-        break;
       case 'length':
         this.lengthFrom.set(null);
         this.lengthTo.set(null);
@@ -611,7 +615,6 @@ export class AnimalsList {
     this.selectedClasses.set(new Set());
     this.selectedStatuses.set(new Set());
     this.selectedHabitats.set(new Set());
-    this.filterType.set('all');
     this.lengthFrom.set(null);
     this.lengthTo.set(null);
     this.weightFrom.set(null);

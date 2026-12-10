@@ -11,7 +11,7 @@
 }
 
 .home-intro h2 {
-  max-width: 32ch;
+  max-width: none;
   margin: 0;
   font-size: clamp(1.2rem, 5.6vw, var(--font-size-h2, 2.75rem));
   line-height: 1.05;

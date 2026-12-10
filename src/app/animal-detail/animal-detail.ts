@@ -38,6 +38,8 @@ import { ImageLightbox } from './image-lightbox/image-lightbox';
 import { SimilarAnimals } from './similar-animals/similar-animals';
 import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 import { ImageCredit } from '../shared/image-credit/image-credit';
+import { isKnownIucnStatus } from '../shared/iucn';
+import { photoObjectPosition } from '../shared/photo-focus';
 
 export const SHARE_STATUS_MS = 3000;
 
@@ -59,7 +61,7 @@ const COLLECTION_TITLES: Record<string, string> = {
     ImageCredit,
   ],
   templateUrl: './animal-detail.html',
-  styleUrl: './animal-detail.css',
+  styleUrls: ['./animal-detail.css', './animal-detail-interactions.css'],
 })
 export class AnimalDetail {
   protected readonly displayLabel = displayLabel;
@@ -77,15 +79,28 @@ export class AnimalDetail {
 
   hasAnyStats(animal: Animal): boolean {
     return (
-      !!animal.iucnStatus?.trim() ||
+      isKnownIucnStatus(animal.iucnStatus) ||
       this.hasMeasurement(animal.lengthMmMin, animal.lengthMmMax, 'length') ||
       this.hasMeasurement(animal.wingspanMmMin ?? null, animal.wingspanMmMax ?? null, 'wingspan') ||
       this.hasMeasurement(animal.legSpanMmMin ?? null, animal.legSpanMmMax ?? null, 'legSpan') ||
       this.hasMeasurement(animal.heightMmMin, animal.heightMmMax, 'height') ||
       this.hasMeasurement(animal.weightGramsMin, animal.weightGramsMax, 'weight') ||
       this.hasMeasurement(animal.lifespanMonthsMin, animal.lifespanMonthsMax, 'lifespan') ||
-      !!animal.habitatTypes?.length
+      !!animal.habitatTypes?.length ||
+      !!animal.unknownFacts?.length
     );
+  }
+
+  isUnknownMeasurement(animal: Animal, kind: MeasurementKind): boolean {
+    return animal.unknownFacts?.includes(kind) ?? false;
+  }
+
+  knownIucnStatus(value: string | null | undefined): string {
+    return isKnownIucnStatus(value) ? value.trim().toLowerCase() : '';
+  }
+
+  protected thumbnailObjectPosition(image: AnimalImage): string {
+    return photoObjectPosition(image.focusX, image.focusY, '50% 50%');
   }
 
   isLegSpanClass(value: string | null | undefined): boolean {

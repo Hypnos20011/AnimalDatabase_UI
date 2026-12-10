@@ -55,6 +55,11 @@
   font-weight: 600;
 }
 
+.compare-table td.is-muted {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
 .compare-table thead td {
   width: 9rem;
 }

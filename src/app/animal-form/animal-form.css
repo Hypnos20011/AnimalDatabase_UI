@@ -247,7 +247,6 @@ form > .field-error {
     grid-template-columns: 1fr 1fr;
   }
 
-  form > label:first-child,
   form > .field-error,
   .duplicate-warning,
   label:has(textarea),
@@ -268,5 +267,13 @@ form > .field-error {
 
   .wiki-import .import-submit {
     width: 100%;
+  }
+
+  .fact-measurements {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fact-measurements select {
+    grid-column: 1 / -1;
   }
 }

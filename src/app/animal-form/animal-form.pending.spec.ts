@@ -6,12 +6,12 @@ import { AnimalForm } from './animal-form';
 import { Animal } from '../animal-model/animal.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { AnimalService } from '../shared/animal.service';
+import { provideFormOptions } from './animal-form-test-support';
 
 describe('AnimalForm pending submission', () => {
   const animal = {
     id: 1,
     commonName: 'Okapi',
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     heightMmMin: null,
@@ -60,12 +60,22 @@ describe('AnimalForm pending submission', () => {
     };
     TestBed.configureTestingModule({
       imports: [AnimalForm],
-      providers: [provideRouter([]), { provide: AnimalService, useValue: service }],
+      providers: [
+        provideFormOptions(),
+        provideRouter([]),
+        { provide: AnimalService, useValue: service },
+      ],
     });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(AnimalForm);
     if (id) fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
+    fixture.componentInstance.form.patchValue({
+      commonName: 'Okapi',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
     return {
       fixture,
       form: fixture.componentInstance,
@@ -103,20 +113,21 @@ describe('AnimalForm pending submission', () => {
     const { fixture, form, element, service } = setup();
     form.wikiUrl.set('Okapi');
     form.importFromWikipedia();
-    form.form.controls.isDomesticated.setValue(true);
     form.form.controls.weightUnit.setValue('g');
     form.changeUnit('weight');
     form.form.controls.weightMin.setValue(20);
     form.form.markAllAsTouched();
     form.form.markAsDirty();
     form.addImageRow();
+    form.imageRows.at(0).patchValue({ focusX: 50, focusY: 50 });
     form.imageRows.at(1).get('url')?.setValue('https://example.com/second.jpg');
+    form.imageRows.at(1).patchValue({ focusX: 50, focusY: 50 });
     form.markPreviewFailed('https://example.com/okapi.jpg');
     form.error.set('old error');
     form.importError.set('old import error');
     form.submit();
     fixture.detectChanges();
-    (element.querySelector('button') as HTMLButtonElement).click();
+    (element.querySelector('.submitted-actions .btn-primary') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(element.querySelector('form')).not.toBeNull();
@@ -124,7 +135,6 @@ describe('AnimalForm pending submission', () => {
     expect(form.form.controls.scientificName.value).toBe('');
     expect(form.form.controls.weightMin.value).toBeNull();
     expect(form.form.controls.weightUnit.value).toBe('kg');
-    expect(form.form.controls.isDomesticated.value).toBe(false);
     expect(form.form.controls.iucnStatus.enabled).toBe(true);
     expect(form.form.pristine).toBe(true);
     expect(form.form.untouched).toBe(true);
@@ -135,6 +145,8 @@ describe('AnimalForm pending submission', () => {
       sourcePageUrl: '',
       licenseName: '',
       licenseUrl: '',
+      focusX: null,
+      focusY: null,
     });
     expect(form.wikiUrl()).toBe('');
     expect(form.importMessage()).toBe('');
@@ -156,7 +168,12 @@ describe('AnimalForm pending submission', () => {
     form.wikiUrl.set('Second');
     form.importFromWikipedia();
     expect(form.form.controls.scientificName.value).toBe('Okapia johnstoni');
-    form.form.controls.commonName.setValue('Second');
+    form.form.patchValue({
+      commonName: 'Second',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
     form.form.controls.weightMin.setValue(0.002);
     form.form.controls.weightUnit.setValue('g');
     form.changeUnit('weight');

@@ -13,7 +13,6 @@ const animal = {
   scientificName: 'Loxodonta africana',
   family: 'Elephantidae',
   taxonomicClass: 'mammal',
-  isDomesticated: false,
   lengthMmMin: 15000,
   lengthMmMax: 18000,
   weightGramsMin: 3000000,
@@ -103,5 +102,17 @@ describe('ListFiltersDialog focus and dismissal', () => {
 
     expect(element.querySelector('.modal')).toBeNull();
     expect(document.activeElement).toBe(filtersButton);
+  });
+
+  it('does not render a Type or Wild only filter', async () => {
+    const { fixture, element } = await render();
+    element.querySelector<HTMLButtonElement>('.filter-toggle')!.click();
+    await settle(fixture);
+
+    const labels = Array.from(element.querySelectorAll('.modal .chip-label')).map((label) =>
+      label.textContent?.trim(),
+    );
+    expect(labels).not.toContain('Type:');
+    expect(element.querySelector('.modal')?.textContent).not.toContain('Wild only');
   });
 });

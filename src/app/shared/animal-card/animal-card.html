@@ -33,6 +33,7 @@
         [sizes]="imageSizes()"
         [attr.width]="imageSource()?.width"
         [attr.height]="imageSource()?.height"
+        [style.object-position]="containedImage() ? null : imageObjectPosition()"
         alt=""
         [attr.loading]="priority() ? 'eager' : 'lazy'"
         [attr.fetchpriority]="priority() ? 'high' : null"

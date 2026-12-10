@@ -17,7 +17,6 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     scientificName: null,
     family: null,
     taxonomicClass: 'mammal',
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     wingspanMmMin: null,
@@ -72,7 +71,6 @@ const axolotl = animal(2, 'Axolotl', {
   rangeRegion: 'Mexico',
   lifespanMonthsMax: 180,
   iucnStatus: 'critically endangered',
-  isDomesticated: true,
   profile: 'A salamander that keeps its larval features.',
 });
 
@@ -161,11 +159,16 @@ describe('Compare', () => {
     expect(row('habitatTypes')).toEqual(['Forest', 'Freshwater']);
     expect(row('habitat')).toEqual(['Rainforest', 'Unknown']);
     expect(row('range')).toEqual(['DR Congo', 'Mexico']);
-    expect(row('length')).toEqual(['1.9–2.5 m', 'Unknown']);
-    expect(row('weight')).toEqual(['200–350 kg', 'Unknown']);
+    expect(row('length')).toEqual(['1.9–2.5 m', '—']);
+    expect(row('weight')).toEqual(['200–350 kg', '—']);
     expect(row('lifespan')).toEqual(['20–30 years', 'up to 15 years']);
     expect(row('iucn')).toEqual(['Endangered', 'Critically endangered']);
-    expect(row('type')).toEqual(['Wild', 'Domesticated']);
+    expect(element.querySelector('tr[data-row="type"]')).toBeNull();
+    const emptyLengthCell = element.querySelector<HTMLTableCellElement>(
+      'tr[data-row="length"] td:last-of-type',
+    )!;
+    expect(emptyLengthCell.getAttribute('aria-label')).toBe('Not filled in');
+    expect(emptyLengthCell.classList).toContain('is-muted');
     expect(row('highlight')).toEqual([
       'Did you know? It cleans its ears with its tongue.',
       'Profile A salamander that keeps its larval features.',
@@ -189,7 +192,7 @@ describe('Compare', () => {
     expect(row('habitatTypes')).toEqual(['Ocean, Forest', 'Unknown']);
   });
 
-  it('shows a wingspan row with a formatted range and an unknown legacy value', async () => {
+  it('shows a wingspan row with a formatted range and an empty value', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const legacy: Partial<Animal> = { ...axolotl };
     delete legacy.wingspanMmMin;
@@ -202,7 +205,23 @@ describe('Compare', () => {
     expect(element.querySelector('tr[data-row="wingspan"] th')?.textContent?.trim()).toBe(
       'Wingspan',
     );
-    expect(row('wingspan')).toEqual(['2.25–2.87 m', 'Unknown']);
+    expect(row('wingspan')).toEqual(['2.25–2.87 m', '—']);
+  });
+
+  it('shows Unknown only for measurements marked in unknownFacts', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(
+        id === 1
+          ? { ...okapi, iucnStatus: 'unknown' }
+          : { ...axolotl, unknownFacts: ['length', 'wingspan'] },
+      ),
+    );
+    const { row } = await setup('/compare', getById);
+
+    expect(row('length')).toEqual(['1.9–2.5 m', 'Unknown']);
+    expect(row('wingspan')).toEqual(['—', 'Unknown']);
+    expect(row('iucn')).toEqual(['—', 'Critically endangered']);
   });
 
   it('shows the wingspan row when only the second animal has a maximum', async () => {
@@ -212,7 +231,7 @@ describe('Compare', () => {
     );
     const { row } = await setup('/compare', getById);
 
-    expect(row('wingspan')).toEqual(['Unknown', 'up to 1.5 m']);
+    expect(row('wingspan')).toEqual(['—', 'up to 1.5 m']);
   });
 
   it('shows the wingspan row when a minimum is zero', async () => {
@@ -220,7 +239,7 @@ describe('Compare', () => {
     const getById = vi.fn((id: number) => of(id === 1 ? { ...okapi, wingspanMmMin: 0 } : axolotl));
     const { row } = await setup('/compare', getById);
 
-    expect(row('wingspan')).toEqual(['at least 0 mm', 'Unknown']);
+    expect(row('wingspan')).toEqual(['at least 0 mm', '—']);
   });
 
   it('hides the wingspan row when both animals have null values', async () => {
@@ -241,7 +260,7 @@ describe('Compare', () => {
     expect(element.querySelector('tr[data-row="wingspan"]')).toBeNull();
   });
 
-  it('shows a leg span row with an unknown value for the other animal', async () => {
+  it('shows a leg span row with an empty value for the other animal', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const legacy: Partial<Animal> = { ...axolotl };
     delete legacy.legSpanMmMin;
@@ -254,7 +273,7 @@ describe('Compare', () => {
     expect(element.querySelector('tr[data-row="legSpan"] th')?.textContent?.trim()).toBe(
       'Leg span',
     );
-    expect(row('legSpan')).toEqual(['up to 30 cm', 'Unknown']);
+    expect(row('legSpan')).toEqual(['up to 30 cm', '—']);
   });
 
   it('hides the leg span row when neither animal has a value', async () => {
@@ -325,9 +344,9 @@ describe('Compare', () => {
     const getById = vi.fn((id: number) => of(id === 1 ? small : axolotl));
     const { row, refresh } = await setup('/compare', getById);
 
-    expect(row('length')).toEqual(['1.25–2.5 mm', 'Unknown']);
-    expect(row('height')).toEqual(['up to 2.5 cm', 'Unknown']);
-    expect(row('weight')).toEqual(['at least 0.5 g', 'Unknown']);
+    expect(row('length')).toEqual(['1.25–2.5 mm', '—']);
+    expect(row('height')).toEqual(['up to 2.5 cm', '—']);
+    expect(row('weight')).toEqual(['at least 0.5 g', '—']);
     expect(row('lifespan')).toEqual(['1 month', 'up to 15 years']);
   });
 

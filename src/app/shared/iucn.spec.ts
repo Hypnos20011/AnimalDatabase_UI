@@ -23,8 +23,8 @@ describe('iucnCode', () => {
     expect(iucnCode('   ')).toBe(NO_STATUS_CODE);
   });
 
-  it('falls back to the first two letters of an unknown status', () => {
-    expect(iucnCode('rare')).toBe('RA');
+  it('uses the no-status code for an unrecognized status', () => {
+    expect(iucnCode('rare')).toBe(NO_STATUS_CODE);
   });
 
   it('orders not evaluated after data deficient and before unknown statuses', () => {
@@ -36,6 +36,7 @@ describe('iucnCode', () => {
 describe('iucnLabel', () => {
   it('spells the status out for screen readers', () => {
     expect(iucnLabel('Endangered')).toBe('endangered');
-    expect(iucnLabel(null)).toBe('unknown');
+    expect(iucnLabel(null)).toBe('');
+    expect(iucnLabel('unknown')).toBe('');
   });
 });

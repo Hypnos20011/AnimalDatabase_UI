@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PhotoMedia, photoSource } from '../photo-source';
+import { photoObjectPosition } from '../photo-focus';
 
 const PORTRAIT_ASPECT_RATIO = 0.85;
 const WIDE_ASPECT_RATIO = 1.7;
@@ -9,6 +10,8 @@ export interface AnimalCardAnimal {
   id: number;
   commonName: string;
   thumbnailUrl: string | null;
+  thumbnailFocusX?: number | null;
+  thumbnailFocusY?: number | null;
   thumbnail?: PhotoMedia | null;
   scientificName?: string | null;
 }
@@ -19,7 +22,7 @@ export type AnimalCardSize = 'hero' | 'side' | 'row' | 'podium-first' | 'podium'
   selector: 'app-animal-card',
   imports: [RouterLink],
   templateUrl: './animal-card.html',
-  styleUrl: './animal-card.css',
+  styleUrls: ['./animal-card.css', './animal-card-variants.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnimalCard {
@@ -52,6 +55,10 @@ export class AnimalCard {
     return photoSource(url, this.fallbackUrl() === url ? null : animal.thumbnail);
   });
   protected readonly imageUrl = computed(() => this.imageSource()?.src ?? null);
+  protected imageObjectPosition(): string {
+    const animal = this.animal();
+    return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 22%');
+  }
   protected readonly showImage = computed(
     () => !!this.imageSource() && this.failedUrl() !== this.animal().thumbnailUrl?.trim(),
   );

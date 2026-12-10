@@ -13,7 +13,6 @@ const base = {
   scientificName: null,
   family: null,
   taxonomicClass: null,
-  isDomesticated: false,
   lengthMmMin: null,
   lengthMmMax: null,
   wingspanMmMin: null,

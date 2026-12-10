@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Animal } from '../animal-model/animal.model';
 import { CompareService } from '../compare/compare.service';
 import { PhotoSource, photoSource } from '../shared/photo-source';
+import { photoObjectPosition } from '../shared/photo-focus';
 
 @Component({
   selector: 'app-list-compare-tray',
@@ -28,6 +29,10 @@ export class ListCompareTray {
     if (this.failedPhotoIds().has(animal.id)) return null;
     const media = this.fallbackPhotoIds().has(animal.id) ? null : animal.thumbnail;
     return photoSource(animal.thumbnailUrl, media);
+  }
+
+  protected thumbnailPosition(animal: Animal): string {
+    return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 50%');
   }
 
   protected onPhotoError(animal: Animal): void {

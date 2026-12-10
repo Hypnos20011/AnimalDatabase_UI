@@ -20,7 +20,6 @@ function animal(id: number, commonName: string, status: string): Animal {
     scientificName: null,
     family: null,
     taxonomicClass: 'mammal',
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     heightMmMin: null,

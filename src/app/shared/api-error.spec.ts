@@ -15,6 +15,14 @@ describe('apiErrorMessage', () => {
     expect(apiErrorMessage(error, 'Failed')).toBe('Weight: too big. Bad link.');
   });
 
+  it('shows problem details when there are no field errors', () => {
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: { title: 'Invalid photo', detail: 'Tap the photo to set its focus point.' },
+    });
+    expect(apiErrorMessage(error, 'Failed')).toBe('Tap the photo to set its focus point.');
+  });
+
   it('falls back when the API gives no reason', () => {
     expect(apiErrorMessage(new HttpErrorResponse({ status: 0 }), 'Failed')).toBe('Failed');
     expect(apiErrorMessage(new Error('down'), 'Failed')).toBe('Failed');

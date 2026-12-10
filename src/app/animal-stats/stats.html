@@ -1,6 +1,6 @@
 @if (stats(); as s) {
   <p>Total animals: {{ s.totalAnimals }}</p>
-  <p>Domesticated: {{ s.domesticatedAnimals }}</p>
+  <p>Animals without a game range: {{ s.animalsMissingRangeAreas }}</p>
   <h3>By class</h3>
   <ul>
     @for (entry of s.byClass | keyvalue; track entry.key) {
@@ -10,7 +10,9 @@
   <h3>By IUCN status</h3>
   <ul>
     @for (entry of s.byIucnStatus | keyvalue; track entry.key) {
-      <li>{{ displayLabel('iucn', entry.key) }}: {{ entry.value }}</li>
+      @if (entry.key.trim().toLowerCase() !== 'unknown') {
+        <li>{{ displayLabel('iucn', entry.key) }}: {{ entry.value }}</li>
+      }
     }
   </ul>
   <h3>By habitat type</h3>

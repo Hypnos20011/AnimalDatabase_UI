@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { AnimalForm } from './animal-form';
+import { provideFormOptions } from './animal-form-test-support';
 
 function setup(animal?: Animal, pending = false) {
   const create = vi.fn(() =>
@@ -19,16 +20,26 @@ function setup(animal?: Animal, pending = false) {
   };
   TestBed.configureTestingModule({
     imports: [AnimalForm],
-    providers: [provideRouter([]), { provide: AnimalService, useValue: service }],
+    providers: [
+      provideFormOptions(),
+      provideRouter([]),
+      { provide: AnimalService, useValue: service },
+    ],
   });
   const fixture = TestBed.createComponent(AnimalForm);
   vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   if (animal) fixture.componentRef.setInput('id', String(animal.id));
   fixture.detectChanges();
   const form = fixture.componentInstance;
-  if (!animal) form.form.controls.commonName.setValue('Test animal');
+  const value = form.form.getRawValue();
+  form.form.patchValue({
+    commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
+    habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
+    habitatTypes: value.habitatTypes?.length ? value.habitatTypes : ['forest'],
+    rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
+  });
   const element = fixture.nativeElement as HTMLElement;
-  const wingspan = () => element.querySelector<HTMLInputElement>('[formControlName="wingspanMax"]');
+  const wingspan = () => element.querySelector<HTMLInputElement>('[aria-label="Wingspan maximum"]');
   return { fixture, form, element, wingspan, create, update, service };
 }
 
@@ -37,7 +48,6 @@ function editAnimal(min: number | null, max: number | null, taxonomicClass = 'bi
     id: 42,
     commonName: 'Test animal',
     taxonomicClass,
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     wingspanMmMin: min,
@@ -59,11 +69,17 @@ describe('AnimalForm wingspan', () => {
     { animalClass: '  BiRd  ', visible: true },
     { animalClass: 'mammal', visible: false },
     { animalClass: 'fish', visible: false },
-  ])('sets visibility for class $animalClass', ({ animalClass, visible }) => {
+  ])('offers the fact only for eligible class $animalClass', ({ animalClass, visible }) => {
     const { fixture, form, wingspan } = setup();
     form.form.controls.taxonomicClass.setValue(animalClass);
     fixture.detectChanges();
-    expect(!!wingspan()).toBe(visible);
+    expect(form.addableFacts().includes('wingspan')).toBe(visible);
+    expect(wingspan()).toBeNull();
+    if (visible) {
+      form.addMeasurement('wingspan');
+      fixture.detectChanges();
+      expect(wingspan()).not.toBeNull();
+    }
   });
 
   it.each([
@@ -78,6 +94,9 @@ describe('AnimalForm wingspan', () => {
     expect(wingspan()).not.toBeNull();
     expect(form.form.getRawValue()).toEqual(expect.objectContaining(values));
     form.form.patchValue({ wingspanMin: null, wingspanMax: null });
+    fixture.detectChanges();
+    expect(wingspan()).not.toBeNull();
+    form.removeMeasurement('wingspan');
     fixture.detectChanges();
     expect(wingspan()).toBeNull();
   });
@@ -101,7 +120,7 @@ describe('AnimalForm wingspan', () => {
     const { fixture, form, element, create } = setup();
     form.form.patchValue({ taxonomicClass: 'bird', wingspanMin: 125, wingspanMax: 250 });
     fixture.detectChanges();
-    const select = element.querySelector<HTMLSelectElement>('[formControlName="wingspanUnit"]')!;
+    const select = element.querySelector<HTMLSelectElement>('[aria-label="Wingspan unit"]')!;
     select.value = 'm';
     select.dispatchEvent(new Event('change'));
     expect(form.form.controls.wingspanMin.value).toBe(1.25);
@@ -330,6 +349,9 @@ describe('AnimalForm wingspan', () => {
     form.form.patchValue({
       commonName: 'Another animal',
       taxonomicClass: 'bird',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
       wingspanMax: 500,
     });
     form.submit();

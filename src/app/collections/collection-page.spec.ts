@@ -283,6 +283,21 @@ describe('CollectionPage', () => {
     ).toContain('Leg span');
   });
 
+  it('does not rank unknown-only measurements as tiny animals', async () => {
+    const unknownOnly = animal(9, {
+      commonName: 'Unknown length animal',
+      lengthMmMin: null,
+      lengthMmMax: null,
+      unknownFacts: ['length'],
+    });
+    const { element } = await mount('tiny', () => of([...animals, unknownOnly]));
+
+    expect(element.querySelector('.collection-count')?.textContent).not.toContain('Unknown length');
+    expect(
+      Array.from(element.querySelectorAll('.card-name')).map((name) => name.textContent),
+    ).not.toContain('Unknown length animal');
+  });
+
   it('shows the measure switch only on the tiny collection', async () => {
     const { fixture, element } = await mount('tiny');
 

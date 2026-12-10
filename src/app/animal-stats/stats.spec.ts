@@ -7,7 +7,7 @@ import { environment } from '../../environments/environment';
 
 const sampleStats: AnimalStats = {
   totalAnimals: 18,
-  domesticatedAnimals: 2,
+  animalsMissingRangeAreas: 2,
   byClass: { mammal: 9, fish: 2 },
   byIucnStatus: { 'least concern': 4, unknown: 5 },
   byHabitatType: { 'deep sea': 1, forest: 10, unknown: 7 },
@@ -105,10 +105,11 @@ describe('Stats page', () => {
     expect(page.textContent).toContain('Loading...');
   });
 
-  it('shows the total and domesticated counts', () => {
+  it('shows the total and animals missing game range count', () => {
     const text = render(sampleStats).textContent ?? '';
     expect(text).toContain('Total animals: 18');
-    expect(text).toContain('Domesticated: 2');
+    expect(text).toContain('Animals without a game range: 2');
+    expect(text).not.toContain('Domesticated');
   });
 
   it('lists every class with its count', () => {
@@ -116,7 +117,7 @@ describe('Stats page', () => {
   });
 
   it('lists every IUCN status with its count', () => {
-    expect(lists(render(sampleStats))[1]).toEqual(['Least concern: 4', 'Status unknown: 5']);
+    expect(lists(render(sampleStats))[1]).toEqual(['Least concern: 4']);
   });
 
   it('lists every habitat type with its count under its own heading', () => {
@@ -162,7 +163,7 @@ describe('Stats page', () => {
 
   it('shows the English labels by default', () => {
     const { headings, counts } = render();
-    expect(counts()).toEqual(['Total animals: 18', 'Domesticated: 2']);
+    expect(counts()).toEqual(['Total animals: 18', 'Animals without a game range: 2']);
     expect(headings()).toEqual(['By class', 'By IUCN status', 'By habitat type']);
   });
 });

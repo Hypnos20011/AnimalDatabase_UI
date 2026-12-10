@@ -8,6 +8,7 @@ import { AnimalService, type ImageCreditLookup } from '../shared/animal.service'
 import { AdminKeyService } from '../admin/admin-key.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { Animal, NewAnimal } from '../animal-model/animal.model';
+import { provideAdminRole, provideFormOptions } from './animal-form-test-support';
 import { it } from 'vitest';
 
 @Component({ standalone: true, template: '' })
@@ -58,6 +59,26 @@ const emptyMeasurements = {
   lifespanMonthsMin: null,
   lifespanMonthsMax: null,
 };
+
+function makeFormValid(form: AnimalForm): void {
+  const value = form.form.getRawValue();
+  form.form.patchValue({
+    commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
+    habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
+    habitatTypes: value.habitatTypes.length > 0 ? value.habitatTypes : ['forest'],
+    rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
+  });
+  for (const row of form.imageRows.controls) {
+    const url = row.get('url')?.value;
+    if (typeof url === 'string' && url.trim() && form.isNewPhoto(row)) {
+      row.patchValue({ focusX: 50, focusY: 50 });
+    }
+  }
+}
+
+beforeEach(() => {
+  TestBed.configureTestingModule({ providers: [provideFormOptions(), provideAdminRole('tester')] });
+});
 
 describe('AnimalForm Wikipedia lookup', () => {
   function setup(data: WikipediaImport) {
@@ -281,6 +302,7 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
         lifespanUnit: 'month',
       }),
     );
+    makeFormValid(form);
     form.submit();
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -326,15 +348,17 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
 
     expect(form.form.controls.lifespanMax.value).toBe(4.2);
     expect(form.form.controls.lifespanUnit.value).toBe('year');
+    fixture.detectChanges();
 
     const unitSelect = fixture.nativeElement.querySelector(
-      'select[formControlName="lifespanUnit"]',
+      'select[aria-label="Lifespan unit"]',
     ) as HTMLSelectElement;
     unitSelect.value = 'month';
     unitSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(form.form.controls.lifespanMax.value).toBe(50.4);
+    makeFormValid(form);
     form.submit();
 
     expect(create).toHaveBeenCalledWith(
@@ -540,7 +564,7 @@ describe('AnimalForm lookup', () => {
     id: 1,
     commonName: 'Boxer Crab',
     scientificName: 'Lybia tessellata',
-  } as Animal;
+  } as unknown as Animal;
   const boxerCrabPicture =
     'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Lybia_tessellata.jpg/1280px-Lybia_tessellata.jpg';
   const hornwormPicture =
@@ -659,20 +683,27 @@ describe('AnimalForm source warnings', () => {
   });
 });
 
-describe('AnimalForm domesticated animals', () => {
+describe('AnimalForm status fields', () => {
   const dog = {
     ...emptyMeasurements,
     id: 2,
     commonName: 'Dog',
-    isDomesticated: true,
+    habitat: 'Forest',
+    habitatTypes: ['forest'],
+    rangeRegion: 'Worldwide',
+    rangeAreas: [],
+    rangeCountries: [],
     iucnStatus: null,
-  } as Animal;
+  } as unknown as Animal;
 
-  function setup(id?: string) {
-    const create = vi.fn(() => of(dog));
+  function setup(id?: string, role: 'tester' | 'admin' = 'tester') {
+    const create = vi.fn((payload: NewAnimal) => of(dog));
+    const update = vi.fn((_id: number, _payload: NewAnimal) => of(dog));
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
+        provideFormOptions(),
+        provideAdminRole(role),
         provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
         {
           provide: AnimalService,
@@ -682,6 +713,7 @@ describe('AnimalForm domesticated animals', () => {
             getImages: vi.fn(() => of([])),
             getTranslation: vi.fn(() => throwError(() => ({ status: 404 }))),
             create,
+            update,
           },
         },
       ],
@@ -692,39 +724,206 @@ describe('AnimalForm domesticated animals', () => {
     const form = fixture.componentInstance;
     const iucnSelect = (): HTMLSelectElement =>
       fixture.nativeElement.querySelector('select[formControlName="iucnStatus"]');
-    return { fixture, form, create, iucnSelect };
+    return { fixture, form, create, update, iucnSelect };
   }
 
-  it('clears and locks the IUCN status when domesticated is ticked', () => {
+  it('does not render a domestication field or lock IUCN status', () => {
     const { fixture, form, iucnSelect } = setup();
     form.form.controls.iucnStatus.setValue('vulnerable');
-    form.form.controls.isDomesticated.setValue(true);
     fixture.detectChanges();
-    expect(form.form.controls.iucnStatus.value).toBe('');
-    expect(iucnSelect().disabled).toBe(true);
-  });
-
-  it('unlocks the IUCN status when domesticated is unticked', () => {
-    const { fixture, form, iucnSelect } = setup();
-    form.form.controls.isDomesticated.setValue(true);
-    form.form.controls.isDomesticated.setValue(false);
-    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Domesticated');
+    expect(form.form.controls.iucnStatus.value).toBe('vulnerable');
     expect(iucnSelect().disabled).toBe(false);
   });
 
-  it('saves no IUCN status for a domesticated animal', () => {
-    const { form, create } = setup();
-    form.form.controls.commonName.setValue('Dog');
-    form.form.controls.iucnStatus.setValue('vulnerable');
-    form.form.controls.isDomesticated.setValue(true);
-    form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ iucnStatus: null }));
+  it('renders the admin form groups in general, game, habitat order', () => {
+    const { fixture } = setup(undefined, 'admin');
+    const element = fixture.nativeElement as HTMLElement;
+    const legends = Array.from(element.querySelectorAll('fieldset.form-section > legend')).map(
+      (legend) => legend.textContent?.trim(),
+    );
+
+    expect(legends).toEqual(['General facts', 'Game facts', 'Habitat facts']);
   });
 
-  it('locks the IUCN status when editing a domesticated animal', () => {
-    const { fixture, iucnSelect } = setup('2');
+  it('does not include a domestication value in the create payload', () => {
+    const { form, create } = setup();
+    form.form.patchValue({
+      commonName: 'Dog',
+      habitat: 'Forest',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+    form.submit();
+    expect(create).toHaveBeenCalledOnce();
+    const payload = create.mock.calls[0]?.[0];
+    expect(payload).not.toHaveProperty('isDomesticated');
+    expect(payload).not.toHaveProperty('rangeAreas');
+    expect(payload).not.toHaveProperty('rangeCountries');
+    expect(payload?.unknownFacts).toEqual([]);
+  });
+
+  it('requires game range for a new admin entry and keeps Worldwide exclusive', () => {
+    const { fixture, form, create } = setup(undefined, 'admin');
     fixture.detectChanges();
-    expect(iucnSelect().disabled).toBe(true);
+    form.form.patchValue({
+      commonName: 'Dog',
+      habitat: 'Forest',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+
+    form.submit();
+    fixture.detectChanges();
+    expect(create).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Choose at least one continent or ocean, or Worldwide.',
+    );
+
+    form.toggleRangeArea('africa');
+    form.toggleRangeArea('worldwide');
+    expect(form.selectedRangeAreas()).toEqual(['worldwide']);
+    form.toggleRangeArea('africa');
+    expect(form.selectedRangeAreas()).toEqual(['africa']);
+    form.countryQuery.set('ivo');
+    expect(form.countrySuggestions().map((country) => country.code)).toEqual(['CI']);
+    form.addRangeCountry(form.countrySuggestions()[0]);
+    form.submit();
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      rangeAreas: ['africa'],
+      rangeCountries: ['CI'],
+    });
+  });
+
+  it('allows an admin to update an animal with no existing game range', () => {
+    const { fixture, form, update } = setup('2', 'admin');
+    fixture.detectChanges();
+
+    expect(form.selectedRangeAreas()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('No game range yet.');
+    form.submit();
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(update.mock.calls[0]?.[1]).toMatchObject({ rangeAreas: [], rangeCountries: [] });
+  });
+
+  it('stores an explicitly unknown measurement separately from an empty fact', () => {
+    const { fixture, form, create } = setup();
+    form.addMeasurement('length');
+    form.setMeasurementUnknown('length', true);
+    form.form.patchValue({
+      commonName: 'Dog',
+      taxonomicClass: 'mammal',
+      habitat: 'Forest',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+    fixture.detectChanges();
+
+    expect(form.form.controls.lengthMin.disabled).toBe(true);
+    expect(form.form.controls.lengthMax.disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Unknown');
+    form.submit();
+
+    const payload = create.mock.calls[0]?.[0];
+    expect(payload?.unknownFacts).toEqual(['length']);
+    expect(payload?.lengthMmMin).toBeNull();
+    expect(payload?.lengthMmMax).toBeNull();
+
+    form.addAnother();
+    expect(form.measurementRows()).toEqual([]);
+    expect(form.unknownFacts().size).toBe(0);
+    expect(form.form.controls.lengthMin.enabled).toBe(true);
+  });
+
+  it('requires a new-photo focus point and updates it with pointer and keyboard input', () => {
+    const { fixture, form, create } = setup();
+    form.form.patchValue({
+      commonName: 'Dog',
+      taxonomicClass: 'mammal',
+      habitat: 'Forest',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+    const image = form.imageRows.at(0);
+    image.get('url')?.setValue('https://upload.wikimedia.org/wikipedia/commons/test.jpg');
+    fixture.detectChanges();
+
+    form.submit();
+    fixture.detectChanges();
+    expect(create).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Tap the photo to set its focus point.');
+
+    const frame = fixture.nativeElement.querySelector('.preview-frame') as HTMLElement;
+    const preview = frame.querySelector('img.preview') as HTMLImageElement;
+    Object.defineProperty(preview, 'naturalWidth', { configurable: true, value: 200 });
+    Object.defineProperty(preview, 'naturalHeight', { configurable: true, value: 100 });
+    vi.spyOn(preview, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 100));
+    frame.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 140, clientY: 60 }));
+    expect(image.get('focusX')?.value).toBe(70);
+    expect(image.get('focusY')?.value).toBe(60);
+    frame.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', shiftKey: true }));
+    expect(image.get('focusX')?.value).toBe(71);
+
+    form.submit();
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls[0]?.[0].images[0]).toMatchObject({
+      focusX: 71,
+      focusY: 60,
+      licenseName: null,
+      licenseUrl: null,
+    });
+  });
+
+  it('sets focus relative to the photo inside a letterboxed preview', () => {
+    const { fixture, form } = setup();
+    const image = form.imageRows.at(0);
+    image.get('url')?.setValue('https://upload.wikimedia.org/wikipedia/commons/test.jpg');
+    fixture.detectChanges();
+
+    const frame = fixture.nativeElement.querySelector('.preview-frame') as HTMLElement;
+    const preview = frame.querySelector('img.preview') as HTMLImageElement;
+    Object.defineProperty(preview, 'naturalWidth', { configurable: true, value: 100 });
+    Object.defineProperty(preview, 'naturalHeight', { configurable: true, value: 200 });
+    vi.spyOn(preview, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 20, 200, 100));
+    frame.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 97.5, clientY: 45 }));
+
+    expect(image.get('focusX')?.value).toBe(25);
+    expect(image.get('focusY')?.value).toBe(25);
+  });
+
+  it('shows the API focus rejection on the new-photo row', () => {
+    const { fixture, form, create } = setup();
+    form.form.patchValue({
+      commonName: 'Dog',
+      taxonomicClass: 'mammal',
+      habitat: 'Forest',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+    const image = form.imageRows.at(0);
+    image.patchValue({
+      url: 'https://upload.wikimedia.org/wikipedia/commons/test.jpg',
+      focusX: 50,
+      focusY: 50,
+    });
+    create.mockImplementation(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: 'Tap the photo to set its focus point.' },
+          }),
+      ),
+    );
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(form.photoFocusError(0)).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Tap the photo to set its focus point.');
   });
 });
 
@@ -733,7 +932,6 @@ describe('AnimalForm habitat types', () => {
     ...emptyMeasurements,
     id: 3,
     commonName: 'Okapi',
-    isDomesticated: false,
     habitatTypes: ['forest'],
   } as Animal;
 
@@ -787,12 +985,13 @@ describe('AnimalForm habitat types', () => {
     ).toBeNull();
   });
 
-  it('starts empty and saves an empty array for a new animal', () => {
+  it('requires at least one habitat type on a new animal', () => {
     const { form, create } = setup();
     expect(form.form.controls.habitatTypes.value).toEqual([]);
-    form.form.controls.commonName.setValue('Okapi');
+    form.form.patchValue({ commonName: 'Okapi', habitat: 'Forest', rangeRegion: 'Worldwide' });
     form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ habitatTypes: [] }));
+    expect(create).not.toHaveBeenCalled();
+    expect(form.form.controls.habitatTypes.invalid).toBe(true);
   });
 
   it('appends selected types in order and saves them in that order', () => {
@@ -811,6 +1010,7 @@ describe('AnimalForm habitat types', () => {
         .filter((checkbox) => checkbox.checked)
         .map((checkbox) => checkbox.value),
     ).toEqual(['forest', 'deep sea']);
+    makeFormValid(form);
     form.submit();
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ habitatTypes: ['deep sea', 'forest'] }),
@@ -850,6 +1050,7 @@ describe('AnimalForm habitat types', () => {
         .filter((checkbox) => checkbox.checked)
         .map((checkbox) => checkbox.value),
     ).toEqual(['freshwater', 'ocean']);
+    makeFormValid(form);
     form.submit();
     expect(update).toHaveBeenCalledWith(
       3,
@@ -874,7 +1075,6 @@ describe('AnimalForm image previews', () => {
     ...emptyMeasurements,
     id: 1,
     commonName: 'Okapi',
-    isDomesticated: false,
     thumbnail: {
       src: '/media/ab/okapi-960.webp',
       srcset: '/media/ab/okapi-960.webp 960w',
@@ -884,24 +1084,24 @@ describe('AnimalForm image previews', () => {
   } as Animal;
 
   function setup() {
+    const service = {
+      getAll: vi.fn(() => of([])),
+      getById: vi.fn(() => of(animal)),
+      getImages: vi.fn(() => of([{ kind: 'unspecified', url: imageUrl, caption: null }])),
+      importFromWikipedia: vi.fn(() => of(shoebill())),
+      create: vi.fn(() => of(animal)),
+    };
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
+        provideFormOptions(),
         provideRouter([]),
-        {
-          provide: AnimalService,
-          useValue: {
-            getAll: vi.fn(() => of([])),
-            getById: vi.fn(() => of(animal)),
-            getImages: vi.fn(() => of([{ kind: 'unspecified', url: imageUrl, caption: null }])),
-            importFromWikipedia: vi.fn(() => of(shoebill())),
-          },
-        },
+        { provide: AnimalService, useValue: service },
       ],
     });
     const fixture = TestBed.createComponent(AnimalForm);
     fixture.detectChanges();
-    return { fixture, form: fixture.componentInstance };
+    return { fixture, form: fixture.componentInstance, service, element: fixture.nativeElement as HTMLElement };
   }
 
   it('keeps an empty preview frame and does not request an image for an invalid URL', () => {
@@ -997,7 +1197,7 @@ describe('AnimalForm image previews', () => {
     expect(frame.textContent).toContain('No picture found at this link.');
   });
 
-  it('replaces the preview element when a valid URL changes and shows not-found after its error', () => {
+  it('updates the preview source when a valid URL changes and shows not-found after its error', () => {
     const { fixture, form } = setup();
     const urlControl = form.imageRows.at(0).get('url')!;
     urlControl.setValue(imageUrl);
@@ -1013,8 +1213,8 @@ describe('AnimalForm image previews', () => {
 
     expect(newImage).not.toBeNull();
     expect(newImage!.getAttribute('src')).toBe(newUrl);
-    expect(newImage).not.toBe(oldImage);
-    expect(oldImage.isConnected).toBe(false);
+    expect(newImage).toBe(oldImage);
+    expect(form.previewFailed(newUrl)).toBe(false);
 
     newImage!.dispatchEvent(new Event('error'));
     fixture.detectChanges();
@@ -1037,6 +1237,59 @@ describe('AnimalForm image previews', () => {
     expect(frame.querySelector('img')).toBeNull();
     expect(frame.textContent).toContain(
       'No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.',
+    );
+  });
+
+  it('disables Add picture at ten rows and enables it after removing a row', () => {
+    const { fixture, form, element } = setup();
+    for (let index = 1; index < 10; index++) form.addImageRow();
+    fixture.detectChanges();
+
+    expect(form.imageRows.length).toBe(10);
+    const addButton = element.querySelector<HTMLButtonElement>('.image-actions button')!;
+    expect(addButton.disabled).toBe(true);
+    expect(element.querySelector('.image-actions .hint')?.textContent?.trim()).toBe(
+      '10 photos is the maximum.',
+    );
+
+    form.removeImageRow(5);
+    fixture.detectChanges();
+    expect(form.imageRows.length).toBe(9);
+    expect(element.querySelector<HTMLButtonElement>('.image-actions button')!.disabled).toBe(false);
+  });
+
+  it('shows the API maximum-photo message in the existing error line', () => {
+    const { fixture, form, element, service } = setup();
+    form.form.patchValue({
+      commonName: 'Okapi',
+      taxonomicClass: 'mammal',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+    for (let index = 1; index < 10; index++) form.addImageRow();
+    for (const [index, row] of form.imageRows.controls.entries()) {
+      row.patchValue({
+        url: `https://example.test/photo-${index + 1}.jpg`,
+        focusX: 50,
+        focusY: 50,
+      });
+    }
+    service.create.mockImplementation(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: 'An animal can have at most 10 photos.' },
+          }),
+      ),
+    );
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(element.querySelector('form > .field-error')?.textContent?.trim()).toBe(
+      'An animal can have at most 10 photos.',
     );
   });
 
@@ -1084,7 +1337,6 @@ describe('AnimalForm image reordering', () => {
     ...emptyMeasurements,
     id: 1,
     commonName: 'Okapi',
-    isDomesticated: false,
   } as Animal;
   const images = [0, 1, 2].map((index) => ({
     kind: 'unspecified',
@@ -1094,6 +1346,8 @@ describe('AnimalForm image reordering', () => {
     sourcePageUrl: `https://commons.wikimedia.org/wiki/File:Image-${index}.jpg`,
     licenseName: `CC BY ${index}.0`,
     licenseUrl: `https://creativecommons.org/licenses/by/${index}.0/`,
+    focusX: index === 0 ? 15 : index === 1 ? 45 : null,
+    focusY: index === 0 ? 20 : index === 1 ? 55 : null,
     media: {
       src: `/media/${index}/image-${index}-960.webp`,
       srcset: `/media/${index}/image-${index}-960.webp 960w`,
@@ -1139,6 +1393,18 @@ describe('AnimalForm image reordering', () => {
       (candidate) => candidate.textContent?.trim() === label,
     )!;
 
+  it('explains the default crop for an unchanged image without a focus point', () => {
+    const { fixture } = setup(images, '1');
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain(
+      "Click the animal's head or main part to keep it in view on cards.",
+    );
+    expect(element.querySelectorAll('.image-row')[2].textContent).toContain(
+      'No focus point yet: cards use the default crop.',
+    );
+  });
+
   it('reorders loaded rows and excludes media and thumbnail from the PUT body', () => {
     const { fixture, form, update, getImages } = setup(images, '1');
     const element = fixture.nativeElement as HTMLElement;
@@ -1164,6 +1430,7 @@ describe('AnimalForm image reordering', () => {
     expect(button(rows[2], 'Move down').disabled).toBe(true);
     expect(rows[2].querySelector('button.btn-danger')).not.toBeNull();
 
+    makeFormValid(form);
     form.submit();
 
     expect(update).toHaveBeenCalledOnce();
@@ -1178,6 +1445,8 @@ describe('AnimalForm image reordering', () => {
         sourcePageUrl: images[1].sourcePageUrl,
         licenseName: images[1].licenseName,
         licenseUrl: images[1].licenseUrl,
+        focusX: 45,
+        focusY: 55,
       },
       {
         kind: 'unspecified',
@@ -1187,6 +1456,8 @@ describe('AnimalForm image reordering', () => {
         sourcePageUrl: images[2].sourcePageUrl,
         licenseName: images[2].licenseName,
         licenseUrl: images[2].licenseUrl,
+        focusX: null,
+        focusY: null,
       },
       {
         kind: 'unspecified',
@@ -1196,8 +1467,28 @@ describe('AnimalForm image reordering', () => {
         sourcePageUrl: images[0].sourcePageUrl,
         licenseName: images[0].licenseName,
         licenseUrl: images[0].licenseUrl,
+        focusX: 15,
+        focusY: 20,
       },
     ]);
+  });
+
+  it('resets an unchanged photo focus and keeps the reset button disabled for a new URL', () => {
+    const { form } = setup(images, '1');
+    form.resetPhotoFocus(0);
+    expect(form.imageRows.at(0).get('focusX')?.value).toBeNull();
+    expect(form.imageRows.at(0).get('focusY')?.value).toBeNull();
+
+    form.addImageRow();
+    const newRow = form.imageRows.at(3);
+    newRow.patchValue({
+      url: 'https://upload.wikimedia.org/wikipedia/commons/new-image.jpg',
+      focusX: 60,
+      focusY: 40,
+    });
+    form.resetPhotoFocus(3);
+    expect(newRow.get('focusX')?.value).toBe(60);
+    expect(newRow.get('focusY')?.value).toBe(40);
   });
 
   it('makes a selected image the main photo, focuses it, and saves all rows in the new order', async () => {
@@ -1209,6 +1500,8 @@ describe('AnimalForm image reordering', () => {
       sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Image-3.jpg',
       licenseName: 'CC BY 3.0',
       licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+      focusX: 75,
+      focusY: 32,
     };
     const rows = [...images, fourthImage];
     const { fixture, form, update } = setup(rows, '1');
@@ -1235,6 +1528,7 @@ describe('AnimalForm image reordering', () => {
       element.querySelector('.image-row input[formControlName="url"]'),
     );
 
+    makeFormValid(form);
     form.submit();
     expect(update).toHaveBeenCalledOnce();
     const savedImages = (update.mock.calls[0][1] as { images: unknown[] }).images;
@@ -1246,6 +1540,8 @@ describe('AnimalForm image reordering', () => {
       sourcePageUrl: image.sourcePageUrl,
       licenseName: image.licenseName,
       licenseUrl: image.licenseUrl,
+      focusX: image.focusX ?? null,
+      focusY: image.focusY ?? null,
     })));
   });
 
@@ -1433,7 +1729,7 @@ describe('AnimalForm image credit lookup', () => {
     expect(row.get('attribution')?.value).toBe('My author');
     expect(row.get('licenseName')?.value).toBe('My licence');
     expect(row.get('sourcePageUrl')?.value).toBe(lookupResult.sourcePageUrl);
-    expect(row.get('licenseUrl')?.value).toBe(lookupResult.licenseUrl);
+    expect(form.imageLookupResult(0)?.licenseUrl).toBe(lookupResult.licenseUrl);
 
     row.get('url')?.setValue('https://example.com/user-photo.jpg');
     expect(row.get('attribution')?.value).toBe('My author');
@@ -1474,7 +1770,7 @@ describe('AnimalForm image credit lookup', () => {
     expect(form.previewFailed(openversePage)).toBe(false);
   });
 
-  it('skips direct image URLs and complete credits', () => {
+  it('skips direct image URLs and checks new supported image URLs', () => {
     const { fixture, form, element, service } = setup(of(lookupResult));
     const row = form.imageRows.at(0);
 
@@ -1490,7 +1786,8 @@ describe('AnimalForm image credit lookup', () => {
     row.get('licenseUrl')?.setValue('https://example.com/licence');
     fixture.detectChanges();
     blurImageUrl(element);
-    expect(service.lookupImagesCredit).not.toHaveBeenCalled();
+    expect(service.lookupImagesCredit).toHaveBeenCalledOnce();
+    expect(service.lookupImagesCredit).toHaveBeenCalledWith(openversePage);
   });
 
   it('does not look up image credits unless signed in as a tester or admin', () => {
@@ -1510,7 +1807,6 @@ const iucnSourceAnimal = (id: number, overrides: Partial<Animal> = {}): Animal =
     scientificName: 'Okapia johnstoni',
     family: 'Giraffidae',
     taxonomicClass: 'mammal',
-    isDomesticated: false,
     ...emptyMeasurements,
     iucnStatus: 'endangered',
     iucnTaxonId: 22697583,
@@ -1518,9 +1814,9 @@ const iucnSourceAnimal = (id: number, overrides: Partial<Animal> = {}): Animal =
     iucnAssessmentYear: 2022,
     iucnRedListVersion: '2026-2',
     iucnAssessmentUrl: 'https://www.iucnredlist.org/species/22697583/123456789',
-    habitat: null,
-    habitatTypes: [],
-    rangeRegion: null,
+    habitat: 'Forest canopy',
+    habitatTypes: ['forest'],
+    rangeRegion: 'Central Africa',
     profile: null,
     sourceUrl: null,
     thumbnailUrl: null,
@@ -1612,6 +1908,7 @@ describe('AnimalForm IUCN Red List source', () => {
   it('keeps read-only IUCN metadata out of the create payload', async () => {
     const { form, service } = await setup();
     form.form.patchValue({ commonName: 'Okapi', taxonomicClass: 'mammal' });
+    makeFormValid(form);
     form.submit();
 
     expect(service.create).toHaveBeenCalledOnce();
@@ -1621,7 +1918,6 @@ describe('AnimalForm IUCN Red List source', () => {
         'scientificName',
         'family',
         'taxonomicClass',
-        'isDomesticated',
         'lengthMmMin',
         'lengthMmMax',
         'wingspanMmMin',
@@ -1638,6 +1934,7 @@ describe('AnimalForm IUCN Red List source', () => {
         'iucnTaxonId',
         'habitat',
         'habitatTypes',
+        'unknownFacts',
         'rangeRegion',
         'profile',
         'sourceUrl',
@@ -1648,6 +1945,7 @@ describe('AnimalForm IUCN Red List source', () => {
 
   it('keeps read-only IUCN metadata out of the update payload', async () => {
     const { form, service } = await setup('1');
+    makeFormValid(form);
     form.submit();
 
     expect(service.update).toHaveBeenCalledOnce();
@@ -1657,7 +1955,6 @@ describe('AnimalForm IUCN Red List source', () => {
         'scientificName',
         'family',
         'taxonomicClass',
-        'isDomesticated',
         'lengthMmMin',
         'lengthMmMax',
         'wingspanMmMin',
@@ -1674,6 +1971,7 @@ describe('AnimalForm IUCN Red List source', () => {
         'iucnTaxonId',
         'habitat',
         'habitatTypes',
+        'unknownFacts',
         'rangeRegion',
         'profile',
         'sourceUrl',

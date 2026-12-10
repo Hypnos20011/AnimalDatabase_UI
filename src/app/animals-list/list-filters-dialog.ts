@@ -89,10 +89,6 @@ export class ListFiltersDialog {
     this.state.selectedHabitats.update((selected) => toggle(selected, value));
   }
 
-  protected toggleType(): void {
-    this.state.filterType.update((current) => (current === 'all' ? 'wild' : 'all'));
-  }
-
   protected toNumber(value: string): number | null {
     const parsed = parseFloat(value);
     return Number.isNaN(parsed) ? null : parsed;

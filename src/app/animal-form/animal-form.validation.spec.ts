@@ -5,12 +5,14 @@ import { Observable, of, throwError } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService } from '../shared/animal.service';
 import { Animal } from '../animal-model/animal.model';
+import { provideFormOptions } from './animal-form-test-support';
 
 describe('AnimalForm number checks', () => {
   function setup(create = vi.fn((): Observable<unknown> => of({}))) {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
+        provideFormOptions(),
         provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
         { provide: AnimalService, useValue: { getAll: vi.fn(() => of([])), create } },
       ],
@@ -18,7 +20,12 @@ describe('AnimalForm number checks', () => {
     const fixture = TestBed.createComponent(AnimalForm);
     fixture.detectChanges();
     const form = fixture.componentInstance;
-    form.form.controls.commonName.setValue('Blue whale');
+    form.form.patchValue({
+      commonName: 'Blue whale',
+      habitat: 'Open ocean',
+      habitatTypes: ['ocean'],
+      rangeRegion: 'Worldwide',
+    });
     return { fixture, form, create };
   }
 
@@ -109,8 +116,9 @@ describe('AnimalForm number checks', () => {
       weightMin: 0.002, weightMax: 0.005,
       lifespanMin: 1.5, lifespanMax: 2,
     });
+    fixture.detectChanges();
     const selectUnit = (name: string, value: string) => {
-      const select = fixture.nativeElement.querySelector(`select[formControlName="${name}"]`) as HTMLSelectElement;
+      const select = fixture.nativeElement.querySelector(`select[data-control-name="${name}"]`) as HTMLSelectElement;
       select.value = value;
       select.dispatchEvent(new Event('change'));
     };
@@ -253,10 +261,15 @@ describe('AnimalForm number checks', () => {
     expect(link.valid).toBe(true);
   });
 
-  it('includes attribution and licence fields when collecting images', () => {
+  it('keeps new-photo credits and focus but sends no editable licence fields', () => {
     const create = vi.fn(() => of({ id: 9 }));
     const { form } = setup(create);
-    form.form.controls.commonName.setValue('Okapi');
+    form.form.patchValue({
+      commonName: 'Okapi',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
     const image = form.imageRows.at(0);
     image.get('url')!.setValue(
       'https://upload.wikimedia.org/wikipedia/commons/9/9f/Okapia_johnstoni_17zz.jpg',
@@ -267,6 +280,7 @@ describe('AnimalForm number checks', () => {
     );
     image.get('licenseName')!.setValue('CC BY-SA 4.0');
     image.get('licenseUrl')!.setValue('https://creativecommons.org/licenses/by-sa/4.0/');
+    image.patchValue({ focusX: 45, focusY: 30 });
     form.submit();
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -275,8 +289,10 @@ describe('AnimalForm number checks', () => {
             kind: 'unspecified',
             attribution: 'Charles J. Sharp',
             sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg',
-            licenseName: 'CC BY-SA 4.0',
-            licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+            licenseName: null,
+            licenseUrl: null,
+            focusX: 45,
+            focusY: 30,
           }),
         ],
       }),
@@ -287,7 +303,10 @@ describe('AnimalForm number checks', () => {
 describe('AnimalForm canonical edit', () => {
   it('loads 2500 mm as 2.5 m and representable lifespan years unchanged', () => {
     const animal = {
-      id: 1, commonName: 'Okapi', isDomesticated: false,
+      id: 1, commonName: 'Okapi',
+      habitat: 'Forest canopy',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Central Africa',
       lengthMmMin: 2500, lengthMmMax: null,
       heightMmMin: 500, heightMmMax: 800,
       weightGramsMin: 2, weightGramsMax: 5,
@@ -297,6 +316,7 @@ describe('AnimalForm canonical edit', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
+        provideFormOptions(),
         provideRouter([]),
         { provide: AnimalService, useValue: {
           getAll: vi.fn(() => of([])),
@@ -334,7 +354,6 @@ describe('AnimalForm canonical edit', () => {
     const animal = {
       id: 1,
       commonName: 'Okapi',
-      isDomesticated: false,
       lengthMmMin: 12345.67890123,
       lengthMmMax: 25000.12345678,
       heightMmMin: 2345.67890123,
@@ -347,6 +366,7 @@ describe('AnimalForm canonical edit', () => {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
+        provideFormOptions(),
         provideRouter([]),
         { provide: AnimalService, useValue: {
           getAll: vi.fn(() => of([])),

@@ -34,7 +34,6 @@ const LABELS: Record<DisplayLabelKind, Record<string, string>> = {
     extinct: 'Extinct',
     'data deficient': 'Data deficient',
     'not evaluated': 'Not evaluated',
-    unknown: 'Status unknown',
   },
 };
 

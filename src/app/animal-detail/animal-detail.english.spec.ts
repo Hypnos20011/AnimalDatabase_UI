@@ -16,7 +16,6 @@ const okapi = {
   scientificName: 'Okapia johnstoni',
   family: 'Giraffidae',
   taxonomicClass: 'mammal',
-  isDomesticated: false,
   lengthMmMin: 1800,
   lengthMmMax: 2500,
   wingspanMmMin: null,
@@ -56,6 +55,15 @@ const pictures = [
     sourcePageUrl: null,
   },
 ] as unknown as AnimalImage[];
+
+const measurementLabels = [
+  'Body length',
+  'Wingspan',
+  'Leg span',
+  'Shoulder height',
+  'Weight',
+  'Lifespan',
+];
 
 describe('AnimalDetail English UI', () => {
   beforeAll(() => {
@@ -197,7 +205,7 @@ describe('AnimalDetail English UI', () => {
     expect(status.closest('a')).toBeNull();
   });
 
-  it('shows empty key-holder stats as Not filled in', async () => {
+  it('hides empty key-holder measurements', async () => {
     const { element } = await render({
       animal: { ...okapi, lengthMmMin: null, lengthMmMax: null },
       unlocked: true,
@@ -205,8 +213,7 @@ describe('AnimalDetail English UI', () => {
     const fact = Array.from(element.querySelectorAll('.stats-grid .fact')).find(
       (item) => item.querySelector('dt')?.textContent?.trim() === 'Body length',
     );
-    expect(fact?.classList.contains('is-empty')).toBe(true);
-    expect(fact?.querySelector('dd')?.textContent?.trim()).toBe('Not filled in');
+    expect(fact).toBeUndefined();
   });
 
   it('shows the English gallery labels and photo position', async () => {
@@ -245,7 +252,90 @@ describe('AnimalDetail English UI', () => {
       dd.textContent!.trim(),
     );
     expect(values).toContain('Mammal');
-    expect(values).toContain('Wild');
+    expect(values).not.toContain('Wild');
+    expect(element.textContent).not.toContain('Domesticated');
+  });
+
+  it('shows stored Unknown measurements and omits unrecognized IUCN statuses', async () => {
+    const invalidStatus = {
+      ...okapi,
+      lengthMmMin: null,
+      lengthMmMax: null,
+      iucnStatus: 'unknown',
+      unknownFacts: ['length'],
+    } as Animal;
+    const { element, labels, openDetails } = await render({ animal: invalidStatus });
+    openDetails();
+
+    const bodyLength = Array.from(element.querySelectorAll('.fact.stat')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Body length',
+    );
+    expect(bodyLength?.querySelector('dd')?.textContent?.trim()).toBe('Unknown');
+    expect(bodyLength?.classList.contains('is-empty')).toBe(true);
+    expect(
+      Array.from(element.querySelectorAll('.fact')).find(
+        (fact) => fact.querySelector('dt')?.textContent?.trim() === 'IUCN status',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('shows the facts grid when its only measurement is marked Unknown', async () => {
+    const sparse = {
+      ...okapi,
+      lengthMmMin: null,
+      lengthMmMax: null,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      legSpanMmMin: null,
+      legSpanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      iucnStatus: null,
+      habitatTypes: [],
+      unknownFacts: ['weight'],
+    } as Animal;
+    const { element, labels, openDetails } = await render({ animal: sparse });
+    openDetails();
+    expect(labels().filter((label) => measurementLabels.includes(label))).toEqual(['Weight']);
+    expect(element.querySelector('.stats-grid')).not.toBeNull();
+    const weightFact = Array.from(element.querySelectorAll('.fact.stat')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Weight',
+    );
+    expect(weightFact?.querySelector('dd')?.textContent?.trim()).toBe('Unknown');
+  });
+
+  it('hides empty measurements even when the admin details are unlocked', async () => {
+    const sparse = {
+      ...okapi,
+      lengthMmMin: null,
+      lengthMmMax: null,
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      legSpanMmMin: null,
+      legSpanMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      iucnStatus: null,
+      habitatTypes: [],
+      unknownFacts: ['weight'],
+    } as Animal;
+    const { element, labels, openDetails } = await render({ animal: sparse, unlocked: true });
+    openDetails();
+
+    expect(labels().filter((label) => measurementLabels.includes(label))).toEqual(['Weight']);
+    const weightFact = Array.from(element.querySelectorAll('.fact.stat')).find(
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Weight',
+    );
+    expect(weightFact?.querySelector('dd')?.textContent?.trim()).toBe('Unknown');
+    expect(labels()).not.toContain('Shoulder height');
   });
 
   it('renders habitat types in stored order', async () => {
@@ -274,21 +364,11 @@ describe('AnimalDetail English UI', () => {
     expect(facts.map((fact) => fact.querySelector('dt')?.textContent?.trim())).toEqual([
       'Family',
       'Class',
-      'Type',
       'Habitat',
       'Range',
       'Last updated',
     ]);
     expect(facts.at(-1)?.querySelector('dd')?.textContent?.trim()).toBe('October 20, 2026');
-  });
-
-  it('shows domesticated type in English', async () => {
-    const { element, openDetails } = await render({ animal: { ...okapi, isDomesticated: true } });
-    openDetails();
-    const typeFact = Array.from(element.querySelectorAll('.extra .fact')).find(
-      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Type',
-    );
-    expect(typeFact?.querySelector('dd')?.textContent?.trim()).toBe('Domesticated');
   });
 
   it('shows a wingspan fact when present and hides it when absent', async () => {

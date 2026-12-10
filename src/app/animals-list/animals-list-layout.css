@@ -1,0 +1,129 @@
+.list-compact {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.list-entry > .tile-actions {
+  position: static;
+  flex-direction: row;
+  gap: 0.25rem;
+}
+
+.compact-row-content {
+  position: relative;
+  min-width: 0;
+}
+
+.compact-review-status {
+  top: 0.35rem;
+  left: 0.35rem;
+}
+
+.list-pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.list-pagination p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.list-empty,
+.list-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.list-empty p,
+.list-error p {
+  margin: 0;
+}
+
+.list-loading {
+  min-width: 0;
+}
+
+.skeleton-grid {
+  pointer-events: none;
+}
+
+.skeleton-tile {
+  min-height: 18rem;
+  border-radius: var(--radius-lg, var(--radius));
+  background: var(--color-surface-muted);
+}
+
+.list-page.has-compare-tray {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 600px) {
+  .list-toolbar-shell {
+    position: static;
+  }
+
+  .toolbar app-animal-search-box {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .toolbar-controls {
+    justify-content: flex-start;
+  }
+
+  .sort select {
+    width: 9rem;
+  }
+
+  .list-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .skeleton-tile {
+    min-height: 14rem;
+  }
+
+  .list-entry {
+    gap: 0.4rem;
+  }
+
+  .tile-actions {
+    gap: 0.25rem;
+  }
+
+  .list-page.has-compare-tray {
+    padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-tile {
+    transition: none;
+  }
+
+  .list-tile:hover,
+  .list-tile:focus-within {
+    transform: none;
+  }
+}

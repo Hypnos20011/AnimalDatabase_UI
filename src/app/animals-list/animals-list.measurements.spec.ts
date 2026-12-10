@@ -22,7 +22,6 @@ function animal(
     scientificName: null,
     family: null,
     taxonomicClass: 'mammal',
-    isDomesticated: false,
     lengthMmMin,
     lengthMmMax,
     wingspanMmMin: null,
@@ -58,7 +57,7 @@ const animals = [
   animal(1, 'Zero', 0, 0, 0, 0),
   animal(2, 'Below', 99, 99, 999, 999),
   animal(3, 'Boundary', 100, 100, 1000, 1000, { habitatTypes: ['forest'] }),
-  animal(4, 'Above', 101, 101, 1001, 1001, { isDomesticated: true }),
+  animal(4, 'Above', 101, 101, 1001, 1001),
   animal(5, 'Range', 90, 110, 900, 1100, { habitatTypes: ['forest'] }),
   animal(6, 'Min', 100, null, 1000, null),
   animal(7, 'Max', null, 100, null, 1000),
@@ -200,16 +199,15 @@ describe('AnimalsList canonical measurements', () => {
     ).toEqual(['', '', '', '']);
   });
 
-  it('combines measurement filters with wild-only, search and sorting', async () => {
+  it('combines measurement filters with search and sorting', async () => {
     const fixture = await setup();
     const list = fixture.componentInstance;
     const root = fixture.nativeElement as HTMLElement;
 
     setInput(root, 0, '10');
     setInput(root, 2, '1');
-    list.filterType.set('wild');
     list.onSortChange('weight-desc');
-    expect(names(list.sortedAnimals())).toEqual(['Range', 'Boundary', 'Max', 'Min']);
+    expect(names(list.sortedAnimals())).toEqual(['Range', 'Above', 'Boundary', 'Max', 'Min']);
     list.query.set('boundary');
     expect(names(list.sortedAnimals())).toEqual(['Boundary']);
   });

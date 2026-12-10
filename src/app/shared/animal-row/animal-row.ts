@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { RouterLink } from '@angular/router';
 import { Animal } from '../../animal-model/animal.model';
 import { photoSource } from '../photo-source';
+import { photoObjectPosition } from '../photo-focus';
 
 @Component({
   selector: 'app-animal-row',
@@ -22,6 +23,11 @@ export class AnimalRow {
     const animal = this.animal();
     return photoSource(animal.thumbnailUrl, this.fallbackImage() ? null : animal.thumbnail);
   });
+
+  protected imageObjectPosition(): string {
+    const animal = this.animal();
+    return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 22%');
+  }
 
   protected onImageError(): void {
     if (this.imageSource()?.selfHosted) this.fallbackImage.set(true);

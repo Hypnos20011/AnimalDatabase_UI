@@ -14,7 +14,6 @@ const animal = {
   scientificName: 'Loxodonta africana',
   family: 'Elephantidae',
   taxonomicClass: 'mammal',
-  isDomesticated: false,
   lengthMmMin: 15000,
   lengthMmMax: 18000,
   weightGramsMin: 3000000,
@@ -61,14 +60,13 @@ describe('AnimalsList active filter chips', () => {
     fixture.detectChanges();
   }
 
-  it('renders removable class, status, habitat, type and range chips but not a favorites chip', async () => {
+  it('renders removable class, status, habitat and range chips but not a favorites chip', async () => {
     const { fixture, element } = await render();
     const state = TestBed.inject(AnimalListState);
     state.query.set('no matching animal');
     state.selectedClasses.set(new Set(['mammal']));
     state.selectedStatuses.set(new Set(['endangered']));
     state.selectedHabitats.set(new Set(['savanna']));
-    state.filterType.set('wild');
     state.lengthFrom.set(10);
     state.lengthTo.set(20);
     state.weightFrom.set(2);
@@ -80,12 +78,11 @@ describe('AnimalsList active filter chips', () => {
     const chips = Array.from(active.querySelectorAll<HTMLButtonElement>('button:not(.clear)'));
     expect(
       element.querySelector<HTMLButtonElement>('.filter-toggle')?.getAttribute('aria-label'),
-    ).toBe('Filters, 7 active');
+    ).toBe('Filters, 6 active');
     expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
       'Remove filter Mammal',
       'Remove filter Endangered',
       'Remove filter Savanna',
-      'Remove filter Wild only',
       'Remove filter Length',
       'Remove filter Weight',
     ]);
@@ -93,7 +90,6 @@ describe('AnimalsList active filter chips', () => {
       'Mammal ×',
       'Endangered ×',
       'Savanna ×',
-      'Wild only ×',
       'Length 10–20 cm ×',
       'Weight 2–5 kg ×',
     ]);
@@ -103,7 +99,6 @@ describe('AnimalsList active filter chips', () => {
       'Remove filter Mammal',
       'Remove filter Endangered',
       'Remove filter Savanna',
-      'Remove filter Wild only',
       'Remove filter Length',
       'Remove filter Weight',
     ]) {
@@ -114,7 +109,6 @@ describe('AnimalsList active filter chips', () => {
     expect(state.selectedClasses()).toEqual(new Set());
     expect(state.selectedStatuses()).toEqual(new Set());
     expect(state.selectedHabitats()).toEqual(new Set());
-    expect(state.filterType()).toBe('all');
     expect(state.lengthFrom()).toBeNull();
     expect(state.lengthTo()).toBeNull();
     expect(state.weightFrom()).toBeNull();

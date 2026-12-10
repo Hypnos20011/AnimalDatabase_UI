@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { AnimalForm } from './animal-form';
+import { provideFormOptions } from './animal-form-test-support';
 
 function storedAnimal(
   legSpanMmMin: number | null,
@@ -14,7 +15,6 @@ function storedAnimal(
     id: 42,
     commonName: 'Test animal',
     taxonomicClass,
-    isDomesticated: false,
     lengthMmMin: null,
     lengthMmMax: null,
     wingspanMmMin: null,
@@ -42,7 +42,11 @@ async function setup(animal?: Animal) {
   };
   TestBed.configureTestingModule({
     imports: [AnimalForm],
-    providers: [provideRouter([]), { provide: AnimalService, useValue: service }],
+    providers: [
+      provideFormOptions(),
+      provideRouter([]),
+      { provide: AnimalService, useValue: service },
+    ],
   });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture = TestBed.createComponent(AnimalForm);
@@ -51,9 +55,15 @@ async function setup(animal?: Animal) {
   await fixture.whenStable();
   fixture.detectChanges();
   const form = fixture.componentInstance;
-  if (!animal) form.form.controls.commonName.setValue('Test animal');
+  const value = form.form.getRawValue();
+  form.form.patchValue({
+    commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
+    habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
+    habitatTypes: value.habitatTypes?.length ? value.habitatTypes : ['forest'],
+    rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
+  });
   const element = fixture.nativeElement as HTMLElement;
-  const legSpan = () => element.querySelector<HTMLInputElement>('[formControlName="legSpanMax"]');
+  const legSpan = () => element.querySelector<HTMLInputElement>('[aria-label="Leg span maximum"]');
   return { fixture, form, element, legSpan, create, update, service, navigate };
 }
 
@@ -64,12 +74,18 @@ describe('AnimalForm leg span', () => {
     { animalClass: '  InVeRtEbRaTe  ', visible: true },
     { animalClass: 'mammal', visible: false },
     { animalClass: 'bird', visible: false },
-  ])('sets visibility for class $animalClass', async ({ animalClass, visible }) => {
+  ])('offers the fact only for eligible class $animalClass', async ({ animalClass, visible }) => {
     const { fixture, form, legSpan } = await setup();
     form.form.controls.taxonomicClass.setValue(animalClass);
     fixture.detectChanges();
 
-    expect(!!legSpan()).toBe(visible);
+    expect(form.addableFacts().includes('legSpan')).toBe(visible);
+    expect(legSpan()).toBeNull();
+    if (visible) {
+      form.addMeasurement('legSpan');
+      fixture.detectChanges();
+      expect(legSpan()).not.toBeNull();
+    }
   });
 
   it('keeps an existing value visible on a non-invertebrate animal', async () => {
@@ -82,6 +98,9 @@ describe('AnimalForm leg span', () => {
     expect(legSpan()).not.toBeNull();
     expect(form.form.controls.legSpanMin.value).toBe(0);
     form.form.patchValue({ legSpanMin: null, legSpanMax: null });
+    fixture.detectChanges();
+    expect(legSpan()).not.toBeNull();
+    form.removeMeasurement('legSpan');
     fixture.detectChanges();
     expect(legSpan()).toBeNull();
   });
@@ -111,7 +130,7 @@ describe('AnimalForm leg span', () => {
     const { fixture, form, element, create } = await setup();
     form.form.patchValue({ taxonomicClass: 'invertebrate', legSpanMin: 30, legSpanMax: 50 });
     fixture.detectChanges();
-    const select = element.querySelector<HTMLSelectElement>('[formControlName="legSpanUnit"]')!;
+    const select = element.querySelector<HTMLSelectElement>('[aria-label="Leg span unit"]')!;
 
     select.value = 'm';
     select.dispatchEvent(new Event('change'));

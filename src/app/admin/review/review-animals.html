@@ -25,6 +25,7 @@
                 sizes="64px"
                 [attr.width]="source.width"
                 [attr.height]="source.height"
+                [style.object-position]="thumbnailPosition(animal)"
                 alt=""
                 loading="lazy"
                 decoding="async"
@@ -36,6 +37,9 @@
             <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
             @if (row.metadata) {
               <p>{{ row.metadata }}</p>
+            }
+            @if (!animal.rangeAreas?.length) {
+              <p class="hint">No game range yet.</p>
             }
             <p>Submitted by {{ animal.submittedBy }} · {{ animal.createdAt | date }}</p>
             <a [routerLink]="['/animals', animal.id, 'edit']">Edit</a>
