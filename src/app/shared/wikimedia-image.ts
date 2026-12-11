@@ -1,5 +1,7 @@
 const THUMB_URL =
   /^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/[^/]+\/thumb\/[^?#]+\/)(\d+)px-([^/?#]+)$/;
+const ENLARGED_THUMB_URL =
+  /^(https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/[^/]+\/thumb\/[^?#]+\/)(\d+)px-([^/?#]+)([?#].*)?$/i;
 
 const ORIGINAL_URL =
   /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+\/)([0-9a-f]\/[0-9a-f]{2}\/)([^/?#]+\.(?:jpe?g|png))$/i;
@@ -32,6 +34,18 @@ export function wikimediaSrcset(url: string | null | undefined): string | null {
     return null;
   }
   return widths.map((w) => `${base}${w}px-${file} ${w}w`).join(', ');
+}
+
+export function wikimediaEnlargedUrl(url: string, originalWidth?: number | null): string {
+  const match = ENLARGED_THUMB_URL.exec(url);
+  if (
+    !match ||
+    Number(match[2]) >= 1280 ||
+    (typeof originalWidth === 'number' && originalWidth <= 1280)
+  ) {
+    return url;
+  }
+  return `${match[1]}1280px-${match[3]}${match[4] ?? ''}`;
 }
 
 export function sameName(

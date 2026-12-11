@@ -34,7 +34,7 @@ import { LEGSPAN_CLASSES } from '../animal-form/animal-plausibility';
 import { CompareService } from '../compare/compare.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
-import { ImageLightbox } from './image-lightbox/image-lightbox';
+import { ImageLightbox } from '../shared/image-lightbox/image-lightbox';
 import { SimilarAnimals } from './similar-animals/similar-animals';
 import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 import { ImageCredit } from '../shared/image-credit/image-credit';

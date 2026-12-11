@@ -109,6 +109,29 @@
               }
             </span>
           </label>
+          <button
+            type="button"
+            class="photo-enlarge-button"
+            aria-haspopup="dialog"
+            [attr.aria-label]="'Enlarge ' + candidateTitle(candidate)"
+            (pointerdown)="$event.stopPropagation()"
+            (click)="enlargeCandidate(candidate, $event)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="10.8" cy="10.8" r="6.3" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </button>
           <div class="commons-photo-card__links">
             @if (candidate.sourcePageUrl) {
               <a [href]="candidate.sourcePageUrl" target="_blank" rel="noopener noreferrer">

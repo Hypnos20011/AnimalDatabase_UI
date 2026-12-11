@@ -80,170 +80,177 @@
   <form [formGroup]="form" (ngSubmit)="submit()">
     <fieldset class="form-section general-facts">
       <legend>General facts</legend>
-    <label>
-      Common name *
-      <input
-        id="animal-common-name"
-        type="text"
-        formControlName="commonName"
-        [attr.aria-invalid]="isFieldInvalid('commonName') ? 'true' : null"
-        [attr.aria-describedby]="isFieldInvalid('commonName') ? 'common-name-error' : null"
-      />
-    </label>
-    @if (isFieldInvalid('commonName')) {
-      <p id="common-name-error" class="field-error" role="alert">Common name is required.</p>
-    }
-    @if (duplicates().length > 0) {
-      <div class="duplicate-warning">
-        Already in the database:
-        @for (animal of duplicates(); track animal.id) {
-          <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
-          @if (animal.scientificName) {
-            <span class="scientific">({{ animal.scientificName }})</span>
-          }
-        }
-      </div>
-    }
-
-    <label>
-      Scientific name
-      <input type="text" formControlName="scientificName" />
-    </label>
-
-    <label>
-      Family
-      <input type="text" formControlName="family" />
-    </label>
-
-    <label>
-      Class
-      <select formControlName="taxonomicClass">
-        <option value="">Unknown</option>
-        @for (cls of classes; track cls) {
-          <option [value]="cls">{{ displayLabel('class', cls) }}</option>
-        }
-      </select>
-    </label>
-    @if (plausibilityHint('classMissing'); as hint) {
-      <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
-    }
-
-    <section class="animal-facts" aria-labelledby="animal-facts-title">
-      <h3 id="animal-facts-title">Measurements</h3>
-      @for (kind of measurementRows(); track kind) {
-        @let fields = measurementFields(kind);
-        <div class="range fact-row" [attr.data-measurement]="kind">
-          <div class="fact-row-heading">
-            <strong>{{ measurementLabels[kind] }}</strong>
-            <label class="checkbox unknown-fact">
-              <input
-                type="checkbox"
-                [checked]="isUnknownFact(kind)"
-                (change)="setMeasurementUnknown(kind, $any($event.target).checked)"
-              />
-              Unknown
-            </label>
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm remove-fact"
-              [attr.aria-label]="'Remove ' + measurementLabels[kind]"
-              (click)="removeMeasurement(kind)"
-            >
-              ×
-            </button>
-          </div>
-          <div class="fact-measurements">
-            <input
-              type="text"
-              inputmode="decimal"
-              placeholder="min"
-              [attr.aria-label]="measurementLabels[kind] + ' minimum'"
-              [attr.aria-invalid]="isFieldInvalid(fields.min) || rangeReversed(fields.min) ? 'true' : null"
-              [attr.data-control-name]="fields.min"
-              [formControlName]="fields.min"
-              (input)="setMeasurementInput($event, fields.min)"
-              (blur)="normalizeMeasurementInput(fields.min)"
-            />
-            <input
-              type="text"
-              inputmode="decimal"
-              placeholder="max"
-              [attr.aria-label]="measurementLabels[kind] + ' maximum'"
-              [attr.aria-invalid]="isFieldInvalid(fields.max) ? 'true' : null"
-              [attr.data-control-name]="fields.max"
-              [formControlName]="fields.max"
-              (input)="setMeasurementInput($event, fields.max)"
-              (blur)="normalizeMeasurementInput(fields.max)"
-            />
-            <select
-              [attr.aria-label]="measurementLabels[kind] + ' unit'"
-              [attr.data-control-name]="fields.unit"
-              [formControlName]="fields.unit"
-              (change)="changeUnit(kind)"
-            >
-              @for (unit of measurementUnitOptions(kind); track unit) {
-                <option [value]="unit">{{ measurementUnitLabel(unit) }}</option>
-              }
-            </select>
-          </div>
-          @if (rangeInvalid(fields.min, fields.max) || rangeReversed(fields.min)) {
-            <p class="field-error" role="alert">{{ rangeErrorText(fields.min, fields.max) }}</p>
+      <label>
+        Common name *
+        <input
+          id="animal-common-name"
+          type="text"
+          formControlName="commonName"
+          [attr.aria-invalid]="isFieldInvalid('commonName') ? 'true' : null"
+          [attr.aria-describedby]="isFieldInvalid('commonName') ? 'common-name-error' : null"
+        />
+      </label>
+      @if (isFieldInvalid('commonName')) {
+        <p id="common-name-error" class="field-error" role="alert">Common name is required.</p>
+      }
+      @if (duplicates().length > 0) {
+        <div class="duplicate-warning">
+          Already in the database:
+          @for (animal of duplicates(); track animal.id) {
+            <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
+            @if (animal.scientificName) {
+              <span class="scientific">({{ animal.scientificName }})</span>
+            }
           }
         </div>
       }
-      @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
+
+      <label>
+        Scientific name
+        <input type="text" formControlName="scientificName" />
+      </label>
+
+      <label>
+        Family
+        <input type="text" formControlName="family" />
+      </label>
+
+      <label>
+        Class
+        <select formControlName="taxonomicClass">
+          <option value="">Unknown</option>
+          @for (cls of classes; track cls) {
+            <option [value]="cls">{{ displayLabel('class', cls) }}</option>
+          }
+        </select>
+      </label>
+      @if (plausibilityHint('classMissing'); as hint) {
         <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
       }
-      @if (addableFacts().length > 0) {
-        <button
-          type="button"
-          class="btn btn-secondary add-fact-button"
-          aria-controls="add-fact-menu"
-          [attr.aria-expanded]="addFactMenuOpen()"
-          (click)="addFactMenuOpen.update((open) => !open)"
-        >
-          + Add a fact
-        </button>
-        @if (addFactMenuOpen()) {
-          <div id="add-fact-menu" class="add-fact-menu" role="group" aria-label="Add an animal fact">
-            @for (kind of addableFacts(); track kind) {
-              <button type="button" class="btn btn-secondary" (click)="addMeasurement(kind)">
-                {{ measurementLabels[kind] }}
+
+      <section class="animal-facts" aria-labelledby="animal-facts-title">
+        <h3 id="animal-facts-title">Measurements</h3>
+        @for (kind of measurementRows(); track kind) {
+          @let fields = measurementFields(kind);
+          <div class="range fact-row" [attr.data-measurement]="kind">
+            <div class="fact-row-heading">
+              <strong>{{ measurementLabels[kind] }}</strong>
+              <label class="checkbox unknown-fact">
+                <input
+                  type="checkbox"
+                  [checked]="isUnknownFact(kind)"
+                  (change)="setMeasurementUnknown(kind, $any($event.target).checked)"
+                />
+                Unknown
+              </label>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm remove-fact"
+                [attr.aria-label]="'Remove ' + measurementLabels[kind]"
+                (click)="removeMeasurement(kind)"
+              >
+                ×
               </button>
+            </div>
+            <div class="fact-measurements">
+              <input
+                type="text"
+                inputmode="decimal"
+                placeholder="min"
+                [attr.aria-label]="measurementLabels[kind] + ' minimum'"
+                [attr.aria-invalid]="
+                  isFieldInvalid(fields.min) || rangeReversed(fields.min) ? 'true' : null
+                "
+                [attr.data-control-name]="fields.min"
+                [formControlName]="fields.min"
+                (input)="setMeasurementInput($event, fields.min)"
+                (blur)="normalizeMeasurementInput(fields.min)"
+              />
+              <input
+                type="text"
+                inputmode="decimal"
+                placeholder="max"
+                [attr.aria-label]="measurementLabels[kind] + ' maximum'"
+                [attr.aria-invalid]="isFieldInvalid(fields.max) ? 'true' : null"
+                [attr.data-control-name]="fields.max"
+                [formControlName]="fields.max"
+                (input)="setMeasurementInput($event, fields.max)"
+                (blur)="normalizeMeasurementInput(fields.max)"
+              />
+              <select
+                [attr.aria-label]="measurementLabels[kind] + ' unit'"
+                [attr.data-control-name]="fields.unit"
+                [formControlName]="fields.unit"
+                (change)="changeUnit(kind)"
+              >
+                @for (unit of measurementUnitOptions(kind); track unit) {
+                  <option [value]="unit">{{ measurementUnitLabel(unit) }}</option>
+                }
+              </select>
+            </div>
+            @if (rangeInvalid(fields.min, fields.max) || rangeReversed(fields.min)) {
+              <p class="field-error" role="alert">{{ rangeErrorText(fields.min, fields.max) }}</p>
             }
           </div>
         }
-      }
-    </section>
-
-    <label>
-      IUCN status
-      <select formControlName="iucnStatus">
-        <option value="">Not set</option>
-        @for (status of statuses; track status) {
-          <option [value]="status">{{ displayLabel('iucn', status) }}</option>
+        @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
+          <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
         }
-      </select>
-      @if (iucnStatusSourceHint(); as hint) {
-        <p class="hint">{{ hint }}</p>
-      }
-    </label>
+        @if (addableFacts().length > 0) {
+          <button
+            type="button"
+            class="btn btn-secondary add-fact-button"
+            aria-controls="add-fact-menu"
+            [attr.aria-expanded]="addFactMenuOpen()"
+            (click)="addFactMenuOpen.update((open) => !open)"
+          >
+            + Add a fact
+          </button>
+          @if (addFactMenuOpen()) {
+            <div
+              id="add-fact-menu"
+              class="add-fact-menu"
+              role="group"
+              aria-label="Add an animal fact"
+            >
+              @for (kind of addableFacts(); track kind) {
+                <button type="button" class="btn btn-secondary" (click)="addMeasurement(kind)">
+                  {{ measurementLabels[kind] }}
+                </button>
+              }
+            </div>
+          }
+        }
+      </section>
 
-    <label for="iucn-taxon-id">
-      IUCN taxon ID
-      <input
-        id="iucn-taxon-id"
-        type="text"
-        inputmode="numeric"
-        formControlName="iucnTaxonId"
-        [attr.aria-invalid]="isFieldInvalid('iucnTaxonId') ? 'true' : null"
-        [attr.aria-describedby]="isFieldInvalid('iucnTaxonId') ? 'iucn-taxon-id-error' : null"
-        (input)="setTaxonIdInput($event)"
-      />
-    </label>
-    @if (form.controls.iucnTaxonId.touched && form.controls.iucnTaxonId.invalid) {
-      <p id="iucn-taxon-id-error" class="field-error">Enter a whole number greater than 0.</p>
-    }
+      <label>
+        IUCN status
+        <select formControlName="iucnStatus">
+          <option value="">Not set</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ displayLabel('iucn', status) }}</option>
+          }
+        </select>
+        @if (iucnStatusSourceHint(); as hint) {
+          <p class="hint">{{ hint }}</p>
+        }
+      </label>
+
+      <label for="iucn-taxon-id">
+        IUCN taxon ID
+        <input
+          id="iucn-taxon-id"
+          type="text"
+          inputmode="numeric"
+          formControlName="iucnTaxonId"
+          [attr.aria-invalid]="isFieldInvalid('iucnTaxonId') ? 'true' : null"
+          [attr.aria-describedby]="isFieldInvalid('iucnTaxonId') ? 'iucn-taxon-id-error' : null"
+          (input)="setTaxonIdInput($event)"
+        />
+      </label>
+      @if (form.controls.iucnTaxonId.touched && form.controls.iucnTaxonId.invalid) {
+        <p id="iucn-taxon-id-error" class="field-error">Enter a whole number greater than 0.</p>
+      }
     </fieldset>
 
     @if (isAdmin()) {
@@ -258,18 +265,24 @@
           class="range-area-picker"
           tabindex="-1"
           [attr.aria-invalid]="rangeAreasRequiredError() ? 'true' : null"
-          [attr.aria-describedby]="rangeAreasRequiredError() ? 'game-range-hint game-range-error' : 'game-range-hint'"
+          [attr.aria-describedby]="
+            rangeAreasRequiredError() ? 'game-range-hint game-range-error' : 'game-range-hint'
+          "
         >
           <legend>Range areas{{ isGameRangeRequired() ? ' *' : '' }}</legend>
           <p id="game-range-hint" class="hint">
-            Choose one or more continents or oceans, or Worldwide. Up to {{ rangeAreaLimit() }} areas.
+            Choose one or more continents or oceans, or Worldwide. Up to
+            {{ rangeAreaLimit() }} areas.
           </p>
           @for (group of rangeAreaGroups(); track group.label) {
             <fieldset class="range-area-group">
               <legend>{{ group.label }}</legend>
               <div class="range-area-options">
                 @for (area of group.areas; track area.id) {
-                  <label class="habitat-type-option" [class.is-selected]="isRangeAreaSelected(area.id)">
+                  <label
+                    class="habitat-type-option"
+                    [class.is-selected]="isRangeAreaSelected(area.id)"
+                  >
                     <input
                       type="checkbox"
                       [checked]="isRangeAreaSelected(area.id)"
@@ -383,7 +396,11 @@
         class="habitat-types"
         tabindex="-1"
         [attr.aria-invalid]="isFieldInvalid('habitatTypes') ? 'true' : null"
-        [attr.aria-describedby]="isFieldInvalid('habitatTypes') ? 'habitat-types-hint habitat-types-error' : 'habitat-types-hint'"
+        [attr.aria-describedby]="
+          isFieldInvalid('habitatTypes')
+            ? 'habitat-types-hint habitat-types-error'
+            : 'habitat-types-hint'
+        "
       >
         <legend>Habitat types</legend>
         <div class="habitat-type-options">
@@ -451,8 +468,8 @@
         Paste a Wikimedia Commons or Wikipedia file link, or an Openverse image link.
       </p>
       <p class="hint">
-        The first picture is the main photo on the animal's page. Drag, use the buttons or press Make
-        main photo to change the order.
+        The first picture is the main photo on the animal's page. Drag, use the buttons or press
+        Make main photo to change the order.
       </p>
       <p class="hint">Click the animal's head or main part to keep it in view on cards.</p>
       @for (row of imageRows.controls; track imageRowKey(row); let i = $index) {
@@ -543,45 +560,79 @@
               </p>
             }
           }
-          <div
-            class="preview-frame"
-            role="group"
-            [attr.tabindex]="url ? 0 : null"
-            [attr.aria-label]="'Photo ' + (i + 1) + ' preview. Click to set focus, or use arrow keys to move it. Hold Shift to move by one percent.'"
-            [attr.aria-describedby]="'photo-focus-hint-' + i + (photoFocusError(i) || imageFocusPairInvalid(row) ? ' photo-focus-error-' + i : '')"
-            [attr.aria-invalid]="photoFocusError(i) || imageFocusPairInvalid(row) ? 'true' : null"
-            (click)="setPhotoFocus(i, $event)"
-            (keydown)="movePhotoFocus(i, $event)"
-            (focusout)="onPhotoFocusBlur(i)"
-          >
-            @if (!url) {
-              <p class="preview-hint">
-                No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.
-              </p>
-            } @else if (!canPreviewImage('images.' + i + '.url')) {
-              <p class="field-error">That doesn't look like an image link.</p>
-            } @else if (previewFailed(url)) {
-              <p class="field-error">
-                No picture found at this link. Right-click the photo itself and copy its image
-                address.
-              </p>
-            } @else {
-              <img
-                class="preview"
-                draggable="false"
-                [src]="url"
-                alt="Image"
-                decoding="async"
-                (error)="markPreviewFailed(url)"
-              />
-            }
-            @if (hasFocusPoint(row)) {
-              <span
-                class="focus-marker"
-                [style.left.%]="focusMarkerLeft(i)"
-                [style.top.%]="focusMarkerTop(i)"
-                aria-hidden="true"
-              ></span>
+          <div class="preview-container">
+            <div
+              class="preview-frame"
+              role="group"
+              [attr.tabindex]="url ? 0 : null"
+              [attr.aria-label]="
+                'Photo ' +
+                (i + 1) +
+                ' preview. Click to set focus, or use arrow keys to move it. Hold Shift to move by one percent.'
+              "
+              [attr.aria-describedby]="
+                'photo-focus-hint-' +
+                i +
+                (photoFocusError(i) || imageFocusPairInvalid(row) ? ' photo-focus-error-' + i : '')
+              "
+              [attr.aria-invalid]="photoFocusError(i) || imageFocusPairInvalid(row) ? 'true' : null"
+              (click)="setPhotoFocus(i, $event)"
+              (keydown)="movePhotoFocus(i, $event)"
+              (focusout)="onPhotoFocusBlur(i)"
+            >
+              @if (!url) {
+                <p class="preview-hint">
+                  No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.
+                </p>
+              } @else if (!canPreviewImage('images.' + i + '.url')) {
+                <p class="field-error">That doesn't look like an image link.</p>
+              } @else if (previewFailed(url)) {
+                <p class="field-error">
+                  No picture found at this link. Right-click the photo itself and copy its image
+                  address.
+                </p>
+              } @else {
+                <img
+                  class="preview"
+                  draggable="false"
+                  [src]="url"
+                  alt="Image"
+                  decoding="async"
+                  (error)="markPreviewFailed(url)"
+                />
+              }
+              @if (hasFocusPoint(row)) {
+                <span
+                  class="focus-marker"
+                  [style.left.%]="focusMarkerLeft(i)"
+                  [style.top.%]="focusMarkerTop(i)"
+                  aria-hidden="true"
+                ></span>
+              }
+            </div>
+            @if (url && canPreviewImage('images.' + i + '.url') && !previewFailed(url)) {
+              <button
+                type="button"
+                class="photo-enlarge-button"
+                aria-haspopup="dialog"
+                [attr.aria-label]="'Enlarge photo ' + (i + 1)"
+                (click)="openPhotoRowLightbox(i, $event)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <circle cx="10.8" cy="10.8" r="6.3" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              </button>
             }
           </div>
           @if (imageSizeWarning(i); as sizeWarning) {
@@ -608,7 +659,10 @@
                 <p>
                   Licence: <strong>{{ lookup.licenseName }}</strong>
                   @if (lookup.licenseUrl) {
-                    · <a [href]="lookup.licenseUrl" target="_blank" rel="noopener noreferrer">Licence details</a>
+                    ·
+                    <a [href]="lookup.licenseUrl" target="_blank" rel="noopener noreferrer"
+                      >Licence details</a
+                    >
                   }
                 </p>
               } @else {
@@ -618,7 +672,11 @@
                 <p>Credit: {{ lookup.attribution }}</p>
               }
               @if (lookup.sourcePageUrl) {
-                <p><a [href]="lookup.sourcePageUrl" target="_blank" rel="noopener noreferrer">Photo source</a></p>
+                <p>
+                  <a [href]="lookup.sourcePageUrl" target="_blank" rel="noopener noreferrer"
+                    >Photo source</a
+                  >
+                </p>
               }
             </div>
           } @else if (isNewPhoto(row)) {
@@ -647,8 +705,16 @@
                   max="100"
                   step="1"
                   formControlName="focusX"
-                  [attr.aria-invalid]="imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX') ? 'true' : null"
-                  [attr.aria-describedby]="imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX') ? 'photo-focus-error-' + i : 'photo-focus-hint-' + i"
+                  [attr.aria-invalid]="
+                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX')
+                      ? 'true'
+                      : null
+                  "
+                  [attr.aria-describedby]="
+                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX')
+                      ? 'photo-focus-error-' + i
+                      : 'photo-focus-hint-' + i
+                  "
                   (input)="onPhotoFocusInput(i)"
                 />
               </label>
@@ -660,8 +726,16 @@
                   max="100"
                   step="1"
                   formControlName="focusY"
-                  [attr.aria-invalid]="imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY') ? 'true' : null"
-                  [attr.aria-describedby]="imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY') ? 'photo-focus-error-' + i : 'photo-focus-hint-' + i"
+                  [attr.aria-invalid]="
+                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY')
+                      ? 'true'
+                      : null
+                  "
+                  [attr.aria-describedby]="
+                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY')
+                      ? 'photo-focus-error-' + i
+                      : 'photo-focus-hint-' + i
+                  "
                   (input)="onPhotoFocusInput(i)"
                 />
               </label>
@@ -676,7 +750,9 @@
             <p [id]="'photo-focus-error-' + i" class="field-error" role="alert">
               @if (imageFocusPairInvalid(row)) {
                 Enter both valid focus coordinates, or clear both.
-              } @else if (isImageControlInvalid(row, 'focusX') || isImageControlInvalid(row, 'focusY')) {
+              } @else if (
+                isImageControlInvalid(row, 'focusX') || isImageControlInvalid(row, 'focusY')
+              ) {
                 Focus coordinates must be whole numbers from 0 to 100.
               } @else {
                 Tap the photo to set its focus point.
@@ -774,6 +850,7 @@
             [existingKeys]="currentPhotoKeys()"
             [isOpen]="commonsPhotoPickerOpen()"
             (candidatesChosen)="addCommonsPhotos($event)"
+            (enlargeRequested)="openCommonsCandidateLightbox($event.candidate, $event.opener)"
             (escapePressed)="closeCommonsPhotoPicker()"
           />
         }
@@ -836,4 +913,11 @@
       >
     </div>
   </form>
+  <app-image-lightbox
+    #formImageLightbox
+    [image]="formLightboxImage()"
+    [animalName]="form.controls.commonName.value ?? ''"
+    [imageCount]="1"
+    (imageError)="closeFormImageLightbox()"
+  />
 }

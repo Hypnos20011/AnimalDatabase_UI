@@ -138,6 +138,12 @@ form > .field-error {
   display: flex;
 }
 
+.preview-container {
+  position: relative;
+  align-self: flex-start;
+  width: min(100%, 280px);
+}
+
 .preview-frame {
   position: relative;
   display: block;

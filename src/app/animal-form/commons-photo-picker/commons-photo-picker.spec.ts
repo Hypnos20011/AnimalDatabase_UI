@@ -204,7 +204,7 @@ describe('CommonsPhotoPicker', () => {
     expect(checkbox(fixture, 1).disabled).toBe(true);
 
     const loadMore = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      'button:not([disabled])',
+      'button[aria-label="Load more photos"]',
     );
     loadMore?.click();
     fixture.detectChanges();
@@ -310,12 +310,16 @@ describe('CommonsPhotoPicker', () => {
     );
     checkbox(fixture, 0).click();
     fixture.detectChanges();
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button')?.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button[aria-label="Load more photos"]')
+      ?.click();
     fixture.detectChanges();
 
     expect(component.selectedCount()).toBe(1);
     expect(fixture.nativeElement.textContent).toContain('Try again');
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button')?.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.commons-photo-picker__error button')
+      ?.click();
     fixture.detectChanges();
 
     expect(getCandidates).toHaveBeenLastCalledWith('Aptenodytes forsteri', 'next-page', null);

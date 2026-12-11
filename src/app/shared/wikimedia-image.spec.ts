@@ -1,4 +1,4 @@
-import { sameName, wikimediaSrcset } from './wikimedia-image';
+import { sameName, wikimediaEnlargedUrl, wikimediaSrcset } from './wikimedia-image';
 
 const base = 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/';
 
@@ -69,6 +69,51 @@ describe('wikimediaSrcset', () => {
     ).toBeNull();
     expect(wikimediaSrcset(`${base}250px-Axolotl_ganz.jpg`)).toBeNull();
     expect(wikimediaSrcset(null)).toBeNull();
+  });
+});
+
+describe('wikimediaEnlargedUrl', () => {
+  const thumbnail =
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/500px-Axolotl_ganz.jpg';
+
+  it('keeps an original Wikimedia URL unchanged', () => {
+    const original = 'https://upload.wikimedia.org/wikipedia/commons/0/00/Axolotl_ganz.jpg';
+    expect(wikimediaEnlargedUrl(original)).toBe(original);
+  });
+
+  it('upgrades a small Wikimedia thumbnail to 1280px', () => {
+    expect(wikimediaEnlargedUrl(thumbnail)).toBe(
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/1280px-Axolotl_ganz.jpg',
+    );
+  });
+
+  it('keeps a 1280px thumbnail unchanged', () => {
+    const large = thumbnail.replace('500px-', '1280px-');
+    expect(wikimediaEnlargedUrl(large)).toBe(large);
+  });
+
+  it('keeps a known original that is no wider than 1280px unchanged', () => {
+    expect(wikimediaEnlargedUrl(thumbnail, 1200)).toBe(thumbnail);
+  });
+
+  it('uses the 1280px thumbnail when the known original is wider', () => {
+    expect(wikimediaEnlargedUrl(thumbnail, 1600)).toContain('/1280px-Axolotl_ganz.jpg');
+  });
+
+  it.each(['upload', 'thumb'] as const)('handles the %s.wikimedia.org host', (host) => {
+    const url = thumbnail.replace('upload.wikimedia.org', `${host}.wikimedia.org`);
+    expect(wikimediaEnlargedUrl(url)).toContain('/1280px-Axolotl_ganz.jpg');
+  });
+
+  it('keeps non-Wikimedia URLs unchanged', () => {
+    const url = 'https://photos.example.com/animal.jpg';
+    expect(wikimediaEnlargedUrl(url)).toBe(url);
+  });
+
+  it('preserves query strings and fragments when upgrading a thumbnail', () => {
+    expect(wikimediaEnlargedUrl(`${thumbnail}?download=1#photo`)).toBe(
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/1280px-Axolotl_ganz.jpg?download=1#photo',
+    );
   });
 });
 
