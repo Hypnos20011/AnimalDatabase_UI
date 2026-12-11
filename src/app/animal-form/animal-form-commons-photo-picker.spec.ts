@@ -506,7 +506,10 @@ describe('AnimalForm photo lightbox', () => {
     }
   });
 
-  async function showPicker(fixture: ComponentFixture<AnimalForm>, form: AnimalForm): Promise<void> {
+  async function showPicker(
+    fixture: ComponentFixture<AnimalForm>,
+    form: AnimalForm,
+  ): Promise<void> {
     form.form.controls.scientificName.setValue('Aptenodytes forsteri');
     fixture.detectChanges();
     findButton(fixture, 'Find photos on Commons')?.click();
@@ -527,10 +530,7 @@ describe('AnimalForm photo lightbox', () => {
     return (fixture.nativeElement as HTMLElement).querySelector('app-image-lightbox dialog')!;
   }
 
-  function setPhotoRow(
-    form: AnimalForm,
-    url = commonsPhoto.thumbnailUrl!,
-  ): FormGroup {
+  function setPhotoRow(form: AnimalForm, url = commonsPhoto.thumbnailUrl!): FormGroup {
     const row = form.imageRows.at(0) as FormGroup;
     row.patchValue({ url, focusX: 34, focusY: 71 });
     return row;
@@ -588,7 +588,9 @@ describe('AnimalForm photo lightbox', () => {
     const { fixture, form } = setup('tester');
     form.form.controls.commonName.setValue('Test animal');
     await showPicker(fixture, form);
-    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const picker = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-commons-photo-picker',
+    )!;
     const checkbox = picker.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     const opener = picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!;
 
@@ -622,7 +624,9 @@ describe('AnimalForm photo lightbox', () => {
     const { fixture, form, getCandidates } = setup('tester');
     getCandidates.mockReturnValue(of(candidatesPage([candidate])));
     await showPicker(fixture, form);
-    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const picker = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-commons-photo-picker',
+    )!;
     const dialog = await openDialog(
       fixture,
       picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!,
@@ -637,7 +641,9 @@ describe('AnimalForm photo lightbox', () => {
     const { fixture, form, getCandidates } = setup('tester', 1, '42', [savedImage]);
     getCandidates.mockReturnValue(of(candidatesPage([commonsPhoto, anotherCommonsPhoto])));
     await showPicker(fixture, form);
-    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const picker = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-commons-photo-picker',
+    )!;
     const checkboxes = picker.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
     const buttons = picker.querySelectorAll<HTMLButtonElement>('.photo-enlarge-button');
     expect(checkboxes[0]?.disabled).toBe(true);
@@ -657,7 +663,9 @@ describe('AnimalForm photo lightbox', () => {
   it('closes on Escape without closing the picker or changing selection', async () => {
     const { fixture, form } = setup('tester');
     await showPicker(fixture, form);
-    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const picker = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-commons-photo-picker',
+    )!;
     const checkbox = picker.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     checkbox.click();
     fixture.detectChanges();
@@ -676,7 +684,9 @@ describe('AnimalForm photo lightbox', () => {
   it('closes from the close button and backdrop and restores focus', async () => {
     const { fixture, form } = setup('tester');
     await showPicker(fixture, form);
-    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const picker = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-commons-photo-picker',
+    )!;
     const opener = picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!;
     const closeButtonDialog = await openDialog(fixture, opener);
     closeButtonDialog.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
@@ -694,7 +704,9 @@ describe('AnimalForm photo lightbox', () => {
   it('closes cleanly when the enlarged image fails to load', async () => {
     const { fixture, form } = setup('tester');
     await showPicker(fixture, form);
-    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const picker = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-commons-photo-picker',
+    )!;
     const dialog = await openDialog(
       fixture,
       picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!,
@@ -728,8 +740,8 @@ describe('AnimalForm photo lightbox', () => {
     expect(dialog.textContent).toContain('Row photographer');
     expect(dialog.textContent).not.toContain('Lookup photographer');
     expect(dialog.textContent).toContain('CC BY-SA 4.0');
-    expect(dialog.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toContain(
-      '1280px-Penguinu.jpg',
-    );
+    expect(
+      dialog.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src'),
+    ).toContain('1280px-Penguinu.jpg');
   });
 });

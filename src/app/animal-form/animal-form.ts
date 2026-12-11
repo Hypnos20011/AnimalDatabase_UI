@@ -45,10 +45,7 @@ import { displayLabel } from '../shared/display-labels';
 import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
 import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
-import {
-  ImageLightbox,
-  type ImageLightboxImage,
-} from '../shared/image-lightbox/image-lightbox';
+import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
 import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import { CommonsPhotoPicker } from './commons-photo-picker/commons-photo-picker';
