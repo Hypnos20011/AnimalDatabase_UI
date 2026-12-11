@@ -4,6 +4,10 @@ import { Observable } from 'rxjs';
 import { Animal, IucnCitation, NewAnimal } from '../animal-model/animal.model';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
+import type {
+  AiTextDraft,
+  AiTextDraftRequest,
+} from '../animal-model/ai-text-draft.model';
 import { environment } from '../../environments/environment';
 
 export interface ImageCreditLookup {
@@ -73,6 +77,10 @@ export class AnimalService {
     return this.http.get<WikipediaImport>(`${environment.apiUrl}/wikipedia/import`, {
       params: { q: query },
     });
+  }
+
+  draftTexts(request: AiTextDraftRequest): Observable<AiTextDraft> {
+    return this.http.post<AiTextDraft>(`${environment.apiUrl}/ai/text-draft`, request);
   }
 
   lookupImagesCredit(url: string): Observable<ImageCreditLookup> {

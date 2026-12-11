@@ -248,6 +248,28 @@ form > .field-error {
   font-style: italic;
 }
 
+.ai-draft-spinner {
+  display: inline-block;
+  width: 0.9rem;
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ai-draft-spin 0.8s linear infinite;
+}
+
+@keyframes ai-draft-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-draft-spinner {
+    animation: none;
+  }
+}
+
 @media (min-width: 720px) {
   form {
     grid-template-columns: 1fr 1fr;
@@ -255,6 +277,7 @@ form > .field-error {
 
   form > .field-error,
   .duplicate-warning,
+  .ai-draft-panel,
   label:has(textarea),
   .images,
   .actions {
