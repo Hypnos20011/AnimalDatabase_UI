@@ -5,6 +5,16 @@ export interface ProfileParts {
 
 export const SNIPPET_LENGTH = 220;
 
+export function composeProfile(
+  profile: string | null | undefined,
+  funFact: string | null | undefined,
+): string {
+  const text = profile?.trim() ?? '';
+  const fact = funFact?.trim() ?? '';
+  if (!fact) return text;
+  return text ? `${text}\n\nFun fact: ${fact}` : `Fun fact: ${fact}`;
+}
+
 export function preserveFunFactMarker(
   source: string | null | undefined,
   translated: string | null | undefined,

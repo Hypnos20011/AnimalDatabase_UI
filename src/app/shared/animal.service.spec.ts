@@ -65,6 +65,16 @@ describe('AnimalService', () => {
     req.flush([]);
   });
 
+  it('posts AI text draft fields without query parameters', () => {
+    const body = { commonName: 'Shoebill', taxonomicClass: 'bird' };
+    service.draftTexts(body).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/ai/text-draft`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush({});
+  });
+
   it('posts an approval and handles an empty response', () => {
     let response: void | undefined;
     service.approve(7).subscribe((value) => (response = value));

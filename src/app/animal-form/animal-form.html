@@ -49,16 +49,22 @@
         placeholder="Animal name, e.g. Shoebill"
         [value]="wikiUrl()"
         (input)="wikiUrl.set($any($event.target).value)"
-        (keydown.enter)="importFromWikipedia()"
+        (keydown.enter)="fillIn()"
       />
     </label>
+    @if (isAdmin()) {
+      <p class="hint">
+        Fill in also writes an AI draft of the Profile and Did you know text. Each click costs a few
+        cents.
+      </p>
+    }
     <button
       type="button"
       class="btn btn-primary import-submit"
-      [disabled]="importing() || !wikiUrl().trim()"
-      (click)="importFromWikipedia()"
+      [disabled]="importing() || drafting() || !wikiUrl().trim()"
+      (click)="fillIn()"
     >
-      {{ importing() ? 'Loading...' : 'Fill in' }}
+      {{ importing() || drafting() ? 'Loading...' : 'Fill in' }}
     </button>
     @if (importMessage()) {
       <p class="hint">{{ importMessage() }}</p>
@@ -448,6 +454,96 @@
     </label>
     @if (imageInvalid('profile')) {
       <p class="field-error">The profile can have at most 20,000 characters.</p>
+    }
+    @if (isAdmin()) {
+      <section class="ai-draft-panel" aria-label="AI text draft">
+        @if (draftApplied()) {
+          <p class="hint">Draft — check before saving</p>
+          @for (warning of draftWarnings(); track $index) {
+            <p class="hint">{{ warning }}</p>
+          }
+          @for (suggestion of draftNameSuggestions(); track suggestion.field) {
+            <div class="ai-draft-suggestion">
+              <p class="hint">
+                {{ draftNameSuggestionLabel(suggestion.field) }} {{ suggestion.value }}
+              </p>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="useDraftName(suggestion.field)"
+              >
+                Use
+              </button>
+            </div>
+          }
+          @if (safeDraftSources().length > 0) {
+            <div class="ai-draft-sources">
+              <h3>Sources</h3>
+              <ul>
+                @for (source of safeDraftSources(); track $index) {
+                  <li>
+                    <a
+                      [href]="source.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {{ source.title }}
+                    </a>
+                    <span class="hint">· {{ source.host }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+        @if (draftHint()) {
+          <p class="hint" role="status">{{ draftHint() }}</p>
+        }
+        @if (draftError()) {
+          <p class="field-error" role="alert">{{ draftError() }}</p>
+        }
+        @if (drafting()) {
+          <p class="hint" role="status">
+            <span class="ai-draft-spinner" aria-hidden="true"></span> Writing a draft...
+          </p>
+        }
+        @if (!canRequestDraft()) {
+          <p id="ai-draft-name-hint" class="hint">Enter an animal name first.</p>
+        }
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          [disabled]="drafting() || !canRequestDraft()"
+          [attr.aria-describedby]="!canRequestDraft() ? 'ai-draft-name-hint' : null"
+          (click)="requestDraft('redraft')"
+        >
+          Redraft text
+        </button>
+      </section>
+      @if (pendingDraft()) {
+        <section
+          class="duplicate-warning plausibility-panel ai-draft-confirmation"
+          role="alertdialog"
+          aria-labelledby="ai-draft-confirmation-title"
+          aria-describedby="ai-draft-confirmation-text"
+          tabindex="-1"
+          (keydown.escape)="keepExistingDraftText()"
+        >
+          <h3 id="ai-draft-confirmation-title">Replace your text?</h3>
+          <p id="ai-draft-confirmation-text">
+            The Profile box already has text. Replace the Profile and Did you know text with the AI
+            draft?
+          </p>
+          <div class="submitted-actions plausibility-actions">
+            <button type="button" class="btn btn-primary" (click)="acceptDraftReplacement()">
+              Yes, replace it
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="keepExistingDraftText()">
+              No, keep mine
+            </button>
+          </div>
+        </section>
+      }
     }
 
     <label>

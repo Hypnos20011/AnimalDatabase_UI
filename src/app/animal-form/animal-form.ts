@@ -38,6 +38,10 @@ import {
 import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model';
 import type { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
+import type {
+  AiTextDraft,
+  AiTextDraftSource,
+} from '../animal-model/ai-text-draft.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import type { CommonsPhotoCandidate } from '../animal-model/commons-candidate.model';
 import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
@@ -48,6 +52,8 @@ import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
 import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
 import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
+import { buildAiTextDraftRequest, normalizeDraftName } from './ai-draft';
+import { composeProfile } from '../shared/profile';
 import { CommonsPhotoPicker } from './commons-photo-picker/commons-photo-picker';
 import {
   checkAnimalPlausibility,
@@ -99,6 +105,18 @@ const positiveInteger: ValidatorFn = (control: AbstractControl): ValidationError
 };
 
 const RANGES = Object.values(MEASUREMENTS).map(({ min, max }) => [min, max] as const);
+
+type AiDraftOrigin = 'fill-in' | 'redraft';
+type AiDraftNameField = 'commonName' | 'scientificName';
+
+interface AiDraftNameSuggestion {
+  field: AiDraftNameField;
+  value: string;
+}
+
+interface SafeAiDraftSource extends AiTextDraftSource {
+  host: string;
+}
 
 const roundInputValue = (value: number | null, unit: MeasurementUnit): number | null => {
   if (value === null) return null;
@@ -283,6 +301,14 @@ export class AnimalForm {
   importMessage = signal('');
   importError = signal('');
   importWarnings = signal<string[]>([]);
+  drafting = signal(false);
+  draftApplied = signal(false);
+  draftHint = signal('');
+  draftError = signal('');
+  draftWarnings = signal<string[]>([]);
+  draftSources = signal<AiTextDraftSource[]>([]);
+  draftNameSuggestions = signal<AiDraftNameSuggestion[]>([]);
+  pendingDraft = signal<AiTextDraft | null>(null);
   error = signal('');
   importedFromWikipedia = signal(false);
   review = signal<{ queue: PlausibilityWarning[]; index: number } | null>(null);
@@ -867,6 +893,9 @@ export class AnimalForm {
   }
 
   private save(): void {
+    this.cancelImports.next();
+    this.importing.set(false);
+    this.drafting.set(false);
     const v = this.form.getRawValue();
     const animal: NewAnimal = {
       commonName: (v.commonName ?? '').trim(),
@@ -950,6 +979,8 @@ export class AnimalForm {
 
   addAnother(): void {
     this.cancelImports.next();
+    this.clearAiDraftDisplay();
+    this.drafting.set(false);
     this.iucnStatusSourceHint.set(null);
     this.resetImageCreditState();
     if (this.imageRows.length === 0) this.imageRows.push(this.createImageRow());
@@ -1388,6 +1419,182 @@ export class AnimalForm {
       });
   }
 
+  fillIn(): void {
+    if (!this.isAdmin()) {
+      this.importFromWikipedia();
+      return;
+    }
+    if (this.importing() || this.drafting()) return;
+    this.importFromWikipedia();
+    this.requestDraft('fill-in');
+  }
+
+  canRequestDraft(): boolean {
+    const request = this.currentDraftRequest();
+    return !!(request.name || request.commonName || request.scientificName);
+  }
+
+  requestDraft(origin: AiDraftOrigin): void {
+    if (
+      (origin !== 'fill-in' && origin !== 'redraft') ||
+      !this.isAdmin() ||
+      this.drafting()
+    ) {
+      return;
+    }
+    this.clearAiDraftDisplay();
+    const request = this.currentDraftRequest();
+    if (!request.name && !request.commonName && !request.scientificName) {
+      this.draftError.set('Enter an animal name first.');
+      return;
+    }
+
+    this.drafting.set(true);
+    this.animalService
+      .draftTexts(request)
+      .pipe(takeUntil(this.cancelImports), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (draft) => this.receiveDraft(draft),
+        error: (error) => {
+          this.draftError.set(this.aiDraftErrorMessage(error));
+          this.drafting.set(false);
+        },
+        complete: () => this.drafting.set(false),
+      });
+  }
+
+  safeDraftSources(): SafeAiDraftSource[] {
+    return this.draftSources().flatMap((source) => {
+      try {
+        const url = new URL(source.url);
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') return [];
+        return [{ ...source, url: url.href, host: url.host }];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  acceptDraftReplacement(): void {
+    const draft = this.pendingDraft();
+    if (!draft) return;
+    this.pendingDraft.set(null);
+    this.applyDraft(draft);
+  }
+
+  keepExistingDraftText(): void {
+    if (!this.pendingDraft()) return;
+    this.pendingDraft.set(null);
+    this.clearAiDraftDisplay();
+    this.draftHint.set('Kept your text.');
+  }
+
+  useDraftName(field: AiDraftNameField): void {
+    const suggestion = this.draftNameSuggestions().find((item) => item.field === field);
+    const control = this.form.controls[field];
+    if (!suggestion || !control) return;
+    control.setValue(suggestion.value);
+    control.markAsDirty();
+    this.draftNameSuggestions.update((suggestions) =>
+      suggestions.filter((item) => item.field !== field),
+    );
+  }
+
+  draftNameSuggestionLabel(field: AiDraftNameField): string {
+    return field === 'commonName' ? 'Suggested common name:' : 'Suggested scientific name:';
+  }
+
+  private currentDraftRequest() {
+    return buildAiTextDraftRequest(this.wikiUrl(), {
+      commonName: this.form.controls.commonName.value,
+      scientificName: this.form.controls.scientificName.value,
+      taxonomicClass: this.form.controls.taxonomicClass.value,
+    });
+  }
+
+  private clearAiDraftDisplay(): void {
+    this.draftApplied.set(false);
+    this.draftHint.set('');
+    this.draftError.set('');
+    this.draftWarnings.set([]);
+    this.draftSources.set([]);
+    this.draftNameSuggestions.set([]);
+    this.pendingDraft.set(null);
+  }
+
+  private receiveDraft(draft: AiTextDraft): void {
+    if (draft.noGoodSources || (draft.profile === null && draft.funFact === null)) {
+      this.draftHint.set(
+        draft.message ??
+          "Couldn't find good scientific sources for this animal, so no draft was written.",
+      );
+      return;
+    }
+    if ((this.form.controls.profile.value ?? '').trim()) {
+      this.pendingDraft.set(draft);
+      this.focusAiDraftConfirmation();
+      return;
+    }
+    this.applyDraft(draft);
+  }
+
+  private applyDraft(draft: AiTextDraft): void {
+    const profile = composeProfile(draft.profile, draft.funFact);
+    this.form.controls.profile.setValue(profile);
+    this.form.controls.profile.markAsDirty();
+    this.applyDraftName('commonName', draft.commonName);
+    this.applyDraftName('scientificName', draft.scientificName);
+    this.draftWarnings.set(draft.warnings ?? []);
+    this.draftSources.set(draft.sources ?? []);
+    this.draftHint.set('');
+    this.draftError.set('');
+    this.draftApplied.set(true);
+  }
+
+  private applyDraftName(field: AiDraftNameField, suggestion: string | null): void {
+    const value = suggestion?.trim();
+    if (!value) return;
+    const control = this.form.controls[field];
+    const currentValue = (control.value ?? '').trim();
+    if (!currentValue) {
+      control.setValue(value);
+      control.markAsDirty();
+      return;
+    }
+    if (normalizeDraftName(currentValue) === normalizeDraftName(value)) return;
+    this.draftNameSuggestions.update((suggestions) => [
+      ...suggestions.filter((item) => item.field !== field),
+      { field, value },
+    ]);
+  }
+
+  private aiDraftErrorMessage(error: unknown): string {
+    if (!(error instanceof HttpErrorResponse)) return "Couldn't reach the server. Try again.";
+    if (error.status === 403) return 'The AI draft needs the admin key.';
+    if (error.status === 0) return "Couldn't reach the server. Try again.";
+    if (
+      [400, 429, 502, 503, 504].includes(error.status) &&
+      typeof error.error === 'string' &&
+      error.error
+    ) {
+      return error.error;
+    }
+    return 'The AI draft failed. Try again.';
+  }
+
+  private focusAiDraftConfirmation(): void {
+    afterNextRender(
+      () => {
+        const panel = this.elementRef.nativeElement.querySelector(
+          '.ai-draft-confirmation',
+        ) as HTMLElement | null;
+        panel?.scrollIntoView?.({ block: 'center' });
+        panel?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   importFromWikipedia(): void {
     const url = this.wikiUrl().trim();
     if (!url) return;
@@ -1442,7 +1649,7 @@ export class AnimalForm {
       'iucnStatus',
       'habitat',
       'rangeRegion',
-      'profile',
+      ...(!this.isAdmin() ? (['profile'] as const) : []),
     ] as const;
     let filled = 0;
     for (const key of keys) {

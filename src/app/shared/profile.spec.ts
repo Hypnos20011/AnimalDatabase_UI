@@ -1,4 +1,10 @@
-import { preserveFunFactMarker, profileCardLine, profileSnippet, splitProfile } from './profile';
+import {
+  composeProfile,
+  preserveFunFactMarker,
+  profileCardLine,
+  profileSnippet,
+  splitProfile,
+} from './profile';
 
 describe('splitProfile', () => {
   it('splits the fun fact from the profile text', () => {
@@ -17,6 +23,23 @@ describe('splitProfile', () => {
 
   it('handles a missing profile', () => {
     expect(splitProfile(null)).toEqual({ text: '', funFact: '' });
+  });
+});
+
+describe('composeProfile', () => {
+  it('composes the profile and fun fact so splitProfile restores both parts', () => {
+    const composed = composeProfile('Three profile sentences.', 'A surprising fact.');
+    expect(composed).toBe(
+      'Three profile sentences.\n\nFun fact: A surprising fact.',
+    );
+    expect(splitProfile(composed)).toEqual({
+      text: 'Three profile sentences.',
+      funFact: 'A surprising fact.',
+    });
+  });
+
+  it('does not add an empty fun-fact marker', () => {
+    expect(composeProfile('  Profile text  ', null)).toBe('Profile text');
   });
 });
 
