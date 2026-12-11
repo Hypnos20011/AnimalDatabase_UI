@@ -422,23 +422,23 @@ describe('checkAnimalPlausibility', () => {
     ).toContain('Did you mean to write 0.002 kg to 16 kg as the weight?');
   });
 
-  it('detects temporal words with whole-word boundaries', () => {
+  it('allows seasonal and breeding areas in animal ranges', () => {
     for (const value of [
-      'February and March',
-      'Breeding season: April to June',
-      'Breeding season in May',
-      'during summer',
+      'Breeds from southwestern Europe to central Asia, northwestern China and India, and northern birds migrate to sub-Saharan Africa for the winter',
+      'Breeds in Europe, winters in Africa',
     ]) {
-      expect(codes({ rangeRegion: value })).toContain('rangeLooksTemporal');
-    }
-    for (const value of ['Maya highlands', 'Winterberg, Central Europe', 'Sub-Saharan Africa']) {
-      expect(codes({ rangeRegion: value })).not.toContain('rangeLooksTemporal');
+      expect(check({ rangeRegion: value }).filter((warning) => warning.field === 'rangeRegion')).toEqual(
+        [],
+      );
     }
   });
 
-  it('flags numbers and habitat descriptions only in the range field', () => {
+  it('flags numbers only in the range field', () => {
     expect(codes({ rangeRegion: '3,000 m' })).toContain('rangeHasNumbers');
     expect(codes({ habitat: 'up to 3,000 m' })).not.toContain('rangeHasNumbers');
+  });
+
+  it('flags habitat descriptions only in the range field', () => {
     expect(codes({ rangeRegion: 'Closed-canopy tropical forests' })).toContain(
       'rangeLooksLikeHabitat',
     );
