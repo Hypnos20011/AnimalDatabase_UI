@@ -11,6 +11,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
@@ -44,6 +45,11 @@ import { displayLabel } from '../shared/display-labels';
 import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
 import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
+import {
+  ImageLightbox,
+  type ImageLightboxImage,
+} from '../shared/image-lightbox/image-lightbox';
+import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import { CommonsPhotoPicker } from './commons-photo-picker/commons-photo-picker';
 import {
@@ -150,7 +156,7 @@ function isImageCreditLookupUrl(value: string): boolean {
 
 @Component({
   selector: 'app-animal-form',
-  imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker],
+  imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker, ImageLightbox],
   templateUrl: './animal-form.html',
   styleUrls: ['./animal-form.css', './animal-form-controls.css'],
 })
@@ -163,6 +169,7 @@ export class AnimalForm {
   private readonly document = inject(DOCUMENT);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
+  private readonly formImageLightbox = viewChild<ImageLightbox>('formImageLightbox');
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private animalService = inject(AnimalService);
@@ -267,6 +274,7 @@ export class AnimalForm {
   readonly lookupResults = signal<ReadonlyMap<FormGroup, ImageCreditLookup>>(new Map());
   readonly commonsPhotoPickerOpen = signal(false);
   readonly commonsPhotoPickerStatus = signal('');
+  readonly formLightboxImage = signal<ImageLightboxImage | null>(null);
 
   editing = computed(() => !!this.id());
   loadingAnimal = signal(false);
@@ -1127,6 +1135,56 @@ export class AnimalForm {
   imageLookupResult(index: number): ImageCreditLookup | null {
     const row = this.imageRows.at(index) as FormGroup | undefined;
     return row ? (this.lookupResults().get(row) ?? null) : null;
+  }
+
+  openPhotoRowLightbox(index: number, event: MouseEvent): void {
+    const row = this.imageRows.at(index) as FormGroup | undefined;
+    const url = this.imageUrl(`images.${index}.url`);
+    if (!row || !url || !this.canPreviewImage(`images.${index}.url`) || this.previewFailed(url)) {
+      return;
+    }
+
+    const lookup = this.imageLookupResult(index);
+    const credit = (
+      field: 'attribution' | 'sourcePageUrl' | 'licenseName' | 'licenseUrl',
+    ): string | null => this.text(row.get(field)?.value) ?? this.text(lookup?.[field]);
+    this.formLightboxImage.set({
+      id: index + 1,
+      url: wikimediaEnlargedUrl(url, lookup?.width),
+      caption: null,
+      attribution: credit('attribution'),
+      sourcePageUrl: credit('sourcePageUrl'),
+      licenseName: credit('licenseName'),
+      licenseUrl: credit('licenseUrl'),
+      media: null,
+    });
+    this.openFormImageLightbox(event.currentTarget as HTMLElement);
+  }
+
+  openCommonsCandidateLightbox(candidate: CommonsPhotoCandidate, opener: HTMLElement): void {
+    const url = candidate.url || candidate.thumbnailUrl;
+    if (!url) return;
+    this.formLightboxImage.set({
+      id: 0,
+      url,
+      caption: null,
+      attribution: candidate.attribution,
+      sourcePageUrl: candidate.sourcePageUrl,
+      licenseName: candidate.licenseName,
+      licenseUrl: candidate.licenseUrl,
+      media: null,
+    });
+    this.openFormImageLightbox(opener);
+  }
+
+  closeFormImageLightbox(): void {
+    this.formImageLightbox()?.close();
+  }
+
+  private openFormImageLightbox(opener: HTMLElement): void {
+    afterNextRender(() => this.formImageLightbox()?.openFrom(opener), {
+      injector: this.injector,
+    });
   }
 
   shouldShowPhotoMetadata(row: FormGroup): boolean {

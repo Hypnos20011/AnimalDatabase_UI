@@ -543,45 +543,71 @@
               </p>
             }
           }
-          <div
-            class="preview-frame"
-            role="group"
-            [attr.tabindex]="url ? 0 : null"
-            [attr.aria-label]="'Photo ' + (i + 1) + ' preview. Click to set focus, or use arrow keys to move it. Hold Shift to move by one percent.'"
-            [attr.aria-describedby]="'photo-focus-hint-' + i + (photoFocusError(i) || imageFocusPairInvalid(row) ? ' photo-focus-error-' + i : '')"
-            [attr.aria-invalid]="photoFocusError(i) || imageFocusPairInvalid(row) ? 'true' : null"
-            (click)="setPhotoFocus(i, $event)"
-            (keydown)="movePhotoFocus(i, $event)"
-            (focusout)="onPhotoFocusBlur(i)"
-          >
-            @if (!url) {
-              <p class="preview-hint">
-                No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.
-              </p>
-            } @else if (!canPreviewImage('images.' + i + '.url')) {
-              <p class="field-error">That doesn't look like an image link.</p>
-            } @else if (previewFailed(url)) {
-              <p class="field-error">
-                No picture found at this link. Right-click the photo itself and copy its image
-                address.
-              </p>
-            } @else {
-              <img
-                class="preview"
-                draggable="false"
-                [src]="url"
-                alt="Image"
-                decoding="async"
-                (error)="markPreviewFailed(url)"
-              />
-            }
-            @if (hasFocusPoint(row)) {
-              <span
-                class="focus-marker"
-                [style.left.%]="focusMarkerLeft(i)"
-                [style.top.%]="focusMarkerTop(i)"
-                aria-hidden="true"
-              ></span>
+          <div class="preview-container">
+            <div
+              class="preview-frame"
+              role="group"
+              [attr.tabindex]="url ? 0 : null"
+              [attr.aria-label]="'Photo ' + (i + 1) + ' preview. Click to set focus, or use arrow keys to move it. Hold Shift to move by one percent.'"
+              [attr.aria-describedby]="'photo-focus-hint-' + i + (photoFocusError(i) || imageFocusPairInvalid(row) ? ' photo-focus-error-' + i : '')"
+              [attr.aria-invalid]="photoFocusError(i) || imageFocusPairInvalid(row) ? 'true' : null"
+              (click)="setPhotoFocus(i, $event)"
+              (keydown)="movePhotoFocus(i, $event)"
+              (focusout)="onPhotoFocusBlur(i)"
+            >
+              @if (!url) {
+                <p class="preview-hint">
+                  No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.
+                </p>
+              } @else if (!canPreviewImage('images.' + i + '.url')) {
+                <p class="field-error">That doesn't look like an image link.</p>
+              } @else if (previewFailed(url)) {
+                <p class="field-error">
+                  No picture found at this link. Right-click the photo itself and copy its image
+                  address.
+                </p>
+              } @else {
+                <img
+                  class="preview"
+                  draggable="false"
+                  [src]="url"
+                  alt="Image"
+                  decoding="async"
+                  (error)="markPreviewFailed(url)"
+                />
+              }
+              @if (hasFocusPoint(row)) {
+                <span
+                  class="focus-marker"
+                  [style.left.%]="focusMarkerLeft(i)"
+                  [style.top.%]="focusMarkerTop(i)"
+                  aria-hidden="true"
+                ></span>
+              }
+            </div>
+            @if (url && canPreviewImage('images.' + i + '.url') && !previewFailed(url)) {
+              <button
+                type="button"
+                class="photo-enlarge-button"
+                aria-haspopup="dialog"
+                [attr.aria-label]="'Enlarge photo ' + (i + 1)"
+                (click)="openPhotoRowLightbox(i, $event)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <circle cx="10.8" cy="10.8" r="6.3" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              </button>
             }
           </div>
           @if (imageSizeWarning(i); as sizeWarning) {
@@ -774,6 +800,7 @@
             [existingKeys]="currentPhotoKeys()"
             [isOpen]="commonsPhotoPickerOpen()"
             (candidatesChosen)="addCommonsPhotos($event)"
+            (enlargeRequested)="openCommonsCandidateLightbox($event.candidate, $event.opener)"
             (escapePressed)="closeCommonsPhotoPicker()"
           />
         }
@@ -836,4 +863,11 @@
       >
     </div>
   </form>
+  <app-image-lightbox
+    #formImageLightbox
+    [image]="formLightboxImage()"
+    [animalName]="form.controls.commonName.value ?? ''"
+    [imageCount]="1"
+    (imageError)="closeFormImageLightbox()"
+  />
 }

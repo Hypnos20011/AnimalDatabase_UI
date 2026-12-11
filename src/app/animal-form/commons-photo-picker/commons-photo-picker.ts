@@ -35,6 +35,10 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
   readonly existingKeys = input<ReadonlySet<string>>(new Set<string>());
   readonly isOpen = input(false);
   readonly candidatesChosen = output<CommonsPhotoCandidate[]>();
+  readonly enlargeRequested = output<{
+    candidate: CommonsPhotoCandidate;
+    opener: HTMLButtonElement;
+  }>();
   readonly escapePressed = output<void>();
 
   readonly candidates = signal<CommonsPhotoCandidate[]>([]);
@@ -134,6 +138,15 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
 
   candidateTitle(candidate: CommonsPhotoCandidate): string {
     return (candidate.title || candidate.fileName).replace(/^File:/i, '').replace(/\.[^/.]+$/, '');
+  }
+
+  enlargeCandidate(candidate: CommonsPhotoCandidate, event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.enlargeRequested.emit({
+      candidate,
+      opener: event.currentTarget as HTMLButtonElement,
+    });
   }
 
   sizeWarning(width: number | null | undefined): string | null {

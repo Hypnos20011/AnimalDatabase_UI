@@ -9,9 +9,21 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { AnimalImage } from '../../animal-model/animal-image.model';
-import { photoSource, PhotoSource } from '../../shared/photo-source';
-import { ImageCredit } from '../../shared/image-credit/image-credit';
+import type { AnimalImage } from '../../animal-model/animal-image.model';
+import { photoSource, PhotoSource } from '../photo-source';
+import { ImageCredit } from '../image-credit/image-credit';
+
+export type ImageLightboxImage = Pick<
+  AnimalImage,
+  | 'id'
+  | 'url'
+  | 'caption'
+  | 'attribution'
+  | 'sourcePageUrl'
+  | 'licenseName'
+  | 'licenseUrl'
+  | 'media'
+>;
 
 type Point = { x: number; y: number };
 type PointerState = Point & { start: Point; moved: boolean };
@@ -23,7 +35,7 @@ type PointerState = Point & { start: Point; moved: boolean };
   styleUrl: './image-lightbox.css',
 })
 export class ImageLightbox implements OnDestroy {
-  image = input<AnimalImage | null>(null);
+  image = input<ImageLightboxImage | null>(null);
   animalName = input('');
   imageCount = input(0);
   captionVisible = input(false);
@@ -38,7 +50,7 @@ export class ImageLightbox implements OnDestroy {
   readonly pan = signal<Point>({ x: 0, y: 0 });
   readonly isOpen = signal(false);
 
-  protected photoSourceFor(image: AnimalImage): PhotoSource | null {
+  protected photoSourceFor(image: ImageLightboxImage): PhotoSource | null {
     return photoSource(image.url, image.media);
   }
 

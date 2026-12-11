@@ -1,14 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   CommonsPhotoCandidate,
   CommonsPhotoCandidatesResponse,
 } from '../animal-model/commons-candidate.model';
 import type { Animal, NewAnimal } from '../animal-model/animal.model';
 import type { AnimalImage } from '../animal-model/animal-image.model';
-import { AnimalService } from '../shared/animal.service';
+import { AnimalService, type ImageCreditLookup } from '../shared/animal.service';
 import { CommonsPhotosService } from '../shared/commons-photos.service';
 import { FormOptionsService } from '../shared/form-options.service';
 import { AnimalForm } from './animal-form';
@@ -467,5 +468,268 @@ describe('AnimalForm Commons photo picker', () => {
 
     expect(form.currentPhotoKeys().has(`openverse:${id}`)).toBe(true);
     expect(form.currentPhotoKeys().has(`url:${openverseImage.url}`)).toBe(false);
+  });
+});
+
+describe('AnimalForm photo lightbox', () => {
+  const dialogPrototype = HTMLDialogElement.prototype;
+  const showModalDescriptor = Object.getOwnPropertyDescriptor(dialogPrototype, 'showModal');
+  const closeDescriptor = Object.getOwnPropertyDescriptor(dialogPrototype, 'close');
+
+  beforeEach(() => {
+    Object.defineProperty(dialogPrototype, 'showModal', {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      },
+    });
+    Object.defineProperty(dialogPrototype, 'close', {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+        this.dispatchEvent(new Event('close'));
+      },
+    });
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    if (showModalDescriptor) {
+      Object.defineProperty(dialogPrototype, 'showModal', showModalDescriptor);
+    } else {
+      Reflect.deleteProperty(dialogPrototype, 'showModal');
+    }
+    if (closeDescriptor) {
+      Object.defineProperty(dialogPrototype, 'close', closeDescriptor);
+    } else {
+      Reflect.deleteProperty(dialogPrototype, 'close');
+    }
+  });
+
+  async function showPicker(fixture: ComponentFixture<AnimalForm>, form: AnimalForm): Promise<void> {
+    form.form.controls.scientificName.setValue('Aptenodytes forsteri');
+    fixture.detectChanges();
+    findButton(fixture, 'Find photos on Commons')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  async function openDialog(
+    fixture: ComponentFixture<AnimalForm>,
+    opener: HTMLButtonElement,
+  ): Promise<HTMLDialogElement> {
+    opener.focus();
+    opener.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector('app-image-lightbox dialog')!;
+  }
+
+  function setPhotoRow(
+    form: AnimalForm,
+    url = commonsPhoto.thumbnailUrl!,
+  ): FormGroup {
+    const row = form.imageRows.at(0) as FormGroup;
+    row.patchValue({ url, focusX: 34, focusY: 71 });
+    return row;
+  }
+
+  it('shows the enlarge control only for a valid preview and preserves focus behavior', async () => {
+    const { fixture, form } = setup('none');
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.preview-container .photo-enlarge-button')).toBeNull();
+
+    setPhotoRow(form, 'http://example.com/not-an-image.jpg');
+    fixture.detectChanges();
+    expect(element.querySelector('.preview-container .photo-enlarge-button')).toBeNull();
+
+    const row = setPhotoRow(form);
+    fixture.detectChanges();
+    const preview = element.querySelector<HTMLImageElement>('.preview')!;
+    Object.defineProperty(preview, 'naturalWidth', { configurable: true, value: 100 });
+    Object.defineProperty(preview, 'naturalHeight', { configurable: true, value: 100 });
+    vi.spyOn(preview, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 100,
+      bottom: 100,
+      width: 100,
+      height: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    preview.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 25, clientY: 70 }));
+    expect(row.get('focusX')?.value).toBe(25);
+    expect(row.get('focusY')?.value).toBe(70);
+    expect(element.querySelector<HTMLDialogElement>('app-image-lightbox dialog')?.open).toBe(false);
+
+    const opener = element.querySelector<HTMLButtonElement>(
+      '.preview-container .photo-enlarge-button',
+    )!;
+    const dialog = await openDialog(fixture, opener);
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toBe(
+      commonsPhoto.thumbnailUrl!.replace('320px-', '1280px-'),
+    );
+    expect(row.get('focusX')?.value).toBe(25);
+    expect(row.get('focusY')?.value).toBe(70);
+    expect(dialog.querySelector('.lightbox-arrow')).toBeNull();
+    dialog.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    fixture.detectChanges();
+    preview.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(element.querySelector('.preview-container .photo-enlarge-button')).toBeNull();
+  });
+
+  it('opens a Commons candidate without selecting it and shows its credits', async () => {
+    const { fixture, form } = setup('tester');
+    form.form.controls.commonName.setValue('Test animal');
+    await showPicker(fixture, form);
+    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const checkbox = picker.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    const opener = picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!;
+
+    const dialog = await openDialog(fixture, opener);
+
+    expect(dialog.open).toBe(true);
+    expect(checkbox.checked).toBe(false);
+    expect(picker.textContent).toContain('0 selected');
+    expect(dialog.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toBe(
+      commonsPhoto.url,
+    );
+    expect(dialog.querySelector<HTMLImageElement>('.lightbox-image')?.alt).toBe('Test animal');
+    expect(dialog.textContent).toContain('Commons photographer');
+    expect(dialog.textContent).toContain('CC BY-SA 4.0');
+    expect(dialog.querySelector('.lightbox-arrow')).toBeNull();
+    dialog.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    fixture.detectChanges();
+    picker.querySelector<HTMLImageElement>('.commons-photo-card__image-frame img')!.click();
+    fixture.detectChanges();
+    expect(checkbox.checked).toBe(true);
+    expect(picker.textContent).toContain('1 selected');
+
+    const selectedDialog = await openDialog(fixture, opener);
+    expect(selectedDialog.open).toBe(true);
+    expect(checkbox.checked).toBe(true);
+    expect(picker.textContent).toContain('1 selected');
+  });
+
+  it('falls back to the Commons thumbnail URL when the original URL is missing', async () => {
+    const candidate = { ...commonsPhoto, url: '', thumbnailUrl: commonsPhoto.thumbnailUrl };
+    const { fixture, form, getCandidates } = setup('tester');
+    getCandidates.mockReturnValue(of(candidatesPage([candidate])));
+    await showPicker(fixture, form);
+    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const dialog = await openDialog(
+      fixture,
+      picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!,
+    );
+
+    expect(dialog.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toBe(
+      candidate.thumbnailUrl,
+    );
+  });
+
+  it('allows opening already-added and full-limit candidates with disabled checkboxes', async () => {
+    const { fixture, form, getCandidates } = setup('tester', 1, '42', [savedImage]);
+    getCandidates.mockReturnValue(of(candidatesPage([commonsPhoto, anotherCommonsPhoto])));
+    await showPicker(fixture, form);
+    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const checkboxes = picker.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    const buttons = picker.querySelectorAll<HTMLButtonElement>('.photo-enlarge-button');
+    expect(checkboxes[0]?.disabled).toBe(true);
+    expect(checkboxes[1]?.disabled).toBe(true);
+
+    const alreadyAddedDialog = await openDialog(fixture, buttons[0]!);
+    expect(alreadyAddedDialog.open).toBe(true);
+    alreadyAddedDialog.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    fixture.detectChanges();
+    const fullLimitDialog = await openDialog(fixture, buttons[1]!);
+
+    expect(fullLimitDialog.open).toBe(true);
+    expect(checkboxes[0]?.disabled).toBe(true);
+    expect(checkboxes[1]?.disabled).toBe(true);
+  });
+
+  it('closes on Escape without closing the picker or changing selection', async () => {
+    const { fixture, form } = setup('tester');
+    await showPicker(fixture, form);
+    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const checkbox = picker.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    checkbox.click();
+    fixture.detectChanges();
+    const opener = picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!;
+    const dialog = await openDialog(fixture, opener);
+
+    dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    expect(dialog.open).toBe(false);
+    expect(form.commonsPhotoPickerOpen()).toBe(true);
+    expect(checkbox.checked).toBe(true);
+    expect(fixture.nativeElement.ownerDocument.activeElement).toBe(opener);
+  });
+
+  it('closes from the close button and backdrop and restores focus', async () => {
+    const { fixture, form } = setup('tester');
+    await showPicker(fixture, form);
+    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const opener = picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!;
+    const closeButtonDialog = await openDialog(fixture, opener);
+    closeButtonDialog.querySelector<HTMLButtonElement>('.lightbox-close')!.click();
+    fixture.detectChanges();
+    expect(closeButtonDialog.open).toBe(false);
+    expect(fixture.nativeElement.ownerDocument.activeElement).toBe(opener);
+
+    const backdropDialog = await openDialog(fixture, opener);
+    backdropDialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(backdropDialog.open).toBe(false);
+    expect(fixture.nativeElement.ownerDocument.activeElement).toBe(opener);
+  });
+
+  it('closes cleanly when the enlarged image fails to load', async () => {
+    const { fixture, form } = setup('tester');
+    await showPicker(fixture, form);
+    const picker = (fixture.nativeElement as HTMLElement).querySelector('app-commons-photo-picker')!;
+    const dialog = await openDialog(
+      fixture,
+      picker.querySelector<HTMLButtonElement>('.photo-enlarge-button')!,
+    );
+    dialog.querySelector('.lightbox-image')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(dialog.open).toBe(false);
+  });
+
+  it('uses row credits before lookup credits and falls back for empty row fields', async () => {
+    const { fixture, form } = setup('none');
+    const row = setPhotoRow(form, commonsPhoto.thumbnailUrl!);
+    row.patchValue({ attribution: 'Row photographer', licenseName: '' });
+    const lookup: ImageCreditLookup = {
+      url: commonsPhoto.url,
+      attribution: 'Lookup photographer',
+      sourcePageUrl: commonsPhoto.sourcePageUrl,
+      licenseName: 'CC BY-SA 4.0',
+      licenseUrl: commonsPhoto.licenseUrl,
+      width: 2400,
+      height: 1600,
+    };
+    form.lookupResults.set(new Map([[row, lookup]]));
+    fixture.detectChanges();
+    const opener = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '.preview-container .photo-enlarge-button',
+    )!;
+    const dialog = await openDialog(fixture, opener);
+
+    expect(dialog.textContent).toContain('Row photographer');
+    expect(dialog.textContent).not.toContain('Lookup photographer');
+    expect(dialog.textContent).toContain('CC BY-SA 4.0');
+    expect(dialog.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toContain(
+      '1280px-Penguinu.jpg',
+    );
   });
 });
