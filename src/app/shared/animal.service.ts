@@ -14,6 +14,9 @@ export interface ImageCreditLookup {
   licenseUrl: string | null;
   licenseId?: string | null;
   openverseId?: string | null;
+  width?: number | null;
+  height?: number | null;
+  usedOnAnimal?: { id: number; commonName: string } | null;
 }
 
 @Injectable({ providedIn: 'root' })
