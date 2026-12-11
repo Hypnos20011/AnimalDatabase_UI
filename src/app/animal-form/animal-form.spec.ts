@@ -696,7 +696,12 @@ describe('AnimalForm status fields', () => {
     iucnStatus: null,
   } as unknown as Animal;
 
-  function setup(id?: string, role: 'tester' | 'admin' = 'tester') {
+  function setup(
+    id?: string,
+    role: 'tester' | 'admin' = 'tester',
+    loadedAnimal: Animal = dog,
+    importData: WikipediaImport = shoebill(),
+  ) {
     const create = vi.fn((payload: NewAnimal) => of(dog));
     const update = vi.fn((_id: number, _payload: NewAnimal) => of(dog));
     TestBed.configureTestingModule({
@@ -709,9 +714,10 @@ describe('AnimalForm status fields', () => {
           provide: AnimalService,
           useValue: {
             getAll: vi.fn(() => of([])),
-            getById: vi.fn(() => of(dog)),
+            getById: vi.fn(() => of(loadedAnimal)),
             getImages: vi.fn(() => of([])),
             getTranslation: vi.fn(() => throwError(() => ({ status: 404 }))),
+            importFromWikipedia: vi.fn(() => of(importData)),
             create,
             update,
           },
@@ -725,6 +731,25 @@ describe('AnimalForm status fields', () => {
     const iucnSelect = (): HTMLSelectElement =>
       fixture.nativeElement.querySelector('select[formControlName="iucnStatus"]');
     return { fixture, form, create, update, iucnSelect };
+  }
+
+  function clickUnknown(element: HTMLElement, kind: string): HTMLInputElement {
+    const checkbox = element.querySelector<HTMLInputElement>(
+      `[data-measurement="${kind}"] .unknown-fact input`,
+    );
+    if (!checkbox) throw new Error(`Missing ${kind} Unknown checkbox`);
+    checkbox.click();
+    return checkbox;
+  }
+
+  function fillRequiredFields(form: AnimalForm): void {
+    form.form.patchValue({
+      commonName: 'Dog',
+      taxonomicClass: 'mammal',
+      habitat: 'Forest',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
   }
 
   it('does not render a domestication field or lock IUCN status', () => {
@@ -809,22 +834,212 @@ describe('AnimalForm status fields', () => {
     expect(update.mock.calls[0]?.[1]).toMatchObject({ rangeAreas: [], rangeCountries: [] });
   });
 
-  it('stores an explicitly unknown measurement separately from an empty fact', () => {
+  it('keeps an unknown mark when clearing a populated maximum on create', () => {
     const { fixture, form, create } = setup();
-    form.addMeasurement('length');
-    form.setMeasurementUnknown('length', true);
-    form.form.patchValue({
-      commonName: 'Dog',
-      taxonomicClass: 'mammal',
-      habitat: 'Forest',
-      habitatTypes: ['forest'],
-      rangeRegion: 'Worldwide',
-    });
+    const element = fixture.nativeElement as HTMLElement;
+    form.form.controls.lifespanMax.setValue(35.7);
     fixture.detectChanges();
 
+    const checkbox = clickUnknown(element, 'lifespan');
+    fixture.detectChanges();
+    const inputs = element.querySelectorAll<HTMLInputElement>(
+      '[data-measurement="lifespan"] .fact-measurements input',
+    );
+    expect(form.unknownFacts().has('lifespan')).toBe(true);
+    expect(checkbox.checked).toBe(true);
+    expect(Array.from(inputs).map((input) => input.disabled)).toEqual([true, true]);
+
+    makeFormValid(form);
+    form.submit();
+
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      unknownFacts: ['lifespan'],
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+    });
+  });
+
+  it('keeps an unknown mark when clearing populated minimum and maximum values on create', () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    form.form.patchValue({ lifespanMin: 5, lifespanMax: 35.7 });
+    fixture.detectChanges();
+
+    const checkbox = clickUnknown(element, 'lifespan');
+    fixture.detectChanges();
+    expect(form.unknownFacts().has('lifespan')).toBe(true);
+    expect(checkbox.checked).toBe(true);
+    expect(form.form.controls.lifespanMin.disabled).toBe(true);
+    expect(form.form.controls.lifespanMax.disabled).toBe(true);
+
+    fillRequiredFields(form);
+    form.submit();
+
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      unknownFacts: ['lifespan'],
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+    });
+  });
+
+  it('keeps an unknown mark when clearing a populated minimum on create', () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    form.form.controls.lifespanMin.setValue(5);
+    fixture.detectChanges();
+
+    const checkbox = clickUnknown(element, 'lifespan');
+    fixture.detectChanges();
+    expect(form.unknownFacts().has('lifespan')).toBe(true);
+    expect(checkbox.checked).toBe(true);
+
+    fillRequiredFields(form);
+    form.submit();
+
+    expect(create.mock.calls[0]?.[0]).toMatchObject({ unknownFacts: ['lifespan'] });
+  });
+
+  it('keeps an imported measurement unknown when the user marks it unknown', () => {
+    const { fixture, form, create } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({ lifespanMonthsMax: 428.4 }),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+    expect(form.form.controls.lifespanMax.value).not.toBeNull();
+
+    const checkbox = clickUnknown(element, 'lifespan');
+    fixture.detectChanges();
+    expect(form.unknownFacts().has('lifespan')).toBe(true);
+    expect(checkbox.checked).toBe(true);
+
+    makeFormValid(form);
+    form.submit();
+
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      unknownFacts: ['lifespan'],
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+    });
+  });
+
+  it('updates an animal with a populated measurement marked unknown', () => {
+    const loadedAnimal = {
+      ...dog,
+      lifespanMonthsMax: 428.4,
+      unknownFacts: [],
+    } as Animal;
+    const { fixture, form, update } = setup('2', 'tester', loadedAnimal);
+    const element = fixture.nativeElement as HTMLElement;
+    const checkbox = clickUnknown(element, 'lifespan');
+    fixture.detectChanges();
+
+    expect(form.unknownFacts().has('lifespan')).toBe(true);
+    expect(checkbox.checked).toBe(true);
+    expect(form.form.controls.lifespanMin.disabled).toBe(true);
+    expect(form.form.controls.lifespanMax.disabled).toBe(true);
+    form.submit();
+
+    expect(update.mock.calls[0]?.[1]).toMatchObject({
+      unknownFacts: ['lifespan'],
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+    });
+  });
+
+  it('shows a saved unknown measurement as checked and preserves it on update', () => {
+    const loadedAnimal = { ...dog, unknownFacts: ['lifespan'] } as Animal;
+    const { fixture, form, update } = setup('2', 'tester', loadedAnimal);
+    const element = fixture.nativeElement as HTMLElement;
+    const checkbox = element.querySelector<HTMLInputElement>(
+      '[data-measurement="lifespan"] .unknown-fact input',
+    );
+    expect(checkbox?.checked).toBe(true);
+    expect(form.form.controls.lifespanMin.disabled).toBe(true);
+    expect(form.form.controls.lifespanMax.disabled).toBe(true);
+
+    form.submit();
+
+    expect(update.mock.calls[0]?.[1]).toMatchObject({ unknownFacts: ['lifespan'] });
+  });
+
+  it('clears Unknown when an import fills a previously unknown measurement', () => {
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({ lifespanMonthsMax: 428.4 }),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    form.addMeasurement('lifespan');
+    fixture.detectChanges();
+    const checkbox = clickUnknown(element, 'lifespan');
+    fixture.detectChanges();
+    expect(form.unknownFacts().has('lifespan')).toBe(true);
+
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect(form.unknownFacts().has('lifespan')).toBe(false);
+    expect(checkbox.checked).toBe(false);
+    expect(form.form.controls.lifespanMax.enabled).toBe(true);
+    expect(form.form.controls.lifespanMax.value).not.toBeNull();
+  });
+
+  it('clears Unknown when a measurement is removed and added again', () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    form.addMeasurement('lifespan');
+    fixture.detectChanges();
+    clickUnknown(element, 'lifespan');
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('[aria-label="Remove Lifespan"]')?.click();
+    fixture.detectChanges();
+    form.addMeasurement('lifespan');
+    fixture.detectChanges();
+
+    const checkbox = element.querySelector<HTMLInputElement>(
+      '[data-measurement="lifespan"] .unknown-fact input',
+    );
+    expect(checkbox?.checked).toBe(false);
+    fillRequiredFields(form);
+    form.submit();
+    expect(create.mock.calls[0]?.[0]?.unknownFacts).not.toContain('lifespan');
+  });
+
+  it('shows measurement conflict errors returned by the API unchanged', () => {
+    const { fixture, form, create } = setup();
+    const message = "Lifespan can't have both a value and Unknown.";
+    create.mockImplementation(() =>
+      throwError(() => new HttpErrorResponse({ status: 400, error: { detail: message } })),
+    );
+    fillRequiredFields(form);
+    form.submit();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(message);
+  });
+
+  it('stores an explicitly unknown empty measurement separately from an empty fact', () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    form.addMeasurement('length');
+    fixture.detectChanges();
+    const checkbox = clickUnknown(element, 'length');
+    fixture.detectChanges();
+
+    expect(form.unknownFacts().has('length')).toBe(true);
+    expect(checkbox.checked).toBe(true);
     expect(form.form.controls.lengthMin.disabled).toBe(true);
     expect(form.form.controls.lengthMax.disabled).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Unknown');
+    fillRequiredFields(form);
     form.submit();
 
     const payload = create.mock.calls[0]?.[0];

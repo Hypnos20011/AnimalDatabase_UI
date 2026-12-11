@@ -83,7 +83,7 @@ const FIELD_ORDER: PlausibilityField[] = [
   'rangeRegion',
 ];
 
-const TEMPORAL_WORDS = [
+const MONTH_NAMES = [
   'january',
   'february',
   'march',
@@ -96,13 +96,6 @@ const TEMPORAL_WORDS = [
   'october',
   'november',
   'december',
-  'spring',
-  'summer',
-  'autumn',
-  'winter',
-  'breeding',
-  'mating',
-  'season',
 ];
 
 const HABITAT_WORDS = [
@@ -137,9 +130,6 @@ const HABITAT_WORDS = [
   'burrows',
 ];
 
-const MONTH_NAMES = [...TEMPORAL_WORDS.slice(0, 12)];
-
-const temporalPattern = wholeWordPattern(TEMPORAL_WORDS);
 const habitatPattern = wholeWordPattern(HABITAT_WORDS);
 function wholeWordPattern(words: string[]): RegExp {
   const alternatives = [...new Set(words)].sort((a, b) => b.length - a.length).map(escapeRegExp);
@@ -506,20 +496,6 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
         'That looks like a date.',
         [habitat],
         9,
-      ),
-    );
-  }
-
-  if (range && temporalPattern.test(range)) {
-    warnings.push(
-      warning(
-        'rangeLooksTemporal',
-        'rangeRegion',
-        'warn',
-        `Did you mean to write "${range}" as the range?`,
-        'That mentions a month or season, which looks like breeding or activity time, not a place.',
-        [range],
-        10,
       ),
     );
   }

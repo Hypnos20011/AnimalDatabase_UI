@@ -635,8 +635,8 @@ export class AnimalForm {
     const maximum = this.form.get(fields.max);
     if (unknown) {
       this.unknownFacts.update((facts) => new Set(facts).add(kind));
-      minimum?.setValue(null);
-      maximum?.setValue(null);
+      minimum?.setValue(null, { emitEvent: false });
+      maximum?.setValue(null, { emitEvent: false });
       minimum?.disable();
       maximum?.disable();
     } else {

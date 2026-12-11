@@ -105,7 +105,7 @@ describe('AnimalForm plausibility confirmation', () => {
   it('queues multiple warnings and only asks again about unanswered values', () => {
     const { fixture, form, create } = setup();
     setWarning(form);
-    form.form.controls.rangeRegion.setValue('February and March');
+    form.form.controls.rangeRegion.setValue('February and March 3');
     form.submit();
     fixture.detectChanges();
 
@@ -131,7 +131,7 @@ describe('AnimalForm plausibility confirmation', () => {
   it('saves after confirming every warning in the queue', () => {
     const { fixture, form, create } = setup();
     setWarning(form);
-    form.form.controls.rangeRegion.setValue('February and March');
+    form.form.controls.rangeRegion.setValue('February and March 3');
 
     form.submit();
     fixture.detectChanges();
