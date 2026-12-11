@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { LOW_RESOLUTION_WIDTH, photoKeys } from './photo-identity';
+
+describe('photoKeys', () => {
+  it('matches upload originals and width-specific Commons thumbnails', () => {
+    const original = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/File.jpg';
+    const thumbnail =
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/File.jpg/414px-File.jpg';
+
+    expect(photoKeys(original)).toEqual(photoKeys(thumbnail));
+  });
+
+  it('matches upload and thumb hosts for a Commons file', () => {
+    const original = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/File.jpg';
+    const thumbnail =
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/File.jpg/800px-File.jpg';
+
+    expect(photoKeys(original)).toEqual(photoKeys(thumbnail));
+  });
+
+  it('treats underscores, spaces, percent encoding, and the first letter case as equal', () => {
+    const underscored = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/File_name.jpg';
+    const spaced = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/file%20name.jpg';
+
+    expect(photoKeys(underscored)).toEqual(photoKeys(spaced));
+  });
+
+  it('keeps language editions distinct from Commons', () => {
+    const english = 'https://upload.wikimedia.org/wikipedia/en/a/ab/File.jpg';
+    const french = 'https://upload.wikimedia.org/wikipedia/fr/a/ab/File.jpg';
+    const commons = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/File.jpg';
+    const englishFilePage = 'https://en.wikipedia.org/wiki/File:File_name.jpg';
+    const commonsFilePage = 'https://commons.wikimedia.org/wiki/File:File%20name.jpg';
+
+    expect(photoKeys(english)).toEqual(new Set(['wikipedia-en:file.jpg']));
+    expect(photoKeys(english)).not.toEqual(photoKeys(french));
+    expect(photoKeys(english)).not.toEqual(photoKeys(commons));
+    expect(photoKeys(englishFilePage)).toEqual(
+      photoKeys(english.replace('File.jpg', 'File_name.jpg')),
+    );
+    expect(photoKeys(commonsFilePage)).toEqual(
+      photoKeys('https://upload.wikimedia.org/wikipedia/commons/a/ab/file_name.jpg'),
+    );
+  });
+
+  it('uses a known Openverse id for references and resolved image URLs', () => {
+    const id = '7f6d2fb2-1234-4a56-9876-123456789abc';
+
+    expect(photoKeys('https://images.openverse.org/example.jpg', id)).toEqual(
+      new Set([`openverse:${id}`]),
+    );
+    expect(photoKeys(`https://openverse.org/image/${id}`)).toEqual(new Set([`openverse:${id}`]));
+    expect(photoKeys(`https://www.openverse.org/en/image/${id}`)).toEqual(
+      new Set([`openverse:${id}`]),
+    );
+    expect(photoKeys(`https://api.openverse.org/image/${id}`)).not.toEqual(
+      new Set([`openverse:${id}`]),
+    );
+  });
+
+  it('normalizes tracking parameters for fallback URLs', () => {
+    expect(photoKeys('https://example.com/photo.jpg?utm_source=one&size=large')).toEqual(
+      photoKeys('https://example.com/photo.jpg?size=large'),
+    );
+  });
+});
+
+describe('LOW_RESOLUTION_WIDTH', () => {
+  it('sets the warning threshold at 800 pixels', () => {
+    expect(LOW_RESOLUTION_WIDTH).toBe(800);
+  });
+});

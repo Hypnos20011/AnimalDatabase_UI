@@ -38,11 +38,14 @@ import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model'
 import type { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { HttpErrorResponse } from '@angular/common/http';
+import type { CommonsPhotoCandidate } from '../animal-model/commons-candidate.model';
 import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
 import { displayLabel } from '../shared/display-labels';
 import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
+import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
+import { CommonsPhotoPicker } from './commons-photo-picker/commons-photo-picker';
 import {
   checkAnimalPlausibility,
   type PlausibilityField,
@@ -147,7 +150,7 @@ function isImageCreditLookupUrl(value: string): boolean {
 
 @Component({
   selector: 'app-animal-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker],
   templateUrl: './animal-form.html',
   styleUrls: ['./animal-form.css', './animal-form-controls.css'],
 })
@@ -262,6 +265,8 @@ export class AnimalForm {
   readonly submitAttempted = signal(false);
   readonly photoFocusErrors = signal<ReadonlySet<FormGroup>>(new Set());
   readonly lookupResults = signal<ReadonlyMap<FormGroup, ImageCreditLookup>>(new Map());
+  readonly commonsPhotoPickerOpen = signal(false);
+  readonly commonsPhotoPickerStatus = signal('');
 
   editing = computed(() => !!this.id());
   loadingAnimal = signal(false);
@@ -287,6 +292,7 @@ export class AnimalForm {
   private importedImageCredits = new Map<FormGroup, ImageCreditValues>();
   private imageCreditLookups = new Map<FormGroup, ImageCreditLookupState>();
   private originalImages = new Map<string, AnimalImage>();
+  private existingImageOpenverseIds = new Map<FormGroup, string>();
   private loadedImageUrls = new Set<string>();
   private readonly imageRowKeys = new WeakMap<FormGroup, number>();
   private nextImageRowKey = 0;
@@ -339,6 +345,46 @@ export class AnimalForm {
   );
   private imageRowsValue = toSignal(this.imageRows.valueChanges, {
     initialValue: this.imageRows.value,
+  });
+  readonly currentPhotoCount = computed(() => {
+    this.imageRowsValue();
+    return this.imageRows.controls.filter((row) => this.text(row.get('url')?.value) !== null)
+      .length;
+  });
+  readonly currentPhotoKeys = computed(() => {
+    this.imageRowsValue();
+    const lookups = this.lookupResults();
+    const keys = new Set<string>();
+    for (const row of this.imageRows.controls) {
+      const url = this.text(row.get('url')?.value);
+      if (!url) continue;
+      const openverseId = this.existingImageOpenverseIds.get(row) ?? lookups.get(row)?.openverseId;
+      for (const key of photoKeys(url, openverseId)) keys.add(key);
+    }
+    return keys;
+  });
+  private duplicatePhotoPositions = computed(() => {
+    this.imageRowsValue();
+    const lookups = this.lookupResults();
+    const firstPositions = new Map<string, number>();
+    const duplicates = new Map<number, number>();
+    for (const [index, row] of this.imageRows.controls.entries()) {
+      const url = this.text(row.get('url')?.value);
+      if (!url) continue;
+      const openverseId = this.existingImageOpenverseIds.get(row) ?? lookups.get(row)?.openverseId;
+      const keys = photoKeys(url, openverseId);
+      for (const key of keys) {
+        const previousIndex = firstPositions.get(key);
+        if (previousIndex !== undefined) {
+          duplicates.set(index, previousIndex);
+          break;
+        }
+      }
+      for (const key of keys) {
+        if (!firstPositions.has(key)) firstPositions.set(key, index);
+      }
+    }
+    return duplicates;
   });
   private formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
@@ -412,6 +458,37 @@ export class AnimalForm {
 
   isAdmin(): boolean {
     return this.currentAdminRole() === 'admin';
+  }
+
+  canUseCommonsPhotoPicker(): boolean {
+    const role = this.currentAdminRole();
+    return role === 'admin' || role === 'tester';
+  }
+
+  canSearchCommonsPhotos(): boolean {
+    return (this.form.controls.scientificName.value ?? '').trim().length >= 3;
+  }
+
+  pickerAnimalId(): number | null {
+    return this.id() ? Number(this.id()) : null;
+  }
+
+  toggleCommonsPhotoPicker(): void {
+    this.commonsPhotoPickerStatus.set('');
+    this.commonsPhotoPickerOpen.update((open) => !open);
+  }
+
+  closeCommonsPhotoPicker(): void {
+    this.commonsPhotoPickerOpen.set(false);
+    afterNextRender(
+      () => {
+        const toggle = this.elementRef.nativeElement.querySelector(
+          '.commons-photo-picker-toggle',
+        ) as HTMLButtonElement | null;
+        toggle?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   isGameRangeRequired(): boolean {
@@ -728,6 +805,11 @@ export class AnimalForm {
       this.focusFirstInvalidControl();
       return;
     }
+    const duplicateIndex = this.duplicatePhotoPositions().keys().next().value;
+    if (duplicateIndex !== undefined) {
+      this.focusImageUrl(duplicateIndex);
+      return;
+    }
     if (this.rangeAreasRequiredError()) {
       this.focusRangeAreas();
       return;
@@ -1010,6 +1092,21 @@ export class AnimalForm {
     return !!control && control.invalid && (control.touched || this.submitAttempted());
   }
 
+  photoDuplicate(index: number): boolean {
+    return this.duplicatePhotoPositions().has(index);
+  }
+
+  photoDuplicateMessage(index: number): string | null {
+    return this.photoDuplicate(index) ? 'This photo is already added. Remove one of them.' : null;
+  }
+
+  imageSizeWarning(index: number): string | null {
+    const width = this.imageLookupResult(index)?.width;
+    return typeof width === 'number' && width < LOW_RESOLUTION_WIDTH
+      ? `Only ${width} px wide`
+      : null;
+  }
+
   imageRowKey(row: FormGroup): number {
     let key = this.imageRowKeys.get(row);
     if (key === undefined) {
@@ -1034,7 +1131,7 @@ export class AnimalForm {
 
   shouldShowPhotoMetadata(row: FormGroup): boolean {
     const url = this.text(row.get('url')?.value as string | null);
-    return this.editing() && !!url && !this.isNewPhoto(row);
+    return this.editing() && !!url && (!this.isNewPhoto(row) || this.lookupResults().has(row));
   }
 
   isNewPhoto(row: FormGroup): boolean {
@@ -1667,6 +1764,19 @@ export class AnimalForm {
     );
   }
 
+  private focusImageUrl(index: number): void {
+    afterNextRender(
+      () => {
+        const input = this.elementRef.nativeElement.querySelector(
+          `.image-row[data-image-index="${index}"] input[formControlName="url"]`,
+        ) as HTMLInputElement | null;
+        input?.scrollIntoView?.({ block: 'center' });
+        input?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   private normalizeImageUrl(value: string): string {
     try {
       const trimmed = value.trim();
@@ -1781,6 +1891,63 @@ export class AnimalForm {
   addImageRow(): void {
     if (this.imageRows.length >= this.maxImages()) return;
     this.imageRows.push(this.createImageRow());
+  }
+
+  addCommonsPhotos(candidates: CommonsPhotoCandidate[]): void {
+    const available = Math.max(0, this.maxImages() - this.currentPhotoCount());
+    if (available === 0) return;
+
+    const existingKeys = new Set(this.currentPhotoKeys());
+    const addedRows: FormGroup[] = [];
+    for (const candidate of candidates) {
+      if (addedRows.length >= available) break;
+      const keys = photoKeys(candidate.url);
+      if (Array.from(keys).some((key) => existingKeys.has(key))) continue;
+
+      let row = this.imageRows.controls.find(
+        (control) => this.text(control.get('url')?.value) === null,
+      );
+      if (!row) {
+        if (this.imageRows.length >= this.maxImages()) break;
+        row = this.createImageRow();
+        this.imageRows.push(row);
+      }
+
+      this.existingImageOpenverseIds.delete(row);
+      row.patchValue({
+        url: candidate.url,
+        attribution: candidate.attribution ?? '',
+        sourcePageUrl: candidate.sourcePageUrl ?? '',
+        licenseName: candidate.licenseName ?? '',
+        licenseUrl: candidate.licenseUrl ?? '',
+        focusX: null,
+        focusY: null,
+      });
+      const lookup: ImageCreditLookup = {
+        url: candidate.url,
+        attribution: candidate.attribution,
+        sourcePageUrl: candidate.sourcePageUrl,
+        licenseName: candidate.licenseName,
+        licenseUrl: candidate.licenseUrl,
+        licenseId: candidate.licenseId,
+        width: candidate.width,
+        height: candidate.height,
+        usedOnAnimal: candidate.usedOnAnimal,
+      };
+      this.lookupResults.update((results) => new Map(results).set(row, lookup));
+      for (const key of keys) existingKeys.add(key);
+      this.setImageCreditLookupMessage(row, '');
+      addedRows.push(row);
+    }
+
+    if (addedRows.length === 0) return;
+    this.form.markAsDirty();
+    const hasFreeSlots = this.maxImages() - this.currentPhotoCount() > 0;
+    this.commonsPhotoPickerOpen.set(hasFreeSlots);
+    this.commonsPhotoPickerStatus.set(
+      `Added ${addedRows.length} ${pluralWord(addedRows.length, { one: 'photo', other: 'photos' })}. Tap each photo to set its focus point.`,
+    );
+    this.focusPhotoPreview(addedRows[0]);
   }
 
   moveImageRow(from: number, to: number): void {
@@ -1921,11 +2088,15 @@ export class AnimalForm {
   }
 
   removeImageRow(index: number): void {
-    if (index > 0 && index < this.imageRows.length) {
+    if (index >= 0 && index < this.imageRows.length) {
       const row = this.imageRows.at(index) as FormGroup;
+      if (index === 0 && this.imageRows.length === 1 && this.text(row.get('url')?.value) === null) {
+        return;
+      }
       this.imageRows.removeAt(index);
       this.importedImageCredits.delete(row);
       this.imageCreditLookups.delete(row);
+      this.existingImageOpenverseIds.delete(row);
       this.pendingImageCreditLookups.delete(row);
       this.lookupResults.update((results) => {
         const next = new Map(results);
@@ -1934,6 +2105,7 @@ export class AnimalForm {
       });
       this.clearPhotoFocusError(row);
       this.setImageCreditLookupMessage(row, '');
+      if (this.imageRows.length === 0) this.imageRows.push(this.createImageRow());
     }
   }
 
@@ -2030,6 +2202,8 @@ export class AnimalForm {
         for (const [index, image] of images.entries()) {
           const row = (this.imageRows.at(index) as FormGroup | undefined) ?? this.createImageRow();
           if (index >= this.imageRows.length) this.imageRows.push(row);
+          if (image.openverseId) this.existingImageOpenverseIds.set(row, image.openverseId);
+          else this.existingImageOpenverseIds.delete(row);
           row.patchValue({
             url: image.url,
             attribution: image.attribution ?? '',
@@ -2099,8 +2273,12 @@ export class AnimalForm {
     const isLookupResolvedUrl =
       !!lookupResult && this.normalizeImageUrl(lookupResult.url) === nextUrl;
     if (!isLookupResolvedUrl && this.imageRows.controls.includes(row)) {
+      this.existingImageOpenverseIds.delete(row);
       const original = this.originalImages.get(nextUrl);
       if (original) {
+        if (original.openverseId) {
+          this.existingImageOpenverseIds.set(row, original.openverseId);
+        }
         row.patchValue({
           attribution: original.attribution ?? '',
           sourcePageUrl: original.sourcePageUrl ?? '',
@@ -2170,6 +2348,7 @@ export class AnimalForm {
     this.importedImageCredits.clear();
     this.imageCreditLookups.clear();
     this.originalImages.clear();
+    this.existingImageOpenverseIds.clear();
     this.originalCaptions.clear();
     this.loadedImageUrls.clear();
     this.pendingImageCreditLookups.clear();

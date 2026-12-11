@@ -475,7 +475,10 @@
               formControlName="url"
               placeholder="https://upload.wikimedia.org/..."
               type="url"
-              [attr.aria-invalid]="imageInvalid('images.' + i + '.url') ? 'true' : null"
+              [attr.aria-invalid]="
+                imageInvalid('images.' + i + '.url') || photoDuplicate(i) ? 'true' : null
+              "
+              [attr.aria-describedby]="photoDuplicate(i) ? 'photo-duplicate-error-' + i : null"
               (blur)="lookupImageCredit(i)"
             />
           </label>
@@ -492,6 +495,11 @@
           }
           @if (imageInvalid('images.' + i + '.url')) {
             <p class="field-error">That doesn't look like an image link.</p>
+          }
+          @if (photoDuplicateMessage(i); as duplicateMessage) {
+            <p [id]="'photo-duplicate-error-' + i" class="field-error" role="alert">
+              {{ duplicateMessage }}
+            </p>
           }
           @if (shouldShowPhotoMetadata(row)) {
             <label>
@@ -576,6 +584,24 @@
               ></span>
             }
           </div>
+          @if (imageSizeWarning(i); as sizeWarning) {
+            <p class="hint photo-row-size-warning">
+              <span aria-hidden="true">ⓘ</span> {{ sizeWarning }}
+            </p>
+          }
+          @if (imageLookupResult(i)?.usedOnAnimal; as usedOnAnimal) {
+            <p class="hint photo-row-used-hint">
+              <a
+                [href]="'/animals/' + usedOnAnimal.id"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Check that it shows the right animal."
+              >
+                This photo is also used on {{ usedOnAnimal.commonName }}. Check that it shows the
+                right animal.
+              </a>
+            </p>
+          }
           @if (!shouldShowPhotoMetadata(row) && imageLookupResult(i); as lookup) {
             <div class="photo-credit-result" aria-live="polite">
               @if (lookup.licenseName) {
@@ -704,12 +730,17 @@
               >
                 Move down
               </button>
-              @if (i > 0) {
+              @if (i > 0 || (url && isNewPhoto(row))) {
                 <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
                   Remove image
                 </button>
               }
             </div>
+          }
+          @if (imageRows.length === 1 && url && isNewPhoto(row)) {
+            <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
+              Remove image
+            </button>
           }
         </div>
       }
@@ -722,10 +753,40 @@
         >
           Add picture
         </button>
+        @if (canUseCommonsPhotoPicker()) {
+          <button
+            type="button"
+            class="btn btn-secondary commons-photo-picker-toggle"
+            aria-controls="commons-photo-picker-panel"
+            [attr.aria-expanded]="commonsPhotoPickerOpen()"
+            [disabled]="!commonsPhotoPickerOpen() && !canSearchCommonsPhotos()"
+            (click)="toggleCommonsPhotoPicker()"
+          >
+            {{ commonsPhotoPickerOpen() ? 'Close photo picker' : 'Find photos on Commons' }}
+          </button>
+          <app-commons-photo-picker
+            id="commons-photo-picker-panel"
+            [hidden]="!commonsPhotoPickerOpen()"
+            [scientificName]="form.controls.scientificName.value ?? ''"
+            [animalId]="pickerAnimalId()"
+            [maxImages]="maxImages()"
+            [existingPhotoCount]="currentPhotoCount()"
+            [existingKeys]="currentPhotoKeys()"
+            [isOpen]="commonsPhotoPickerOpen()"
+            (candidatesChosen)="addCommonsPhotos($event)"
+            (escapePressed)="closeCommonsPhotoPicker()"
+          />
+        }
         @if (imageRows.length >= maxImages()) {
           <span class="hint">10 photos is the maximum.</span>
         }
       </div>
+      @if (canUseCommonsPhotoPicker() && !canSearchCommonsPhotos()) {
+        <p class="hint">Enter the scientific name first.</p>
+      }
+      @if (commonsPhotoPickerStatus()) {
+        <p class="hint" role="status" aria-live="polite">{{ commonsPhotoPickerStatus() }}</p>
+      }
     </fieldset>
 
     @if (error()) {
