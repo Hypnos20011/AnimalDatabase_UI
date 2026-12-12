@@ -786,9 +786,14 @@ describe('Quiz', () => {
       'Show solution',
     );
     const photoSlot = element.querySelector<HTMLElement>('.quiz-photo-slot')!;
+    const placeholderPaw = photoSlot.querySelector<SVGElement>('.quiz-photo-placeholder svg')!;
     const prompt = element.querySelector('.quiz-prompt')!;
     const choicesBlock = element.querySelector('.quiz-choices')!;
+    expect(photoSlot.classList).toContain('quiz-photo-slot--pending');
     expect(photoSlot.querySelector('.quiz-photo-placeholder')).not.toBeNull();
+    expect(getComputedStyle(photoSlot).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(placeholderPaw).width).toBe('24px');
+    expect(getComputedStyle(placeholderPaw).opacity).toBe('0.35');
     expect(photoSlot.querySelector('img')).toBeNull();
     expect(
       photoSlot.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -917,6 +922,7 @@ describe('Quiz', () => {
       '.quiz-photo-slot .quiz-photo img',
     )!;
     expect(element.querySelector('.quiz-photo-slot')).toBe(photoSlot);
+    expect(photoSlot.classList).not.toContain('quiz-photo-slot--pending');
     expect(photoSlot.getBoundingClientRect().height).toBe(slotHeight);
     expect(getComputedStyle(photoSlot).aspectRatio).toBe('3 / 2');
     expect(revealedPhoto.getAttribute('src')).toBe('https://example.org/okapi.jpg');
