@@ -29,13 +29,22 @@ import { THEME_REGISTRY } from './themes';
 import { HomeHero } from './home-hero';
 import { HomeTopSearches } from './top-searches';
 import { HomeThemeRow, ThemeCard } from './theme-row';
+import { HomeExplore } from './home-explore';
 import { HomeChipSection } from './chip-section';
 import { viennaDateKey } from '../shared/vienna-date';
 import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, HomeHero, HomeTopSearches, HomeThemeRow, HomeChipSection, AnimalSearchBox],
+  imports: [
+    RouterLink,
+    HomeHero,
+    HomeTopSearches,
+    HomeThemeRow,
+    HomeExplore,
+    HomeChipSection,
+    AnimalSearchBox,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

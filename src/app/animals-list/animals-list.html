@@ -218,6 +218,7 @@
                   [stat]="tile.stat"
                   [statStatus]="tile.statStatus"
                   [subtitle]="tile.subtitle"
+                  [chips]="compactChips(tile.animal)"
                   (click)="recordOpen(tile.animal)"
                 />
                 @if (tile.reviewStatus) {

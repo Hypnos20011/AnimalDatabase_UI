@@ -48,6 +48,7 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
   readonly liveAnnouncement = signal('');
   readonly scientificNameChanged = signal(false);
   readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  readonly resultsExpanded = signal(true);
 
   private readonly service = inject(CommonsPhotosService);
   private activeRequest: Subscription | null = null;
@@ -82,6 +83,10 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
 
   freeSlots(): number {
     return Math.max(0, this.maxImages() - this.existingPhotoCount());
+  }
+
+  toggleResults(): void {
+    this.resultsExpanded.update((expanded) => !expanded);
   }
 
   selectedCount(): number {
@@ -132,6 +137,7 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
       .filter((candidate) => this.isSelected(candidate))
       .slice(0, this.freeSlots());
     if (chosen.length === 0) return;
+    this.resultsExpanded.set(false);
     this.clearSelection();
     this.candidatesChosen.emit(chosen);
   }

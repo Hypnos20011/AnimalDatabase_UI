@@ -76,7 +76,19 @@ describe('SimilarAnimals', () => {
     expect(publicAnimals).toHaveBeenCalledTimes(2);
   });
 
-  it('shows desktop scroll controls only when the row overflows and disables them at its ends', async () => {
+  it('renders up to eight similar animals in a responsive grid and mobile carousel', async () => {
+    const candidates = Array.from({ length: 10 }, (_, index) =>
+      animal(index + 2, `Forest mammal ${index}`, { habitatTypes: ['forest'] }),
+    );
+    const { element } = await setup(vi.fn(() => of(candidates)));
+
+    expect(element.querySelectorAll('app-animal-card')).toHaveLength(8);
+    expect(element.querySelector('.card-row')?.classList.contains('card-row--carousel')).toBe(true);
+    expect(element.querySelector('.card-row')?.hasAttribute('appHorizontalWheel')).toBe(true);
+    expect(element.querySelector('.similar-controls')).toBeNull();
+  });
+
+  it('shows scroll controls only when the row overflows and disables them at its ends', async () => {
     const candidate = animal(2, 'Forest mammal', { habitatTypes: ['forest'] });
     const { fixture, element } = await setup(vi.fn(() => of([candidate])));
     const row = element.querySelector<HTMLElement>('.card-row')!;
@@ -98,7 +110,6 @@ describe('SimilarAnimals', () => {
     )!;
     expect(previous.disabled).toBe(true);
     expect(next.disabled).toBe(false);
-    expect(element.querySelector('.card-row')?.classList.contains('card-row--carousel')).toBe(true);
 
     const descriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
     Object.defineProperty(window, 'matchMedia', {
@@ -122,13 +133,14 @@ describe('SimilarAnimals', () => {
     expect(element.querySelector('.similar-controls')).toBeNull();
   });
 
-  it('supports ArrowLeft and ArrowRight on the row with English control labels', async () => {
+  it('supports ArrowLeft and ArrowRight when a mobile row overflows', async () => {
     const candidate = animal(2, 'Forest mammal', { habitatTypes: ['forest'] });
     const { fixture, element } = await setup(vi.fn(() => of([candidate])));
     const row = element.querySelector<HTMLElement>('.card-row')!;
     const scrollBy = vi.fn();
     Object.defineProperties(row, {
       clientWidth: { configurable: true, value: 500 },
+      scrollWidth: { configurable: true, value: 900 },
       scrollBy: { configurable: true, value: scrollBy },
     });
 
@@ -147,11 +159,5 @@ describe('SimilarAnimals', () => {
     });
     row.dispatchEvent(left);
     expect(scrollBy).toHaveBeenLastCalledWith({ left: -400, behavior: 'smooth' });
-
-    Object.defineProperty(row, 'scrollWidth', { configurable: true, value: 900 });
-    row.dispatchEvent(new Event('scroll'));
-    fixture.detectChanges();
-    expect(element.querySelector('.similar-scroll[aria-label="Previous animals"]')).not.toBeNull();
-    expect(element.querySelector('.similar-scroll[aria-label="Next animals"]')).not.toBeNull();
   });
 });

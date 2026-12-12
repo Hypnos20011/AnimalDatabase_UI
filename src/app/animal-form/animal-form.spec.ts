@@ -742,6 +742,60 @@ describe('AnimalForm status fields', () => {
     return checkbox;
   }
 
+  it('starts every section open and preserves form values when toggled and reopened on invalid save', () => {
+    const { fixture, form } = setup(undefined, 'admin');
+    const element = fixture.nativeElement as HTMLElement;
+    const expanded = (name: string) =>
+      element.querySelector<HTMLButtonElement>(`[aria-controls="${name}-content"]`);
+
+    expect(expanded('general-facts')?.getAttribute('aria-expanded')).toBe('true');
+    expect(expanded('habitat-facts')?.getAttribute('aria-expanded')).toBe('true');
+    expect(expanded('game-facts')?.getAttribute('aria-expanded')).toBe('true');
+    expect(expanded('pictures')?.getAttribute('aria-expanded')).toBe('true');
+
+    form.form.controls.commonName.setValue('Retained animal name');
+    expanded('general-facts')!.click();
+    fixture.detectChanges();
+    expect(expanded('general-facts')?.getAttribute('aria-expanded')).toBe('false');
+    expect(form.form.controls.commonName.value).toBe('Retained animal name');
+    expect(element.querySelector('#general-facts-content')).toBeNull();
+    expect(element.querySelector('#pictures-content')).not.toBeNull();
+
+    expanded('game-facts')!.click();
+    expanded('pictures')!.click();
+    fixture.detectChanges();
+    expect(expanded('game-facts')?.getAttribute('aria-expanded')).toBe('false');
+    expect(expanded('pictures')?.getAttribute('aria-expanded')).toBe('false');
+    form.submit();
+    fixture.detectChanges();
+    expect(expanded('general-facts')?.getAttribute('aria-expanded')).toBe('true');
+    expect(expanded('game-facts')?.getAttribute('aria-expanded')).toBe('true');
+    expect(expanded('pictures')?.getAttribute('aria-expanded')).toBe('true');
+    expect(form.form.controls.commonName.value).toBe('Retained animal name');
+
+    expanded('pictures')!.click();
+    fixture.detectChanges();
+    form.addAnother();
+    fixture.detectChanges();
+    expect(expanded('pictures')?.getAttribute('aria-expanded')).toBe('true');
+    expect(form.form.controls.commonName.value).toBe('');
+  });
+
+  it('starts every section open when editing an existing animal', async () => {
+    const { fixture } = setup('1', 'admin');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    for (const section of ['general-facts', 'game-facts', 'habitat-facts', 'pictures']) {
+      expect(
+        element
+          .querySelector<HTMLButtonElement>(`[aria-controls="${section}-content"]`)
+          ?.getAttribute('aria-expanded'),
+      ).toBe('true');
+    }
+  });
+
   function fillRequiredFields(form: AnimalForm): void {
     form.form.patchValue({
       commonName: 'Dog',
@@ -762,14 +816,14 @@ describe('AnimalForm status fields', () => {
     expect(iucnSelect().disabled).toBe(false);
   });
 
-  it('renders the admin form groups in general, game, habitat order', () => {
+  it('renders the admin form groups in general, game, habitat, pictures order', () => {
     const { fixture } = setup(undefined, 'admin');
     const element = fixture.nativeElement as HTMLElement;
-    const legends = Array.from(element.querySelectorAll('fieldset.form-section > legend')).map(
-      (legend) => legend.textContent?.trim(),
-    );
+    const legends = Array.from(
+      element.querySelectorAll('fieldset.form-section > legend > span:first-child'),
+    ).map((legend) => legend.textContent?.trim());
 
-    expect(legends).toEqual(['General facts', 'Game facts', 'Habitat facts']);
+    expect(legends).toEqual(['General facts', 'Game facts', 'Habitat facts', 'Pictures']);
   });
 
   it('renders game range areas without country controls', () => {
@@ -1090,7 +1144,9 @@ describe('AnimalForm status fields', () => {
     frame.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 140, clientY: 60 }));
     expect(image.get('focusX')?.value).toBe(70);
     expect(image.get('focusY')?.value).toBe(60);
-    frame.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', shiftKey: true }));
+    frame.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', shiftKey: true }),
+    );
     expect(image.get('focusX')?.value).toBe(71);
 
     form.submit();
@@ -1328,7 +1384,12 @@ describe('AnimalForm image previews', () => {
     });
     const fixture = TestBed.createComponent(AnimalForm);
     fixture.detectChanges();
-    return { fixture, form: fixture.componentInstance, service, element: fixture.nativeElement as HTMLElement };
+    return {
+      fixture,
+      form: fixture.componentInstance,
+      service,
+      element: fixture.nativeElement as HTMLElement,
+    };
   }
 
   it('keeps an empty preview frame and does not request an image for an invalid URL', () => {
@@ -1760,17 +1821,19 @@ describe('AnimalForm image reordering', () => {
     form.submit();
     expect(update).toHaveBeenCalledOnce();
     const savedImages = (update.mock.calls[0][1] as { images: unknown[] }).images;
-    expect(savedImages).toEqual([fourthImage, rows[1], rows[2], rows[0]].map((image) => ({
-      kind: 'unspecified',
-      url: image.url,
-      caption: image.caption,
-      attribution: image.attribution,
-      sourcePageUrl: image.sourcePageUrl,
-      licenseName: image.licenseName,
-      licenseUrl: image.licenseUrl,
-      focusX: image.focusX ?? null,
-      focusY: image.focusY ?? null,
-    })));
+    expect(savedImages).toEqual(
+      [fourthImage, rows[1], rows[2], rows[0]].map((image) => ({
+        kind: 'unspecified',
+        url: image.url,
+        caption: image.caption,
+        attribution: image.attribution,
+        sourcePageUrl: image.sourcePageUrl,
+        licenseName: image.licenseName,
+        licenseUrl: image.licenseUrl,
+        focusX: image.focusX ?? null,
+        focusY: image.focusY ?? null,
+      })),
+    );
   });
 
   it('reorders only from the drag handle and clears its state after dropping', () => {

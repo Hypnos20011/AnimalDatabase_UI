@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Animal } from '../../animal-model/animal.model';
 import { photoSource } from '../photo-source';
 import { photoObjectPosition } from '../photo-focus';
+import { shouldShowScientificName } from '../scientific-name';
 
 @Component({
   selector: 'app-animal-row',
@@ -17,12 +18,30 @@ export class AnimalRow {
   readonly stat = input('');
   readonly statStatus = input<string | null>(null);
   readonly subtitle = input<string | null>(null);
+  readonly line = input('');
+  readonly inlineStat = input(false);
+  readonly showScientificName = input(true);
+  readonly chips = input<string[]>([]);
   readonly imageFailed = signal(false);
   private readonly fallbackImage = signal(false);
   protected readonly imageSource = computed(() => {
     const animal = this.animal();
     return photoSource(animal.thumbnailUrl, this.fallbackImage() ? null : animal.thumbnail);
   });
+  protected readonly displaySubtitle = computed(() => {
+    if (!this.showScientificName()) return null;
+    const subtitle = this.subtitle() || this.animal().scientificName;
+    return shouldShowScientificName(this.animal().commonName, subtitle) ? subtitle : null;
+  });
+
+  protected isScientificTitle(): boolean {
+    const scientificName = this.animal().scientificName?.trim();
+    return !!scientificName && !shouldShowScientificName(this.animal().commonName, scientificName);
+  }
+
+  protected collectionNameClass(): string {
+    return this.isScientificTitle() ? 'collection-name is-scientific-title' : 'collection-name';
+  }
 
   protected imageObjectPosition(): string {
     const animal = this.animal();

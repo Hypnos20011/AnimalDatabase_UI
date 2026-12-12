@@ -364,11 +364,16 @@ describe('AnimalDetail English UI', () => {
     expect(facts.map((fact) => fact.querySelector('dt')?.textContent?.trim())).toEqual([
       'Family',
       'Class',
+      'Last updated',
       'Habitat',
       'Range',
-      'Last updated',
     ]);
-    expect(facts.at(-1)?.querySelector('dd')?.textContent?.trim()).toBe('October 20, 2026');
+    expect(
+      facts
+        .find((fact) => fact.querySelector('dt')?.textContent?.trim() === 'Last updated')
+        ?.querySelector('dd')
+        ?.textContent?.trim(),
+    ).toBe('October 20, 2026');
   });
 
   it('shows a wingspan fact when present and hides it when absent', async () => {

@@ -116,6 +116,43 @@ describe('CommonsPhotoPicker', () => {
     );
   });
 
+  it('collapses without refetching, preserves selection, and collapses after adding photos', () => {
+    const { fixture, component, getCandidates } = setup([of(candidatesPage())], { isOpen: true });
+    const element = fixture.nativeElement as HTMLElement;
+    const toggle = element.querySelector<HTMLButtonElement>(
+      '.commons-photo-picker__results-toggle',
+    )!;
+    const added = vi.fn();
+    component.candidatesChosen.subscribe(added);
+
+    checkbox(fixture, 0).click();
+    checkbox(fixture, 0).dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(toggle.textContent).toContain('2 loaded, 1 selected');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector<HTMLElement>('#commons-photo-results')?.hidden).toBe(true);
+    expect(component.selectedCount()).toBe(1);
+    expect(getCandidates).toHaveBeenCalledTimes(1);
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(checkbox(fixture, 0).checked).toBe(true);
+
+    element
+      .querySelector<HTMLButtonElement>('.commons-photo-picker__footer-actions .btn-primary')!
+      .click();
+    fixture.detectChanges();
+    expect(added).toHaveBeenCalledWith([firstPhoto]);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(component.selectedCount()).toBe(0);
+    expect(component.candidates()).toHaveLength(2);
+    expect(getCandidates).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the low-resolution warning below 800 pixels only', () => {
     const exactly800Wide = { ...secondPhoto, title: 'File:Exactly 800.jpg', width: 800 };
     const missingWidth = {

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { RandomAnimalService } from './shared/random-animal.service';
 import { BackToOriginService } from './shared/back-to-origin.service';
@@ -21,12 +21,34 @@ export class App {
   protected favorites = inject(FavoritesService);
   private readonly animalService = inject(AnimalService);
   protected readonly title = signal('Unusual Animals');
+  protected readonly copyrightYear = new Date().getFullYear();
   protected readonly iucnCitation = signal<string | null>(null);
-  protected readonly footerLicencesOpen = signal(false);
-  private iucnCitationRequested = false;
+  protected readonly iucnCitationError = signal(false);
+  protected readonly iucnCitationLoading = signal(false);
+  protected readonly mobileMenuOpen = signal(false);
+  private readonly mobileMenuToggle = viewChild<ElementRef<HTMLButtonElement>>('mobileMenuToggle');
+  private iucnCitationFetched = false;
 
   openRandom(): void {
+    this.closeMobileMenu();
     this.random.open();
+  }
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen.update((open) => !open);
+  }
+
+  closeMobileMenu(returnFocus = false): void {
+    this.mobileMenuOpen.set(false);
+    if (returnFocus) this.mobileMenuToggle()?.nativeElement.focus();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected onKeydown(event: Event): void {
+    if (!this.mobileMenuOpen() || !(event instanceof KeyboardEvent) || event.key !== 'Escape')
+      return;
+    event.preventDefault();
+    this.closeMobileMenu(true);
   }
 
   lock(): void {
@@ -35,15 +57,20 @@ export class App {
 
   protected onFooterLicencesToggle(event: Event): void {
     const details = event.currentTarget as HTMLDetailsElement;
-    this.footerLicencesOpen.set(details.open);
-    if (!details.open || this.iucnCitationRequested) return;
+    if (!details.open || this.iucnCitationFetched || this.iucnCitationLoading()) return;
 
-    this.iucnCitationRequested = true;
+    this.iucnCitationLoading.set(true);
+    this.iucnCitationError.set(false);
     this.animalService.getIucnCitation().subscribe({
       next: ({ citation }) => {
+        this.iucnCitationFetched = true;
+        this.iucnCitationLoading.set(false);
         if (typeof citation === 'string' && citation.trim()) this.iucnCitation.set(citation);
       },
-      error: () => {},
+      error: () => {
+        this.iucnCitationLoading.set(false);
+        this.iucnCitationError.set(true);
+      },
     });
   }
 }

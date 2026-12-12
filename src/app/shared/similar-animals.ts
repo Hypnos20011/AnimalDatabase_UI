@@ -1,7 +1,7 @@
 import { Animal } from '../animal-model/animal.model';
 import { isPublicAnimal } from './animal-status';
 
-export function similarAnimals(current: Animal, catalog: Animal[], limit = 6): Animal[] {
+export function similarAnimals(current: Animal, catalog: Animal[], limit = 8): Animal[] {
   const habitats = new Set((current.habitatTypes ?? []).map(normalize));
   return catalog
     .filter((candidate) => candidate.id !== current.id && isPublicAnimal(candidate))

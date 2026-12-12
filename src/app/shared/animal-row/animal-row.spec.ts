@@ -61,6 +61,23 @@ describe('AnimalRow', () => {
     expect(image.getAttribute('decoding')).toBe('async');
   });
 
+  it('hides a duplicate scientific subtitle and italicizes the name', () => {
+    const fixture = setup({
+      ...animal,
+      commonName: 'Panthera leo',
+      scientificName: ' panthera   LEO ',
+    });
+    fixture.componentRef.setInput('subtitle', 'Panthera leo');
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement
+        .querySelector('.collection-name')
+        ?.classList.contains('is-scientific-title'),
+    ).toBe(true);
+    expect(fixture.nativeElement.querySelector('.collection-scientific')).toBeNull();
+  });
+
   it('shows an accessible decorative placeholder when the row image fails', () => {
     const fixture = setup();
     fixture.nativeElement.querySelector('img')!.dispatchEvent(new Event('error'));

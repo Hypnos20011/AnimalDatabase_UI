@@ -27,14 +27,14 @@ describe('featuredForDate', () => {
     const monday = featuredForDate(animals, '2026-11-30').map((item) => item.id);
     const withMidweek = [...animals, animal(99, '2026-12-02T10:00:00')];
 
-    expect(monday).toEqual([1, 21, 2]);
+    expect(monday).toEqual([1, 21, 2, 22, 23]);
     expect(featuredForDate(withMidweek, '2026-12-02').map((item) => item.id)).toEqual(
       featuredForDate(animals, '2026-12-02').map((item) => item.id),
     );
   });
 
   it('does not repeat an animal during a seven-day cycle when the pool supports it', () => {
-    const animals = Array.from({ length: 21 }, (_, index) =>
+    const animals = Array.from({ length: 35 }, (_, index) =>
       animal(index + 1, `2026-11-${String(29 - (index % 20)).padStart(2, '0')}T12:00:00`),
     );
     const selections = Array.from({ length: 7 }, (_, day) =>
@@ -42,8 +42,8 @@ describe('featuredForDate', () => {
     );
     const ids = selections.flat().map((item) => item.id);
 
-    expect(ids).toHaveLength(21);
-    expect(new Set(ids).size).toBe(21);
+    expect(ids).toHaveLength(35);
+    expect(new Set(ids).size).toBe(35);
   });
 
   it('excludes pending and rejected animals', () => {
@@ -65,13 +65,13 @@ describe('featuredForDate', () => {
       );
 
       const selected = featuredForDate(animals, '2026-12-03');
-      expect(selected.length).toBeLessThanOrEqual(3);
+      expect(selected.length).toBeLessThanOrEqual(5);
       expect(new Set(selected.map((item) => item.id)).size).toBe(selected.length);
     },
   );
 
   it('completes a full cycle before reusing an animal', () => {
-    const animals = Array.from({ length: 21 }, (_, index) =>
+    const animals = Array.from({ length: 35 }, (_, index) =>
       animal(index + 1, `2026-11-${String(29 - (index % 20)).padStart(2, '0')}T12:00:00`),
     );
     const firstCycle = Array.from({ length: 7 }, (_, day) =>
@@ -79,7 +79,7 @@ describe('featuredForDate', () => {
     ).flat();
     const nextWeek = featuredForDate(animals, '2026-12-07').map((item) => item.id);
 
-    expect(new Set(firstCycle).size).toBe(21);
+    expect(new Set(firstCycle).size).toBe(35);
     expect(nextWeek.every((id) => firstCycle.includes(id))).toBe(true);
   });
 

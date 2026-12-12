@@ -42,6 +42,27 @@ describe('AnimalForm number checks', () => {
     );
   });
 
+  it('uses a required, single-line Range textarea and keeps its validation accessible', () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    const range = element.querySelector<HTMLTextAreaElement>('#animal-range-region')!;
+
+    expect(range.tagName).toBe('TEXTAREA');
+    expect(range.rows).toBe(1);
+    expect(range.classList.contains('autogrow')).toBe(true);
+    expect(range.required).toBe(true);
+    form.form.controls.rangeRegion.setValue('');
+    form.submit();
+    fixture.detectChanges();
+
+    expect(range.getAttribute('aria-invalid')).toBe('true');
+    expect(range.getAttribute('aria-describedby')).toBe('range-region-error');
+    expect(element.querySelector('#range-region-error')?.textContent).toContain(
+      'Range / region is required.',
+    );
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('accepts equal values and a missing side', () => {
     const { form } = setup();
     form.form.patchValue({ weightMin: 5, weightMax: 5, lifespanMin: 3 });
@@ -103,23 +124,31 @@ describe('AnimalForm number checks', () => {
     form.form.controls.weightMin.setValue(value);
     form.form.controls.weightMax.setValue(value);
     form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({
-      weightGramsMin: 2,
-      weightGramsMax: 2,
-    }));
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        weightGramsMin: 2,
+        weightGramsMax: 2,
+      }),
+    );
   });
 
   it('converts displayed ranges when units change and saves canonical values', () => {
     const { fixture, form, create } = setup();
     form.form.patchValue({
-      lengthMin: 125, lengthMax: 250,
-      heightMin: 50, heightMax: 80,
-      weightMin: 0.002, weightMax: 0.005,
-      lifespanMin: 1.5, lifespanMax: 2,
+      lengthMin: 125,
+      lengthMax: 250,
+      heightMin: 50,
+      heightMax: 80,
+      weightMin: 0.002,
+      weightMax: 0.005,
+      lifespanMin: 1.5,
+      lifespanMax: 2,
     });
     fixture.detectChanges();
     const selectUnit = (name: string, value: string) => {
-      const select = fixture.nativeElement.querySelector(`select[data-control-name="${name}"]`) as HTMLSelectElement;
+      const select = fixture.nativeElement.querySelector(
+        `select[data-control-name="${name}"]`,
+      ) as HTMLSelectElement;
       select.value = value;
       select.dispatchEvent(new Event('change'));
     };
@@ -127,19 +156,31 @@ describe('AnimalForm number checks', () => {
     selectUnit('heightUnit', 'mm');
     selectUnit('weightUnit', 'g');
     selectUnit('lifespanUnit', 'month');
-    expect(form.form.getRawValue()).toEqual(expect.objectContaining({
-      lengthMin: 1.25, lengthMax: 2.5,
-      heightMin: 500, heightMax: 800,
-      weightMin: 2, weightMax: 5,
-      lifespanMin: 18, lifespanMax: 24,
-    }));
+    expect(form.form.getRawValue()).toEqual(
+      expect.objectContaining({
+        lengthMin: 1.25,
+        lengthMax: 2.5,
+        heightMin: 500,
+        heightMax: 800,
+        weightMin: 2,
+        weightMax: 5,
+        lifespanMin: 18,
+        lifespanMax: 24,
+      }),
+    );
     form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({
-      lengthMmMin: 1250, lengthMmMax: 2500,
-      heightMmMin: 500, heightMmMax: 800,
-      weightGramsMin: 2, weightGramsMax: 5,
-      lifespanMonthsMin: 18, lifespanMonthsMax: 24,
-    }));
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lengthMmMin: 1250,
+        lengthMmMax: 2500,
+        heightMmMin: 500,
+        heightMmMax: 800,
+        weightGramsMin: 2,
+        weightGramsMax: 5,
+        lifespanMonthsMin: 18,
+        lifespanMonthsMax: 24,
+      }),
+    );
   });
 
   it('preserves empty endpoints across a unit change', () => {
@@ -150,33 +191,66 @@ describe('AnimalForm number checks', () => {
     expect(form.form.controls.lengthMin.value).toBeNull();
     expect(form.form.controls.lengthMax.value).toBe(2.5);
     form.submit();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ lengthMmMin: null, lengthMmMax: 2500 }));
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ lengthMmMin: null, lengthMmMax: 2500 }),
+    );
   });
 
   it.each([
-    { min: 'lengthMin' as const, max: 'lengthMax' as const, unit: 'lengthUnit' as const, kind: 'length' as const, displayUnit: 'mm' as const, limit: 9999999.99 },
-    { min: 'heightMin' as const, max: 'heightMax' as const, unit: 'heightUnit' as const, kind: 'height' as const, displayUnit: 'mm' as const, limit: 9999999.99 },
-    { min: 'weightMin' as const, max: 'weightMax' as const, unit: 'weightUnit' as const, kind: 'weight' as const, displayUnit: 'g' as const, limit: 9999999999.999 },
-    { min: 'lifespanMin' as const, max: 'lifespanMax' as const, unit: 'lifespanUnit' as const, kind: 'lifespan' as const, displayUnit: 'month' as const, limit: 99999.9 },
-  ])('enforces non-negative $kind limits in canonical units', ({ min, max, unit, kind, displayUnit, limit }) => {
-    const { form, create } = setup();
-    form.form.controls[unit].setValue(displayUnit);
-    form.changeUnit(kind);
-    for (const key of [min, max]) {
-      const control = form.form.controls[key];
-      control.setValue(-1);
-      expect(control.invalid).toBe(true);
-      control.setValue(0);
-      expect(control.valid).toBe(true);
-      control.setValue(limit);
-      expect(control.valid).toBe(true);
-      control.setValue(limit + 1);
-      expect(control.invalid).toBe(true);
-      form.submit();
-      expect(create).not.toHaveBeenCalled();
-      control.setValue(null);
-    }
-  });
+    {
+      min: 'lengthMin' as const,
+      max: 'lengthMax' as const,
+      unit: 'lengthUnit' as const,
+      kind: 'length' as const,
+      displayUnit: 'mm' as const,
+      limit: 9999999.99,
+    },
+    {
+      min: 'heightMin' as const,
+      max: 'heightMax' as const,
+      unit: 'heightUnit' as const,
+      kind: 'height' as const,
+      displayUnit: 'mm' as const,
+      limit: 9999999.99,
+    },
+    {
+      min: 'weightMin' as const,
+      max: 'weightMax' as const,
+      unit: 'weightUnit' as const,
+      kind: 'weight' as const,
+      displayUnit: 'g' as const,
+      limit: 9999999999.999,
+    },
+    {
+      min: 'lifespanMin' as const,
+      max: 'lifespanMax' as const,
+      unit: 'lifespanUnit' as const,
+      kind: 'lifespan' as const,
+      displayUnit: 'month' as const,
+      limit: 99999.9,
+    },
+  ])(
+    'enforces non-negative $kind limits in canonical units',
+    ({ min, max, unit, kind, displayUnit, limit }) => {
+      const { form, create } = setup();
+      form.form.controls[unit].setValue(displayUnit);
+      form.changeUnit(kind);
+      for (const key of [min, max]) {
+        const control = form.form.controls[key];
+        control.setValue(-1);
+        expect(control.invalid).toBe(true);
+        control.setValue(0);
+        expect(control.valid).toBe(true);
+        control.setValue(limit);
+        expect(control.valid).toBe(true);
+        control.setValue(limit + 1);
+        expect(control.invalid).toBe(true);
+        form.submit();
+        expect(create).not.toHaveBeenCalled();
+        control.setValue(null);
+      }
+    },
+  );
 
   it('sends the source link with the animal', () => {
     const { form, create } = setup();
@@ -201,7 +275,11 @@ describe('AnimalForm number checks', () => {
 
   it('only accepts https source links', () => {
     const { form } = setup();
-    for (const bad of ['http://en.wikipedia.org/wiki/Blue_whale', 'javascript:alert(1)', 'https://']) {
+    for (const bad of [
+      'http://en.wikipedia.org/wiki/Blue_whale',
+      'javascript:alert(1)',
+      'https://',
+    ]) {
       form.form.controls.sourceUrl.setValue(bad);
       expect(form.form.controls.sourceUrl.invalid).toBe(true);
     }
@@ -214,7 +292,9 @@ describe('AnimalForm number checks', () => {
   it('shows the reason the API gives for a failed save', () => {
     const error = new HttpErrorResponse({
       status: 400,
-      error: { errors: { WeightGramsMin: ["Weight: the minimum can't be larger than the maximum."] } },
+      error: {
+        errors: { WeightGramsMin: ["Weight: the minimum can't be larger than the maximum."] },
+      },
     });
     const { form } = setup(vi.fn(() => throwError(() => error)));
     form.submit();
@@ -224,7 +304,11 @@ describe('AnimalForm number checks', () => {
   it('accepts https image source pages and rejects anything else', () => {
     const { form } = setup();
     const control = form.imageRows.at(0).get('sourcePageUrl')!;
-    for (const bad of ['http://commons.wikimedia.org/wiki/File:X.jpg', 'javascript:alert(1)', 'commons']) {
+    for (const bad of [
+      'http://commons.wikimedia.org/wiki/File:X.jpg',
+      'javascript:alert(1)',
+      'commons',
+    ]) {
       control.setValue(bad);
       expect(control.invalid).toBe(true);
     }
@@ -272,13 +356,13 @@ describe('AnimalForm number checks', () => {
       rangeRegion: 'Worldwide',
     });
     const image = form.imageRows.at(0);
-    image.get('url')!.setValue(
-      'https://upload.wikimedia.org/wikipedia/commons/9/9f/Okapia_johnstoni_17zz.jpg',
-    );
+    image
+      .get('url')!
+      .setValue('https://upload.wikimedia.org/wikipedia/commons/9/9f/Okapia_johnstoni_17zz.jpg');
     image.get('attribution')!.setValue('Charles J. Sharp');
-    image.get('sourcePageUrl')!.setValue(
-      'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg',
-    );
+    image
+      .get('sourcePageUrl')!
+      .setValue('https://commons.wikimedia.org/wiki/File:Okapia_johnstoni_17zz.jpg');
     image.get('licenseName')!.setValue('CC BY-SA 4.0');
     image.get('licenseUrl')!.setValue('https://creativecommons.org/licenses/by-sa/4.0/');
     image.patchValue({ focusX: 45, focusY: 30 });
@@ -304,15 +388,20 @@ describe('AnimalForm number checks', () => {
 describe('AnimalForm canonical edit', () => {
   it('loads 2500 mm as 2.5 m and representable lifespan years unchanged', () => {
     const animal = {
-      id: 1, commonName: 'Okapi',
+      id: 1,
+      commonName: 'Okapi',
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Central Africa',
       iucnStatus: 'least concern',
-      lengthMmMin: 2500, lengthMmMax: null,
-      heightMmMin: 500, heightMmMax: 800,
-      weightGramsMin: 2, weightGramsMax: 5,
-      lifespanMonthsMin: null, lifespanMonthsMax: 50.4,
+      lengthMmMin: 2500,
+      lengthMmMax: null,
+      heightMmMin: 500,
+      heightMmMax: 800,
+      weightGramsMin: 2,
+      weightGramsMax: 5,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: 50.4,
     } as Animal;
     const update = vi.fn(() => of(animal));
     TestBed.configureTestingModule({
@@ -320,12 +409,15 @@ describe('AnimalForm canonical edit', () => {
       providers: [
         provideFormOptions(),
         provideRouter([]),
-        { provide: AnimalService, useValue: {
-          getAll: vi.fn(() => of([])),
-          getById: vi.fn(() => of(animal)),
-          getImages: vi.fn(() => of([])),
-          update,
-        } },
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(animal)),
+            getImages: vi.fn(() => of([])),
+            update,
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(AnimalForm);
@@ -333,23 +425,40 @@ describe('AnimalForm canonical edit', () => {
     fixture.detectChanges();
     const form = fixture.componentInstance;
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    expect(form.form.getRawValue()).toEqual(expect.objectContaining({
-      lengthMin: 2.5, lengthMax: null, lengthUnit: 'm',
-      heightMin: 50, heightMax: 80, heightUnit: 'cm',
-      weightMin: 2, weightMax: 5, weightUnit: 'g',
-      lifespanMin: null, lifespanMax: 4.2, lifespanUnit: 'year',
-    }));
+    expect(form.form.getRawValue()).toEqual(
+      expect.objectContaining({
+        lengthMin: 2.5,
+        lengthMax: null,
+        lengthUnit: 'm',
+        heightMin: 50,
+        heightMax: 80,
+        heightUnit: 'cm',
+        weightMin: 2,
+        weightMax: 5,
+        weightUnit: 'g',
+        lifespanMin: null,
+        lifespanMax: 4.2,
+        lifespanUnit: 'year',
+      }),
+    );
     form.form.controls.lengthUnit.setValue('mm');
     form.changeUnit('length');
     expect(form.form.controls.lengthMin.value).toBe(2500);
     expect(form.form.controls.lengthMax.value).toBeNull();
     form.submit();
-    expect(update).toHaveBeenCalledWith(1, expect.objectContaining({
-      lengthMmMin: 2500, lengthMmMax: null,
-      heightMmMin: 500, heightMmMax: 800,
-      weightGramsMin: 2, weightGramsMax: 5,
-      lifespanMonthsMin: null, lifespanMonthsMax: 50.4,
-    }));
+    expect(update).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        lengthMmMin: 2500,
+        lengthMmMax: null,
+        heightMmMin: 500,
+        heightMmMax: 800,
+        weightGramsMin: 2,
+        weightGramsMax: 5,
+        lifespanMonthsMin: null,
+        lifespanMonthsMax: 50.4,
+      }),
+    );
   });
 
   it('loads 25 months as months and rounds populated inputs to two decimal places', () => {
@@ -370,11 +479,14 @@ describe('AnimalForm canonical edit', () => {
       providers: [
         provideFormOptions(),
         provideRouter([]),
-        { provide: AnimalService, useValue: {
-          getAll: vi.fn(() => of([])),
-          getById: vi.fn(() => of(animal)),
-          getImages: vi.fn(() => of([])),
-        } },
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(animal)),
+            getImages: vi.fn(() => of([])),
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(AnimalForm);

@@ -60,12 +60,12 @@ describe('similarAnimals', () => {
   });
 
   it('excludes the current animal and respects zero and default limits', () => {
-    const candidates = Array.from({ length: 8 }, (_, index) =>
+    const candidates = Array.from({ length: 10 }, (_, index) =>
       animal(index + 2, `Animal ${index}`, { taxonomicClass: 'mammal' }),
     );
 
     expect(similarAnimals(current, [current])).toEqual([]);
-    expect(similarAnimals(current, candidates)).toHaveLength(6);
+    expect(similarAnimals(current, candidates)).toHaveLength(8);
     expect(similarAnimals(current, candidates, 0)).toEqual([]);
   });
 });

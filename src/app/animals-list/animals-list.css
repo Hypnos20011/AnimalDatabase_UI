@@ -75,7 +75,7 @@
 
 .list-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
   gap: 1rem;
   margin: 0;
   padding: 0;
@@ -84,6 +84,8 @@
 
 .list-tile {
   position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg, var(--radius));
@@ -111,13 +113,11 @@
 }
 
 .tile-actions {
-  position: absolute;
-  z-index: 3;
-  top: 0.5rem;
-  right: 0.5rem;
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.5rem;
 }
 
 .tile-actions .icon-button {
@@ -144,13 +144,13 @@
 }
 
 .list-tile .tile-actions .icon-button:not(:disabled) {
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
-  color: var(--color-text);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
 }
 
 .list-tile .tile-actions .icon-button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  background: var(--color-tile-hover);
 }
 
 .list-tile .tile-actions .icon-button:active:not(:disabled) {

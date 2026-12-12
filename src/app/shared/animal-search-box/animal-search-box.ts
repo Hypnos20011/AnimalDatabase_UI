@@ -19,6 +19,7 @@ import { pluralWord } from '../plural';
 import { photoSource, PhotoSource } from '../photo-source';
 import { photoObjectPosition } from '../photo-focus';
 import { normalizeText } from '../../animals-list/animal-search';
+import { shouldShowScientificName } from '../scientific-name';
 
 let nextSearchBoxId = 0;
 
@@ -29,6 +30,7 @@ let nextSearchBoxId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnimalSearchBox {
+  protected readonly shouldShowScientificName = shouldShowScientificName;
   readonly value = model('');
   readonly suggestions = input<readonly Animal[]>([]);
   readonly placeholder = input('');

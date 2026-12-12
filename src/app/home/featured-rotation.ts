@@ -5,7 +5,7 @@ export const FEATURED_EPOCH = '2026-11-30';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_SIZE = 7;
-const DAILY_FEATURES = 3;
+const DAILY_FEATURES = 5;
 const WEEKLY_TARGET = WEEK_SIZE * DAILY_FEATURES;
 
 export function featuredForDate(animals: readonly Animal[], dateKey: string): Animal[] {

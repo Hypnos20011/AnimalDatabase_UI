@@ -261,106 +261,129 @@
     @let photo = photoSourceFor(r);
     @let photoSrc = photo?.src;
     @let photoRevealed = r.kind === 'photo' || answered();
-    <div class="quiz-photo-slot">
-      @if (photoRevealed && photoSrc; as src) {
-        <figure class="quiz-photo">
-          <img
-            [src]="src"
-            [attr.srcset]="photo?.srcset"
-            sizes="(max-width: 600px) 100vw, 48rem"
-            [attr.width]="photo?.width"
-            [attr.height]="photo?.height"
-            [alt]="photoAlt(r)"
-            loading="eager"
-            decoding="async"
-            (error)="photoFailed()"
-          />
-        </figure>
-      } @else {
-        <div class="quiz-photo-placeholder" aria-hidden="true">
-          <svg
-            viewBox="0 0 64 64"
-            width="48"
-            height="48"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <circle cx="17" cy="22" r="4" />
-            <circle cx="29" cy="16" r="4" />
-            <circle cx="42" cy="18" r="4" />
-            <circle cx="51" cy="28" r="4" />
-            <path d="M17 45c0-8 7-15 15-15s15 7 15 15c0 5-4 8-8 6l-7-3-7 3c-4 2-8-1-8-6z" />
-          </svg>
-        </div>
-      }
-    </div>
-    <p class="quiz-prompt" id="quiz-prompt">{{ questionText(r) }}</p>
-    <div class="quiz-choices" role="group" aria-labelledby="quiz-prompt">
-      @for (choice of r.choices; track choice.id; let i = $index) {
-        <button
-          #choiceButton
-          type="button"
-          class="choice btn btn-secondary"
-          [class.is-correct]="answered() && choice.id === r.answer.id"
-          [class.is-wrong]="picked() === choice.id && choice.id !== r.answer.id"
-          [disabled]="answered()"
-          [attr.aria-keyshortcuts]="i + 1"
-          (click)="choose(choice)"
-        >
-          <span class="key" aria-hidden="true">{{ i + 1 }}</span>
-          <span class="choice-name">{{ choice.commonName }}</span>
-        </button>
-      }
-    </div>
-    @if (!answered()) {
-      <button type="button" class="show-solution btn btn-secondary btn-sm" (click)="showSolution()">
-        Show solution
-      </button>
-    }
-    <div class="quiz-feedback" aria-live="polite">
-      @if (answered()) {
-        <p class="result" [class.is-correct]="correct()" [class.is-revealed]="picked() === null">
-          {{ resultText(r) }}
-        </p>
-        @if (r.kind === 'data') {
-          @let reveal = dataReveal(r);
-          @if (reveal) {
-            <div class="data-reveal">
-              <p class="data-reveal-answer">{{ reveal.answer.name }}: {{ reveal.answer.value }}</p>
-              <p class="data-reveal-heading fun-fact-label">Others</p>
-              <ul class="data-reveal-others">
-                @for (other of reveal.others; track other.name) {
-                  <li>
-                    {{ other.name }}: <span class="data-reveal-value">{{ other.value }}</span>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-        } @else if (r.fact) {
-          <p class="fun-fact">
-            <span class="fun-fact-label">Did you know?</span>
-            {{ factText(r) }}
-          </p>
+    <div class="quiz-question-layout">
+      <div class="quiz-photo-slot">
+        @if (photoRevealed && photoSrc; as src) {
+          <figure class="quiz-photo">
+            <button
+              #quizPhotoOpener
+              type="button"
+              class="quiz-photo-zoom"
+              aria-haspopup="dialog"
+              aria-label="Enlarge photo"
+              (click)="openPhotoLightbox(r, quizPhotoOpener)"
+            >
+              <img
+                [src]="src"
+                [attr.srcset]="photo?.srcset"
+                sizes="(max-width: 600px) 100vw, 48rem"
+                [attr.width]="photo?.width"
+                [attr.height]="photo?.height"
+                [alt]="photoAlt(r)"
+                loading="eager"
+                decoding="async"
+                (error)="photoFailed()"
+              />
+            </button>
+          </figure>
+        } @else {
+          <div class="quiz-photo-placeholder" aria-hidden="true">
+            <svg
+              viewBox="0 0 64 64"
+              width="48"
+              height="48"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="17" cy="22" r="4" />
+              <circle cx="29" cy="16" r="4" />
+              <circle cx="42" cy="18" r="4" />
+              <circle cx="51" cy="28" r="4" />
+              <path d="M17 45c0-8 7-15 15-15s15 7 15 15c0 5-4 8-8 6l-7-3-7 3c-4 2-8-1-8-6z" />
+            </svg>
+          </div>
         }
-        <div class="quiz-actions">
-          <button #nextButton type="button" class="next btn btn-primary" (click)="next()">
-            {{ nextLabel() }}
-          </button>
-          <a class="learn-more" [routerLink]="['/animals', r.answer.id]"
-            >Read about the {{ r.answer.commonName }}</a
-          >
-          @if (!dailyMode() && played() > 1) {
-            <button type="button" class="restart btn btn-secondary btn-sm" (click)="restart()">
-              Start over
+      </div>
+      <div class="quiz-question-copy">
+        <p class="quiz-prompt" id="quiz-prompt">{{ questionText(r) }}</p>
+        <div class="quiz-choices" role="group" aria-labelledby="quiz-prompt">
+          @for (choice of r.choices; track choice.id; let i = $index) {
+            <button
+              #choiceButton
+              type="button"
+              class="choice btn btn-secondary"
+              [class.is-correct]="answered() && choice.id === r.answer.id"
+              [class.is-wrong]="picked() === choice.id && choice.id !== r.answer.id"
+              [disabled]="answered()"
+              [attr.aria-keyshortcuts]="i + 1"
+              (click)="choose(choice)"
+            >
+              <span class="key" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="choice-name">{{ choice.commonName }}</span>
             </button>
           }
         </div>
-      }
+        @if (!answered()) {
+          <button
+            type="button"
+            class="show-solution btn btn-secondary btn-sm"
+            (click)="showSolution()"
+          >
+            Show solution
+          </button>
+        }
+        <div class="quiz-feedback" aria-live="polite">
+          @if (answered()) {
+            <p
+              class="result"
+              [class.is-correct]="correct()"
+              [class.is-revealed]="picked() === null"
+            >
+              {{ resultText(r) }}
+            </p>
+            @if (r.kind === 'data') {
+              @let reveal = dataReveal(r);
+              @if (reveal) {
+                <div class="data-reveal">
+                  <p class="data-reveal-answer">
+                    {{ reveal.answer.name }}: {{ reveal.answer.value }}
+                  </p>
+                  <p class="data-reveal-heading fun-fact-label">Others</p>
+                  <ul class="data-reveal-others">
+                    @for (other of reveal.others; track other.name) {
+                      <li>
+                        {{ other.name }}: <span class="data-reveal-value">{{ other.value }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            } @else if (r.fact) {
+              <p class="fun-fact">
+                <span class="fun-fact-label">Did you know?</span>
+                {{ factText(r) }}
+              </p>
+            }
+            <div class="quiz-actions">
+              <button #nextButton type="button" class="next btn btn-primary" (click)="next()">
+                {{ nextLabel() }}
+              </button>
+              <a class="learn-more" [routerLink]="['/animals', r.answer.id]"
+                >Read about the {{ r.answer.commonName }}</a
+              >
+              @if (!dailyMode() && played() > 1) {
+                <button type="button" class="restart btn btn-secondary btn-sm" (click)="restart()">
+                  Start over
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
     </div>
   } @else if (loading()) {
     <p class="state-message">Loading...</p>
@@ -402,4 +425,12 @@
       The quiz needs at least four animals and a fact that matches one of them.
     </p>
   }
+
+  <app-image-lightbox
+    #quizLightbox
+    [image]="lightboxImage()"
+    animalName="Quiz photo"
+    [imageCount]="1"
+    [captionVisible]="false"
+  />
 </section>
