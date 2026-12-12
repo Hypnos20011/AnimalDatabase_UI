@@ -37,6 +37,7 @@ describe('AnimalForm Habitat textarea', () => {
     fixture.detectChanges();
     fixture.componentInstance.form.patchValue({
       commonName: 'Okapi',
+      iucnStatus: 'least concern',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });

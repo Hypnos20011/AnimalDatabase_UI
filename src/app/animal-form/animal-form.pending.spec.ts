@@ -72,6 +72,7 @@ describe('AnimalForm pending submission', () => {
     fixture.detectChanges();
     fixture.componentInstance.form.patchValue({
       commonName: 'Okapi',
+      iucnStatus: 'least concern',
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
@@ -133,6 +134,8 @@ describe('AnimalForm pending submission', () => {
     expect(element.querySelector('form')).not.toBeNull();
     expect(form.form.controls.commonName.value).toBe('');
     expect(form.form.controls.scientificName.value).toBe('');
+    expect(form.form.controls.iucnStatus.value).toBe('');
+    expect(form.form.controls.iucnStatus.invalid).toBe(true);
     expect(form.form.controls.weightMin.value).toBeNull();
     expect(form.form.controls.weightUnit.value).toBe('kg');
     expect(form.form.controls.iucnStatus.enabled).toBe(true);
@@ -170,6 +173,7 @@ describe('AnimalForm pending submission', () => {
     expect(form.form.controls.scientificName.value).toBe('Okapia johnstoni');
     form.form.patchValue({
       commonName: 'Second',
+      iucnStatus: 'least concern',
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
