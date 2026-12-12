@@ -325,58 +325,6 @@
           }
         </fieldset>
 
-        <fieldset class="range-country-picker">
-          <legend>Countries (optional)</legend>
-          <label for="range-country-search">Search countries</label>
-          <input
-            id="range-country-search"
-            type="text"
-            role="combobox"
-            autocomplete="off"
-            aria-autocomplete="list"
-            aria-controls="range-country-suggestions"
-            [attr.aria-expanded]="countrySuggestions().length > 0"
-            [attr.aria-activedescendant]="activeCountryDescendant()"
-            [value]="countryQuery()"
-            [disabled]="selectedRangeCountries().length >= countryLimit()"
-            (input)="onCountrySearchInput($event)"
-            (keydown)="onCountrySearchKeydown($event)"
-          />
-          @if (countrySuggestions().length > 0) {
-            <ul id="range-country-suggestions" class="country-suggestions" role="listbox">
-              @for (country of countrySuggestions(); track country.code; let i = $index) {
-                <li
-                  [id]="countryOptionId(i)"
-                  role="option"
-                  tabindex="-1"
-                  [attr.aria-selected]="activeCountryIndex() === i"
-                  (mousedown)="$event.preventDefault()"
-                  (click)="addRangeCountry(country)"
-                >
-                  {{ country.name }} ({{ country.code }})
-                </li>
-              }
-            </ul>
-          }
-          @if (selectedRangeCountries().length > 0) {
-            <ul class="selected-range-countries" aria-label="Selected countries">
-              @for (code of selectedRangeCountries(); track code) {
-                <li>
-                  <span>{{ selectedCountry(code)?.name ?? code }}</span>
-                  <button
-                    type="button"
-                    class="chip-remove"
-                    [attr.aria-label]="'Remove ' + (selectedCountry(code)?.name ?? code)"
-                    (click)="removeRangeCountry(code)"
-                  >
-                    ×
-                  </button>
-                </li>
-              }
-            </ul>
-          }
-          <p class="hint">{{ selectedRangeCountries().length }} of {{ countryLimit() }} selected</p>
-        </fieldset>
       </fieldset>
     }
 

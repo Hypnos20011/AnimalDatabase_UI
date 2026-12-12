@@ -6,12 +6,10 @@ import { environment } from '../../environments/environment';
 export interface FormOptions {
   licenses: FormLicense[];
   rangeAreas: FormRangeArea[];
-  countries: FormCountry[];
   habitatTypes: string[];
   maxImages?: number;
   maxHabitatTypes: number;
   maxRangeAreas: number;
-  maxRangeCountries: number;
 }
 
 export interface FormLicense {
@@ -24,11 +22,6 @@ export interface FormRangeArea {
   id: string;
   name: string;
   kind: 'worldwide' | 'continent' | 'ocean';
-}
-
-export interface FormCountry {
-  code: string;
-  name: string;
 }
 
 @Injectable({ providedIn: 'root' })

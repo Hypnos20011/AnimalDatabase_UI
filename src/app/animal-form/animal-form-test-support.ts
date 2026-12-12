@@ -47,12 +47,6 @@ export const FORM_OPTIONS_FIXTURE: FormOptions = {
     { id: 'arctic ocean', name: 'Arctic Ocean', kind: 'ocean' },
     { id: 'southern ocean', name: 'Southern Ocean', kind: 'ocean' },
   ],
-  countries: [
-    { code: 'AT', name: 'Austria' },
-    { code: 'CA', name: 'Canada' },
-    { code: 'CI', name: "Côte d'Ivoire" },
-    { code: 'FR', name: 'France' },
-  ],
   habitatTypes: [
     'forest',
     'tropical rainforest',
@@ -69,7 +63,6 @@ export const FORM_OPTIONS_FIXTURE: FormOptions = {
   maxImages: 10,
   maxHabitatTypes: 5,
   maxRangeAreas: 12,
-  maxRangeCountries: 50,
 };
 
 export function provideFormOptions() {

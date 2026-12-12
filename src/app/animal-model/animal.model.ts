@@ -30,7 +30,6 @@ export interface Animal {
   habitat: string | null;
   habitatTypes: string[];
   rangeAreas?: string[];
-  rangeCountries?: string[];
   unknownFacts?: string[];
   rangeRegion: string | null;
   profile: string | null;
