@@ -1,17 +1,22 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
+  Injector,
   input,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationStart, PRIMARY_OUTLET, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
-import { Subscription } from 'rxjs';
+import { filter, Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { ScrollPositionService } from '../shared/scroll-position.service';
 import { AnimalCard } from '../shared/animal-card/animal-card';
 import { formatCount } from '../shared/plural';
 import {
@@ -59,9 +64,31 @@ export class CollectionPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly scrollPositions = inject(ScrollPositionService);
   private readonly retryCount = signal(0);
+  private readonly returningFromAnimalDetail: boolean;
+  private restoredScroll = false;
 
   constructor() {
+    const previousNavigation = this.router.currentNavigation()?.previousNavigation;
+    const previousUrl = previousNavigation?.finalUrl ?? previousNavigation?.initialUrl;
+    this.returningFromAnimalDetail = previousUrl
+      ? this.isAnimalDetailUrl(this.router.serializeUrl(previousUrl))
+      : false;
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationStart => event instanceof NavigationStart),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => {
+        if (this.isAnimalDetailUrl(event.url)) {
+          this.scrollPositions.save(this.scrollKey, window.scrollY);
+        }
+      });
+
     effect((onCleanup) => {
       this.retryCount();
       this.loading.set(true);
@@ -70,6 +97,7 @@ export class CollectionPage {
         next: (animals) => {
           this.animals.set(animals);
           this.loading.set(false);
+          this.restoreScrollAfterRender();
         },
         error: () => {
           this.animals.set([]);
@@ -130,5 +158,24 @@ export class CollectionPage {
 
   protected retry(): void {
     this.retryCount.update((count) => count + 1);
+  }
+
+  private get scrollKey(): string {
+    return `collection:${this.theme()}`;
+  }
+
+  private isAnimalDetailUrl(url: string): boolean {
+    const segments =
+      this.router.parseUrl(url).root.children[PRIMARY_OUTLET]?.segments.map((segment) => segment.path) ?? [];
+    return segments.length === 2 && segments[0] === 'animals' && /^\d+$/.test(segments[1]);
+  }
+
+  private restoreScrollAfterRender(): void {
+    if (this.restoredScroll) return;
+    this.restoredScroll = true;
+    const savedPosition = this.returningFromAnimalDetail
+      ? this.scrollPositions.restore(this.scrollKey)
+      : null;
+    afterNextRender(() => window.scrollTo(0, savedPosition ?? 0), { injector: this.injector });
   }
 }

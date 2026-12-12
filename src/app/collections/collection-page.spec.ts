@@ -1,9 +1,17 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import {
+  provideRouter,
+  Router,
+  RouterOutlet,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+} from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
+import { ScrollPositionService } from '../shared/scroll-position.service';
 import { CollectionPage } from './collection-page';
 
 function animal(id: number, patch: Partial<Animal> = {}): Animal {
@@ -61,10 +69,34 @@ const animals = [
   }),
 ];
 
+@Component({ standalone: true, imports: [RouterOutlet], template: '<router-outlet />' })
+class CollectionTestHost {}
+
+@Component({ selector: 'test-collection-home', standalone: true, template: '' })
+class CollectionHomeStub {}
+
+@Component({ selector: 'test-collection-animal-detail', standalone: true, template: '' })
+class CollectionAnimalDetailStub {}
+
 describe('CollectionPage', () => {
+  const originalScrollTo = window.scrollTo;
+  let scrollTo: ReturnType<typeof vi.fn>;
+
   beforeEach(() => {
     localStorage.clear();
+    scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    setScrollY(0);
   });
+
+  afterEach(() => {
+    window.scrollTo = originalScrollTo;
+    setScrollY(0);
+  });
+
+  function setScrollY(value: number): void {
+    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value });
+  }
 
   async function mount(
     theme: string,
@@ -82,6 +114,84 @@ describe('CollectionPage', () => {
     fixture.detectChanges();
     return { fixture, element: fixture.nativeElement as HTMLElement, catalog };
   }
+
+  async function mountWithRouter(publicAnimals: () => Observable<Animal[]> = () => of(animals)) {
+    const catalog = { publicAnimals: vi.fn(publicAnimals) };
+    TestBed.configureTestingModule({
+      imports: [CollectionTestHost],
+      providers: [
+        provideRouter(
+          [
+            { path: '', component: CollectionHomeStub },
+            { path: 'collections/:theme', component: CollectionPage },
+            { path: 'animals/:id', component: CollectionAnimalDetailStub },
+          ],
+          withComponentInputBinding(),
+          withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+        ),
+        { provide: AnimalCatalogService, useValue: catalog },
+      ],
+    });
+    const fixture = TestBed.createComponent(CollectionTestHost);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, router, catalog };
+  }
+
+  it('restores the saved position after animals render when returning from detail', async () => {
+    const responses: Subject<Animal[]>[] = [];
+    const { fixture, router } = await mountWithRouter(() => {
+      const response = new Subject<Animal[]>();
+      responses.push(response);
+      return response;
+    });
+
+    await router.navigateByUrl('/collections/at-risk');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    responses[0].next(animals);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    setScrollY(620);
+    await router.navigateByUrl('/animals/1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    scrollTo.mockClear();
+
+    await router.navigateByUrl('/collections/at-risk');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 620);
+
+    responses[1].next(animals);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(scrollTo).toHaveBeenCalledWith(0, 620);
+  });
+
+  it('starts at the top on a fresh visit instead of restoring an old position', async () => {
+    const { fixture, router } = await mountWithRouter();
+
+    TestBed.inject(ScrollPositionService).save('collection:at-risk', 620);
+    setScrollY(900);
+    scrollTo.mockClear();
+    await router.navigateByUrl('/collections/at-risk');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 620);
+  });
 
   it('renders the tiny collection in order with ranks, stats, images and fallback links', async () => {
     const { fixture, element } = await mount('tiny');
