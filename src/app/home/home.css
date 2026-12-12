@@ -62,6 +62,10 @@
   min-width: 0;
 }
 
+.paired-theme-rows .longest-theme-row {
+  grid-column: 1 / -1;
+}
+
 .skeleton-featured {
   height: clamp(22rem, 44vw, 26rem);
   border-radius: var(--radius-lg, var(--radius));

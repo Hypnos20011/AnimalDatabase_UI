@@ -47,6 +47,8 @@ export function mapTopSearchCards(
         commonName: animal.commonName?.trim() || search.commonName,
         thumbnailUrl: animal.thumbnailUrl || search.thumbnailUrl,
         thumbnail: animal.thumbnail ?? search.thumbnail,
+        thumbnailFocusX: animal.thumbnailFocusX,
+        thumbnailFocusY: animal.thumbnailFocusY,
       },
       searchCount: search.searchCount,
       rank: cards.length + 1,

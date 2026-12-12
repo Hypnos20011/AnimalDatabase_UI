@@ -27,6 +27,8 @@
           decoding="async"
           (error)="onImageError()"
         />
+      } @else {
+        <span class="image-placeholder">Photo unavailable</span>
       }
     </span>
   }

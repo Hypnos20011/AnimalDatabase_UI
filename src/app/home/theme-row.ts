@@ -24,6 +24,7 @@ export class HomeThemeRow {
   readonly titleId = input.required<string>();
   readonly cards = input<ThemeCard[]>([]);
   readonly carousel = input(false);
+  readonly autoFit = input(false);
   readonly seeAllUrl = input<string | null>(null);
   readonly queryParams = input<Record<string, string> | null>(null);
   readonly seeAllText = input('');

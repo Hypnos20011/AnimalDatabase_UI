@@ -112,6 +112,10 @@
   gap: var(--space-4);
 }
 
+.card-row--auto-fit {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
 .card-row--single {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
@@ -832,6 +836,12 @@ app-root .footer-link.is-active {
 
 @media (max-width: 1099px) {
   .card-row--single {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  }
+}
+
+@media (max-width: 1199px) {
+  .card-row--auto-fit {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   }
 }

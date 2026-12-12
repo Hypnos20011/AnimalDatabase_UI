@@ -134,7 +134,11 @@ describe('Home', () => {
 
   it('renders the headline, featured cards, top searches, themed rows and browse sections', async () => {
     const { element, getTop } = await setup({
-      animals: [...catalogAnimals, animal(5, { commonName: 'New animal' })],
+      animals: [
+        { ...catalogAnimals[0], thumbnailFocusX: 24, thumbnailFocusY: 72 },
+        ...catalogAnimals.slice(1),
+        animal(5, { commonName: 'New animal' }),
+      ],
     });
 
     expect(element.querySelector('h2')?.textContent).toContain(
@@ -167,7 +171,12 @@ describe('Home', () => {
       ),
     ).toBe(true);
     expect(element.querySelectorAll('.top-searches app-animal-card')).toHaveLength(3);
-    expect(element.querySelector('.top-searches .image-frame')).toBeNull();
+    const topSearchCard = element.querySelector('.top-searches app-animal-card');
+    const topSearchPhoto = topSearchCard?.querySelector<HTMLImageElement>('.main-photo');
+    expect(topSearchPhoto).not.toBeNull();
+    expect(topSearchPhoto?.getAttribute('loading')).toBe('lazy');
+    expect(topSearchPhoto?.style.objectPosition).toBe('24% 72%');
+    expect(topSearchCard?.querySelector('.image-frame')?.contains(topSearchPhoto!)).toBe(true);
     expect(element.querySelector('.top-searches .rank')?.textContent?.trim()).toBe('1');
     expect(element.querySelector('.top-searches .card-name')?.textContent?.trim()).toBe('Aye-aye');
     expect(
@@ -179,6 +188,29 @@ describe('Home', () => {
     expect(element.querySelector('#habitats')).not.toBeNull();
     expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 5 animals');
     expect(getTop).toHaveBeenCalledWith(7, 30);
+  });
+
+  it('keeps a neutral photo placeholder and search details when a top-search animal has no image', async () => {
+    const searchesWithoutFirstImage = topSearches.map((search, index) =>
+      index === 0 ? { ...search, thumbnailUrl: null, thumbnail: null } : search,
+    );
+    const { element } = await setup({
+      animals: [
+        animal(1, { commonName: 'Aye-aye', thumbnailUrl: null, thumbnail: null }),
+        ...catalogAnimals.slice(1),
+      ],
+      topSearches: searchesWithoutFirstImage,
+    });
+    const card = element.querySelector('.top-searches app-animal-card');
+    const frame = card?.querySelector<HTMLElement>('.image-frame');
+
+    expect(frame).not.toBeNull();
+    expect(frame?.querySelector('img')).toBeNull();
+    expect(frame?.querySelector('.image-placeholder')?.textContent?.trim()).toBe(
+      'Photo unavailable',
+    );
+    expect(card?.querySelector('.card-name')?.textContent?.trim()).toBe('Aye-aye');
+    expect(card?.querySelector('.card-line')?.textContent).toContain('20 searches');
   });
 
   it('names horizontal card rows as regions from their visible headings', async () => {
@@ -246,6 +278,7 @@ describe('Home', () => {
     const seeAll = (headingId: string) =>
       element.querySelector(`#${headingId}`)?.closest('.theme-row')?.querySelector('.see-all');
     const tinyRow = element.querySelector('#tiny-heading')?.closest('.theme-row');
+    const longestRow = element.querySelector<HTMLElement>('.longest-theme-row');
 
     expect(seeAll('risk-heading')?.getAttribute('href')).toBe('/collections/at-risk');
     expect(seeAll('tiny-heading')?.getAttribute('href')).toBe('/collections/tiny');
@@ -255,6 +288,10 @@ describe('Home', () => {
     expect(seeAll('longest-heading')?.getAttribute('href')).not.toContain('?');
     expect(element.querySelector('#tiny-heading')?.textContent).toBe('Tiny ones');
     expect(tinyRow?.querySelectorAll('.card-name')).toHaveLength(1);
+    expect(longestRow).not.toBeNull();
+    expect(getComputedStyle(longestRow!).gridColumn).toBe('1 / -1');
+    expect(longestRow?.querySelector('.card-row')?.classList).toContain('card-row--auto-fill');
+    expect(longestRow?.querySelector('.card-row')?.classList).toContain('card-row--auto-fit');
     expect(tinyRow?.textContent).not.toContain('Privet hawk moth');
     expect(tinyRow?.textContent).not.toContain('Leg-span-only animal');
     expect(element.querySelector('.collection-measure-switch')).toBeNull();

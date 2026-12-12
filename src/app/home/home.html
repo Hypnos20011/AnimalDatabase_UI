@@ -63,9 +63,11 @@
         }
         @if (longest().length > 0) {
           <app-home-theme-row
+            class="longest-theme-row"
             titleId="longest-heading"
             [title]="themes.longest.title"
             [cards]="longest()"
+            [autoFit]="true"
             [seeAllUrl]="themes.longest.url"
             [seeAllText]="seeAll()"
           />
