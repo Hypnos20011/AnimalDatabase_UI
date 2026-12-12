@@ -31,7 +31,6 @@ import { AnimalService, type ImageCreditLookup } from '../shared/animal.service'
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import {
   FormOptionsService,
-  type FormCountry,
   type FormOptions,
   type FormRangeArea,
 } from '../shared/form-options.service';
@@ -264,26 +263,6 @@ export class AnimalForm {
     ),
   );
   readonly selectedRangeAreas = signal<string[]>([]);
-  readonly selectedRangeCountries = signal<string[]>([]);
-  readonly countryQuery = signal('');
-  readonly activeCountryIndex = signal(-1);
-  readonly countrySuggestions = computed(() => {
-    const options = this.formOptions()?.countries ?? [];
-    const selected = new Set(this.selectedRangeCountries());
-    const query = this.foldSearch(this.countryQuery());
-    if (!query || selected.size >= this.countryLimit()) return [];
-    return options
-      .filter(
-        (country) =>
-          !selected.has(country.code) &&
-          [country.name, country.code].some((value) =>
-            this.foldSearch(value)
-              .split(/\s+/)
-              .some((word) => word.startsWith(query)),
-          ),
-      )
-      .slice(0, 10);
-  });
   readonly submitAttempted = signal(false);
   readonly photoFocusErrors = signal<ReadonlySet<FormGroup>>(new Set());
   readonly lookupResults = signal<ReadonlyMap<FormGroup, ImageCreditLookup>>(new Map());
@@ -530,10 +509,6 @@ export class AnimalForm {
     return this.formOptions()?.maxRangeAreas ?? 0;
   }
 
-  countryLimit(): number {
-    return this.formOptions()?.maxRangeCountries ?? 0;
-  }
-
   rangeAreaGroups(): { label: string; areas: FormRangeArea[] }[] {
     const areas = this.formOptions()?.rangeAreas ?? [];
     return [
@@ -588,56 +563,6 @@ export class AnimalForm {
 
   removeRangeArea(id: string): void {
     this.selectedRangeAreas.update((areas) => areas.filter((area) => area !== id));
-  }
-
-  onCountrySearchInput(event: Event): void {
-    this.countryQuery.set((event.target as HTMLInputElement).value);
-    this.activeCountryIndex.set(-1);
-  }
-
-  countryOptionId(index: number): string {
-    return `range-country-option-${index}`;
-  }
-
-  activeCountryDescendant(): string | null {
-    return this.activeCountryIndex() >= 0 && this.countrySuggestions()[this.activeCountryIndex()]
-      ? this.countryOptionId(this.activeCountryIndex())
-      : null;
-  }
-
-  onCountrySearchKeydown(event: KeyboardEvent): void {
-    const suggestions = this.countrySuggestions();
-    if (event.key === 'ArrowDown' && suggestions.length > 0) {
-      event.preventDefault();
-      this.activeCountryIndex.update((index) => (index + 1) % suggestions.length);
-    } else if (event.key === 'ArrowUp' && suggestions.length > 0) {
-      event.preventDefault();
-      this.activeCountryIndex.update((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
-    } else if (event.key === 'Enter' && suggestions.length > 0) {
-      event.preventDefault();
-      this.addRangeCountry(suggestions[Math.max(0, this.activeCountryIndex())]);
-    } else if (event.key === 'Escape') {
-      this.countryQuery.set('');
-      this.activeCountryIndex.set(-1);
-    }
-  }
-
-  addRangeCountry(country: FormCountry): void {
-    const selected = this.selectedRangeCountries();
-    if (selected.includes(country.code) || selected.length >= this.countryLimit()) return;
-    this.selectedRangeCountries.set([...selected, country.code]);
-    this.countryQuery.set('');
-    this.activeCountryIndex.set(-1);
-  }
-
-  selectedCountry(code: string): FormCountry | undefined {
-    return this.formOptions()?.countries.find((country) => country.code === code);
-  }
-
-  removeRangeCountry(code: string): void {
-    this.selectedRangeCountries.update((countries) =>
-      countries.filter((country) => country !== code),
-    );
   }
 
   addMeasurement(kind: MeasurementKind): void {
@@ -926,7 +851,6 @@ export class AnimalForm {
       ...(this.isAdmin()
         ? {
             rangeAreas: [...this.selectedRangeAreas()],
-            rangeCountries: [...this.selectedRangeCountries()],
           }
         : {}),
     };
@@ -1031,9 +955,6 @@ export class AnimalForm {
     this.measurementRows.set([]);
     this.unknownFacts.set(new Set());
     this.selectedRangeAreas.set([]);
-    this.selectedRangeCountries.set([]);
-    this.countryQuery.set('');
-    this.activeCountryIndex.set(-1);
     this.submitAttempted.set(false);
     this.photoFocusErrors.set(new Set());
     this.activeUnits = {
@@ -2408,7 +2329,6 @@ export class AnimalForm {
         this.measurementRows.set([]);
         this.unknownFacts.set(new Set());
         this.selectedRangeAreas.set([...(animal.rangeAreas ?? [])]);
-        this.selectedRangeCountries.set([...(animal.rangeCountries ?? [])]);
         this.setMeasurementValues('length', animal.lengthMmMin, animal.lengthMmMax);
         this.setMeasurementValues(
           'wingspan',

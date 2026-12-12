@@ -692,7 +692,6 @@ describe('AnimalForm status fields', () => {
     habitatTypes: ['forest'],
     rangeRegion: 'Worldwide',
     rangeAreas: [],
-    rangeCountries: [],
     iucnStatus: null,
   } as unknown as Animal;
 
@@ -771,6 +770,17 @@ describe('AnimalForm status fields', () => {
     expect(legends).toEqual(['General facts', 'Game facts', 'Habitat facts']);
   });
 
+  it('renders game range areas without country controls', () => {
+    const { fixture } = setup(undefined, 'admin');
+    const gameFacts = (fixture.nativeElement as HTMLElement).querySelector('.game-facts');
+
+    expect(gameFacts?.querySelector('.range-area-picker')).not.toBeNull();
+    expect(gameFacts?.querySelector('#range-country-search')).toBeNull();
+    expect(gameFacts?.querySelector('.selected-range-countries')).toBeNull();
+    expect(gameFacts?.textContent).not.toContain('Countries');
+    expect(gameFacts?.textContent).not.toContain('Search countries');
+  });
+
   it('does not include a domestication value in the create payload', () => {
     const { form, create } = setup();
     form.form.patchValue({
@@ -810,16 +820,11 @@ describe('AnimalForm status fields', () => {
     expect(form.selectedRangeAreas()).toEqual(['worldwide']);
     form.toggleRangeArea('africa');
     expect(form.selectedRangeAreas()).toEqual(['africa']);
-    form.countryQuery.set('ivo');
-    expect(form.countrySuggestions().map((country) => country.code)).toEqual(['CI']);
-    form.addRangeCountry(form.countrySuggestions()[0]);
     form.submit();
 
     expect(create).toHaveBeenCalledOnce();
-    expect(create.mock.calls[0]?.[0]).toMatchObject({
-      rangeAreas: ['africa'],
-      rangeCountries: ['CI'],
-    });
+    expect(create.mock.calls[0]?.[0]).toMatchObject({ rangeAreas: ['africa'] });
+    expect(create.mock.calls[0]?.[0]).not.toHaveProperty('rangeCountries');
   });
 
   it('allows an admin to update an animal with no existing game range', () => {
@@ -831,7 +836,8 @@ describe('AnimalForm status fields', () => {
     form.submit();
 
     expect(update).toHaveBeenCalledOnce();
-    expect(update.mock.calls[0]?.[1]).toMatchObject({ rangeAreas: [], rangeCountries: [] });
+    expect(update.mock.calls[0]?.[1]).toMatchObject({ rangeAreas: [] });
+    expect(update.mock.calls[0]?.[1]).not.toHaveProperty('rangeCountries');
   });
 
   it('keeps an unknown mark when clearing a populated maximum on create', () => {

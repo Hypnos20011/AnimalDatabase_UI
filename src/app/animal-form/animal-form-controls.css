@@ -2,14 +2,12 @@
 .animal-facts,
 .images,
 .actions,
-.range-area-picker,
-.range-country-picker {
+.range-area-picker {
   grid-column: 1 / -1;
 }
 
 .form-section,
-.range-area-picker,
-.range-country-picker {
+.range-area-picker {
   display: grid;
   gap: 0.75rem;
   min-width: 0;
@@ -21,8 +19,7 @@
 }
 
 .form-section > legend,
-.range-area-picker > legend,
-.range-country-picker > legend {
+.range-area-picker > legend {
   padding: 0 0.4rem;
   font-weight: 700;
 }
@@ -113,8 +110,7 @@
   gap: 0.5rem;
 }
 
-.selected-range-areas,
-.selected-range-countries {
+.selected-range-areas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -123,8 +119,7 @@
   list-style: none;
 }
 
-.selected-range-areas li,
-.selected-range-countries li {
+.selected-range-areas li {
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -140,26 +135,6 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
-}
-
-.country-suggestions {
-  max-height: 14rem;
-  margin: 0;
-  padding: 0.25rem;
-  overflow: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  list-style: none;
-}
-
-.country-suggestions li {
-  padding: 0.5rem;
-  cursor: pointer;
-}
-
-.country-suggestions li[aria-selected='true'] {
-  background: var(--color-accent-soft);
 }
 
 .photo-credit-result {
