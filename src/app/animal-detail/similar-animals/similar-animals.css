@@ -31,16 +31,10 @@
 .similar-animals .card-row {
   padding-block: 0.25rem 0.5rem;
 }
-@media (min-width: 701px) {
-  .similar-animals .card-row--carousel {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
-    grid-auto-columns: auto;
-    grid-auto-flow: row;
-    overflow: visible;
-    overscroll-behavior: auto;
-    padding: 0;
-    scroll-snap-type: none;
-  }
+.similar-animals .card-row--carousel {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  overflow-x: auto;
 }
 @media (hover: none) and (pointer: coarse) {
   .similar-controls {

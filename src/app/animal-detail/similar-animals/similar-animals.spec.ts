@@ -76,15 +76,17 @@ describe('SimilarAnimals', () => {
     expect(publicAnimals).toHaveBeenCalledTimes(2);
   });
 
-  it('renders up to eight similar animals in a responsive grid and mobile carousel', async () => {
+  it('renders up to eight similar animals in a single scrollable row', async () => {
     const candidates = Array.from({ length: 10 }, (_, index) =>
       animal(index + 2, `Forest mammal ${index}`, { habitatTypes: ['forest'] }),
     );
     const { element } = await setup(vi.fn(() => of(candidates)));
+    const row = element.querySelector<HTMLElement>('.card-row')!;
 
     expect(element.querySelectorAll('app-animal-card')).toHaveLength(8);
-    expect(element.querySelector('.card-row')?.classList.contains('card-row--carousel')).toBe(true);
-    expect(element.querySelector('.card-row')?.hasAttribute('appHorizontalWheel')).toBe(true);
+    expect(row.classList.contains('card-row--carousel')).toBe(true);
+    expect(row.hasAttribute('appHorizontalWheel')).toBe(true);
+    expect(getComputedStyle(row).gridAutoFlow).toBe('column');
     expect(element.querySelector('.similar-controls')).toBeNull();
   });
 

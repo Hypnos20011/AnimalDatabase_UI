@@ -278,7 +278,10 @@ describe('Home', () => {
     const seeAll = (headingId: string) =>
       element.querySelector(`#${headingId}`)?.closest('.theme-row')?.querySelector('.see-all');
     const tinyRow = element.querySelector('#tiny-heading')?.closest('.theme-row');
-    const longestRow = element.querySelector<HTMLElement>('.longest-theme-row');
+    const pairedRows = element.querySelector<HTMLElement>('.paired-theme-rows');
+    const longestRow = element
+      .querySelector<HTMLElement>('#longest-heading')
+      ?.closest('app-home-theme-row');
 
     expect(seeAll('risk-heading')?.getAttribute('href')).toBe('/collections/at-risk');
     expect(seeAll('tiny-heading')?.getAttribute('href')).toBe('/collections/tiny');
@@ -289,7 +292,7 @@ describe('Home', () => {
     expect(element.querySelector('#tiny-heading')?.textContent).toBe('Tiny ones');
     expect(tinyRow?.querySelectorAll('.card-name')).toHaveLength(1);
     expect(longestRow).not.toBeNull();
-    expect(getComputedStyle(longestRow!).gridColumn).toBe('1 / -1');
+    expect(getComputedStyle(pairedRows!).gridTemplateColumns).toBe('minmax(0, 1fr)');
     expect(longestRow?.querySelector('.card-row')?.classList).toContain('card-row--auto-fill');
     expect(longestRow?.querySelector('.card-row')?.classList).toContain('card-row--auto-fit');
     expect(tinyRow?.textContent).not.toContain('Privet hawk moth');
