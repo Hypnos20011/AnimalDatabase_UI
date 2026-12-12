@@ -1,18 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Animal } from '../animal-model/animal.model';
 import { AnimalCard } from '../shared/animal-card/animal-card';
-import { PhotoMedia } from '../shared/photo-source';
 import { scrollCardRow } from '../shared/card-row-scroll';
 import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 
 export interface ThemeCard {
-  animal: {
-    id: number;
-    commonName: string;
-    thumbnailUrl: string | null;
-    thumbnail?: PhotoMedia | null;
-    scientificName?: string | null;
-  };
+  animal: Animal;
   line: string;
   badge?: string;
   badgeStatus?: string | null;
@@ -29,6 +23,7 @@ export class HomeThemeRow {
   readonly title = input.required<string>();
   readonly titleId = input.required<string>();
   readonly cards = input<ThemeCard[]>([]);
+  readonly carousel = input(false);
   readonly seeAllUrl = input<string | null>(null);
   readonly queryParams = input<Record<string, string> | null>(null);
   readonly seeAllText = input('');

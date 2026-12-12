@@ -720,6 +720,15 @@ describe('daily challenge helpers', () => {
   });
 });
 describe('Quiz', () => {
+  beforeAll(() => {
+    const prototype = HTMLDialogElement.prototype;
+    prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    prototype.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+  });
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
@@ -768,7 +777,7 @@ describe('Quiz', () => {
     const { fixture, element, choices, stat, getAll } = await setup();
 
     expect(getAll).toHaveBeenCalledWith();
-    expect(getComputedStyle(fixture.nativeElement).maxWidth).toBe('768px');
+    expect(getComputedStyle(fixture.nativeElement).maxWidth).toBe('1216px');
     expect(getComputedStyle(fixture.nativeElement).marginInline).toBe('auto');
     expect(getComputedStyle(element.querySelector('.quiz-score')!).flexWrap).toBe('wrap');
     expect(element.querySelector('h2')!.textContent).toBe('Fact quiz');
@@ -912,7 +921,9 @@ describe('Quiz', () => {
     expect(getComputedStyle(photoSlot).aspectRatio).toBe('3 / 2');
     expect(revealedPhoto.getAttribute('src')).toBe('https://example.org/okapi.jpg');
     expect(getComputedStyle(revealedPhoto).objectFit).toBe('contain');
-    expect(parseFloat(getComputedStyle(photoSlot).maxHeight)).toBeLessThanOrEqual(288);
+    expect(parseFloat(getComputedStyle(photoSlot).maxHeight)).toBeLessThanOrEqual(
+      Math.min(window.innerHeight * 0.68, 34 * 16) + 1,
+    );
     expect(getComputedStyle(element.querySelector('.quiz-choices')!).marginBottom).toBe('16px');
     expect(getComputedStyle(element.querySelector('.quiz-feedback .result')!).marginTop).toBe(
       '16px',
@@ -924,12 +935,47 @@ describe('Quiz', () => {
     expect(element.querySelector('.result')!.textContent!.trim()).toBe('Correct! It is the Okapi.');
     expect(choice('Okapi').classList).toContain('is-correct');
     expect(choices().every((b) => b.disabled)).toBe(true);
-    expect(getComputedStyle(choices().find((button) => !button.classList.contains('is-correct'))!).opacity).toBe('1');
+    expect(
+      getComputedStyle(choices().find((button) => !button.classList.contains('is-correct'))!)
+        .opacity,
+    ).toBe('1');
     expect(stat('score')).toBe('1/1');
     expect(stat('streak')).toBe('1');
     expect(stat('best')).toBe('1');
     expect(element.querySelector('a.learn-more')!.getAttribute('href')).toBe('/animals/1');
     expect(document.activeElement).toBe(element.querySelector('button.next'));
+  });
+
+  it('opens quiz photos in a neutral lightbox and restores focus on Escape', async () => {
+    const { fixture, element, refresh } = await setup();
+    fixture.componentInstance.choose(fixture.componentInstance.round()!.answer);
+    await refresh();
+    const zoom = element.querySelector<HTMLButtonElement>('.quiz-photo-zoom')!;
+
+    expect(zoom.getAttribute('aria-label')).toBe('Enlarge photo');
+    zoom.click();
+    await refresh();
+
+    const dialog = element.querySelector<HTMLDialogElement>('dialog.lightbox')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector<HTMLImageElement>('.lightbox-image')?.alt).toBe('Quiz photo');
+    expect(dialog.querySelector('.lightbox-caption')).toBeNull();
+    expect(dialog.querySelector('.lightbox-credit')).toBeNull();
+    const accessibleContent = [
+      dialog.textContent ?? '',
+      ...Array.from(dialog.querySelectorAll<HTMLElement>('[aria-label], [title]')).flatMap(
+        (node) => [node.getAttribute('aria-label') ?? '', node.getAttribute('title') ?? ''],
+      ),
+      ...Array.from(dialog.querySelectorAll<HTMLImageElement>('img')).map((image) => image.alt),
+    ].join(' ');
+    expect(accessibleContent).not.toContain(fixture.componentInstance.round()!.answer.commonName);
+    const scientificName = fixture.componentInstance.round()!.answer.scientificName?.trim();
+    if (scientificName) expect(accessibleContent).not.toContain(scientificName);
+    dialog.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+    await refresh();
+
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(zoom);
   });
 
   it('keeps the fun fact copy unchanged for fact rounds', async () => {

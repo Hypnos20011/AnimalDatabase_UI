@@ -45,25 +45,37 @@
         titleId="risk-heading"
         [title]="themes['at-risk'].title"
         [cards]="atRisk()"
+        [carousel]="true"
         [seeAllUrl]="themes['at-risk'].url"
         [seeAllText]="seeAll()"
       />
     }
-    @if (tiniest().length > 0) {
-      <app-home-theme-row
-        titleId="tiny-heading"
-        [title]="themes.tiny.title"
-        [cards]="tiniest()"
-        [seeAllUrl]="themes.tiny.url"
-        [seeAllText]="seeAll()"
-      />
-    }
-    @if (longest().length > 0) {
-      <app-home-theme-row
-        titleId="longest-heading"
-        [title]="themes.longest.title"
-        [cards]="longest()"
-        [seeAllUrl]="themes.longest.url"
+    @if (tiniest().length > 0 || longest().length > 0) {
+      <div class="paired-theme-rows">
+        @if (tiniest().length > 0) {
+          <app-home-theme-row
+            titleId="tiny-heading"
+            [title]="themes.tiny.title"
+            [cards]="tiniest()"
+            [seeAllUrl]="themes.tiny.url"
+            [seeAllText]="seeAll()"
+          />
+        }
+        @if (longest().length > 0) {
+          <app-home-theme-row
+            titleId="longest-heading"
+            [title]="themes.longest.title"
+            [cards]="longest()"
+            [seeAllUrl]="themes.longest.url"
+            [seeAllText]="seeAll()"
+          />
+        }
+      </div>
+      <app-home-explore
+        [tinyCards]="tiniest()"
+        [longestCards]="longest()"
+        [tinyUrl]="themes.tiny.url"
+        [longestUrl]="themes.longest.url"
         [seeAllText]="seeAll()"
       />
     }

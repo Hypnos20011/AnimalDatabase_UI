@@ -1,0 +1,54 @@
+<section class="home-explore" aria-labelledby="explore-heading">
+  <header class="explore-heading">
+    <h2 id="explore-heading">Explore</h2>
+    <div class="explore-tabs" role="tablist" aria-label="Explore animal collections">
+      <button
+        #tab
+        type="button"
+        role="tab"
+        id="explore-tab-tiny"
+        data-theme="tiny"
+        aria-controls="explore-panel"
+        [attr.aria-selected]="activeTheme() === 'tiny'"
+        [attr.tabindex]="activeTheme() === 'tiny' ? 0 : -1"
+        (click)="selectTheme('tiny')"
+        (keydown)="onTabKeydown($event, 'tiny')"
+      >
+        Tiny
+      </button>
+      <button
+        #tab
+        type="button"
+        role="tab"
+        id="explore-tab-longest"
+        data-theme="longest"
+        aria-controls="explore-panel"
+        [attr.aria-selected]="activeTheme() === 'longest'"
+        [attr.tabindex]="activeTheme() === 'longest' ? 0 : -1"
+        (click)="selectTheme('longest')"
+        (keydown)="onTabKeydown($event, 'longest')"
+      >
+        Longest living
+      </button>
+    </div>
+    <a class="see-all" [routerLink]="activeUrl()"
+      >{{ seeAllText() }} <span aria-hidden="true">→</span></a
+    >
+  </header>
+  <div
+    id="explore-panel"
+    class="explore-panel"
+    role="tabpanel"
+    [attr.aria-labelledby]="activeTheme() === 'tiny' ? 'explore-tab-tiny' : 'explore-tab-longest'"
+  >
+    @for (card of activeCards(); track card.animal.id) {
+      <app-animal-row
+        [animal]="card.animal"
+        [stat]="card.badge ?? ''"
+        [line]="card.line"
+        [inlineStat]="true"
+        [showScientificName]="false"
+      />
+    }
+  </div>
+</section>

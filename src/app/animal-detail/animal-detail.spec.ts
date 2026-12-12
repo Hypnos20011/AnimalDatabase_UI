@@ -1134,7 +1134,7 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.hero .image-credit')).toBeNull();
   });
 
-  it('keeps the name, facts and More details together in the text column', async () => {
+  it('moves expanded details below the intro and keeps the button in the text column', async () => {
     const { element, settle } = await setup([photo]);
     const text = element.querySelector('.intro .intro-text') as HTMLElement;
 
@@ -1147,7 +1147,9 @@ describe('AnimalDetail hero', () => {
     (text.querySelector('.more') as HTMLButtonElement).click();
     await settle();
 
-    expect(text.querySelector('.facts.extra')?.textContent).toContain('Giraffidae');
+    const details = element.querySelector<HTMLElement>('.more-details')!;
+    expect(details.closest('.intro')).toBeNull();
+    expect(details.querySelector('.facts.extra')?.textContent).toContain('Giraffidae');
   });
 });
 
@@ -1209,6 +1211,19 @@ describe('AnimalDetail facts', () => {
     await settle();
     return { fixture, element, settle, unlocked };
   }
+
+  it('does not repeat a scientific name that matches the common name', async () => {
+    const { element } = await setup({
+      ...okapi,
+      commonName: 'Panthera leo',
+      scientificName: ' panthera   LEO ',
+    });
+
+    expect(
+      element.querySelector('.detail-header h2')?.classList.contains('is-scientific-title'),
+    ).toBe(true);
+    expect(element.querySelector('.detail-header .sci')).toBeNull();
+  });
 
   it('hides an empty lifespan from visitors and key holders', async () => {
     const { element, settle, unlocked } = await setup({

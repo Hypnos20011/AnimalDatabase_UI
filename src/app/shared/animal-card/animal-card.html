@@ -6,56 +6,45 @@
   [class.size-podium-first]="size() === 'podium-first'"
   [class.size-podium]="size() === 'podium'"
   [class.ranked-grid-card]="rankedGrid()"
+  [class.no-photo]="!showPhoto()"
   [class.no-lift]="!lift()"
   [routerLink]="['/animals', animal().id]"
 >
-  <span class="image-frame" [class.is-contained-image]="containedImage()" aria-hidden="true">
-    @if (containedImage() && imageUrl(); as url) {
-      <img
-        class="image-backdrop"
-        [src]="imageSource()?.src"
-        [attr.srcset]="imageSource()?.srcset"
-        [sizes]="imageSizes()"
-        [attr.width]="imageSource()?.width"
-        [attr.height]="imageSource()?.height"
-        alt=""
-        aria-hidden="true"
-        [attr.loading]="priority() ? 'eager' : 'lazy'"
-        [attr.fetchpriority]="priority() ? 'high' : null"
-        decoding="async"
-      />
-    }
-    @if (showImage()) {
-      <img
-        class="main-photo"
-        [src]="imageSource()?.src"
-        [attr.srcset]="imageSource()?.srcset"
-        [sizes]="imageSizes()"
-        [attr.width]="imageSource()?.width"
-        [attr.height]="imageSource()?.height"
-        [style.object-position]="containedImage() ? null : imageObjectPosition()"
-        alt=""
-        [attr.loading]="priority() ? 'eager' : 'lazy'"
-        [attr.fetchpriority]="priority() ? 'high' : null"
-        decoding="async"
-        (load)="onImageLoad($event)"
-        (error)="onImageError()"
-      />
-    }
-  </span>
+  @if (showPhoto()) {
+    <span class="image-frame" aria-hidden="true">
+      @if (showImage()) {
+        <img
+          class="main-photo"
+          [src]="imageSource()?.src"
+          [attr.srcset]="imageSource()?.srcset"
+          [sizes]="imageSizes()"
+          [attr.width]="imageSource()?.width"
+          [attr.height]="imageSource()?.height"
+          [style.object-position]="imageObjectPosition()"
+          alt=""
+          [attr.loading]="priority() ? 'eager' : 'lazy'"
+          [attr.fetchpriority]="priority() ? 'high' : null"
+          decoding="async"
+          (error)="onImageError()"
+        />
+      }
+    </span>
+  }
   @if (rank(); as cardRank) {
     <span class="rank" aria-hidden="true">{{ cardRank }}</span>
     <span class="visually-hidden">Rank {{ cardRank }}</span>
   }
   <div class="card-content">
-    <div class="card-copy" [class.has-portrait-hero]="portraitHero()">
+    <div class="card-copy">
       @if (kicker()) {
         <span class="card-kicker">{{ kicker() }}</span>
       }
-      <h3 class="card-name">{{ animal().commonName }}</h3>
-      @if (subtitle(); as subtitleText) {
-        <em class="scientific-name" [attr.title]="rankedGrid() ? subtitleText : null">{{ subtitleText }}</em>
-      } @else if (size() === 'hero' && animal().scientificName) {
+      <h3 [class]="cardNameClass()">{{ animal().commonName }}</h3>
+      @if (displaySubtitle(); as subtitleText) {
+        <em class="scientific-name" [attr.title]="rankedGrid() ? subtitleText : null">{{
+          subtitleText
+        }}</em>
+      } @else if (showHeroScientificName()) {
         <em class="scientific-name">{{ animal().scientificName }}</em>
       }
       @if (badge()) {

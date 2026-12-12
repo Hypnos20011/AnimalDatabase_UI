@@ -50,7 +50,7 @@
         }
         <div class="suggestion-text">
           <strong>{{ animal.commonName }}</strong>
-          @if (animal.scientificName) {
+          @if (shouldShowScientificName(animal.commonName, animal.scientificName)) {
             <em class="sci"> · {{ animal.scientificName }}</em>
           }
         </div>

@@ -156,6 +156,42 @@ describe('AnimalsList favorites', () => {
     fixture.componentInstance.listView.set('compact');
     fixture.detectChanges();
     expectPlainIcons();
+    const compactFavorite = element.querySelector<HTMLButtonElement>(
+      '.list-entry .favorite-toggle',
+    )!;
+    expect(compactFavorite.getAttribute('aria-pressed')).toBe('false');
+    expect(compactFavorite.getAttribute('aria-label')).toBe('Add Axolotl to favorites');
+    expect(compactFavorite.closest('a')).toBeNull();
+    compactFavorite.click();
+    fixture.detectChanges();
+    expect(
+      element.querySelector('.list-entry .favorite-toggle')?.getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('shows class, habitat and family chips in the compact row under the name', async () => {
+    const { fixture, element } = await setup({
+      data: [
+        {
+          ...animals[0],
+          family: 'Giraffidae',
+          taxonomicClass: 'mammal',
+          habitatTypes: ['forest'],
+          thumbnailUrl: 'https://example.test/okapi.webp',
+        },
+      ],
+    });
+    fixture.componentInstance.listView.set('compact');
+    fixture.detectChanges();
+
+    const row = element.querySelector('.list-entry app-animal-row')!;
+    expect(row.querySelector('.collection-name')?.textContent?.trim()).toBe('Okapi');
+    expect(
+      Array.from(row.querySelectorAll('.collection-chip')).map((chip) => chip.textContent?.trim()),
+    ).toEqual(['Mammal', 'Forest', 'Giraffidae']);
+    const image = row.querySelector<HTMLImageElement>('.collection-thumbnail img');
+    expect(image).not.toBeNull();
+    expect(image?.style.objectPosition).toBe('50% 22%');
   });
 
   it('shows only favorites when the favorites chip is on', async () => {

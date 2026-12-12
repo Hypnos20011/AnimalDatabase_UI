@@ -85,325 +85,386 @@
   </div>
   <form [formGroup]="form" (ngSubmit)="submit()">
     <fieldset class="form-section general-facts">
-      <legend>General facts</legend>
-      <label>
-        Common name *
-        <input
-          id="animal-common-name"
-          type="text"
-          formControlName="commonName"
-          [attr.aria-invalid]="isFieldInvalid('commonName') ? 'true' : null"
-          [attr.aria-describedby]="isFieldInvalid('commonName') ? 'common-name-error' : null"
-        />
-      </label>
-      @if (isFieldInvalid('commonName')) {
-        <p id="common-name-error" class="field-error" role="alert">Common name is required.</p>
-      }
-      @if (duplicates().length > 0) {
-        <div class="duplicate-warning">
-          Already in the database:
-          @for (animal of duplicates(); track animal.id) {
-            <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
-            @if (animal.scientificName) {
-              <span class="scientific">({{ animal.scientificName }})</span>
-            }
+      <legend class="form-section-legend">
+        <span>General facts</span>
+        <button
+          type="button"
+          class="form-section-toggle"
+          aria-controls="general-facts-content"
+          [attr.aria-expanded]="formSectionOpen('general')"
+          [attr.aria-label]="
+            formSectionOpen('general') ? 'Collapse General facts' : 'Expand General facts'
+          "
+          (click)="toggleFormSection('general')"
+        >
+          <span aria-hidden="true">⌄</span>
+        </button>
+      </legend>
+      @if (formSectionOpen('general')) {
+        <div id="general-facts-content" class="form-section-content">
+          <label>
+            Common name *
+            <input
+              id="animal-common-name"
+              type="text"
+              formControlName="commonName"
+              [attr.aria-invalid]="isFieldInvalid('commonName') ? 'true' : null"
+              [attr.aria-describedby]="isFieldInvalid('commonName') ? 'common-name-error' : null"
+            />
+          </label>
+          @if (isFieldInvalid('commonName')) {
+            <p id="common-name-error" class="field-error" role="alert">Common name is required.</p>
           }
-        </div>
-      }
-
-      <label>
-        Scientific name
-        <input type="text" formControlName="scientificName" />
-      </label>
-
-      <label>
-        Family
-        <input type="text" formControlName="family" />
-      </label>
-
-      <label>
-        Class
-        <select formControlName="taxonomicClass">
-          <option value="">Unknown</option>
-          @for (cls of classes; track cls) {
-            <option [value]="cls">{{ displayLabel('class', cls) }}</option>
-          }
-        </select>
-      </label>
-      @if (plausibilityHint('classMissing'); as hint) {
-        <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
-      }
-
-      <section class="animal-facts" aria-labelledby="animal-facts-title">
-        <h3 id="animal-facts-title">Measurements</h3>
-        @for (kind of measurementRows(); track kind) {
-          @let fields = measurementFields(kind);
-          <div class="range fact-row" [attr.data-measurement]="kind">
-            <div class="fact-row-heading">
-              <strong>{{ measurementLabels[kind] }}</strong>
-              <label class="checkbox unknown-fact">
-                <input
-                  type="checkbox"
-                  [checked]="isUnknownFact(kind)"
-                  (change)="setMeasurementUnknown(kind, $any($event.target).checked)"
-                />
-                Unknown
-              </label>
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm remove-fact"
-                [attr.aria-label]="'Remove ' + measurementLabels[kind]"
-                (click)="removeMeasurement(kind)"
-              >
-                ×
-              </button>
-            </div>
-            <div class="fact-measurements">
-              <input
-                type="text"
-                inputmode="decimal"
-                placeholder="min"
-                [attr.aria-label]="measurementLabels[kind] + ' minimum'"
-                [attr.aria-invalid]="
-                  isFieldInvalid(fields.min) || rangeReversed(fields.min) ? 'true' : null
-                "
-                [attr.data-control-name]="fields.min"
-                [formControlName]="fields.min"
-                (input)="setMeasurementInput($event, fields.min)"
-                (blur)="normalizeMeasurementInput(fields.min)"
-              />
-              <input
-                type="text"
-                inputmode="decimal"
-                placeholder="max"
-                [attr.aria-label]="measurementLabels[kind] + ' maximum'"
-                [attr.aria-invalid]="isFieldInvalid(fields.max) ? 'true' : null"
-                [attr.data-control-name]="fields.max"
-                [formControlName]="fields.max"
-                (input)="setMeasurementInput($event, fields.max)"
-                (blur)="normalizeMeasurementInput(fields.max)"
-              />
-              <select
-                [attr.aria-label]="measurementLabels[kind] + ' unit'"
-                [attr.data-control-name]="fields.unit"
-                [formControlName]="fields.unit"
-                (change)="changeUnit(kind)"
-              >
-                @for (unit of measurementUnitOptions(kind); track unit) {
-                  <option [value]="unit">{{ measurementUnitLabel(unit) }}</option>
+          @if (duplicates().length > 0) {
+            <div class="duplicate-warning">
+              Already in the database:
+              @for (animal of duplicates(); track animal.id) {
+                <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>
+                @if (shouldShowScientificName(animal.commonName, animal.scientificName)) {
+                  <span class="scientific">({{ animal.scientificName }})</span>
                 }
-              </select>
-            </div>
-            @if (rangeInvalid(fields.min, fields.max) || rangeReversed(fields.min)) {
-              <p class="field-error" role="alert">{{ rangeErrorText(fields.min, fields.max) }}</p>
-            }
-          </div>
-        }
-        @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
-          <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
-        }
-        @if (addableFacts().length > 0) {
-          <button
-            type="button"
-            class="btn btn-secondary add-fact-button"
-            aria-controls="add-fact-menu"
-            [attr.aria-expanded]="addFactMenuOpen()"
-            (click)="addFactMenuOpen.update((open) => !open)"
-          >
-            + Add a fact
-          </button>
-          @if (addFactMenuOpen()) {
-            <div
-              id="add-fact-menu"
-              class="add-fact-menu"
-              role="group"
-              aria-label="Add an animal fact"
-            >
-              @for (kind of addableFacts(); track kind) {
-                <button type="button" class="btn btn-secondary" (click)="addMeasurement(kind)">
-                  {{ measurementLabels[kind] }}
-                </button>
               }
             </div>
           }
-        }
-      </section>
 
-      <label for="iucn-status">
-        IUCN status *
-        <select
-          id="iucn-status"
-          formControlName="iucnStatus"
-          required
-          [attr.aria-invalid]="isFieldInvalid('iucnStatus') ? 'true' : null"
-          [attr.aria-describedby]="isFieldInvalid('iucnStatus') ? 'iucn-status-error' : null"
-        >
-          <option value="" disabled>Choose a status</option>
-          @for (status of statuses; track status) {
-            <option [value]="status">{{ displayLabel('iucn', status) }}</option>
+          <label>
+            Scientific name
+            <input type="text" formControlName="scientificName" />
+          </label>
+
+          <label>
+            Family
+            <input type="text" formControlName="family" />
+          </label>
+
+          <label>
+            Class
+            <select formControlName="taxonomicClass">
+              <option value="">Unknown</option>
+              @for (cls of classes; track cls) {
+                <option [value]="cls">{{ displayLabel('class', cls) }}</option>
+              }
+            </select>
+          </label>
+          @if (plausibilityHint('classMissing'); as hint) {
+            <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
           }
-        </select>
-        @if (iucnStatusSourceHint(); as hint) {
-          <p class="hint">{{ hint }}</p>
-        }
-      </label>
-      @if (isFieldInvalid('iucnStatus')) {
-        <p id="iucn-status-error" class="field-error" role="alert">
-          {{ iucnStatusErrorMessage() }}
-        </p>
-      }
 
-      <label for="iucn-taxon-id">
-        IUCN taxon ID
-        <input
-          id="iucn-taxon-id"
-          type="text"
-          inputmode="numeric"
-          formControlName="iucnTaxonId"
-          [attr.aria-invalid]="isFieldInvalid('iucnTaxonId') ? 'true' : null"
-          [attr.aria-describedby]="isFieldInvalid('iucnTaxonId') ? 'iucn-taxon-id-error' : null"
-          (input)="setTaxonIdInput($event)"
-        />
-      </label>
-      @if (form.controls.iucnTaxonId.touched && form.controls.iucnTaxonId.invalid) {
-        <p id="iucn-taxon-id-error" class="field-error">Enter a whole number greater than 0.</p>
+          <section class="animal-facts" aria-labelledby="animal-facts-title">
+            <h3 id="animal-facts-title">Measurements</h3>
+            @for (kind of measurementRows(); track kind) {
+              @let fields = measurementFields(kind);
+              <div class="range fact-row" [attr.data-measurement]="kind">
+                <strong class="fact-row-name">{{ measurementLabels[kind] }}</strong>
+                <div class="fact-measurements">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="min"
+                    [attr.aria-label]="measurementLabels[kind] + ' minimum'"
+                    [attr.aria-invalid]="
+                      isFieldInvalid(fields.min) || rangeReversed(fields.min) ? 'true' : null
+                    "
+                    [attr.data-control-name]="fields.min"
+                    [formControlName]="fields.min"
+                    (input)="setMeasurementInput($event, fields.min)"
+                    (blur)="normalizeMeasurementInput(fields.min)"
+                  />
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="max"
+                    [attr.aria-label]="measurementLabels[kind] + ' maximum'"
+                    [attr.aria-invalid]="isFieldInvalid(fields.max) ? 'true' : null"
+                    [attr.data-control-name]="fields.max"
+                    [formControlName]="fields.max"
+                    (input)="setMeasurementInput($event, fields.max)"
+                    (blur)="normalizeMeasurementInput(fields.max)"
+                  />
+                  <select
+                    [attr.aria-label]="measurementLabels[kind] + ' unit'"
+                    [attr.data-control-name]="fields.unit"
+                    [formControlName]="fields.unit"
+                    (change)="changeUnit(kind)"
+                  >
+                    @for (unit of measurementUnitOptions(kind); track unit) {
+                      <option [value]="unit">{{ measurementUnitLabel(unit) }}</option>
+                    }
+                  </select>
+                </div>
+                <label class="checkbox unknown-fact">
+                  <input
+                    type="checkbox"
+                    [checked]="isUnknownFact(kind)"
+                    (change)="setMeasurementUnknown(kind, $any($event.target).checked)"
+                  />
+                  Unknown
+                </label>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm remove-fact"
+                  [attr.aria-label]="'Remove ' + measurementLabels[kind]"
+                  (click)="removeMeasurement(kind)"
+                >
+                  ×
+                </button>
+                @if (rangeInvalid(fields.min, fields.max) || rangeReversed(fields.min)) {
+                  <p class="field-error" role="alert">
+                    {{ rangeErrorText(fields.min, fields.max) }}
+                  </p>
+                }
+              </div>
+            }
+            @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
+              <p class="hint">{{ hint.question }} {{ hint.detail }}</p>
+            }
+            @if (addableFacts().length > 0) {
+              <button
+                type="button"
+                class="btn btn-secondary add-fact-button"
+                aria-controls="add-fact-menu"
+                [attr.aria-expanded]="addFactMenuOpen()"
+                (click)="addFactMenuOpen.update((open) => !open)"
+              >
+                + Add a fact
+              </button>
+              @if (addFactMenuOpen()) {
+                <div
+                  id="add-fact-menu"
+                  class="add-fact-menu"
+                  role="group"
+                  aria-label="Add an animal fact"
+                >
+                  @for (kind of addableFacts(); track kind) {
+                    <button type="button" class="btn btn-secondary" (click)="addMeasurement(kind)">
+                      {{ measurementLabels[kind] }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </section>
+
+          <label for="iucn-status">
+            IUCN status *
+            <select
+              id="iucn-status"
+              formControlName="iucnStatus"
+              required
+              [attr.aria-invalid]="isFieldInvalid('iucnStatus') ? 'true' : null"
+              [attr.aria-describedby]="isFieldInvalid('iucnStatus') ? 'iucn-status-error' : null"
+            >
+              <option value="" disabled>Choose a status</option>
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ displayLabel('iucn', status) }}</option>
+              }
+            </select>
+            @if (iucnStatusSourceHint(); as hint) {
+              <p class="hint">{{ hint }}</p>
+            }
+          </label>
+          @if (isFieldInvalid('iucnStatus')) {
+            <p id="iucn-status-error" class="field-error" role="alert">
+              {{ iucnStatusErrorMessage() }}
+            </p>
+          }
+
+          <label for="iucn-taxon-id">
+            IUCN taxon ID
+            <input
+              id="iucn-taxon-id"
+              type="text"
+              inputmode="numeric"
+              formControlName="iucnTaxonId"
+              [attr.aria-invalid]="isFieldInvalid('iucnTaxonId') ? 'true' : null"
+              [attr.aria-describedby]="isFieldInvalid('iucnTaxonId') ? 'iucn-taxon-id-error' : null"
+              (input)="setTaxonIdInput($event)"
+            />
+          </label>
+          @if (form.controls.iucnTaxonId.touched && form.controls.iucnTaxonId.invalid) {
+            <p id="iucn-taxon-id-error" class="field-error">Enter a whole number greater than 0.</p>
+          }
+        </div>
       }
     </fieldset>
 
     @if (isAdmin()) {
       <fieldset class="form-section game-facts">
-        <legend>Game facts</legend>
-        <p class="hint">For the game only. Not shown on the site.</p>
-        @if (editing() && selectedRangeAreas().length === 0) {
-          <p class="hint">No game range yet.</p>
-        }
-        <fieldset
-          id="game-range-areas"
-          class="range-area-picker"
-          tabindex="-1"
-          [attr.aria-invalid]="rangeAreasRequiredError() ? 'true' : null"
-          [attr.aria-describedby]="
-            rangeAreasRequiredError() ? 'game-range-hint game-range-error' : 'game-range-hint'
-          "
-        >
-          <legend>Range areas{{ isGameRangeRequired() ? ' *' : '' }}</legend>
-          <p id="game-range-hint" class="hint">
-            Choose one or more continents or oceans, or Worldwide. Up to
-            {{ rangeAreaLimit() }} areas.
-          </p>
-          @for (group of rangeAreaGroups(); track group.label) {
-            <fieldset class="range-area-group">
-              <legend>{{ group.label }}</legend>
-              <div class="range-area-options">
-                @for (area of group.areas; track area.id) {
-                  <label
-                    class="habitat-type-option"
-                    [class.is-selected]="isRangeAreaSelected(area.id)"
-                  >
-                    <input
-                      type="checkbox"
-                      [checked]="isRangeAreaSelected(area.id)"
-                      [disabled]="isRangeAreaDisabled(area.id)"
-                      (change)="toggleRangeArea(area.id)"
-                    />
-                    <span>{{ area.name }}</span>
-                  </label>
-                }
-              </div>
-            </fieldset>
-          }
-          @if (selectedRangeAreas().length > 0) {
-            <ul class="selected-range-areas" aria-label="Selected game range areas">
-              @for (id of selectedRangeAreas(); track id) {
-                <li>
-                  <span>{{ rangeAreaName(id) }}</span>
-                  <button
-                    type="button"
-                    class="chip-remove"
-                    [attr.aria-label]="'Remove ' + rangeAreaName(id)"
-                    (click)="removeRangeArea(id)"
-                  >
-                    ×
-                  </button>
-                </li>
+        <legend class="form-section-legend">
+          <span>Game facts</span>
+          <button
+            type="button"
+            class="form-section-toggle"
+            aria-controls="game-facts-content"
+            [attr.aria-expanded]="formSectionOpen('game')"
+            [attr.aria-label]="
+              formSectionOpen('game') ? 'Collapse Game facts' : 'Expand Game facts'
+            "
+            (click)="toggleFormSection('game')"
+          >
+            <span aria-hidden="true">⌄</span>
+          </button>
+        </legend>
+        @if (formSectionOpen('game')) {
+          <div id="game-facts-content" class="form-section-content">
+            <p class="hint">For the game only. Not shown on the site.</p>
+            @if (editing() && selectedRangeAreas().length === 0) {
+              <p class="hint">No game range yet.</p>
+            }
+            <fieldset
+              id="game-range-areas"
+              class="range-area-picker"
+              tabindex="-1"
+              [attr.aria-invalid]="rangeAreasRequiredError() ? 'true' : null"
+              [attr.aria-describedby]="
+                rangeAreasRequiredError() ? 'game-range-hint game-range-error' : 'game-range-hint'
+              "
+            >
+              <legend>Range areas{{ isGameRangeRequired() ? ' *' : '' }}</legend>
+              <p id="game-range-hint" class="hint">
+                Choose one or more continents or oceans, or Worldwide. Up to
+                {{ rangeAreaLimit() }} areas.
+              </p>
+              @for (group of rangeAreaGroups(); track group.label) {
+                <fieldset class="range-area-group">
+                  <legend>{{ group.label }}</legend>
+                  <div class="range-area-options">
+                    @for (area of group.areas; track area.id) {
+                      <label
+                        class="habitat-type-option"
+                        [class.is-selected]="isRangeAreaSelected(area.id)"
+                      >
+                        <input
+                          type="checkbox"
+                          [checked]="isRangeAreaSelected(area.id)"
+                          [disabled]="isRangeAreaDisabled(area.id)"
+                          (change)="toggleRangeArea(area.id)"
+                        />
+                        <span>{{ area.name }}</span>
+                      </label>
+                    }
+                  </div>
+                </fieldset>
               }
-            </ul>
-          }
-          @if (rangeAreasRequiredError()) {
-            <p id="game-range-error" class="field-error" role="alert">
-              Choose at least one continent or ocean, or Worldwide.
-            </p>
-          }
-        </fieldset>
-
+              @if (selectedRangeAreas().length > 0) {
+                <ul class="selected-range-areas" aria-label="Selected game range areas">
+                  @for (id of selectedRangeAreas(); track id) {
+                    <li>
+                      <span>{{ rangeAreaName(id) }}</span>
+                      <button
+                        type="button"
+                        class="chip-remove"
+                        [attr.aria-label]="'Remove ' + rangeAreaName(id)"
+                        (click)="removeRangeArea(id)"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (rangeAreasRequiredError()) {
+                <p id="game-range-error" class="field-error" role="alert">
+                  Choose at least one continent or ocean, or Worldwide.
+                </p>
+              }
+            </fieldset>
+          </div>
+        }
       </fieldset>
     }
 
     <fieldset class="form-section habitat-facts">
-      <legend>Habitat facts</legend>
-      <label for="animal-habitat">
-        Habitat *
-        <textarea
-          id="animal-habitat"
-          rows="1"
-          class="autogrow"
-          formControlName="habitat"
-          [attr.aria-invalid]="isFieldInvalid('habitat') ? 'true' : null"
-          [attr.aria-describedby]="isFieldInvalid('habitat') ? 'habitat-error' : null"
-          (keydown.enter)="blockNewline($event)"
-        ></textarea>
-      </label>
-      @if (isFieldInvalid('habitat')) {
-        <p id="habitat-error" class="field-error" role="alert">Habitat is required.</p>
-      }
+      <legend class="form-section-legend">
+        <span>Habitat facts</span>
+        <button
+          type="button"
+          class="form-section-toggle"
+          aria-controls="habitat-facts-content"
+          [attr.aria-expanded]="formSectionOpen('habitat')"
+          [attr.aria-label]="
+            formSectionOpen('habitat') ? 'Collapse Habitat facts' : 'Expand Habitat facts'
+          "
+          (click)="toggleFormSection('habitat')"
+        >
+          <span aria-hidden="true">⌄</span>
+        </button>
+      </legend>
+      @if (formSectionOpen('habitat')) {
+        <div id="habitat-facts-content" class="form-section-content">
+          <label for="animal-habitat">
+            Habitat *
+            <textarea
+              id="animal-habitat"
+              rows="1"
+              class="autogrow"
+              formControlName="habitat"
+              [attr.aria-invalid]="isFieldInvalid('habitat') ? 'true' : null"
+              [attr.aria-describedby]="isFieldInvalid('habitat') ? 'habitat-error' : null"
+              (keydown.enter)="blockNewline($event)"
+            ></textarea>
+          </label>
+          @if (isFieldInvalid('habitat')) {
+            <p id="habitat-error" class="field-error" role="alert">Habitat is required.</p>
+          }
 
-      <fieldset
-        class="habitat-types"
-        tabindex="-1"
-        [attr.aria-invalid]="isFieldInvalid('habitatTypes') ? 'true' : null"
-        [attr.aria-describedby]="
-          isFieldInvalid('habitatTypes')
-            ? 'habitat-types-hint habitat-types-error'
-            : 'habitat-types-hint'
-        "
-      >
-        <legend>Habitat types</legend>
-        <div class="habitat-type-options">
-          @for (type of habitatTypes(); track type) {
-            <label class="habitat-type-option" [class.is-selected]="isHabitatTypeSelected(type)">
-              <input
-                type="checkbox"
-                [value]="type"
-                [checked]="isHabitatTypeSelected(type)"
-                [disabled]="habitatTypesFull() && !isHabitatTypeSelected(type)"
-                (change)="toggleHabitatType(type)"
-              />
-              <span>{{ displayLabel('habitat', type) }}</span>
-            </label>
+          <fieldset
+            class="habitat-types"
+            tabindex="-1"
+            [attr.aria-invalid]="isFieldInvalid('habitatTypes') ? 'true' : null"
+            [attr.aria-describedby]="
+              isFieldInvalid('habitatTypes')
+                ? 'habitat-types-hint habitat-types-error'
+                : 'habitat-types-hint'
+            "
+          >
+            <legend>Habitat types</legend>
+            <div class="habitat-type-options">
+              @for (type of habitatTypes(); track type) {
+                <label
+                  class="habitat-type-option"
+                  [class.is-selected]="isHabitatTypeSelected(type)"
+                >
+                  <input
+                    type="checkbox"
+                    [value]="type"
+                    [checked]="isHabitatTypeSelected(type)"
+                    [disabled]="habitatTypesFull() && !isHabitatTypeSelected(type)"
+                    (change)="toggleHabitatType(type)"
+                  />
+                  <span>{{ displayLabel('habitat', type) }}</span>
+                </label>
+              }
+            </div>
+            <p id="habitat-types-hint" class="hint">
+              Choose up to {{ maxHabitatTypes() }}. The first one is shown first.
+            </p>
+            @if (isFieldInvalid('habitatTypes')) {
+              <p id="habitat-types-error" class="field-error" role="alert">
+                Choose at least one habitat type.
+              </p>
+            }
+          </fieldset>
+
+          <label for="animal-range-region">
+            Range / region *
+            <textarea
+              id="animal-range-region"
+              rows="1"
+              class="autogrow"
+              formControlName="rangeRegion"
+              required
+              [attr.aria-invalid]="isFieldInvalid('rangeRegion') ? 'true' : null"
+              [attr.aria-describedby]="isFieldInvalid('rangeRegion') ? 'range-region-error' : null"
+              (keydown.enter)="blockNewline($event)"
+            ></textarea>
+          </label>
+          @if (isFieldInvalid('rangeRegion')) {
+            <p id="range-region-error" class="field-error" role="alert">
+              Range / region is required.
+            </p>
           }
         </div>
-        <p id="habitat-types-hint" class="hint">
-          Choose up to {{ maxHabitatTypes() }}. The first one is shown first.
-        </p>
-        @if (isFieldInvalid('habitatTypes')) {
-          <p id="habitat-types-error" class="field-error" role="alert">
-            Choose at least one habitat type.
-          </p>
-        }
-      </fieldset>
-
-      <label for="animal-range-region">
-        Range / region *
-        <input
-          id="animal-range-region"
-          type="text"
-          formControlName="rangeRegion"
-          [attr.aria-invalid]="isFieldInvalid('rangeRegion') ? 'true' : null"
-          [attr.aria-describedby]="isFieldInvalid('rangeRegion') ? 'range-region-error' : null"
-        />
-      </label>
-      @if (isFieldInvalid('rangeRegion')) {
-        <p id="range-region-error" class="field-error" role="alert">Range / region is required.</p>
       }
     </fieldset>
 
@@ -441,11 +502,7 @@
               <ul>
                 @for (source of safeDraftSources(); track $index) {
                   <li>
-                    <a
-                      [href]="source.url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
+                    <a [href]="source.url" target="_blank" rel="noopener noreferrer">
                       {{ source.title }}
                     </a>
                     <span class="hint">· {{ source.host }}</span>
@@ -517,407 +574,437 @@
       <p class="field-error">That doesn't look like an https:// link.</p>
     }
 
-    <fieldset class="images" formArrayName="images">
-      <legend>Pictures</legend>
-      <p class="hint">
-        Paste a Wikimedia Commons or Wikipedia file link, or an Openverse image link.
-      </p>
-      <p class="hint">
-        The first picture is the main photo on the animal's page. Drag, use the buttons or press
-        Make main photo to change the order.
-      </p>
-      <p class="hint">Click the animal's head or main part to keep it in view on cards.</p>
-      @for (row of imageRows.controls; track imageRowKey(row); let i = $index) {
-        <div
-          class="image-row"
-          [attr.data-image-index]="i"
-          [class.is-drop-target]="dropTargetImageIndex() === i"
-          [formGroupName]="i"
-          (dragover)="imageDragOver($event, i)"
-          (drop)="dropImage($event, i)"
+    <fieldset class="images form-section photos-facts" formArrayName="images">
+      <legend class="form-section-legend">
+        <span>Pictures</span>
+        <button
+          type="button"
+          class="form-section-toggle"
+          aria-controls="pictures-content"
+          [attr.aria-expanded]="formSectionOpen('photos')"
+          [attr.aria-label]="formSectionOpen('photos') ? 'Collapse Pictures' : 'Expand Pictures'"
+          (click)="toggleFormSection('photos')"
         >
-          @let url = imageUrl('images.' + i + '.url');
-          <label>
-            @if (i === 0) {
-              Main photo
-            } @else {
-              Image
-            }
-            <input
-              formControlName="url"
-              placeholder="https://upload.wikimedia.org/..."
-              type="url"
-              [attr.aria-invalid]="
-                imageInvalid('images.' + i + '.url') || photoDuplicate(i) ? 'true' : null
-              "
-              [attr.aria-describedby]="photoDuplicate(i) ? 'photo-duplicate-error-' + i : null"
-              (blur)="lookupImageCredit(i)"
-            />
-          </label>
-          <p class="hint image-lookup-hint">
-            You can paste a Wikimedia file link or an
-            <a href="https://openverse.org" target="_blank" rel="noopener noreferrer">Openverse</a>
-            image link.
+          <span aria-hidden="true">⌄</span>
+        </button>
+      </legend>
+      @if (formSectionOpen('photos')) {
+        <div id="pictures-content" class="form-section-content">
+          <p class="hint">
+            Paste a Wikimedia Commons or Wikipedia file link, or an Openverse image link.
           </p>
-          @if (imageCreditLookupMessage(i); as lookupMessage) {
-            <p class="field-error" role="alert">{{ lookupMessage }}</p>
-          }
-          @if (imageCreditLookupPending(i)) {
-            <p class="hint" role="status">Checking licence...</p>
-          }
-          @if (imageInvalid('images.' + i + '.url')) {
-            <p class="field-error">That doesn't look like an image link.</p>
-          }
-          @if (photoDuplicateMessage(i); as duplicateMessage) {
-            <p [id]="'photo-duplicate-error-' + i" class="field-error" role="alert">
-              {{ duplicateMessage }}
-            </p>
-          }
-          @if (shouldShowPhotoMetadata(row)) {
-            <label>
-              Credit / attribution
-              <input
-                type="text"
-                maxlength="500"
-                placeholder="Artist name"
-                formControlName="attribution"
-              />
-            </label>
-            <label>
-              Source page
-              <input
-                type="url"
-                placeholder="https://commons.wikimedia.org/wiki/File:..."
-                formControlName="sourcePageUrl"
-                [attr.aria-invalid]="imageInvalid('images.' + i + '.sourcePageUrl') ? 'true' : null"
-              />
-            </label>
-            @if (imageInvalid('images.' + i + '.sourcePageUrl')) {
-              <p class="field-error">That doesn't look like an https:// link.</p>
-            }
-            <label>
-              Licence
-              <select formControlName="licenseName" (change)="updatePhotoLicense(i, $event)">
-                <option value="">Not set</option>
-                @if (hasOtherLicense(row)) {
-                  <option [value]="row.get('licenseName')?.value">
-                    Other: {{ row.get('licenseName')?.value }}
-                  </option>
-                }
-                @for (license of formOptions()?.licenses ?? []; track license.id) {
-                  <option [value]="license.name">{{ license.name }}</option>
-                }
-              </select>
-            </label>
-            @if (row.get('licenseUrl')?.value; as licenseUrl) {
-              <p class="hint">
-                <a [href]="licenseUrl" target="_blank" rel="noopener noreferrer">Licence details</a>
-              </p>
-            }
-          }
-          <div class="preview-container">
+          <p class="hint">
+            The first picture is the main photo on the animal's page. Drag, use the buttons or press
+            Make main photo to change the order.
+          </p>
+          <p class="hint">Click the animal's head or main part to keep it in view on cards.</p>
+          @for (row of imageRows.controls; track imageRowKey(row); let i = $index) {
             <div
-              class="preview-frame"
-              role="group"
-              [attr.tabindex]="url ? 0 : null"
-              [attr.aria-label]="
-                'Photo ' +
-                (i + 1) +
-                ' preview. Click to set focus, or use arrow keys to move it. Hold Shift to move by one percent.'
-              "
-              [attr.aria-describedby]="
-                'photo-focus-hint-' +
-                i +
-                (photoFocusError(i) || imageFocusPairInvalid(row) ? ' photo-focus-error-' + i : '')
-              "
-              [attr.aria-invalid]="photoFocusError(i) || imageFocusPairInvalid(row) ? 'true' : null"
-              (click)="setPhotoFocus(i, $event)"
-              (keydown)="movePhotoFocus(i, $event)"
-              (focusout)="onPhotoFocusBlur(i)"
+              class="image-row"
+              [attr.data-image-index]="i"
+              [class.is-drop-target]="dropTargetImageIndex() === i"
+              [formGroupName]="i"
+              (dragover)="imageDragOver($event, i)"
+              (drop)="dropImage($event, i)"
             >
-              @if (!url) {
-                <p class="preview-hint">
-                  No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.
-                </p>
-              } @else if (!canPreviewImage('images.' + i + '.url')) {
-                <p class="field-error">That doesn't look like an image link.</p>
-              } @else if (previewFailed(url)) {
-                <p class="field-error">
-                  No picture found at this link. Right-click the photo itself and copy its image
-                  address.
-                </p>
-              } @else {
-                <img
-                  class="preview"
-                  draggable="false"
-                  [src]="url"
-                  alt="Image"
-                  decoding="async"
-                  (error)="markPreviewFailed(url)"
+              @let url = imageUrl('images.' + i + '.url');
+              <label>
+                @if (i === 0) {
+                  Main photo
+                } @else {
+                  Image
+                }
+                <input
+                  formControlName="url"
+                  placeholder="https://upload.wikimedia.org/..."
+                  type="url"
+                  [attr.aria-invalid]="
+                    imageInvalid('images.' + i + '.url') || photoDuplicate(i) ? 'true' : null
+                  "
+                  [attr.aria-describedby]="photoDuplicate(i) ? 'photo-duplicate-error-' + i : null"
+                  (blur)="lookupImageCredit(i)"
                 />
-              }
-              @if (hasFocusPoint(row)) {
-                <span
-                  class="focus-marker"
-                  [style.left.%]="focusMarkerLeft(i)"
-                  [style.top.%]="focusMarkerTop(i)"
-                  aria-hidden="true"
-                ></span>
-              }
-            </div>
-            @if (url && canPreviewImage('images.' + i + '.url') && !previewFailed(url)) {
-              <button
-                type="button"
-                class="photo-enlarge-button"
-                aria-haspopup="dialog"
-                [attr.aria-label]="'Enlarge photo ' + (i + 1)"
-                (click)="openPhotoRowLightbox(i, $event)"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="22"
-                  height="22"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  aria-hidden="true"
-                  focusable="false"
+              </label>
+              <p class="hint image-lookup-hint">
+                You can paste a Wikimedia file link or an
+                <a href="https://openverse.org" target="_blank" rel="noopener noreferrer"
+                  >Openverse</a
                 >
-                  <circle cx="10.8" cy="10.8" r="6.3" />
-                  <path d="m16 16 4 4" />
-                </svg>
-              </button>
-            }
-          </div>
-          @if (imageSizeWarning(i); as sizeWarning) {
-            <p class="hint photo-row-size-warning">
-              <span aria-hidden="true">ⓘ</span> {{ sizeWarning }}
-            </p>
-          }
-          @if (imageLookupResult(i)?.usedOnAnimal; as usedOnAnimal) {
-            <p class="hint photo-row-used-hint">
-              <a
-                [href]="'/animals/' + usedOnAnimal.id"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Check that it shows the right animal."
-              >
-                This photo is also used on {{ usedOnAnimal.commonName }}. Check that it shows the
-                right animal.
-              </a>
-            </p>
-          }
-          @if (!shouldShowPhotoMetadata(row) && imageLookupResult(i); as lookup) {
-            <div class="photo-credit-result" aria-live="polite">
-              @if (lookup.licenseName) {
-                <p>
-                  Licence: <strong>{{ lookup.licenseName }}</strong>
-                  @if (lookup.licenseUrl) {
-                    ·
-                    <a [href]="lookup.licenseUrl" target="_blank" rel="noopener noreferrer"
+                image link.
+              </p>
+              @if (imageCreditLookupMessage(i); as lookupMessage) {
+                <p class="field-error" role="alert">{{ lookupMessage }}</p>
+              }
+              @if (imageCreditLookupPending(i)) {
+                <p class="hint" role="status">Checking licence...</p>
+              }
+              @if (imageInvalid('images.' + i + '.url')) {
+                <p class="field-error">That doesn't look like an image link.</p>
+              }
+              @if (photoDuplicateMessage(i); as duplicateMessage) {
+                <p [id]="'photo-duplicate-error-' + i" class="field-error" role="alert">
+                  {{ duplicateMessage }}
+                </p>
+              }
+              @if (shouldShowPhotoMetadata(row)) {
+                <label>
+                  Credit / attribution
+                  <input
+                    type="text"
+                    maxlength="500"
+                    placeholder="Artist name"
+                    formControlName="attribution"
+                  />
+                </label>
+                <label>
+                  Source page
+                  <input
+                    type="url"
+                    placeholder="https://commons.wikimedia.org/wiki/File:..."
+                    formControlName="sourcePageUrl"
+                    [attr.aria-invalid]="
+                      imageInvalid('images.' + i + '.sourcePageUrl') ? 'true' : null
+                    "
+                  />
+                </label>
+                @if (imageInvalid('images.' + i + '.sourcePageUrl')) {
+                  <p class="field-error">That doesn't look like an https:// link.</p>
+                }
+                <label>
+                  Licence
+                  <select formControlName="licenseName" (change)="updatePhotoLicense(i, $event)">
+                    <option value="">Not set</option>
+                    @if (hasOtherLicense(row)) {
+                      <option [value]="row.get('licenseName')?.value">
+                        Other: {{ row.get('licenseName')?.value }}
+                      </option>
+                    }
+                    @for (license of formOptions()?.licenses ?? []; track license.id) {
+                      <option [value]="license.name">{{ license.name }}</option>
+                    }
+                  </select>
+                </label>
+                @if (row.get('licenseUrl')?.value; as licenseUrl) {
+                  <p class="hint">
+                    <a [href]="licenseUrl" target="_blank" rel="noopener noreferrer"
                       >Licence details</a
                     >
+                  </p>
+                }
+              }
+              <div class="preview-container">
+                <div
+                  class="preview-frame"
+                  role="group"
+                  [attr.tabindex]="url ? 0 : null"
+                  [attr.aria-label]="
+                    'Photo ' +
+                    (i + 1) +
+                    ' preview. Click to set focus, or use arrow keys to move it. Hold Shift to move by one percent.'
+                  "
+                  [attr.aria-describedby]="
+                    'photo-focus-hint-' +
+                    i +
+                    (photoFocusError(i) || imageFocusPairInvalid(row)
+                      ? ' photo-focus-error-' + i
+                      : '')
+                  "
+                  [attr.aria-invalid]="
+                    photoFocusError(i) || imageFocusPairInvalid(row) ? 'true' : null
+                  "
+                  (click)="setPhotoFocus(i, $event)"
+                  (keydown)="movePhotoFocus(i, $event)"
+                  (focusout)="onPhotoFocusBlur(i)"
+                >
+                  @if (!url) {
+                    <p class="preview-hint">
+                      No picture yet. If Wikipedia has none, paste an image URL from Wikimedia
+                      Commons.
+                    </p>
+                  } @else if (!canPreviewImage('images.' + i + '.url')) {
+                    <p class="field-error">That doesn't look like an image link.</p>
+                  } @else if (previewFailed(url)) {
+                    <p class="field-error">
+                      No picture found at this link. Right-click the photo itself and copy its image
+                      address.
+                    </p>
+                  } @else {
+                    <img
+                      class="preview"
+                      draggable="false"
+                      [src]="url"
+                      alt="Image"
+                      decoding="async"
+                      (error)="markPreviewFailed(url)"
+                    />
+                  }
+                  @if (hasFocusPoint(row)) {
+                    <span
+                      class="focus-marker"
+                      [style.left.%]="focusMarkerLeft(i)"
+                      [style.top.%]="focusMarkerTop(i)"
+                      aria-hidden="true"
+                    ></span>
+                  }
+                </div>
+                @if (url && canPreviewImage('images.' + i + '.url') && !previewFailed(url)) {
+                  <button
+                    type="button"
+                    class="photo-enlarge-button"
+                    aria-haspopup="dialog"
+                    [attr.aria-label]="'Enlarge photo ' + (i + 1)"
+                    (click)="openPhotoRowLightbox(i, $event)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="22"
+                      height="22"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="10.8" cy="10.8" r="6.3" />
+                      <path d="m16 16 4 4" />
+                    </svg>
+                  </button>
+                }
+              </div>
+              @if (imageSizeWarning(i); as sizeWarning) {
+                <p class="hint photo-row-size-warning">
+                  <span aria-hidden="true">ⓘ</span> {{ sizeWarning }}
+                </p>
+              }
+              @if (imageLookupResult(i)?.usedOnAnimal; as usedOnAnimal) {
+                <p class="hint photo-row-used-hint">
+                  <a
+                    [href]="'/animals/' + usedOnAnimal.id"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Check that it shows the right animal."
+                  >
+                    This photo is also used on {{ usedOnAnimal.commonName }}. Check that it shows
+                    the right animal.
+                  </a>
+                </p>
+              }
+              @if (!shouldShowPhotoMetadata(row) && imageLookupResult(i); as lookup) {
+                <div class="photo-credit-result" aria-live="polite">
+                  @if (lookup.licenseName) {
+                    <p>
+                      Licence: <strong>{{ lookup.licenseName }}</strong>
+                      @if (lookup.licenseUrl) {
+                        ·
+                        <a [href]="lookup.licenseUrl" target="_blank" rel="noopener noreferrer"
+                          >Licence details</a
+                        >
+                      }
+                    </p>
+                  } @else {
+                    <p>No licence was found for this photo.</p>
+                  }
+                  @if (lookup.attribution) {
+                    <p>Credit: {{ lookup.attribution }}</p>
+                  }
+                  @if (lookup.sourcePageUrl) {
+                    <p>
+                      <a [href]="lookup.sourcePageUrl" target="_blank" rel="noopener noreferrer"
+                        >Photo source</a
+                      >
+                    </p>
+                  }
+                </div>
+              } @else if (isNewPhoto(row)) {
+                <p class="hint">
+                  The licence and credit will appear here after the source is checked.
+                </p>
+              }
+              <p class="focus-point-label">Focus point{{ isNewPhoto(row) ? ' *' : '' }}</p>
+              <p class="hint" [id]="'photo-focus-hint-' + i">
+                @if (hasFocusPoint(row)) {
+                  Focus is at {{ row.get('focusX')?.value }}% left-to-right and
+                  {{ row.get('focusY')?.value }}% top-to-bottom.
+                } @else if (!url) {
+                  Add a photo URL to set a focus point.
+                } @else if (isNewPhoto(row)) {
+                  Required for new photos. Click the preview or use arrow keys; hold Shift for 1%
+                  steps.
+                } @else {
+                  No focus point yet: cards use the default crop.
+                }
+              </p>
+              @if (url) {
+                <div class="photo-focus-controls">
+                  <label>
+                    Focus left-right %
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      formControlName="focusX"
+                      [attr.aria-invalid]="
+                        imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX')
+                          ? 'true'
+                          : null
+                      "
+                      [attr.aria-describedby]="
+                        imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX')
+                          ? 'photo-focus-error-' + i
+                          : 'photo-focus-hint-' + i
+                      "
+                      (input)="onPhotoFocusInput(i)"
+                    />
+                  </label>
+                  <label>
+                    Focus top-bottom %
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      formControlName="focusY"
+                      [attr.aria-invalid]="
+                        imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY')
+                          ? 'true'
+                          : null
+                      "
+                      [attr.aria-describedby]="
+                        imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY')
+                          ? 'photo-focus-error-' + i
+                          : 'photo-focus-hint-' + i
+                      "
+                      (input)="onPhotoFocusInput(i)"
+                    />
+                  </label>
+                </div>
+              }
+              @if (
+                photoFocusError(i) ||
+                imageFocusPairInvalid(row) ||
+                isImageControlInvalid(row, 'focusX') ||
+                isImageControlInvalid(row, 'focusY')
+              ) {
+                <p [id]="'photo-focus-error-' + i" class="field-error" role="alert">
+                  @if (imageFocusPairInvalid(row)) {
+                    Enter both valid focus coordinates, or clear both.
+                  } @else if (
+                    isImageControlInvalid(row, 'focusX') || isImageControlInvalid(row, 'focusY')
+                  ) {
+                    Focus coordinates must be whole numbers from 0 to 100.
+                  } @else {
+                    Tap the photo to set its focus point.
                   }
                 </p>
-              } @else {
-                <p>No licence was found for this photo.</p>
               }
-              @if (lookup.attribution) {
-                <p>Credit: {{ lookup.attribution }}</p>
-              }
-              @if (lookup.sourcePageUrl) {
-                <p>
-                  <a [href]="lookup.sourcePageUrl" target="_blank" rel="noopener noreferrer"
-                    >Photo source</a
-                  >
-                </p>
-              }
-            </div>
-          } @else if (isNewPhoto(row)) {
-            <p class="hint">The licence and credit will appear here after the source is checked.</p>
-          }
-          <p class="focus-point-label">Focus point{{ isNewPhoto(row) ? ' *' : '' }}</p>
-          <p class="hint" [id]="'photo-focus-hint-' + i">
-            @if (hasFocusPoint(row)) {
-              Focus is at {{ row.get('focusX')?.value }}% left-to-right and
-              {{ row.get('focusY')?.value }}% top-to-bottom.
-            } @else if (!url) {
-              Add a photo URL to set a focus point.
-            } @else if (isNewPhoto(row)) {
-              Required for new photos. Click the preview or use arrow keys; hold Shift for 1% steps.
-            } @else {
-              No focus point yet: cards use the default crop.
-            }
-          </p>
-          @if (url) {
-            <div class="photo-focus-controls">
-              <label>
-                Focus left-right %
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  formControlName="focusX"
-                  [attr.aria-invalid]="
-                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX')
-                      ? 'true'
-                      : null
-                  "
-                  [attr.aria-describedby]="
-                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusX')
-                      ? 'photo-focus-error-' + i
-                      : 'photo-focus-hint-' + i
-                  "
-                  (input)="onPhotoFocusInput(i)"
-                />
-              </label>
-              <label>
-                Focus top-bottom %
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="1"
-                  formControlName="focusY"
-                  [attr.aria-invalid]="
-                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY')
-                      ? 'true'
-                      : null
-                  "
-                  [attr.aria-describedby]="
-                    imageFocusPairInvalid(row) || isImageControlInvalid(row, 'focusY')
-                      ? 'photo-focus-error-' + i
-                      : 'photo-focus-hint-' + i
-                  "
-                  (input)="onPhotoFocusInput(i)"
-                />
-              </label>
-            </div>
-          }
-          @if (
-            photoFocusError(i) ||
-            imageFocusPairInvalid(row) ||
-            isImageControlInvalid(row, 'focusX') ||
-            isImageControlInvalid(row, 'focusY')
-          ) {
-            <p [id]="'photo-focus-error-' + i" class="field-error" role="alert">
-              @if (imageFocusPairInvalid(row)) {
-                Enter both valid focus coordinates, or clear both.
-              } @else if (
-                isImageControlInvalid(row, 'focusX') || isImageControlInvalid(row, 'focusY')
-              ) {
-                Focus coordinates must be whole numbers from 0 to 100.
-              } @else {
-                Tap the photo to set its focus point.
-              }
-            </p>
-          }
-          @if (!isNewPhoto(row) && url) {
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm reset-photo-focus"
-              (click)="resetPhotoFocus(i)"
-            >
-              Reset focus
-            </button>
-          }
-          @if (imageRows.length > 1) {
-            <div class="image-row-toolbar">
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm image-drag-handle"
-                draggable="true"
-                tabindex="-1"
-                aria-label="Drag to reorder"
-                (dragstart)="startImageDrag($event, i)"
-                (dragend)="endImageDrag()"
-              >
-                ↕
-              </button>
-              @if (i > 0) {
+              @if (!isNewPhoto(row) && url) {
                 <button
                   type="button"
-                  class="btn btn-secondary btn-sm"
-                  (click)="swapWithMainImage(i)"
+                  class="btn btn-secondary btn-sm reset-photo-focus"
+                  (click)="resetPhotoFocus(i)"
                 >
-                  Make main photo
+                  Reset focus
                 </button>
               }
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                [disabled]="i === 0"
-                (click)="moveImageRow(i, i - 1)"
-              >
-                Move up
-              </button>
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                [disabled]="i === imageRows.length - 1"
-                (click)="moveImageRow(i, i + 1)"
-              >
-                Move down
-              </button>
-              @if (i > 0 || (url && isNewPhoto(row))) {
+              @if (imageRows.length > 1) {
+                <div class="image-row-toolbar">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm image-drag-handle"
+                    draggable="true"
+                    tabindex="-1"
+                    aria-label="Drag to reorder"
+                    (dragstart)="startImageDrag($event, i)"
+                    (dragend)="endImageDrag()"
+                  >
+                    ↕
+                  </button>
+                  @if (i > 0) {
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="swapWithMainImage(i)"
+                    >
+                      Make main photo
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    [disabled]="i === 0"
+                    (click)="moveImageRow(i, i - 1)"
+                  >
+                    Move up
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    [disabled]="i === imageRows.length - 1"
+                    (click)="moveImageRow(i, i + 1)"
+                  >
+                    Move down
+                  </button>
+                  @if (i > 0 || (url && isNewPhoto(row))) {
+                    <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
+                      Remove image
+                    </button>
+                  }
+                </div>
+              }
+              @if (imageRows.length === 1 && url && isNewPhoto(row)) {
                 <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
                   Remove image
                 </button>
               }
             </div>
           }
-          @if (imageRows.length === 1 && url && isNewPhoto(row)) {
-            <button type="button" class="btn btn-danger btn-sm" (click)="removeImageRow(i)">
-              Remove image
+          <div class="image-actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="imageRows.length >= maxImages()"
+              (click)="addImageRow()"
+            >
+              Add picture
             </button>
+            @if (canUseCommonsPhotoPicker()) {
+              <button
+                type="button"
+                class="btn btn-secondary commons-photo-picker-toggle"
+                aria-controls="commons-photo-picker-panel"
+                [attr.aria-expanded]="commonsPhotoPickerOpen()"
+                [disabled]="!commonsPhotoPickerOpen() && !canSearchCommonsPhotos()"
+                (click)="toggleCommonsPhotoPicker()"
+              >
+                {{ commonsPhotoPickerOpen() ? 'Close photo picker' : 'Find photos on Commons' }}
+              </button>
+              <app-commons-photo-picker
+                id="commons-photo-picker-panel"
+                [hidden]="!commonsPhotoPickerOpen()"
+                [scientificName]="form.controls.scientificName.value ?? ''"
+                [animalId]="pickerAnimalId()"
+                [maxImages]="maxImages()"
+                [existingPhotoCount]="currentPhotoCount()"
+                [existingKeys]="currentPhotoKeys()"
+                [isOpen]="commonsPhotoPickerOpen()"
+                (candidatesChosen)="addCommonsPhotos($event)"
+                (enlargeRequested)="openCommonsCandidateLightbox($event.candidate, $event.opener)"
+                (escapePressed)="closeCommonsPhotoPicker()"
+              />
+            }
+            @if (imageRows.length >= maxImages()) {
+              <span class="hint">10 photos is the maximum.</span>
+            }
+          </div>
+          @if (canUseCommonsPhotoPicker() && !canSearchCommonsPhotos()) {
+            <p class="hint">Enter the scientific name first.</p>
+          }
+          @if (commonsPhotoPickerStatus()) {
+            <p class="hint" role="status" aria-live="polite">{{ commonsPhotoPickerStatus() }}</p>
           }
         </div>
-      }
-      <div class="image-actions">
-        <button
-          type="button"
-          class="btn btn-secondary"
-          [disabled]="imageRows.length >= maxImages()"
-          (click)="addImageRow()"
-        >
-          Add picture
-        </button>
-        @if (canUseCommonsPhotoPicker()) {
-          <button
-            type="button"
-            class="btn btn-secondary commons-photo-picker-toggle"
-            aria-controls="commons-photo-picker-panel"
-            [attr.aria-expanded]="commonsPhotoPickerOpen()"
-            [disabled]="!commonsPhotoPickerOpen() && !canSearchCommonsPhotos()"
-            (click)="toggleCommonsPhotoPicker()"
-          >
-            {{ commonsPhotoPickerOpen() ? 'Close photo picker' : 'Find photos on Commons' }}
-          </button>
-          <app-commons-photo-picker
-            id="commons-photo-picker-panel"
-            [hidden]="!commonsPhotoPickerOpen()"
-            [scientificName]="form.controls.scientificName.value ?? ''"
-            [animalId]="pickerAnimalId()"
-            [maxImages]="maxImages()"
-            [existingPhotoCount]="currentPhotoCount()"
-            [existingKeys]="currentPhotoKeys()"
-            [isOpen]="commonsPhotoPickerOpen()"
-            (candidatesChosen)="addCommonsPhotos($event)"
-            (enlargeRequested)="openCommonsCandidateLightbox($event.candidate, $event.opener)"
-            (escapePressed)="closeCommonsPhotoPicker()"
-          />
-        }
-        @if (imageRows.length >= maxImages()) {
-          <span class="hint">10 photos is the maximum.</span>
-        }
-      </div>
-      @if (canUseCommonsPhotoPicker() && !canSearchCommonsPhotos()) {
-        <p class="hint">Enter the scientific name first.</p>
-      }
-      @if (commonsPhotoPickerStatus()) {
-        <p class="hint" role="status" aria-live="polite">{{ commonsPhotoPickerStatus() }}</p>
       }
     </fieldset>
 

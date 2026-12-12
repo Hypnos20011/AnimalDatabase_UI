@@ -10,26 +10,19 @@
   text-shadow: 0 2px 8px var(--color-bg);
 }
 
-.size-hero,
-.size-side,
 .size-podium-first,
 .size-podium {
   min-height: 100%;
   justify-content: flex-end;
 }
 
-.size-hero,
-.size-side {
-  border: 0;
-}
-
-.animal-card:not(.size-row) .image-frame {
+.animal-card:is(.size-podium-first, .size-podium) .image-frame {
   position: absolute;
   inset: 0;
   aspect-ratio: auto;
 }
 
-.animal-card:not(.size-row)::after {
+.animal-card:is(.size-podium-first, .size-podium)::after {
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -37,22 +30,10 @@
   content: '';
 }
 
-.animal-card:not(.size-row) .card-content {
+.animal-card:is(.size-podium-first, .size-podium) .card-content {
   text-shadow:
     0 1px 2px #000c,
     0 0 10px #0009;
-}
-
-.size-hero .card-content {
-  min-height: 27.5rem;
-  justify-content: flex-end;
-  padding: 1.5rem;
-}
-
-.size-side .card-content {
-  min-height: 9rem;
-  justify-content: flex-end;
-  padding: 1rem;
 }
 
 .size-podium-first .card-content {
@@ -83,12 +64,13 @@
   font-size: 1.25rem;
 }
 
+.size-hero .card-line,
 .size-side .card-line {
   display: -webkit-box;
   color: var(--color-text);
   white-space: normal;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 .size-podium-first .card-name {
@@ -139,11 +121,6 @@
 }
 
 @media (max-width: 600px) {
-  .size-hero .card-content {
-    min-height: 20rem;
-    padding: 1.15rem;
-  }
-
   .animal-card.size-podium-first,
   .animal-card.size-podium {
     height: auto;

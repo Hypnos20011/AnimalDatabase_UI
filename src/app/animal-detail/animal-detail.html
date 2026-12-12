@@ -151,7 +151,7 @@
             @if (animal()!.taxonomicClass; as taxonomicClass) {
               <p class="kicker">{{ displayLabel('class', taxonomicClass) }}</p>
             }
-            <h2>{{ animal()!.commonName }}</h2>
+            <h2 [class.is-scientific-title]="isScientificTitle()">{{ animal()!.commonName }}</h2>
             @if (admin.unlocked() && statusLabel(); as label) {
               <span
                 class="animal-status status-badge"
@@ -166,7 +166,7 @@
             ) {
               <p class="review-note">{{ animal()!.reviewNote }}</p>
             }
-            @if (animal()!.scientificName) {
+            @if (shouldShowScientificName(animal()!.commonName, animal()!.scientificName)) {
               <em class="sci">{{ animal()!.scientificName }}</em>
             }
           </header>
@@ -237,19 +237,20 @@
                       {{ emptyStatText }}
                     }
                     @if (iucnStatus && detailAnimal.iucnStatusSource === 'iucn-red-list') {
+                      @let sourceLabel =
+                        iucnAssessmentLabel(
+                          detailAnimal.iucnRedListVersion,
+                          detailAnimal.iucnAssessmentYear
+                        );
                       <small class="fact-source">
                         Source:
-                        @if (iucnAssessmentUrl; as href) {<a
-                          [href]="href"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          >IUCN Red List</a
-                        >} @else {<span>IUCN Red List</span>}{{
-                          iucnAssessmentDetails(
-                            detailAnimal.iucnRedListVersion,
-                            detailAnimal.iucnAssessmentYear
-                          )
-                        }}
+                        @if (iucnAssessmentUrl; as href) {
+                          <a [href]="href" target="_blank" rel="noopener noreferrer">{{
+                            sourceLabel
+                          }}</a>
+                        } @else {
+                          <span>{{ sourceLabel }}</span>
+                        }
                       </small>
                     }
                   </dd>
@@ -258,37 +259,67 @@
               @if (bodyLength || isUnknownMeasurement(detailAnimal, 'length')) {
                 <div class="fact stat" [class.is-empty]="!bodyLength">
                   <dt>Body length</dt>
-                  <dd>{{ bodyLength || (isUnknownMeasurement(detailAnimal, 'length') ? 'Unknown' : emptyStatText) }}</dd>
+                  <dd>
+                    {{
+                      bodyLength ||
+                        (isUnknownMeasurement(detailAnimal, 'length') ? 'Unknown' : emptyStatText)
+                    }}
+                  </dd>
                 </div>
               }
               @if (wingspan || isUnknownMeasurement(detailAnimal, 'wingspan')) {
                 <div class="fact stat" [class.is-empty]="!wingspan">
                   <dt>Wingspan</dt>
-                  <dd>{{ wingspan || (isUnknownMeasurement(detailAnimal, 'wingspan') ? 'Unknown' : emptyStatText) }}</dd>
+                  <dd>
+                    {{
+                      wingspan ||
+                        (isUnknownMeasurement(detailAnimal, 'wingspan') ? 'Unknown' : emptyStatText)
+                    }}
+                  </dd>
                 </div>
               }
               @if (legSpan || isUnknownMeasurement(detailAnimal, 'legSpan')) {
                 <div class="fact stat" [class.is-empty]="!legSpan">
                   <dt>Leg span</dt>
-                  <dd>{{ legSpan || (isUnknownMeasurement(detailAnimal, 'legSpan') ? 'Unknown' : emptyStatText) }}</dd>
+                  <dd>
+                    {{
+                      legSpan ||
+                        (isUnknownMeasurement(detailAnimal, 'legSpan') ? 'Unknown' : emptyStatText)
+                    }}
+                  </dd>
                 </div>
               }
               @if (shoulderHeight || isUnknownMeasurement(detailAnimal, 'height')) {
                 <div class="fact stat" [class.is-empty]="!shoulderHeight">
                   <dt>Shoulder height</dt>
-                  <dd>{{ shoulderHeight || (isUnknownMeasurement(detailAnimal, 'height') ? 'Unknown' : emptyStatText) }}</dd>
+                  <dd>
+                    {{
+                      shoulderHeight ||
+                        (isUnknownMeasurement(detailAnimal, 'height') ? 'Unknown' : emptyStatText)
+                    }}
+                  </dd>
                 </div>
               }
               @if (weight || isUnknownMeasurement(detailAnimal, 'weight')) {
                 <div class="fact stat" [class.is-empty]="!weight">
                   <dt>Weight</dt>
-                  <dd>{{ weight || (isUnknownMeasurement(detailAnimal, 'weight') ? 'Unknown' : emptyStatText) }}</dd>
+                  <dd>
+                    {{
+                      weight ||
+                        (isUnknownMeasurement(detailAnimal, 'weight') ? 'Unknown' : emptyStatText)
+                    }}
+                  </dd>
                 </div>
               }
               @if (lifespan || isUnknownMeasurement(detailAnimal, 'lifespan')) {
                 <div class="fact stat" [class.is-empty]="!lifespan">
                   <dt>Lifespan</dt>
-                  <dd>{{ lifespan || (isUnknownMeasurement(detailAnimal, 'lifespan') ? 'Unknown' : emptyStatText) }}</dd>
+                  <dd>
+                    {{
+                      lifespan ||
+                        (isUnknownMeasurement(detailAnimal, 'lifespan') ? 'Unknown' : emptyStatText)
+                    }}
+                  </dd>
                 </div>
               }
               @if (admin.unlocked() || habitatTypes.length) {
@@ -317,46 +348,15 @@
             </dl>
           }
 
-          <button type="button" class="more btn btn-secondary btn-sm" (click)="toggleDetails()">
+          <button
+            type="button"
+            class="more btn btn-secondary btn-sm"
+            aria-controls="animal-more-details"
+            [attr.aria-expanded]="showDetails()"
+            (click)="toggleDetails()"
+          >
             {{ showDetails() ? 'Hide details' : 'More details' }}
           </button>
-          @if (showDetails()) {
-            <dl class="facts extra">
-              @if (animal()!.family) {
-                <div class="fact extra-detail">
-                  <dt>Family</dt>
-                  <dd>{{ animal()!.family }}</dd>
-                </div>
-              }
-              @if (animal()!.taxonomicClass; as taxonomicClass) {
-                <div class="fact extra-detail">
-                  <dt>Class</dt>
-                  <dd>{{ displayLabel('class', taxonomicClass) }}</dd>
-                </div>
-              }
-              @if (animal()!.habitat) {
-                <div class="fact extra-detail">
-                  <dt>Habitat</dt>
-                  <dd>{{ animal()!.habitat }}</dd>
-                </div>
-              }
-              @if (animal()!.rangeRegion) {
-                <div class="fact extra-detail">
-                  <dt>Range</dt>
-                  <dd>{{ animal()!.rangeRegion }}</dd>
-                </div>
-              }
-              @if (animal()!.updatedAt > animal()!.createdAt) {
-                <div class="fact extra-detail">
-                  <dt>Last updated</dt>
-                  <dd>
-                    {{ animal()!.updatedAt | date: 'longDate' : undefined : 'en' }}
-                  </dd>
-                </div>
-              }
-            </dl>
-          }
-
           <div class="detail-actions">
             <button
               type="button"
@@ -475,6 +475,43 @@
         </div>
       </ng-template>
     </div>
+
+    @if (showDetails()) {
+      <section id="animal-more-details" class="more-details" aria-label="More animal details">
+        <dl class="facts extra">
+          @if (animal()!.family) {
+            <div class="fact extra-detail">
+              <dt>Family</dt>
+              <dd>{{ animal()!.family }}</dd>
+            </div>
+          }
+          @if (animal()!.taxonomicClass; as taxonomicClass) {
+            <div class="fact extra-detail">
+              <dt>Class</dt>
+              <dd>{{ displayLabel('class', taxonomicClass) }}</dd>
+            </div>
+          }
+          @if (animal()!.updatedAt > animal()!.createdAt) {
+            <div class="fact extra-detail">
+              <dt>Last updated</dt>
+              <dd>{{ animal()!.updatedAt | date: 'longDate' : undefined : 'en' }}</dd>
+            </div>
+          }
+          @if (animal()!.habitat) {
+            <div class="fact extra-detail extra-wide">
+              <dt>Habitat</dt>
+              <dd>{{ animal()!.habitat }}</dd>
+            </div>
+          }
+          @if (animal()!.rangeRegion) {
+            <div class="fact extra-detail extra-wide">
+              <dt>Range</dt>
+              <dd>{{ animal()!.rangeRegion }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
 
     @if (funFact()) {
       <aside class="fun-fact">

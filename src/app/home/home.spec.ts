@@ -133,13 +133,15 @@ describe('Home', () => {
   }
 
   it('renders the headline, featured cards, top searches, themed rows and browse sections', async () => {
-    const { element, getTop } = await setup();
+    const { element, getTop } = await setup({
+      animals: [...catalogAnimals, animal(5, { commonName: 'New animal' })],
+    });
 
     expect(element.querySelector('h2')?.textContent).toContain(
       "Meet the world's weirdest and most wonderful animals.",
     );
     expect(element.querySelectorAll('.featured .size-hero')).toHaveLength(1);
-    expect(element.querySelectorAll('.featured .size-side')).toHaveLength(2);
+    expect(element.querySelectorAll('.featured .size-side')).toHaveLength(4);
     expect(
       Array.from(element.querySelectorAll<HTMLImageElement>('.featured .main-photo')).every(
         (image) =>
@@ -154,8 +156,7 @@ describe('Home', () => {
     expect(
       Array.from(nonFeaturedImages).every(
         (image) =>
-          image.getAttribute('loading') === 'lazy' &&
-          image.getAttribute('fetchpriority') === null,
+          image.getAttribute('loading') === 'lazy' && image.getAttribute('fetchpriority') === null,
       ),
     ).toBe(true);
     expect(element.querySelector('.top-searches')).not.toBeNull();
@@ -165,6 +166,10 @@ describe('Home', () => {
         row.hasAttribute('appHorizontalWheel'),
       ),
     ).toBe(true);
+    expect(element.querySelectorAll('.top-searches app-animal-card')).toHaveLength(3);
+    expect(element.querySelector('.top-searches .image-frame')).toBeNull();
+    expect(element.querySelector('.top-searches .rank')?.textContent?.trim()).toBe('1');
+    expect(element.querySelector('.top-searches .card-name')?.textContent?.trim()).toBe('Aye-aye');
     expect(
       element
         .querySelector('.top-searches [role="tabpanel"] .card-row')
@@ -172,8 +177,8 @@ describe('Home', () => {
     ).toBe(true);
     expect(element.querySelector('#kinds')).not.toBeNull();
     expect(element.querySelector('#habitats')).not.toBeNull();
-    expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 4 animals');
-    expect(getTop).toHaveBeenCalledWith(5, 30);
+    expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 5 animals');
+    expect(getTop).toHaveBeenCalledWith(7, 30);
   });
 
   it('names horizontal card rows as regions from their visible headings', async () => {
@@ -431,7 +436,7 @@ describe('Home', () => {
     tab(7).click();
     fixture.detectChanges();
     expect(days()).toBe(7);
-    expect(getTop).toHaveBeenLastCalledWith(5, 7);
+    expect(getTop).toHaveBeenLastCalledWith(7, 7);
 
     tab(7).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
@@ -449,7 +454,7 @@ describe('Home', () => {
     element.querySelector<HTMLButtonElement>('.low-state button')!.click();
     fixture.detectChanges();
     expect(days()).toBe(0);
-    expect(getTop).toHaveBeenLastCalledWith(5, 0);
+    expect(getTop).toHaveBeenLastCalledWith(7, 0);
 
     TestBed.resetTestingModule();
     const failed = await setup({ topSearchRequest: throwError(() => new Error('offline')) });

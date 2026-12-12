@@ -53,25 +53,6 @@
   aspect-ratio: 4 / 3;
 }
 
-.image-frame .image-backdrop {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  transform: scale(1.12);
-  filter: blur(18px) brightness(0.55);
-  object-position: center center;
-}
-
-.image-frame .main-photo {
-  position: relative;
-  z-index: 1;
-}
-
-.image-frame.is-contained-image .main-photo {
-  object-fit: contain;
-  object-position: center;
-}
-
 .card-content {
   position: relative;
   z-index: 2;
@@ -92,18 +73,14 @@
   gap: 0.3rem;
 }
 
-.size-hero .card-copy.has-portrait-hero {
-  margin: -0.65rem -0.75rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--radius);
-  background: rgba(0, 0, 0, 0.78);
-  box-shadow: 0 0 1rem 0.25rem rgba(0, 0, 0, 0.78);
-}
-
 .card-name {
   margin: 0;
   font-size: 1rem;
   line-height: 1.2;
+}
+
+.card-name.is-scientific-title {
+  font-style: italic;
 }
 
 .card-line {
@@ -141,4 +118,3 @@
     transition: none;
   }
 }
-

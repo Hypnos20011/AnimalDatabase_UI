@@ -351,6 +351,14 @@ export class AnimalsList {
       };
     });
   });
+
+  protected compactChips(animal: Animal): string[] {
+    return [
+      ...(animal.taxonomicClass ? [displayLabel('class', animal.taxonomicClass)] : []),
+      ...(animal.habitatTypes?.[0] ? [displayLabel('habitat', animal.habitatTypes[0])] : []),
+      ...(animal.family?.trim() ? [animal.family] : []),
+    ];
+  }
   activeFilters = computed<ActiveFilter[]>(() => {
     const filters: ActiveFilter[] = [];
     for (const value of this.selectedClasses()) {

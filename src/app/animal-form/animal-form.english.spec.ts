@@ -72,7 +72,9 @@ describe('AnimalForm English UI', () => {
     const { fixture, form, element } = setup();
     expect(element.querySelector('h2')?.textContent).toBe('Add animal');
     expect(element.textContent).toContain('Scientific name');
-    expect(element.querySelector('fieldset.images legend')?.textContent).toBe('Pictures');
+    expect(
+      element.querySelector('fieldset.images legend > span:first-child')?.textContent?.trim(),
+    ).toBe('Pictures');
     expect(element.querySelector('.preview-hint')?.textContent?.trim()).toBe(
       'No picture yet. If Wikipedia has none, paste an image URL from Wikimedia Commons.',
     );

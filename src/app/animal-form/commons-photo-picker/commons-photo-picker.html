@@ -62,98 +62,118 @@
   }
 
   @if (candidates().length > 0) {
-    <ul
-      class="commons-photo-picker__grid"
-      role="list"
-      [attr.aria-label]="candidates().length + ' photos'"
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm commons-photo-picker__results-toggle"
+      aria-controls="commons-photo-results"
+      [attr.aria-expanded]="resultsExpanded()"
+      (click)="toggleResults()"
     >
-      @for (candidate of candidates(); track candidate.url) {
-        <li
-          class="commons-photo-card"
-          [class.is-already-added]="isAlreadyAdded(candidate)"
-          role="listitem"
-        >
-          <label class="commons-photo-card__choice">
-            <input
-              class="commons-photo-card__checkbox"
-              type="checkbox"
-              [attr.aria-label]="'Select ' + candidateTitle(candidate)"
-              [checked]="isSelected(candidate)"
-              [disabled]="checkboxDisabled(candidate)"
-              (change)="setCandidateSelected(candidate, $any($event.target).checked)"
-            />
-            <span class="commons-photo-card__image-frame">
-              <img
-                [src]="candidate.thumbnailUrl || candidate.url"
-                [alt]="candidateTitle(candidate)"
-                loading="lazy"
-                decoding="async"
-              />
-            </span>
-            <span class="commons-photo-card__title">{{ candidateTitle(candidate) }}</span>
-            <span
-              class="commons-photo-card__author"
-              [title]="candidate.attribution || 'Unknown author'"
-            >
-              {{ candidate.attribution || 'Unknown author' }}
-            </span>
-            <span class="pill">{{ candidate.licenseName }}</span>
-            <span class="commons-photo-card__badges">
-              @if (sizeWarning(candidate.width); as warning) {
-                <span class="commons-photo-picker__size-warning">
-                  <span aria-hidden="true">ⓘ</span> {{ warning }}
-                </span>
-              }
-              @if (isAlreadyAdded(candidate)) {
-                <span class="commons-photo-picker__already-added">Already added</span>
-              }
-            </span>
-          </label>
-          <button
-            type="button"
-            class="photo-enlarge-button"
-            aria-haspopup="dialog"
-            [attr.aria-label]="'Enlarge ' + candidateTitle(candidate)"
-            (pointerdown)="$event.stopPropagation()"
-            (click)="enlargeCandidate(candidate, $event)"
+      <span class="commons-photo-picker__results-chevron" aria-hidden="true">⌄</span>
+      Commons photos ({{ candidates().length }} loaded, {{ selectedCount() }} selected)
+    </button>
+    <div
+      id="commons-photo-results"
+      class="commons-photo-picker__results"
+      [hidden]="!resultsExpanded()"
+    >
+      <ul
+        class="commons-photo-picker__grid"
+        role="list"
+        [attr.aria-label]="candidates().length + ' photos'"
+      >
+        @for (candidate of candidates(); track candidate.url) {
+          <li
+            class="commons-photo-card"
+            [class.is-already-added]="isAlreadyAdded(candidate)"
+            role="listitem"
           >
-            <svg
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              aria-hidden="true"
-              focusable="false"
+            <label class="commons-photo-card__choice">
+              <input
+                class="commons-photo-card__checkbox"
+                type="checkbox"
+                [attr.aria-label]="'Select ' + candidateTitle(candidate)"
+                [checked]="isSelected(candidate)"
+                [disabled]="checkboxDisabled(candidate)"
+                (change)="setCandidateSelected(candidate, $any($event.target).checked)"
+              />
+              <span class="commons-photo-card__image-frame">
+                <img
+                  [src]="candidate.thumbnailUrl || candidate.url"
+                  [alt]="candidateTitle(candidate)"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+              <span class="commons-photo-card__title">{{ candidateTitle(candidate) }}</span>
+              <span
+                class="commons-photo-card__author"
+                [title]="candidate.attribution || 'Unknown author'"
+              >
+                {{ candidate.attribution || 'Unknown author' }}
+              </span>
+              <span class="pill">{{ candidate.licenseName }}</span>
+              <span class="commons-photo-card__badges">
+                @if (sizeWarning(candidate.width); as warning) {
+                  <span class="commons-photo-picker__size-warning">
+                    <span aria-hidden="true">ⓘ</span> {{ warning }}
+                  </span>
+                }
+                @if (isAlreadyAdded(candidate)) {
+                  <span class="commons-photo-picker__already-added">Already added</span>
+                }
+              </span>
+            </label>
+            <button
+              type="button"
+              class="photo-enlarge-button"
+              aria-haspopup="dialog"
+              [attr.aria-label]="'Enlarge ' + candidateTitle(candidate)"
+              (pointerdown)="$event.stopPropagation()"
+              (click)="enlargeCandidate(candidate, $event)"
             >
-              <circle cx="10.8" cy="10.8" r="6.3" />
-              <path d="m16 16 4 4" />
-            </svg>
-          </button>
-          <div class="commons-photo-card__links">
-            @if (candidate.sourcePageUrl) {
-              <a [href]="candidate.sourcePageUrl" target="_blank" rel="noopener noreferrer">
-                View on Commons
-              </a>
-            }
-            @if (candidate.usedOnAnimal; as usedOnAnimal) {
-              <p class="commons-photo-card__used">
-                <a
-                  [href]="'/animals/' + usedOnAnimal.id"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Check that it shows the right animal."
-                >
-                  Also used on {{ usedOnAnimal.commonName }}.
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="10.8" cy="10.8" r="6.3" />
+                <path d="m16 16 4 4" />
+              </svg>
+            </button>
+            <div class="commons-photo-card__links">
+              @if (candidate.sourcePageUrl) {
+                <a [href]="candidate.sourcePageUrl" target="_blank" rel="noopener noreferrer">
+                  View on Commons
                 </a>
-              </p>
-            }
-          </div>
-        </li>
+              }
+              @if (candidate.usedOnAnimal; as usedOnAnimal) {
+                <p class="commons-photo-card__used">
+                  <a
+                    [href]="'/animals/' + usedOnAnimal.id"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Check that it shows the right animal."
+                  >
+                    Also used on {{ usedOnAnimal.commonName }}.
+                  </a>
+                </p>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (isAtEnd()) {
+        <p class="hint">That's everything in this category.</p>
       }
-    </ul>
+    </div>
   }
 
   @if (canLoadMore() && !scientificNameChanged()) {
@@ -166,10 +186,6 @@
     >
       {{ loading() ? 'Loading photos...' : 'Load more photos' }}
     </button>
-  }
-
-  @if (isAtEnd()) {
-    <p class="hint">That's everything in this category.</p>
   }
 
   <footer class="commons-photo-picker__footer">

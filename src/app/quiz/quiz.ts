@@ -18,6 +18,7 @@ import { AnimalService } from '../shared/animal.service';
 import { isPublicAnimal } from '../shared/animal-status';
 import { displayLabel } from '../shared/display-labels';
 import { PhotoSource, photoSource } from '../shared/photo-source';
+import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
 import {
   formatQuizDate,
   QUIZ_CARD_FILE,
@@ -430,7 +431,7 @@ export function buildDailyPlan(
 
 @Component({
   selector: 'app-quiz',
-  imports: [RouterLink],
+  imports: [RouterLink, ImageLightbox],
   templateUrl: './quiz.html',
   styleUrl: './quiz.css',
   host: {
@@ -455,6 +456,7 @@ export class Quiz {
   private resultCard = viewChild<ElementRef<HTMLElement>>('resultCard');
   private optionsRoot = viewChild<ElementRef<HTMLElement>>('optionsRoot');
   private optionsButton = viewChild<ElementRef<HTMLButtonElement>>('optionsButton');
+  private quizLightbox = viewChild<ImageLightbox>('quizLightbox');
   private shareTimers = new Map<'daily' | 'best', ReturnType<typeof setTimeout>>();
   private shareLock: 'daily' | 'best' | null = null;
 
@@ -476,6 +478,7 @@ export class Quiz {
   dailyBest = signal<DailyBest | null>(readDailyBest());
   runBestStreak = signal(0);
   solutionShown = signal(false);
+  lightboxImage = signal<ImageLightboxImage | null>(null);
   classFilter = signal('');
   habitatFilter = signal('');
   dailyShareStatus = signal<'copied' | 'error' | null>(null);
@@ -827,6 +830,22 @@ export class Quiz {
       return;
     }
     this.brokenPhotos.add(id);
+  }
+
+  openPhotoLightbox(round: QuizRound, opener: HTMLButtonElement): void {
+    const source = this.photoSourceFor(round);
+    if (!source) return;
+    this.lightboxImage.set({
+      id: round.answer.id,
+      url: source.src,
+      caption: null,
+      attribution: null,
+      sourcePageUrl: null,
+      licenseName: null,
+      licenseUrl: null,
+      media: null,
+    });
+    afterNextRender(() => this.quizLightbox()?.openFrom(opener), { injector: this.injector });
   }
 
   onKey(event: KeyboardEvent): void {

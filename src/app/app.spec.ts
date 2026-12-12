@@ -83,6 +83,39 @@ describe('App', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the mobile action menu, closes on Escape, and returns focus to its toggle', async () => {
+    const { fixture, element } = await render();
+    const toggle = element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!;
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('#mobile-navigation .nav-link')?.textContent?.trim()).toBe(
+      'Kinds',
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector('#mobile-navigation')).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('shows the mobile Admin link except for tester role', async () => {
+    role.set('admin');
+    let { fixture, element } = await render();
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('#mobile-navigation .mobile-admin-link')).not.toBeNull();
+
+    role.set('tester');
+    ({ fixture, element } = await render());
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('#mobile-navigation .mobile-admin-link')).toBeNull();
+  });
+
   it('adds Add animal to the top bar once unlocked', async () => {
     role.set('admin');
     unlocked.set(true);
@@ -147,9 +180,11 @@ describe('App', () => {
     expect(imageLink.getAttribute('rel')).toContain('noopener');
     expect(main.nextElementSibling).toBe(footer);
     expect(disclosure.open).toBe(false);
-    expect(disclosure.querySelector('summary')?.textContent?.trim()).toBe('Licences and credits');
+    expect(disclosure.querySelector('.footer-licences-label')?.textContent?.trim()).toBe(
+      'Licences and credits',
+    );
     expect(credits.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Photos may be cropped, resized and shown with overlaid text or gradients. Credits and licences are listed with each photo.',
+      `© ${new Date().getFullYear()} Animal Database. Photos may be cropped or resized; credits and licences are listed with each photo.`,
     );
     expect(element.querySelector('main .site-credits')).toBeNull();
   });
@@ -164,7 +199,7 @@ describe('App', () => {
 
     expect(paragraphs).toHaveLength(3);
     expect(text(paragraphs[0])).toBe(
-      'Photos may be cropped, resized and shown with overlaid text or gradients. Credits and licences are listed with each photo.',
+      `© ${new Date().getFullYear()} Animal Database. Photos may be cropped or resized; credits and licences are listed with each photo.`,
     );
     expect(text(paragraphs[1])).toBe(
       'Data and photos from Wikipedia, Wikimedia Commons, AnAge, FishBase and SeaLifeBase.',
@@ -183,6 +218,36 @@ describe('App', () => {
     expect(links.every((link) => link.target === '_blank')).toBe(true);
     expect(links.every((link) => link.rel === 'noopener noreferrer')).toBe(true);
   });
+
+  it.each([1440, 1024, 400])(
+    'keeps the expanded footer credits under the left label pair at %i pixels',
+    async (width) => {
+      const previousWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      try {
+        const { fixture, element } = await render();
+        const credits = element.querySelector<HTMLElement>('.footer-credits')!;
+        const disclosure = credits.querySelector<HTMLDetailsElement>('.footer-licences')!;
+        const summary = disclosure.querySelector<HTMLElement>('summary')!;
+        const panel = disclosure.querySelector<HTMLElement>('.footer-licences-panel')!;
+        const links = element.querySelector<HTMLElement>('.footer-links')!;
+
+        expect(summary.querySelector('.footer-images')).not.toBeNull();
+        expect(summary.querySelector('.footer-licences-label')?.textContent?.trim()).toBe(
+          'Licences and credits',
+        );
+        expect(disclosure.open).toBe(false);
+        summary.click();
+        fixture.detectChanges();
+        expect(disclosure.open).toBe(true);
+        expect(panel.parentElement).toBe(disclosure);
+        expect(credits.nextElementSibling).toBe(links);
+      } finally {
+        if (previousWidth) Object.defineProperty(window, 'innerWidth', previousWidth);
+        else Reflect.deleteProperty(window, 'innerWidth');
+      }
+    },
+  );
 
   it('loads the IUCN citation only on the first open and renders it as text', async () => {
     const citation =
@@ -216,9 +281,9 @@ describe('App', () => {
     disclosure.dispatchEvent(new Event('toggle'));
     fixture.detectChanges();
 
-    expect(element.querySelector('.footer-citation')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org',
-    );
+    expect(
+      element.querySelector('.footer-citation')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org');
   });
 
   it('keeps the static citation fallback when the citation request fails', async () => {
@@ -229,9 +294,9 @@ describe('App', () => {
     disclosure.dispatchEvent(new Event('toggle'));
     fixture.detectChanges();
 
-    expect(element.querySelector('.footer-citation')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org',
-    );
+    expect(
+      element.querySelector('.footer-citation')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org');
   });
 
   it('uses a decorative chevron that follows the native licence disclosure', async () => {

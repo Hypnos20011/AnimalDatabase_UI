@@ -1,6 +1,7 @@
 <a
   class="collection-row"
   [class.has-rank]="rank() !== null"
+  [class.has-inline-stat]="inlineStat()"
   [routerLink]="['/animals', animal().id]"
 >
   @if (rank() !== null) {
@@ -26,12 +27,27 @@
     }
   </span>
   <span class="collection-copy">
-    <span class="collection-name">{{ animal().commonName }}</span>
-    @if (subtitle() || animal().scientificName) {
-      <em class="collection-scientific">{{ subtitle() || animal().scientificName }}</em>
+    <span [class]="collectionNameClass()">{{ animal().commonName }}</span>
+    @if (displaySubtitle(); as scientificName) {
+      <em class="collection-scientific">{{ scientificName }}</em>
+    }
+    @if (chips().length > 0) {
+      <span class="collection-chips">
+        @for (chip of chips(); track chip) {
+          <span class="collection-chip">{{ chip }}</span>
+        }
+      </span>
+    }
+    @if (inlineStat() && stat()) {
+      <span class="collection-stat" [class.status]="statStatus()" [attr.data-status]="statStatus()">
+        {{ stat() }}
+      </span>
+    }
+    @if (line()) {
+      <span class="collection-line">{{ line() }}</span>
     }
   </span>
-  @if (stat()) {
+  @if (stat() && !inlineStat()) {
     <span class="collection-stat" [class.status]="statStatus()" [attr.data-status]="statStatus()">{{
       stat()
     }}</span>

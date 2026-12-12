@@ -84,9 +84,10 @@ export class SimilarAnimals implements OnDestroy {
   protected onRowKeydown(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
     const row = this.row()?.nativeElement;
-    if (row) scrollCardRow(row, event.key === 'ArrowRight' ? 1 : -1);
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    event.preventDefault();
+    scrollCardRow(row, event.key === 'ArrowRight' ? 1 : -1);
   }
 
   protected scroll(direction: -1 | 1): void {

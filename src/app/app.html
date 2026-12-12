@@ -3,6 +3,17 @@
     <a routerLink="/" class="brand">
       <h1>{{ title() }}</h1>
     </a>
+    <button
+      #mobileMenuToggle
+      type="button"
+      class="mobile-menu-toggle"
+      aria-controls="mobile-navigation"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      [attr.aria-label]="mobileMenuOpen() ? 'Close navigation menu' : 'Open navigation menu'"
+      (click)="toggleMobileMenu()"
+    >
+      <span aria-hidden="true">{{ mobileMenuOpen() ? '×' : '☰' }}</span>
+    </button>
     <nav class="site-nav" aria-label="Quick actions">
       <a class="nav-link" routerLink="/" fragment="kinds">Kinds</a>
       <a class="nav-link" routerLink="/" fragment="habitats">Habitats</a>
@@ -49,24 +60,70 @@
       }
     </nav>
   </div>
+  @if (mobileMenuOpen()) {
+    <button
+      type="button"
+      class="mobile-menu-backdrop"
+      aria-label="Close navigation menu"
+      (click)="closeMobileMenu()"
+    ></button>
+    <nav id="mobile-navigation" class="mobile-menu-sheet" aria-label="Quick actions">
+      <a class="nav-link" routerLink="/" fragment="kinds" (click)="closeMobileMenu()">Kinds</a>
+      <a class="nav-link" routerLink="/" fragment="habitats" (click)="closeMobileMenu()"
+        >Habitats</a
+      >
+      <a class="nav-link" routerLink="/quiz" (click)="closeMobileMenu()">Quiz</a>
+      <button type="button" class="nav-link" (click)="openRandom()">Random animal</button>
+      <a
+        class="nav-link favorites-link"
+        routerLink="/animals"
+        [queryParams]="{ favorites: '1' }"
+        (click)="closeMobileMenu()"
+        [attr.aria-label]="
+          favorites.favorites().length > 0
+            ? 'Favorites, ' + favorites.favorites().length + ' saved'
+            : 'Favorites'
+        "
+      >
+        Favorites
+        @if (favorites.favorites().length > 0) {
+          <span class="nav-count" aria-hidden="true">{{ favorites.favorites().length }}</span>
+        }
+      </a>
+      @if (compare.count() > 0) {
+        <a class="nav-link" routerLink="/compare" (click)="closeMobileMenu()">
+          Compare ({{ compare.count() }}/2)
+        </a>
+      }
+      @if (admin.unlocked()) {
+        <a class="nav-link" routerLink="/animals/new" (click)="closeMobileMenu()">Add animal</a>
+      }
+      @if (admin.role() !== 'tester') {
+        <a class="nav-link mobile-admin-link" routerLink="/admin" (click)="closeMobileMenu()">
+          Admin
+        </a>
+      }
+    </nav>
+  }
 </header>
 <main class="container site-main">
   <router-outlet />
 </main>
 <footer class="site-footer">
-  <div class="container footer-inner" [class.is-licences-open]="footerLicencesOpen()">
+  <div class="container footer-inner">
     <div class="footer-credits">
-      <a
-        class="footer-link footer-images"
-        href="https://commons.wikimedia.org"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Images from Wikimedia Commons
-      </a>
       <details class="footer-licences" (toggle)="onFooterLicencesToggle($event)">
         <summary>
-          Licences and credits
+          <a
+            class="footer-link footer-images"
+            href="https://commons.wikimedia.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="$event.stopPropagation()"
+          >
+            Images from Wikimedia Commons
+          </a>
+          <span class="footer-licences-label">Licences and credits</span>
           <svg class="footer-licences-chevron" aria-hidden="true" viewBox="0 0 12 12">
             <path
               d="M2.5 4.5 6 8l3.5-3.5"
@@ -79,10 +136,10 @@
           </svg>
         </summary>
         <div class="footer-licences-panel">
-        <p class="site-credits">
-          Photos may be cropped, resized and shown with overlaid text or gradients.
-          Credits and licences are listed with each photo.
-        </p>
+          <p class="site-credits">
+            © {{ copyrightYear }} Animal Database. Photos may be cropped or resized; credits and
+            licences are listed with each photo.
+          </p>
           <p class="site-credits">
             Data and photos from
             <a href="https://www.wikipedia.org" target="_blank" rel="noopener noreferrer"
@@ -97,9 +154,8 @@
               rel="noopener noreferrer"
               >AnAge</a
             >,
-            <a href="https://www.fishbase.se" target="_blank" rel="noopener noreferrer"
-              >FishBase</a
-            > and
+            <a href="https://www.fishbase.se" target="_blank" rel="noopener noreferrer">FishBase</a>
+            and
             <a href="https://www.sealifebase.se" target="_blank" rel="noopener noreferrer"
               >SeaLifeBase</a
             >.
@@ -108,6 +164,14 @@
             Conservation status:
             {{ iucnCitation() || 'IUCN Red List of Threatened Species, www.iucnredlist.org' }}
           </p>
+          @if (iucnCitationLoading()) {
+            <p class="site-credits" role="status">Loading the current IUCN citation…</p>
+          }
+          @if (iucnCitationError()) {
+            <p class="site-credits" role="status">
+              The current citation could not be loaded; the general IUCN citation is shown instead.
+            </p>
+          }
         </div>
       </details>
     </div>

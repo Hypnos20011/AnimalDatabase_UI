@@ -14,11 +14,11 @@ import { catchError, map, of, Subject, switchMap } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { TopSearch } from '../animal-model/top-search.model';
 import { AnimalCard } from '../shared/animal-card/animal-card';
+import { scrollCardRow } from '../shared/card-row-scroll';
+import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 import { AnimalListState } from '../animals-list/animal-list-state';
 import { TopSearchDays } from '../animals-list/top-search-window';
 import { SearchService } from '../animals-list/search.service';
-import { scrollCardRow } from '../shared/card-row-scroll';
-import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directive';
 import { mapTopSearchCards, TopSearchCard } from './home-data';
 import { formatCount } from '../shared/plural';
 
@@ -58,7 +58,7 @@ export class HomeTopSearches {
         switchMap(({ days }) => {
           this.loading.set(true);
           this.failed.set(false);
-          return this.search.getTop(5, days).pipe(
+          return this.search.getTop(7, days).pipe(
             map((rows) => ({ rows, failed: false })),
             catchError(() => of({ rows: [], failed: true })),
           );

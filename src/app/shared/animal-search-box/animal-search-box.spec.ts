@@ -77,6 +77,18 @@ describe('AnimalSearchBox', () => {
     );
   });
 
+  it('omits a repeated scientific name in a suggestion', async () => {
+    const { fixture, element, type } = await setup();
+    fixture.componentRef.setInput('suggestions', [
+      { ...animals[0], commonName: 'Panthera leo', scientificName: ' panthera   LEO ' },
+    ]);
+    fixture.detectChanges();
+    type('pan');
+
+    expect(element.querySelector('.suggestion-text')?.textContent?.trim()).toBe('Panthera leo');
+    expect(element.querySelector('.suggestion-text .sci')).toBeNull();
+  });
+
   it('uses self-hosted suggestion media and falls back before hiding a broken image', async () => {
     const { fixture, element, type } = await setup();
     type('pan');

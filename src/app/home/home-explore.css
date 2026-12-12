@@ -1,0 +1,53 @@
+:host {
+  display: none;
+}
+
+.home-explore {
+  min-width: 0;
+}
+
+.explore-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.explore-heading h2 {
+  margin: 0;
+}
+
+.explore-tabs {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+}
+
+.explore-tabs button {
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.explore-tabs button[aria-selected='true'] {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.explore-panel {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  :host {
+    display: block;
+  }
+}

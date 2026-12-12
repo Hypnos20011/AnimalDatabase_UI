@@ -40,6 +40,7 @@ import { HorizontalWheelScroll } from '../shared/horizontal-wheel-scroll.directi
 import { ImageCredit } from '../shared/image-credit/image-credit';
 import { isKnownIucnStatus } from '../shared/iucn';
 import { photoObjectPosition } from '../shared/photo-focus';
+import { shouldShowScientificName } from '../shared/scientific-name';
 
 export const SHARE_STATUS_MS = 3000;
 
@@ -65,6 +66,15 @@ const COLLECTION_TITLES: Record<string, string> = {
 })
 export class AnimalDetail {
   protected readonly displayLabel = displayLabel;
+  protected readonly shouldShowScientificName = shouldShowScientificName;
+
+  protected isScientificTitle(): boolean {
+    const animal = this.animal();
+    const scientificName = animal?.scientificName?.trim();
+    return (
+      !!animal && !!scientificName && !shouldShowScientificName(animal.commonName, scientificName)
+    );
+  }
 
   measurement(min: number | null, max: number | null, kind: MeasurementKind): string {
     return formatMeasurementRange(min, max, kind, {
@@ -131,14 +141,15 @@ export class AnimalDetail {
     }
   }
 
-  protected iucnAssessmentDetails(
+  protected iucnAssessmentLabel(
     version: string | null | undefined,
     year: number | null | undefined,
   ): string {
     const redListVersion = version?.trim() ?? '';
-    let details = redListVersion ? ` (${redListVersion})` : '';
-    if (year !== null && year !== undefined) details += `, assessed ${year}`;
-    return details;
+    const details = ['IUCN Red List'];
+    if (redListVersion) details[0] += ` (${redListVersion})`;
+    if (year !== null && year !== undefined) details.push(`assessed ${year}`);
+    return details.length > 1 ? `${details[0]}, ${details.slice(1).join(', ')}` : details[0];
   }
 
   id = input.required<string>();

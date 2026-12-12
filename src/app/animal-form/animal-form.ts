@@ -37,14 +37,12 @@ import {
 import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model';
 import type { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
-import type {
-  AiTextDraft,
-  AiTextDraftSource,
-} from '../animal-model/ai-text-draft.model';
+import type { AiTextDraft, AiTextDraftSource } from '../animal-model/ai-text-draft.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import type { CommonsPhotoCandidate } from '../animal-model/commons-candidate.model';
 import { isRateLimited, retryAfterSeconds } from '../shared/rate-limit';
 import { displayLabel } from '../shared/display-labels';
+import { shouldShowScientificName } from '../shared/scientific-name';
 import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
 import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
@@ -107,6 +105,7 @@ const RANGES = Object.values(MEASUREMENTS).map(({ min, max }) => [min, max] as c
 
 type AiDraftOrigin = 'fill-in' | 'redraft';
 type AiDraftNameField = 'commonName' | 'scientificName';
+type FormSection = 'general' | 'game' | 'habitat' | 'photos';
 
 interface AiDraftNameSuggestion {
   field: AiDraftNameField;
@@ -192,6 +191,8 @@ function apiValidationMessage(error: unknown, field: string): string | null {
 })
 export class AnimalForm {
   protected readonly displayLabel = displayLabel;
+  protected readonly shouldShowScientificName = shouldShowScientificName;
+  private readonly collapsedFormSections = signal<ReadonlySet<FormSection>>(new Set());
   id = input<string>();
   draggedImageIndex = signal<number | null>(null);
   dropTargetImageIndex = signal<number | null>(null);
@@ -779,15 +780,18 @@ export class AnimalForm {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.openCollapsedFormSections();
       this.focusFirstInvalidControl();
       return;
     }
     const duplicateIndex = this.duplicatePhotoPositions().keys().next().value;
     if (duplicateIndex !== undefined) {
+      this.openCollapsedFormSections();
       this.focusImageUrl(duplicateIndex);
       return;
     }
     if (this.rangeAreasRequiredError()) {
+      this.openCollapsedFormSections();
       this.focusRangeAreas();
       return;
     }
@@ -796,6 +800,7 @@ export class AnimalForm {
     ) as FormGroup | undefined;
     if (missingFocus) {
       this.photoFocusErrors.set(new Set([...this.photoFocusErrors(), missingFocus]));
+      this.openCollapsedFormSections();
       this.focusPhotoPreview(missingFocus);
       return;
     }
@@ -930,6 +935,7 @@ export class AnimalForm {
 
   addAnother(): void {
     this.cancelImports.next();
+    this.collapsedFormSections.set(new Set());
     this.clearAiDraftDisplay();
     this.drafting.set(false);
     this.iucnStatusSourceHint.set(null);
@@ -1383,11 +1389,7 @@ export class AnimalForm {
   }
 
   requestDraft(origin: AiDraftOrigin): void {
-    if (
-      (origin !== 'fill-in' && origin !== 'redraft') ||
-      !this.isAdmin() ||
-      this.drafting()
-    ) {
+    if ((origin !== 'fill-in' && origin !== 'redraft') || !this.isAdmin() || this.drafting()) {
       return;
     }
     this.clearAiDraftDisplay();
@@ -1959,6 +1961,23 @@ export class AnimalForm {
       },
       { injector: this.injector },
     );
+  }
+
+  private openCollapsedFormSections(): void {
+    this.collapsedFormSections.set(new Set());
+  }
+
+  protected formSectionOpen(section: FormSection): boolean {
+    return !this.collapsedFormSections().has(section);
+  }
+
+  protected toggleFormSection(section: FormSection): void {
+    this.collapsedFormSections.update((collapsed) => {
+      const next = new Set(collapsed);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
   }
 
   private focusFirstInvalidControl(): void {
