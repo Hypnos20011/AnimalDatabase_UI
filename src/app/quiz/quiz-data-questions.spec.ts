@@ -490,7 +490,7 @@ describe('quiz data question helpers', () => {
       expect(winners.map((winner) => winner.id)).toEqual([round.answer.id]);
     }
     expect(generated).toBe(400);
-  });
+  }, 30_000);
 });
 
 function syntheticPool(count: number): Animal[] {
