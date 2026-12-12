@@ -1140,10 +1140,10 @@ fieldset {
 }
 
 .container {
-  width: 100%;
-  max-width: 1480px;
+  width: min(112.5rem, calc(100% - clamp(1rem, 3vw, 3rem) - clamp(1rem, 3vw, 3rem)));
+  max-width: 100%;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0;
 }
 
 .btn,
@@ -1780,10 +1780,6 @@ app-animal-detail .review-note {
     font-size: 2.1rem;
   }
 
-  .container {
-    padding: 0 1rem;
-  }
-
   app-animal-form .plausibility-actions {
     flex-direction: column;
   }
@@ -2148,6 +2144,7 @@ app-animal-form .submitted-actions {
   }
 
   .container {
+    width: 100%;
     max-width: none;
     padding: 0;
   }
