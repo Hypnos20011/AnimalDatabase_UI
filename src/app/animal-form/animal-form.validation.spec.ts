@@ -22,6 +22,7 @@ describe('AnimalForm number checks', () => {
     const form = fixture.componentInstance;
     form.form.patchValue({
       commonName: 'Blue whale',
+      iucnStatus: 'least concern',
       habitat: 'Open ocean',
       habitatTypes: ['ocean'],
       rangeRegion: 'Worldwide',
@@ -307,6 +308,7 @@ describe('AnimalForm canonical edit', () => {
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Central Africa',
+      iucnStatus: 'least concern',
       lengthMmMin: 2500, lengthMmMax: null,
       heightMmMin: 500, heightMmMax: 800,
       weightGramsMin: 2, weightGramsMax: 5,

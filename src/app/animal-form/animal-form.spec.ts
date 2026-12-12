@@ -64,6 +64,7 @@ function makeFormValid(form: AnimalForm): void {
   const value = form.form.getRawValue();
   form.form.patchValue({
     commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
+    iucnStatus: value.iucnStatus?.trim() ? value.iucnStatus : 'least concern',
     habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
     habitatTypes: value.habitatTypes.length > 0 ? value.habitatTypes : ['forest'],
     rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
@@ -692,7 +693,7 @@ describe('AnimalForm status fields', () => {
     habitatTypes: ['forest'],
     rangeRegion: 'Worldwide',
     rangeAreas: [],
-    iucnStatus: null,
+    iucnStatus: 'least concern',
   } as unknown as Animal;
 
   function setup(
@@ -744,6 +745,7 @@ describe('AnimalForm status fields', () => {
   function fillRequiredFields(form: AnimalForm): void {
     form.form.patchValue({
       commonName: 'Dog',
+      iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
       habitat: 'Forest',
       habitatTypes: ['forest'],
@@ -785,6 +787,7 @@ describe('AnimalForm status fields', () => {
     const { form, create } = setup();
     form.form.patchValue({
       commonName: 'Dog',
+      iucnStatus: 'least concern',
       habitat: 'Forest',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
@@ -803,6 +806,7 @@ describe('AnimalForm status fields', () => {
     fixture.detectChanges();
     form.form.patchValue({
       commonName: 'Dog',
+      iucnStatus: 'least concern',
       habitat: 'Forest',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
@@ -1063,6 +1067,7 @@ describe('AnimalForm status fields', () => {
     const { fixture, form, create } = setup();
     form.form.patchValue({
       commonName: 'Dog',
+      iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
       habitat: 'Forest',
       habitatTypes: ['forest'],
@@ -1119,6 +1124,7 @@ describe('AnimalForm status fields', () => {
     const { fixture, form, create } = setup();
     form.form.patchValue({
       commonName: 'Dog',
+      iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
       habitat: 'Forest',
       habitatTypes: ['forest'],
@@ -1483,6 +1489,7 @@ describe('AnimalForm image previews', () => {
     const { fixture, form, element, service } = setup();
     form.form.patchValue({
       commonName: 'Okapi',
+      iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],

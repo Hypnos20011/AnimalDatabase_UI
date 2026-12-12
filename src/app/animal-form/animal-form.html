@@ -229,10 +229,16 @@
         }
       </section>
 
-      <label>
-        IUCN status
-        <select formControlName="iucnStatus">
-          <option value="">Not set</option>
+      <label for="iucn-status">
+        IUCN status *
+        <select
+          id="iucn-status"
+          formControlName="iucnStatus"
+          required
+          [attr.aria-invalid]="isFieldInvalid('iucnStatus') ? 'true' : null"
+          [attr.aria-describedby]="isFieldInvalid('iucnStatus') ? 'iucn-status-error' : null"
+        >
+          <option value="" disabled>Choose a status</option>
           @for (status of statuses; track status) {
             <option [value]="status">{{ displayLabel('iucn', status) }}</option>
           }
@@ -241,6 +247,11 @@
           <p class="hint">{{ hint }}</p>
         }
       </label>
+      @if (isFieldInvalid('iucnStatus')) {
+        <p id="iucn-status-error" class="field-error" role="alert">
+          {{ iucnStatusErrorMessage() }}
+        </p>
+      }
 
       <label for="iucn-taxon-id">
         IUCN taxon ID

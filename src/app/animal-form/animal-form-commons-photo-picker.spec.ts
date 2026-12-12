@@ -112,6 +112,7 @@ function makeFormValid(form: AnimalForm): void {
   form.form.patchValue({
     commonName: 'Test animal',
     scientificName: 'Aptenodytes forsteri',
+    iucnStatus: 'least concern',
     habitat: 'Antarctic coast',
     habitatTypes: ['ocean'],
     rangeRegion: 'Antarctica',

@@ -168,6 +168,22 @@ function isImageCreditLookupUrl(value: string): boolean {
   return false;
 }
 
+function apiValidationMessage(error: unknown, field: string): string | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 400) return null;
+  const validationErrors = error.error?.errors;
+  if (!validationErrors || typeof validationErrors !== 'object') return null;
+  const messages = Object.entries(validationErrors).find(
+    ([key]) => key.toLowerCase() === field.toLowerCase(),
+  )?.[1];
+  const message = Array.isArray(messages)
+    ? messages.find(
+        (candidate): candidate is string =>
+          typeof candidate === 'string' && candidate.trim().length > 0,
+      )
+    : messages;
+  return typeof message === 'string' ? message.trim() || null : null;
+}
+
 @Component({
   selector: 'app-animal-form',
   imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker, ImageLightbox],
@@ -342,7 +358,7 @@ export class AnimalForm {
       lifespanMin: [null as number | null, rangeRules('lifespan')],
       lifespanMax: [null as number | null, rangeRules('lifespan')],
       lifespanUnit: ['year' as MeasurementUnit],
-      iucnStatus: [''],
+      iucnStatus: ['', Validators.required],
       iucnTaxonId: [null as number | null, positiveInteger],
       habitat: ['', [Validators.required, Validators.maxLength(255)]],
       habitatTypes: this.fb.nonNullable.control<string[]>([], [Validators.required]),
@@ -676,6 +692,11 @@ export class AnimalForm {
     return !!control && control.invalid && (control.touched || this.submitAttempted());
   }
 
+  iucnStatusErrorMessage(): string {
+    const serverError = this.form.controls.iucnStatus.getError('server');
+    return typeof serverError === 'string' ? serverError : 'IUCN status is required.';
+  }
+
   duplicates = computed(() => {
     const common = this.normalize(this.commonNameValue());
     const scientific = this.normalize(this.scientificNameValue());
@@ -882,11 +903,17 @@ export class AnimalForm {
         }
       },
       error: (err) => {
+        const iucnStatusError = apiValidationMessage(err, 'iucnStatus');
+        if (iucnStatusError) {
+          const control = this.form.controls.iucnStatus;
+          control.setErrors({ ...control.errors, server: iucnStatusError });
+          control.markAsTouched();
+        }
         const message =
           err instanceof HttpErrorResponse && err.status === 403
             ? 'You do not have permission to perform this action.'
             : apiErrorMessage(err, 'Could not save animal');
-        this.error.set(message);
+        this.error.set(iucnStatusError ? '' : message);
         if (message.includes('Tap the photo to set its focus point.')) {
           const row = this.imageRows.controls.find((imageRow) =>
             this.isNewPhoto(imageRow as FormGroup),
@@ -2307,6 +2334,7 @@ export class AnimalForm {
     }).subscribe({
       next: ({ animal, images }) => {
         const assessmentYear = animal.iucnAssessmentYear;
+        const iucnStatus = animal.iucnStatus?.trim().toLowerCase() ?? '';
         this.iucnStatusSourceHint.set(
           animal.iucnStatusSource === 'iucn-red-list'
             ? `From the IUCN Red List${assessmentYear !== null && assessmentYear !== undefined ? ` (assessed ${assessmentYear})` : ''}. It is refreshed when you save, so a typed change will be replaced.`
@@ -2317,7 +2345,7 @@ export class AnimalForm {
           scientificName: animal.scientificName ?? '',
           family: animal.family ?? '',
           taxonomicClass: animal.taxonomicClass ?? '',
-          iucnStatus: animal.iucnStatus ?? '',
+          iucnStatus,
           iucnTaxonId: animal.iucnTaxonId ?? null,
           habitat: animal.habitat ?? '',
           habitatTypes: [...(animal.habitatTypes ?? [])],
@@ -2325,6 +2353,7 @@ export class AnimalForm {
           profile: animal.profile ?? '',
           sourceUrl: animal.sourceUrl ?? '',
         });
+        if (!iucnStatus) this.form.controls.iucnStatus.markAsTouched();
         this.enableMeasurementControls();
         this.measurementRows.set([]);
         this.unknownFacts.set(new Set());

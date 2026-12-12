@@ -59,6 +59,7 @@ describe('AnimalForm English UI', () => {
     const form = fixture.componentInstance;
     form.form.patchValue({
       commonName: 'Okapi',
+      iucnStatus: 'least concern',
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
@@ -116,7 +117,7 @@ describe('AnimalForm English UI', () => {
       ) as HTMLOptionElement;
     expect(option('taxonomicClass', 'mammal').textContent).toBe('Mammal');
     expect(option('iucnStatus', 'least concern').textContent).toBe('Least concern');
-    expect(option('iucnStatus', '').textContent).toBe('Not set');
+    expect(option('iucnStatus', '').textContent).toBe('Choose a status');
     expect(element.querySelector('.habitat-types legend')?.textContent?.trim()).toBe(
       'Habitat types',
     );

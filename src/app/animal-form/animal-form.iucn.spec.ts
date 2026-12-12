@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService } from '../shared/animal.service';
+import { Animal } from '../animal-model/animal.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { provideFormOptions } from './animal-form-test-support';
 
@@ -42,9 +44,47 @@ const importResult = (iucnTaxonId: number | null): WikipediaImport => ({
   warnings: [],
 });
 
-describe('AnimalForm IUCN taxon ID', () => {
-  function setup(importFromWikipedia = vi.fn(() => of(importResult(null)))) {
-    const create = vi.fn(() => of({ status: 'approved' }));
+const oldAnimal: Animal = {
+  id: 17,
+  commonName: 'Okapi',
+  scientificName: null,
+  family: null,
+  taxonomicClass: null,
+  lengthMmMin: null,
+  lengthMmMax: null,
+  wingspanMmMin: null,
+  wingspanMmMax: null,
+  legSpanMmMin: null,
+  legSpanMmMax: null,
+  heightMmMin: null,
+  heightMmMax: null,
+  weightGramsMin: null,
+  weightGramsMax: null,
+  lifespanMonthsMin: null,
+  lifespanMonthsMax: null,
+  iucnStatus: null,
+  iucnTaxonId: null,
+  habitat: 'Forest canopy',
+  habitatTypes: ['forest'],
+  rangeAreas: ['africa'],
+  rangeRegion: 'Africa',
+  profile: null,
+  sourceUrl: null,
+  thumbnailUrl: null,
+  thumbnail: null,
+  status: 'approved',
+  submittedBy: 'admin',
+  reviewedAt: null,
+  reviewNote: null,
+  createdAt: '',
+  updatedAt: '',
+};
+
+describe('AnimalForm IUCN status and taxon ID', () => {
+  function setup(
+    importFromWikipedia = vi.fn(() => of(importResult(null))),
+    create: () => Observable<unknown> = vi.fn(() => of({ status: 'approved' })),
+  ) {
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
@@ -52,7 +92,14 @@ describe('AnimalForm IUCN taxon ID', () => {
         provideRouter(testRoutes),
         {
           provide: AnimalService,
-          useValue: { getAll: vi.fn(() => of([])), create, importFromWikipedia },
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(oldAnimal)),
+            getImages: vi.fn(() => of([])),
+            create,
+            update: vi.fn(() => of(oldAnimal)),
+            importFromWikipedia,
+          },
         },
       ],
     });
@@ -61,6 +108,7 @@ describe('AnimalForm IUCN taxon ID', () => {
     const form = fixture.componentInstance;
     form.form.patchValue({
       commonName: 'Okapi',
+      iucnStatus: 'least concern',
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
@@ -89,11 +137,79 @@ describe('AnimalForm IUCN taxon ID', () => {
 
     expect(notEvaluated.value).toBe('not evaluated');
     expect(notEvaluated.textContent?.trim()).toBe('Not evaluated');
+    expect(options[0].textContent?.trim()).toBe('Choose a status');
+    expect(options[0].disabled).toBe(true);
+    expect(options.some((option) => option.textContent?.trim() === 'Not set')).toBe(false);
 
     form.form.controls.iucnStatus.setValue('not evaluated');
     form.submit();
 
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ iucnStatus: 'not evaluated' }));
+  });
+
+  it('requires an IUCN status and blocks saving without one', () => {
+    const { fixture, form, create } = setup();
+    const select = fixture.nativeElement.querySelector(
+      'select[formControlName="iucnStatus"]',
+    ) as HTMLSelectElement;
+    form.form.controls.iucnStatus.setValue('');
+
+    expect(form.form.controls.iucnStatus.invalid).toBe(true);
+    expect(select.options[0].value).toBe('');
+    expect(select.options[0].textContent?.trim()).toBe('Choose a status');
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('IUCN status is required.');
+  });
+
+  it('shows a required error for an old animal whose IUCN status is empty', () => {
+    const { fixture, form } = setup();
+    fixture.componentRef.setInput('id', '17');
+    fixture.detectChanges();
+
+    const select = fixture.nativeElement.querySelector(
+      'select[formControlName="iucnStatus"]',
+    ) as HTMLSelectElement;
+    expect(form.form.controls.iucnStatus.value).toBe('');
+    expect(select.options[0].textContent?.trim()).toBe('Choose a status');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('IUCN status is required.');
+  });
+
+  it('fills the required status when Wikipedia import finds one', () => {
+    const importFromWikipedia = vi.fn(() =>
+      of({ ...importResult(null), iucnStatus: 'vulnerable' }),
+    );
+    const { form } = setup(importFromWikipedia);
+    form.form.controls.iucnStatus.setValue('');
+    form.wikiUrl.set('https://en.wikipedia.org/wiki/Okapi');
+
+    form.importFromWikipedia();
+
+    expect(form.form.controls.iucnStatus.value).toBe('vulnerable');
+    expect(form.form.controls.iucnStatus.valid).toBe(true);
+  });
+
+  it('shows the API required-status validation message beside the field', () => {
+    const create = vi.fn((): Observable<unknown> =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { errors: { IucnStatus: ['IUCN status is required.'] } },
+          }),
+      ),
+    );
+    const { fixture, form } = setup(undefined, create);
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('#iucn-status-error')?.textContent)
+      .toContain('IUCN status is required.');
+    expect(form.form.controls.iucnStatus.invalid).toBe(true);
   });
 
   it('imports the taxon ID and clears a previous import when a later import omits it', () => {

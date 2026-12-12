@@ -34,6 +34,7 @@ function setup(animal?: Animal, pending = false) {
   const value = form.form.getRawValue();
   form.form.patchValue({
     commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
+    iucnStatus: value.iucnStatus?.trim() ? value.iucnStatus : 'least concern',
     habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
     habitatTypes: value.habitatTypes?.length ? value.habitatTypes : ['forest'],
     rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
@@ -348,6 +349,7 @@ describe('AnimalForm wingspan', () => {
     expect(wingspan()).toBeNull();
     form.form.patchValue({
       commonName: 'Another animal',
+      iucnStatus: 'least concern',
       taxonomicClass: 'bird',
       habitat: 'Forest canopy',
       habitatTypes: ['forest'],
