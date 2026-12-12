@@ -139,6 +139,16 @@
   color: var(--color-border-strong);
 }
 
+.quiz-photo-slot--pending {
+  background: transparent;
+}
+
+.quiz-photo-placeholder svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  opacity: 0.35;
+}
+
 .fun-fact {
   margin: 0 0 1.25rem;
 }

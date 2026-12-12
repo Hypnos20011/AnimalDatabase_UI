@@ -151,8 +151,9 @@ app-animal-card .animal-card.size-hero {
 
 app-animal-card .animal-card.size-side {
   display: grid;
-  grid-template-columns: minmax(7rem, 40%) minmax(0, 1fr);
-  min-height: 10rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: clamp(10rem, 11vw, 13rem);
+  min-height: 0;
 }
 
 app-animal-card .animal-card.size-hero .image-frame,
@@ -169,7 +170,7 @@ app-animal-card .animal-card.size-hero .image-frame {
 }
 
 app-animal-card .animal-card.size-side .image-frame {
-  min-height: 10rem;
+  min-height: clamp(10rem, 11vw, 13rem);
 }
 
 app-animal-card .animal-card.size-hero .card-content,
@@ -187,7 +188,7 @@ app-animal-card .animal-card.size-hero .card-content {
 }
 
 app-animal-card .animal-card.size-side .card-content {
-  min-height: 10rem;
+  min-height: clamp(10rem, 11vw, 13rem);
   padding: 1rem;
 }
 
@@ -264,6 +265,7 @@ app-animal-card .animal-card.no-photo .card-content {
 
   app-animal-card .animal-card.size-side {
     grid-template-columns: 76px minmax(0, 1fr);
+    height: auto;
     min-height: 88px;
   }
 

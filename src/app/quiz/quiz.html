@@ -262,7 +262,7 @@
     @let photoSrc = photo?.src;
     @let photoRevealed = r.kind === 'photo' || answered();
     <div class="quiz-question-layout">
-      <div class="quiz-photo-slot">
+      <div class="quiz-photo-slot" [class.quiz-photo-slot--pending]="!photoRevealed">
         @if (photoRevealed && photoSrc; as src) {
           <figure class="quiz-photo">
             <button

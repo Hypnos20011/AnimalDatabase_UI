@@ -146,6 +146,10 @@ describe('Home', () => {
     );
     expect(element.querySelectorAll('.featured .size-hero')).toHaveLength(1);
     expect(element.querySelectorAll('.featured .size-side')).toHaveLength(4);
+    const sideCard = element.querySelector<HTMLElement>('.featured .size-side')!;
+    expect(getComputedStyle(sideCard.querySelector('.card-name')!).fontSize).toBe('22.4px');
+    expect(getComputedStyle(sideCard.querySelector('.card-line')!).webkitLineClamp).toBe('3');
+    expect(getComputedStyle(sideCard.querySelector('.main-photo')!).objectFit).toBe('cover');
     expect(
       Array.from(element.querySelectorAll<HTMLImageElement>('.featured .main-photo')).every(
         (image) =>
