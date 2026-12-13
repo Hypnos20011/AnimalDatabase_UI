@@ -77,9 +77,9 @@ const anotherCommonsPhoto: CommonsPhotoCandidate = {
 const inaturalistPhoto: CommonsPhotoCandidate = {
   ...commonsPhoto,
   fileName: 'Photo-456.jpg',
-  title: 'iNaturalist observation 123',
+  title: '14 Mar 2025 · Serengeti National Park, Tanzania',
   url: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/large.jpg',
-  thumbnailUrl: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/square.jpg',
+  thumbnailUrl: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/medium.jpg',
   attribution: 'iNaturalist photographer',
   sourcePageUrl: 'https://www.inaturalist.org/observations/123',
   licenseName: 'CC BY-NC 4.0',

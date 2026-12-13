@@ -120,9 +120,9 @@ describe('CommonsPhotoPicker', () => {
     const inaturalistPhoto: CommonsPhotoCandidate = {
       ...firstPhoto,
       fileName: 'Photo-456.jpg',
-      title: 'iNaturalist observation 123',
+      title: '14 Mar 2025 · Serengeti National Park, Tanzania',
       url: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/large.jpg',
-      thumbnailUrl: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/square.jpg',
+      thumbnailUrl: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/medium.jpg',
       attribution: 'iNaturalist photographer',
       sourcePageUrl: 'https://www.inaturalist.org/observations/123',
       licenseName: 'CC BY-NC 4.0',
@@ -162,6 +162,47 @@ describe('CommonsPhotoPicker', () => {
     );
     expect(element.textContent).toContain('iNaturalist photos');
     expect(element.textContent).toContain('CC BY-NC 4.0');
+  });
+
+  it('shows iNaturalist date, place, photographer and link, and enlarges the large image', () => {
+    const inaturalistPhoto: CommonsPhotoCandidate = {
+      ...firstPhoto,
+      fileName: 'Photo-456.jpg',
+      title: '14 Mar 2025 · Serengeti National Park, Tanzania',
+      url: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/large.jpg',
+      thumbnailUrl: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/medium.jpg',
+      attribution: 'iNaturalist photographer',
+      sourcePageUrl: 'https://www.inaturalist.org/observations/123',
+      licenseName: 'CC BY-NC 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+      licenseId: 'cc-by-nc-4.0',
+    };
+    const { fixture, component } = setup(
+      [of(candidatesPage([inaturalistPhoto], { source: 'inaturalist', category: null }))],
+      { isOpen: true },
+    );
+    const enlarged = vi.fn();
+    component.enlargeRequested.subscribe(enlarged);
+    const element = fixture.nativeElement as HTMLElement;
+    const card = element.querySelector<HTMLElement>('.commons-photo-card')!;
+
+    expect(card.textContent).toContain('14 Mar 2025 · Serengeti National Park, Tanzania');
+    expect(card.textContent).toContain('iNaturalist photographer');
+    expect(card.querySelector<HTMLImageElement>('img')?.getAttribute('src')).toBe(
+      inaturalistPhoto.thumbnailUrl,
+    );
+    expect(
+      card.querySelector<HTMLAnchorElement>('a[href="https://www.inaturalist.org/observations/123"]')
+        ?.textContent,
+    ).toContain('View on iNaturalist');
+
+    card.querySelector<HTMLButtonElement>('.photo-enlarge-button')?.click();
+
+    expect(enlarged).toHaveBeenCalledWith(
+      expect.objectContaining({
+        candidate: expect.objectContaining({ url: inaturalistPhoto.url }),
+      }),
+    );
   });
 
   it('collapses without refetching, preserves selection, and collapses after adding photos', () => {
