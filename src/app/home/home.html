@@ -45,7 +45,6 @@
         titleId="risk-heading"
         [title]="themes['at-risk'].title"
         [cards]="atRisk()"
-        [carousel]="true"
         [seeAllUrl]="themes['at-risk'].url"
         [seeAllText]="seeAll()"
       />
@@ -72,13 +71,6 @@
           />
         }
       </div>
-      <app-home-explore
-        [tinyCards]="tiniest()"
-        [longestCards]="longest()"
-        [tinyUrl]="themes.tiny.url"
-        [longestUrl]="themes.longest.url"
-        [seeAllText]="seeAll()"
-      />
     }
 
     @if (favoriteItems().length > 0) {

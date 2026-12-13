@@ -29,7 +29,6 @@ import { THEME_REGISTRY } from './themes';
 import { HomeHero } from './home-hero';
 import { HomeTopSearches } from './top-searches';
 import { HomeThemeRow, ThemeCard } from './theme-row';
-import { HomeExplore } from './home-explore';
 import { HomeChipSection } from './chip-section';
 import { viennaDateKey } from '../shared/vienna-date';
 import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
@@ -41,7 +40,6 @@ import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
     HomeHero,
     HomeTopSearches,
     HomeThemeRow,
-    HomeExplore,
     HomeChipSection,
     AnimalSearchBox,
   ],
@@ -73,7 +71,6 @@ export class Home {
   protected readonly atRisk = computed(() =>
     THEME_REGISTRY['at-risk']
       .selector(this.animals())
-      .slice(0, 8)
       .map((animal) =>
         this.card(animal, THEME_REGISTRY['at-risk'].formatMetric(animal), animal.iucnStatus),
       ),
@@ -81,13 +78,11 @@ export class Home {
   protected readonly tiniest = computed(() =>
     THEME_REGISTRY.tiny
       .selector(this.animals())
-      .slice(0, 8)
       .map((animal) => this.card(animal, THEME_REGISTRY.tiny.formatMetric(animal))),
   );
   protected readonly longest = computed(() =>
     THEME_REGISTRY.longest
       .selector(this.animals())
-      .slice(0, 8)
       .map((animal) => this.card(animal, THEME_REGISTRY.longest.formatMetric(animal))),
   );
   protected readonly kinds = computed(() => classCounts(this.animals()));

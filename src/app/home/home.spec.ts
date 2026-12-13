@@ -304,6 +304,75 @@ describe('Home', () => {
     expect(element.querySelector('.collection-measure-switch')).toBeNull();
   });
 
+  it('limits homepage animal sections to the responsive grid row capacity', async () => {
+    let columnCount = 7;
+    const resizeCallbacks: Array<() => void> = [];
+    class TestResizeObserver implements ResizeObserver {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+
+      observe(): void {
+        const notify = () => this.callback([], this);
+        resizeCallbacks.push(notify);
+        notify();
+      }
+
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+
+    const animals = Array.from({ length: 10 }, (_, index) =>
+      animal(100 + index, {
+        commonName: `Animal ${index}`,
+        iucnStatus: 'endangered',
+        lengthMmMax: index + 1,
+        lifespanMonthsMax: 360 + index,
+      }),
+    );
+    recent.recent.set(animals.map(({ id, commonName }) => ({ id, commonName })));
+    favoriteItems.favorites.set(
+      animals.map(({ id, commonName }) => ({ id, commonName, starredAt: '2026-01-01' })),
+    );
+
+    const originalGetComputedStyle = window.getComputedStyle.bind(window);
+    const getComputedStyle = vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const style = originalGetComputedStyle(element);
+      if (element instanceof HTMLElement && element.matches('.theme-row .card-row')) {
+        return new Proxy(style, {
+          get(target, property, receiver) {
+            if (property === 'gridTemplateColumns') {
+              return Array.from({ length: columnCount }, () => '160px').join(' ');
+            }
+            return Reflect.get(target, property, receiver);
+          },
+        });
+      }
+      return style;
+    });
+    vi.stubGlobal('ResizeObserver', TestResizeObserver);
+
+    try {
+      const { fixture, element } = await setup({ animals });
+      const sectionCount = (id: string) =>
+        element.querySelector(`#${id}`)?.closest('.theme-row')?.querySelectorAll('app-animal-card')
+          .length;
+      const rowCounts = () =>
+        ['recent-heading', 'risk-heading', 'tiny-heading', 'longest-heading', 'favorites-heading'].map(
+          sectionCount,
+        );
+
+      expect(rowCounts()).toEqual([7, 7, 7, 7, 7]);
+
+      columnCount = 3;
+      resizeCallbacks.forEach((notify) => notify());
+      fixture.detectChanges();
+
+      expect(rowCounts()).toEqual([3, 3, 3, 3, 3]);
+    } finally {
+      getComputedStyle.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps Top searches in a single row and scrolls card rows immediately for reduced motion', async () => {
     const { element } = await setup();
     const topSearchesRow = element.querySelector<HTMLElement>(

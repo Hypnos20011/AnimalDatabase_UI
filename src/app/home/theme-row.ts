@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCard } from '../shared/animal-card/animal-card';
@@ -29,6 +40,35 @@ export class HomeThemeRow {
   readonly queryParams = input<Record<string, string> | null>(null);
   readonly seeAllText = input('');
   private readonly row = viewChild<ElementRef<HTMLElement>>('row');
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly visibleCardCount = signal<number | null>(null);
+  protected readonly visibleCards = computed(() => {
+    const count = this.visibleCardCount();
+    return count === null ? this.cards() : this.cards().slice(0, count);
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      const row = this.row()?.nativeElement;
+      if (!row) return;
+
+      const updateVisibleCardCount = () => {
+        const columns = window.getComputedStyle(row).gridTemplateColumns.trim();
+        if (!columns || columns === 'none') return;
+        this.visibleCardCount.set(columns.split(/\s+/).length);
+      };
+
+      updateVisibleCardCount();
+      const observer =
+        typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateVisibleCardCount);
+      observer?.observe(row);
+      window.addEventListener('resize', updateVisibleCardCount);
+      this.destroyRef.onDestroy(() => {
+        observer?.disconnect();
+        window.removeEventListener('resize', updateVisibleCardCount);
+      });
+    });
+  }
 
   protected onRowKeydown(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
