@@ -201,6 +201,7 @@ export class AnimalForm {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
   private readonly formImageLightbox = viewChild<ImageLightbox>('formImageLightbox');
+  private readonly commonsPhotoPicker = viewChild(CommonsPhotoPicker);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private animalService = inject(AnimalService);
@@ -281,6 +282,7 @@ export class AnimalForm {
   );
   readonly selectedRangeAreas = signal<string[]>([]);
   readonly submitAttempted = signal(false);
+  readonly invalidFieldCount = signal(0);
   readonly photoFocusErrors = signal<ReadonlySet<FormGroup>>(new Set());
   readonly lookupResults = signal<ReadonlyMap<FormGroup, ImageCreditLookup>>(new Map());
   readonly commonsPhotoPickerOpen = signal(false);
@@ -565,6 +567,7 @@ export class AnimalForm {
     const selected = this.selectedRangeAreas();
     if (selected.includes(id)) {
       this.selectedRangeAreas.set(selected.filter((area) => area !== id));
+      this.refreshInvalidFieldCount();
       return;
     }
     const worldwideId = this.formOptions()?.rangeAreas.find(
@@ -576,10 +579,12 @@ export class AnimalForm {
     this.selectedRangeAreas.set(
       id === worldwideId ? [id] : [...selected.filter((area) => area !== worldwideId), id],
     );
+    this.refreshInvalidFieldCount();
   }
 
   removeRangeArea(id: string): void {
     this.selectedRangeAreas.update((areas) => areas.filter((area) => area !== id));
+    this.refreshInvalidFieldCount();
   }
 
   addMeasurement(kind: MeasurementKind): void {
@@ -693,6 +698,18 @@ export class AnimalForm {
     return !!control && control.invalid && (control.touched || this.submitAttempted());
   }
 
+  selectedCommonsPhotoCount(): number {
+    return this.commonsPhotoPicker()?.selectedCount() ?? 0;
+  }
+
+  addSelectedCommonsPhotos(): void {
+    this.commonsPhotoPicker()?.addSelected();
+  }
+
+  showFirstInvalidField(): void {
+    this.focusFirstInvalidControl();
+  }
+
   iucnStatusErrorMessage(): string {
     const serverError = this.form.controls.iucnStatus.getError('server');
     return typeof serverError === 'string' ? serverError : 'IUCN status is required.';
@@ -736,6 +753,7 @@ export class AnimalForm {
         },
       });
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.refreshInvalidFieldCount();
       if (this.review()) this.review.set(null);
       for (const kind of this.measurementKinds) {
         const fields = MEASUREMENTS[kind];
@@ -770,6 +788,7 @@ export class AnimalForm {
 
   submit(): void {
     this.submitAttempted.set(true);
+    this.refreshInvalidFieldCount();
     if (
       this.formOptionsLoading() ||
       this.formOptionsError() ||
@@ -1264,6 +1283,7 @@ export class AnimalForm {
     if (row && this.isNewPhoto(row) && !this.hasFocusPoint(row)) {
       this.photoFocusErrors.set(new Set([...this.photoFocusErrors(), row]));
     }
+    this.refreshInvalidFieldCount();
   }
 
   onPhotoFocusInput(index: number): void {
@@ -1983,11 +2003,25 @@ export class AnimalForm {
   private focusFirstInvalidControl(): void {
     afterNextRender(
       () => {
-        const control = this.elementRef.nativeElement.querySelector(
-          '[aria-invalid="true"]',
-        ) as HTMLElement | null;
+        const invalidFields = this.elementRef.nativeElement.querySelectorAll(
+          'form [aria-invalid="true"]',
+        ) as NodeListOf<HTMLElement>;
+        this.invalidFieldCount.set(invalidFields.length);
+        const control = invalidFields.item(0);
         control?.scrollIntoView?.({ block: 'center' });
         control?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private refreshInvalidFieldCount(): void {
+    if (!this.submitAttempted()) return;
+    afterNextRender(
+      () => {
+        this.invalidFieldCount.set(
+          this.elementRef.nativeElement.querySelectorAll('form [aria-invalid="true"]').length,
+        );
       },
       { injector: this.injector },
     );

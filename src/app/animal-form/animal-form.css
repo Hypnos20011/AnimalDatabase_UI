@@ -184,14 +184,6 @@ form > .field-error {
   object-fit: contain;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
-}
-
 .wiki-import {
   display: flex;
   flex-wrap: wrap;
