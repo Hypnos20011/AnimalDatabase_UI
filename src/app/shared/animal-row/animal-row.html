@@ -2,6 +2,7 @@
   class="collection-row"
   [class.has-rank]="rank() !== null"
   [class.has-inline-stat]="inlineStat()"
+  [class.is-compact]="compact()"
   [routerLink]="['/animals', animal().id]"
 >
   @if (rank() !== null) {
@@ -13,7 +14,7 @@
       <img
         [src]="source?.src"
         [attr.srcset]="source?.srcset"
-        sizes="72px"
+        [attr.sizes]="compact() ? '80px' : '72px'"
         [attr.width]="source?.width"
         [attr.height]="source?.height"
         [style.object-position]="imageObjectPosition()"
