@@ -194,6 +194,33 @@ describe('AnimalsList favorites', () => {
     expect(image?.style.objectPosition).toBe('50% 22%');
   });
 
+  it('shows the profile, status and controls in a compact row without nesting buttons in the link', async () => {
+    const profile = 'A quiet forest mammal known for its striking coat.';
+    const { fixture, element } = await setup({
+      data: [
+        {
+          ...animals[0],
+          profile,
+          iucnStatus: 'endangered',
+        },
+      ],
+    });
+    fixture.componentInstance.listView.set('compact');
+    fixture.detectChanges();
+
+    const entry = element.querySelector('.list-entry')!;
+    const row = entry.querySelector('app-animal-row')!;
+    const actions = entry.querySelector('.compact-row-actions')!;
+    const status = actions.querySelector('.compact-stat')!;
+
+    expect(row.querySelector('.collection-row')?.classList.contains('is-compact')).toBe(true);
+    expect(row.querySelector('.collection-line')?.textContent?.trim()).toBe(profile);
+    expect(status.textContent?.trim()).toBe('Endangered');
+    expect(status.getAttribute('data-status')).toBe('endangered');
+    expect(actions.querySelector('.favorite-toggle')?.closest('a')).toBeNull();
+    expect(actions.querySelector('.compare-toggle')?.closest('a')).toBeNull();
+  });
+
   it('shows only favorites when the favorites chip is on', async () => {
     const { fixture, chip, rowNames } = await setup({
       seed: [favorite(3, 'Tapir', '2026-11-01T10:00:00.000Z')],
