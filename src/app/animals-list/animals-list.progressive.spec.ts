@@ -146,7 +146,7 @@ describe('AnimalsList progressive results', () => {
     expect(state.visibleCount()).toBe(36);
   });
 
-  it('preserves the visible page and chosen view when the list is recreated', async () => {
+  it('preserves list state when the list is recreated', async () => {
     configure();
     const first = await render();
     const state = TestBed.inject(AnimalListState);
@@ -154,7 +154,6 @@ describe('AnimalsList progressive results', () => {
     state.selectedClasses.set(new Set(['mammal']));
     state.sortBy.set('name-desc');
     await settle(first.fixture);
-    state.listView.set('compact');
     state.visibleCount.set(72);
     state.scrollY.set(450);
     await settle(first.fixture);
@@ -167,8 +166,8 @@ describe('AnimalsList progressive results', () => {
     expect(state.selectedClasses()).toEqual(new Set(['mammal']));
     expect(state.sortBy()).toBe('name-desc');
     expect(state.visibleCount()).toBe(72);
-    expect(state.listView()).toBe('compact');
-    expect(second.element.querySelectorAll('.list-entry')).toHaveLength(72);
+    expect(second.element.querySelectorAll('.list-grid .list-tile')).toHaveLength(72);
+    expect(second.element.querySelector('.list-compact')).toBeNull();
     expect(second.element.querySelector('.list-pagination p')?.textContent?.trim()).toBe(
       'Showing 72 of 75',
     );

@@ -28,8 +28,7 @@
 
 .toolbar,
 .toolbar-controls,
-.active-filters,
-.list-view-toggle {
+.active-filters {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -49,8 +48,7 @@
 
 .filter-toggle,
 .favorites-chip,
-.toolbar-controls select,
-.list-view-toggle button {
+.toolbar-controls select {
   min-height: var(--button-h, 44px);
 }
 
@@ -68,8 +66,7 @@
 }
 
 .list-results,
-.list-grid,
-.list-compact {
+.list-grid {
   min-width: 0;
 }
 
@@ -85,7 +82,7 @@
 .list-tile {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg, var(--radius));
@@ -104,67 +101,11 @@
   height: 100%;
 }
 
-.tile-review-status,
-.compact-review-status {
+.tile-review-status {
   position: absolute;
   z-index: 2;
   top: 0.5rem;
   left: 0.5rem;
-}
-
-.tile-actions {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem 0.5rem;
-}
-
-.tile-actions .icon-button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-muted);
-}
-
-.tile-actions .icon-button:hover:not(:disabled) {
-  color: var(--color-text);
-}
-
-.tile-actions .icon-button:active:not(:disabled) {
-  color: var(--color-accent);
-}
-
-.tile-actions .is-favorite,
-.tile-actions .is-compared {
-  color: var(--color-accent);
-}
-
-.list-tile .tile-actions .icon-button:not(:disabled) {
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  color: var(--color-muted);
-}
-
-.list-tile .tile-actions .icon-button:hover:not(:disabled) {
-  background: var(--color-tile-hover);
-}
-
-.list-tile .tile-actions .icon-button:active:not(:disabled) {
-  color: var(--color-accent);
-}
-
-.list-tile .tile-actions .icon-button:is(.is-favorite, .is-compared) {
-  color: var(--color-accent);
-  border: 2px solid var(--color-accent);
-}
-
-.tile-actions button:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
 }
 
 .list-tile app-animal-card a:focus-visible {

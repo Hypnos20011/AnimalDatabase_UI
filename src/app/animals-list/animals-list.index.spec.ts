@@ -62,7 +62,6 @@ describe('AnimalsList index', () => {
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record } },
       ],
     });
-    TestBed.inject(AnimalListState).listView.set('cards');
     const fixture = TestBed.createComponent(AnimalsList);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -87,6 +86,18 @@ describe('AnimalsList index', () => {
     ]);
   });
 
+  it('always renders the card grid without view or card action controls', async () => {
+    const { element, tiles } = await render();
+
+    expect(element.querySelector('.list-view-toggle')).toBeNull();
+    expect(element.querySelector('.list-compact')).toBeNull();
+    expect(tiles()).toHaveLength(3);
+    for (const tile of tiles()) {
+      expect(tile.querySelector('a.animal-card')).not.toBeNull();
+      expect(tile.querySelectorAll('button')).toHaveLength(0);
+    }
+  });
+
   it('shows translated recognized status labels and omits invalid statuses', async () => {
     const { tiles } = await render();
     const badges = tiles()
@@ -94,28 +105,6 @@ describe('AnimalsList index', () => {
       .filter((badge): badge is string => !!badge);
     expect(badges).toEqual(['Least concern', 'Endangered']);
     expect(tiles()[2].querySelector('.card-badge')).toBeNull();
-  });
-
-  it('switches between card and compact list views', async () => {
-    const { fixture, element } = await render();
-    const buttons = element.querySelectorAll<HTMLButtonElement>('.list-view-toggle button');
-    const cards = buttons[0];
-    const compact = buttons[1];
-    expect(cards.classList.contains('pill')).toBe(true);
-    expect(cards.getAttribute('aria-pressed')).toBe('true');
-    expect(compact.getAttribute('aria-pressed')).toBe('false');
-    expect(cards.tabIndex).toBe(0);
-    expect(compact.tabIndex).toBe(0);
-    compact.click();
-    fixture.detectChanges();
-    expect(compact.getAttribute('aria-pressed')).toBe('true');
-    expect(cards.getAttribute('aria-pressed')).toBe('false');
-    expect(element.querySelectorAll('.list-compact .list-entry')).toHaveLength(3);
-    expect(element.querySelector('.list-grid .list-tile')).toBeNull();
-    cards.click();
-    fixture.detectChanges();
-    expect(cards.getAttribute('aria-pressed')).toBe('true');
-    expect(element.querySelectorAll('.list-grid .list-tile')).toHaveLength(3);
   });
 
   it('records the search when a row is opened', async () => {

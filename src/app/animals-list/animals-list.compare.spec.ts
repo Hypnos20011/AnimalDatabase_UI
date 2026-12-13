@@ -59,10 +59,6 @@ describe('AnimalsList compare', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const toggle = (name: string) =>
-      Array.from(element.querySelectorAll<HTMLLIElement>('.list-tile'))
-        .find((tile) => tile.querySelector('.card-name')!.textContent!.trim() === name)!
-        .querySelector<HTMLButtonElement>('button.compare-toggle')!;
     const tray = () => element.querySelector<HTMLElement>('section.compare-tray');
     const links = () =>
       Array.from(element.querySelectorAll<HTMLAnchorElement>('a.compare-tray-item')).map(
@@ -78,7 +74,6 @@ describe('AnimalsList compare', () => {
     return {
       fixture,
       element,
-      toggle,
       tray,
       links,
       click,
@@ -86,48 +81,17 @@ describe('AnimalsList compare', () => {
     };
   }
 
-  it('renders an accessible compare toggle on every tile', async () => {
-    const { toggle, tray } = await setup();
+  it('shows existing compare selections and links to the comparison page', async () => {
+    const { tray, links } = await setup([
+      { id: 1, commonName: 'Okapi' },
+      { id: 2, commonName: 'Axolotl' },
+    ]);
 
-    expect(toggle('Okapi').getAttribute('type')).toBe('button');
-    expect(toggle('Okapi').getAttribute('aria-pressed')).toBe('false');
-    expect(toggle('Okapi').getAttribute('aria-label')).toBe('Add Okapi to compare');
-    expect(toggle('Okapi').closest('a')).toBeNull();
-    expect(tray()).toBeNull();
-  });
-
-  it('adds and removes animals from the comparison', async () => {
-    const { toggle, click, compare, links, tray } = await setup();
-
-    click(toggle('Okapi'));
-
-    expect(compare.ids()).toEqual([1]);
-    expect(toggle('Okapi').getAttribute('aria-pressed')).toBe('true');
-    expect(toggle('Okapi').getAttribute('aria-label')).toBe('Remove Okapi from compare');
-    expect(links()).toEqual([{ text: 'Okapi', href: '/animals/1' }]);
-    expect(tray()!.querySelector('a.btn-primary')).toBeNull();
-
-    click(toggle('Okapi'));
-
-    expect(compare.ids()).toEqual([]);
-    expect(tray()).toBeNull();
-  });
-
-  it('offers Compare now once two are picked and replaces the oldest after that', async () => {
-    const { toggle, click, compare, tray } = await setup();
-
-    click(toggle('Okapi'));
-    click(toggle('Axolotl'));
-
-    const now = tray()!.querySelector('a.btn-primary')!;
-    expect(now.textContent!.trim()).toBe('Compare now');
-    expect(now.getAttribute('href')).toBe('/compare');
-    expect(tray()!.querySelector('.compare-tray-label')!.textContent!.trim()).toBe('Compare');
-
-    click(toggle('Tapir'));
-
-    expect(compare.ids()).toEqual([2, 3]);
-    expect(toggle('Okapi').getAttribute('aria-pressed')).toBe('false');
+    expect(links()).toEqual([
+      { text: 'Okapi', href: '/animals/1' },
+      { text: 'Axolotl', href: '/animals/2' },
+    ]);
+    expect(tray()!.querySelector('a.btn-primary')?.getAttribute('href')).toBe('/compare');
   });
 
   it('clears the selection from the strip', async () => {

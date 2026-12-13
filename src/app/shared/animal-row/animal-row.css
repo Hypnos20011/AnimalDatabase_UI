@@ -20,28 +20,6 @@
   min-height: 88px;
 }
 
-.collection-row.is-compact {
-  grid-template-columns: 80px minmax(0, 1fr);
-  min-height: 96px;
-  gap: 0.875rem;
-  padding: 0;
-  border-bottom: 0;
-}
-
-.collection-row.is-compact .collection-thumbnail,
-.collection-row.is-compact .collection-placeholder,
-.collection-row.is-compact .collection-thumbnail img {
-  width: 80px;
-  height: 80px;
-}
-
-.collection-row.is-compact .collection-name,
-.collection-row.is-compact .collection-scientific {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .collection-row.has-rank {
   grid-template-columns: 2rem 72px minmax(0, 1fr) auto;
 }
@@ -105,26 +83,6 @@
   -webkit-line-clamp: 1;
 }
 
-.collection-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  min-width: 0;
-}
-
-.collection-chip {
-  max-width: 100%;
-  padding: 0.1rem 0.4rem;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-muted);
-  color: var(--color-muted);
-  font-size: 0.7rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .collection-row.has-inline-stat .collection-stat {
   justify-self: start;
   color: var(--color-accent);
@@ -155,17 +113,6 @@
 
   .collection-row.has-rank {
     grid-template-columns: 2rem 72px minmax(0, 1fr);
-  }
-
-  .collection-row.is-compact {
-    grid-template-columns: 80px minmax(0, 1fr);
-    min-height: 88px;
-    gap: 0.5rem;
-  }
-
-  .collection-row.is-compact .collection-chips,
-  .collection-row.is-compact .collection-line {
-    display: none;
   }
 
   .collection-copy,
