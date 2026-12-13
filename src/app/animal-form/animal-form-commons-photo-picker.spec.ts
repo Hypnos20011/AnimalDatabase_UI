@@ -203,6 +203,103 @@ function findButton(fixture: ComponentFixture<AnimalForm>, text: string): HTMLBu
 afterEach(() => TestBed.resetTestingModule());
 
 describe('AnimalForm Commons photo picker', () => {
+  it('keeps Save and Cancel in the sticky bar and submits through Save', () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    const bar = element.querySelector<HTMLElement>('.sticky-save-bar')!;
+    const save = bar.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const cancel = bar.querySelector<HTMLAnchorElement>('a')!;
+
+    expect(save.textContent?.trim()).toBe('Save');
+    expect(cancel.textContent?.trim()).toBe('Cancel');
+    expect(cancel.getAttribute('href')).toBe('/animals');
+    makeFormValid(form);
+    fixture.detectChanges();
+    save.click();
+    fixture.detectChanges();
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(element.querySelector('.sticky-save-bar')).toBeNull();
+    expect(element.textContent).toContain('Thanks, your animal was submitted');
+  });
+
+  it('shows a live photo count from zero through the photo limit', () => {
+    const { fixture, form } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    const count = () => element.querySelector<HTMLElement>('.sticky-save-bar__photo-count');
+
+    expect(count()?.textContent?.trim()).toBe('Photos 0/10');
+    expect(count()?.getAttribute('aria-live')).toBe('polite');
+
+    form.imageRows.at(0).get('url')?.setValue('https://example.com/photo-0.jpg');
+    fixture.detectChanges();
+    expect(count()?.textContent?.trim()).toBe('Photos 1/10');
+
+    for (let index = 1; index < 10; index++) {
+      form.addImageRow();
+      form.imageRows.at(index).get('url')?.setValue(`https://example.com/photo-${index}.jpg`);
+    }
+    fixture.detectChanges();
+
+    expect(count()?.textContent?.trim()).toBe('Photo limit reached');
+    expect(count()?.textContent).not.toContain('10/10');
+  });
+
+  it('shows the selected-photo action only while the picker is open and adds through the picker', () => {
+    const { fixture, form, getCandidates } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    getCandidates.mockReturnValue(of(candidatesPage([commonsPhoto, anotherCommonsPhoto])));
+    form.form.controls.scientificName.setValue('Aptenodytes forsteri');
+    fixture.detectChanges();
+
+    const bar = element.querySelector<HTMLElement>('.sticky-save-bar')!;
+    expect(bar.querySelector('.commons-photo-picker-add')).toBeNull();
+    findButton(fixture, 'Find photos on Commons')?.click();
+    fixture.detectChanges();
+    expect(bar.querySelector('.commons-photo-picker-add')).toBeNull();
+
+    const picker = element.querySelector('app-commons-photo-picker')!;
+    picker
+      .querySelectorAll<HTMLInputElement>('.commons-photo-card input[type="checkbox"]')[0]
+      .click();
+    picker
+      .querySelectorAll<HTMLInputElement>('.commons-photo-card input[type="checkbox"]')[1]
+      .click();
+    fixture.detectChanges();
+
+    const add = bar.querySelector<HTMLButtonElement>('.commons-photo-picker-add')!;
+    expect(add.textContent?.trim()).toBe('Add 2 selected photos');
+    expect(picker.querySelector('.commons-photo-picker__footer .btn-primary')).toBeNull();
+    expect(picker.querySelector('.commons-photo-picker__clear')).not.toBeNull();
+
+    form.toggleCommonsPhotoPicker();
+    fixture.detectChanges();
+    expect(bar.querySelector('.commons-photo-picker-add')).toBeNull();
+    form.toggleCommonsPhotoPicker();
+    fixture.detectChanges();
+    bar.querySelector<HTMLButtonElement>('.commons-photo-picker-add')!.click();
+    fixture.detectChanges();
+
+    expect(form.currentPhotoCount()).toBe(2);
+    expect(form.imageRows.at(0).get('url')?.value).toBe(commonsPhoto.url);
+    expect(form.imageRows.at(1).get('url')?.value).toBe(anotherCommonsPhoto.url);
+  });
+
+  it('shows the invalid-field summary and focuses the first invalid field on request', async () => {
+    const { fixture, form } = setup();
+    form.submit();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const summary = element.querySelector<HTMLElement>('.sticky-save-bar__validation');
+    expect(summary?.textContent).toMatch(/\d+ fields need fixing/);
+    const commonName = element.querySelector<HTMLInputElement>('#animal-common-name')!;
+    findButton(fixture, 'Show first')?.click();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(commonName);
+  });
+
   it.each(['tester', 'admin'] as const)('shows the picker for %s role', (role) => {
     const { fixture } = setup(role);
 
@@ -306,7 +403,9 @@ describe('AnimalForm Commons photo picker', () => {
     source.value = 'inaturalist';
     source.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
-    element.querySelector<HTMLButtonElement>('.commons-photo-picker__source-controls button')?.click();
+    element
+      .querySelector<HTMLButtonElement>('.commons-photo-picker__source-controls button')
+      ?.click();
     fixture.detectChanges();
     element.querySelector<HTMLInputElement>('.commons-photo-card input[type="checkbox"]')?.click();
     fixture.detectChanges();

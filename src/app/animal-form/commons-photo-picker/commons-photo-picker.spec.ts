@@ -151,7 +151,9 @@ describe('CommonsPhotoPicker', () => {
     fixture.detectChanges();
     expect(getCandidates).toHaveBeenCalledTimes(1);
 
-    element.querySelector<HTMLButtonElement>('.commons-photo-picker__source-controls button')?.click();
+    element
+      .querySelector<HTMLButtonElement>('.commons-photo-picker__source-controls button')
+      ?.click();
     fixture.detectChanges();
 
     expect(getCandidates).toHaveBeenLastCalledWith(
@@ -192,8 +194,9 @@ describe('CommonsPhotoPicker', () => {
       inaturalistPhoto.thumbnailUrl,
     );
     expect(
-      card.querySelector<HTMLAnchorElement>('a[href="https://www.inaturalist.org/observations/123"]')
-        ?.textContent,
+      card.querySelector<HTMLAnchorElement>(
+        'a[href="https://www.inaturalist.org/observations/123"]',
+      )?.textContent,
     ).toContain('View on iNaturalist');
 
     card.querySelector<HTMLButtonElement>('.photo-enlarge-button')?.click();
@@ -231,9 +234,12 @@ describe('CommonsPhotoPicker', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(checkbox(fixture, 0).checked).toBe(true);
 
-    element
-      .querySelector<HTMLButtonElement>('.commons-photo-picker__footer-actions .btn-primary')!
-      .click();
+    expect(element.querySelector('.commons-photo-picker__footer-actions .btn-primary')).toBeNull();
+    expect(element.querySelector('.commons-photo-picker__footer')?.textContent).toContain(
+      '1 selected',
+    );
+    expect(element.querySelector('.commons-photo-picker__clear')).not.toBeNull();
+    component.addSelected();
     fixture.detectChanges();
     expect(added).toHaveBeenCalledWith([firstPhoto]);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');

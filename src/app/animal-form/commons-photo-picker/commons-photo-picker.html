@@ -50,8 +50,7 @@
 
   @if (scientificNameChanged()) {
     <p class="commons-photo-picker__changed" role="status">
-      The scientific name changed.
-      Select a source, then choose Search again.
+      The scientific name changed. Select a source, then choose Search again.
     </p>
   }
 
@@ -215,14 +214,6 @@
       <p class="hint">10 photos is the maximum.</p>
     }
     <div class="commons-photo-picker__footer-actions">
-      <button
-        type="button"
-        class="btn btn-primary"
-        [disabled]="selectedCount() === 0"
-        (click)="addSelected()"
-      >
-        Add {{ selectedCount() }} selected photo{{ selectedCount() === 1 ? '' : 's' }}
-      </button>
       @if (selectedCount() > 0) {
         <button type="button" class="commons-photo-picker__clear" (click)="clearSelection()">
           Clear selection

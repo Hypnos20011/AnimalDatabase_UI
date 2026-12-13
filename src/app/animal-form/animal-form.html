@@ -1043,7 +1043,7 @@
       }
     }
 
-    <div class="actions">
+    <div class="actions sticky-save-bar" role="group" aria-label="Form actions">
       <button
         type="submit"
         class="btn btn-primary"
@@ -1054,6 +1054,35 @@
       <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : ['/animals']"
         >Cancel</a
       >
+      <p class="sticky-save-bar__photo-count" aria-live="polite">
+        @if (currentPhotoCount() >= maxImages()) {
+          Photo limit reached
+        } @else {
+          Photos {{ currentPhotoCount() }}/{{ maxImages() }}
+        }
+      </p>
+      @if (commonsPhotoPickerOpen() && selectedCommonsPhotoCount() > 0) {
+        <button
+          type="button"
+          class="btn btn-primary commons-photo-picker-add"
+          (click)="addSelectedCommonsPhotos()"
+        >
+          Add {{ selectedCommonsPhotoCount() }} selected photo{{
+            selectedCommonsPhotoCount() === 1 ? '' : 's'
+          }}
+        </button>
+      }
+      @if (submitAttempted() && invalidFieldCount() > 0) {
+        <div class="sticky-save-bar__validation">
+          <span>
+            {{ invalidFieldCount() }}
+            {{ invalidFieldCount() === 1 ? 'field needs' : 'fields need' }} fixing
+          </span>
+          <button type="button" class="btn btn-secondary" (click)="showFirstInvalidField()">
+            Show first
+          </button>
+        </div>
+      }
     </div>
   </form>
   <app-image-lightbox
