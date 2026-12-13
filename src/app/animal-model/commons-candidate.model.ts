@@ -1,3 +1,5 @@
+export type PhotoSource = 'commons' | 'inaturalist';
+
 export interface CommonsPhotoCandidate {
   fileName: string;
   title: string;
@@ -14,6 +16,7 @@ export interface CommonsPhotoCandidate {
 }
 
 export interface CommonsPhotoCandidatesResponse {
+  source?: PhotoSource;
   category: string | null;
   categoryUrl: string | null;
   categoryFound: boolean;

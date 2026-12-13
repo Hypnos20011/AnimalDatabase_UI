@@ -202,7 +202,7 @@ describe('App', () => {
       `© ${new Date().getFullYear()} Animal Database. Photos may be cropped or resized; credits and licences are listed with each photo.`,
     );
     expect(text(paragraphs[1])).toBe(
-      'Data and photos from Wikipedia, Wikimedia Commons, AnAge, FishBase and SeaLifeBase.',
+      'Data and photos from Wikipedia, Wikimedia Commons, iNaturalist, AnAge, FishBase and SeaLifeBase.',
     );
     expect(text(paragraphs[2])).toBe(
       'Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org',
@@ -211,6 +211,7 @@ describe('App', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://www.wikipedia.org',
       'https://commons.wikimedia.org',
+      'https://www.inaturalist.org',
       'https://genomics.senescence.info/species/',
       'https://www.fishbase.se',
       'https://www.sealifebase.se',

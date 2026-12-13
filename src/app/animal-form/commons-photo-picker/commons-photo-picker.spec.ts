@@ -99,7 +99,7 @@ describe('CommonsPhotoPicker', () => {
     const element = fixture.nativeElement as HTMLElement;
     const cards = Array.from(element.querySelectorAll('.commons-photo-card'));
 
-    expect(getCandidates).toHaveBeenCalledWith('Aptenodytes forsteri', null, null);
+    expect(getCandidates).toHaveBeenCalledWith('Aptenodytes forsteri', null, null, 'commons');
     expect(cards.map((card) => card.textContent?.includes('Penguinu'))).toEqual([true, false]);
     expect(element.querySelector('img')?.getAttribute('alt')).toBe('Penguinu');
     expect(element.querySelector('img')?.getAttribute('loading')).toBe('lazy');
@@ -114,6 +114,54 @@ describe('CommonsPhotoPicker', () => {
     expect(element.textContent).toContain(
       'Also has 2 subcategories on Commons that are not searched here.',
     );
+  });
+
+  it('defaults to Commons and searches iNaturalist only after choosing the source and Search', () => {
+    const inaturalistPhoto: CommonsPhotoCandidate = {
+      ...firstPhoto,
+      fileName: 'Photo-456.jpg',
+      title: 'iNaturalist observation 123',
+      url: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/large.jpg',
+      thumbnailUrl: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/square.jpg',
+      attribution: 'iNaturalist photographer',
+      sourcePageUrl: 'https://www.inaturalist.org/observations/123',
+      licenseName: 'CC BY-NC 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+      licenseId: 'cc-by-nc-4.0',
+    };
+    const { fixture, getCandidates } = setup(
+      [
+        of(candidatesPage()),
+        of(candidatesPage([inaturalistPhoto], { source: 'inaturalist', category: null })),
+      ],
+      { isOpen: true },
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    const source = element.querySelector<HTMLSelectElement>('#commons-photo-source')!;
+
+    expect(source.value).toBe('commons');
+    expect(Array.from(source.options).map((option) => option.textContent?.trim())).toEqual([
+      'Wikimedia Commons',
+      'iNaturalist',
+    ]);
+    expect(getCandidates).toHaveBeenCalledWith('Aptenodytes forsteri', null, null, 'commons');
+
+    source.value = 'inaturalist';
+    source.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(getCandidates).toHaveBeenCalledTimes(1);
+
+    element.querySelector<HTMLButtonElement>('.commons-photo-picker__source-controls button')?.click();
+    fixture.detectChanges();
+
+    expect(getCandidates).toHaveBeenLastCalledWith(
+      'Aptenodytes forsteri',
+      null,
+      null,
+      'inaturalist',
+    );
+    expect(element.textContent).toContain('iNaturalist photos');
+    expect(element.textContent).toContain('CC BY-NC 4.0');
   });
 
   it('collapses without refetching, preserves selection, and collapses after adding photos', () => {
@@ -359,7 +407,12 @@ describe('CommonsPhotoPicker', () => {
       ?.click();
     fixture.detectChanges();
 
-    expect(getCandidates).toHaveBeenLastCalledWith('Aptenodytes forsteri', 'next-page', null);
+    expect(getCandidates).toHaveBeenLastCalledWith(
+      'Aptenodytes forsteri',
+      'next-page',
+      null,
+      'commons',
+    );
     expect(component.selectedCount()).toBe(1);
     expect(component.candidates()).toHaveLength(2);
   });

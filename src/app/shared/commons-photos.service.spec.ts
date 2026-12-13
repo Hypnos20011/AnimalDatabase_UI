@@ -22,11 +22,12 @@ describe('CommonsPhotosService', () => {
   it('requests the first page without an animal id', () => {
     service.getCandidates('Aptenodytes forsteri').subscribe();
     const request = http.expectOne(
-      `${environment.apiUrl}/images/commons-candidates?scientificName=Aptenodytes%20forsteri`,
+      `${environment.apiUrl}/images/commons-candidates?scientificName=Aptenodytes%20forsteri&source=commons`,
     );
 
     expect(request.request.method).toBe('GET');
-    expect(request.request.params.keys()).toEqual(['scientificName']);
+    expect(request.request.params.keys()).toEqual(['scientificName', 'source']);
+    expect(request.request.params.get('source')).toBe('commons');
     request.flush({});
   });
 
@@ -39,6 +40,18 @@ describe('CommonsPhotosService', () => {
     expect(request.request.params.get('scientificName')).toBe('Aptenodytes forsteri');
     expect(request.request.params.get('cursor')).toBe('page-token');
     expect(request.request.params.get('animalId')).toBe('42');
+    expect(request.request.params.get('source')).toBe('commons');
+    request.flush({});
+  });
+
+  it('passes iNaturalist as the selected provider', () => {
+    service.getCandidates('Aptenodytes forsteri', null, null, 'inaturalist').subscribe();
+    const request = http.expectOne(
+      (candidate) => candidate.url === `${environment.apiUrl}/images/commons-candidates`,
+    );
+
+    expect(request.request.params.get('scientificName')).toBe('Aptenodytes forsteri');
+    expect(request.request.params.get('source')).toBe('inaturalist');
     request.flush({});
   });
 

@@ -210,11 +210,15 @@
   grid-column: 1 / -1;
 }
 
+.commons-photo-picker__source-controls,
 .commons-photo-picker__footer-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+.commons-photo-picker__footer-actions {
   grid-column: 1 / -1;
 }
 

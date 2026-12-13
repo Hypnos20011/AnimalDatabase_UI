@@ -1,7 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { CommonsPhotoCandidatesResponse } from '../animal-model/commons-candidate.model';
+import type {
+  CommonsPhotoCandidatesResponse,
+  PhotoSource,
+} from '../animal-model/commons-candidate.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -13,8 +16,9 @@ export class CommonsPhotosService {
     scientificName: string,
     cursor?: string | null,
     animalId?: number | null,
+    source: PhotoSource = 'commons',
   ): Observable<CommonsPhotoCandidatesResponse> {
-    let params = new HttpParams().set('scientificName', scientificName);
+    let params = new HttpParams().set('scientificName', scientificName).set('source', source);
     if (cursor) params = params.set('cursor', cursor);
     if (animalId !== null && animalId !== undefined) params = params.set('animalId', animalId);
     return this.http.get<CommonsPhotoCandidatesResponse>(this.candidatesUrl, { params });
