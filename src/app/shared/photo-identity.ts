@@ -68,6 +68,27 @@ function openverseIdFromUrl(value: string): string | null {
   }
 }
 
+function inaturalistPhotoId(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== 'https:' ||
+      url.port ||
+      url.username ||
+      url.password ||
+      (url.hostname.toLowerCase() !== 'static.inaturalist.org' &&
+        url.hostname.toLowerCase() !== 'inaturalist-open-data.s3.amazonaws.com')
+    ) {
+      return null;
+    }
+
+    const match = url.pathname.match(/^\/photos\/(\d+)\/(?:square|small|medium|large|original)\.(?:jpe?g|png)$/i);
+    return match?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function normalizeWikimediaThumb(value: string): string {
   try {
     const url = new URL(value);
@@ -119,6 +140,9 @@ export function photoKeys(url: string, openverseId?: string | null): ReadonlySet
   const keys = new Set<string>();
   const id = openverseId?.trim() || openverseIdFromUrl(url);
   if (id) keys.add(`openverse:${id.toLowerCase()}`);
+
+  const inaturalistId = inaturalistPhotoId(url);
+  if (inaturalistId) keys.add(`inaturalist:${inaturalistId}`);
 
   try {
     const fileKey = wikimediaFileKey(new URL(url));

@@ -7,7 +7,27 @@
     {{ liveAnnouncement() }}
   </p>
   <header class="commons-photo-picker__header">
-    <h3 id="commons-photo-picker-title">Find photos on Commons</h3>
+    <h3 id="commons-photo-picker-title">Find photos</h3>
+    <div class="commons-photo-picker__source-controls">
+      <label for="commons-photo-source">Source</label>
+      <select
+        id="commons-photo-source"
+        class="btn btn-secondary"
+        [value]="source()"
+        (change)="setSource($any($event.target).value)"
+      >
+        <option value="commons">Wikimedia Commons</option>
+        <option value="inaturalist">iNaturalist</option>
+      </select>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="loading() || scientificName().trim().length < 3"
+        (click)="searchAgain()"
+      >
+        Search
+      </button>
+    </div>
     @if (response(); as page) {
       @if (page.categoryFound && page.category) {
         <p>
@@ -31,19 +51,12 @@
   @if (scientificNameChanged()) {
     <p class="commons-photo-picker__changed" role="status">
       The scientific name changed.
-      <button
-        type="button"
-        class="btn btn-secondary btn-sm"
-        [disabled]="scientificName().trim().length < 3"
-        (click)="searchAgain()"
-      >
-        Search again
-      </button>
+      Select a source, then choose Search again.
     </p>
   }
 
   @if (loading() && !response()) {
-    <p class="hint">Looking for photos on Commons...</p>
+    <p class="hint">Looking for photos on {{ sourceName(resultSource()) }}...</p>
   }
 
   @if (requestError()) {
@@ -70,7 +83,8 @@
       (click)="toggleResults()"
     >
       <span class="commons-photo-picker__results-chevron" aria-hidden="true">⌄</span>
-      Commons photos ({{ candidates().length }} loaded, {{ selectedCount() }} selected)
+      {{ sourceName(resultSource()) }} photos ({{ candidates().length }} loaded,
+      {{ selectedCount() }} selected)
     </button>
     <div
       id="commons-photo-results"
@@ -150,7 +164,7 @@
             <div class="commons-photo-card__links">
               @if (candidate.sourcePageUrl) {
                 <a [href]="candidate.sourcePageUrl" target="_blank" rel="noopener noreferrer">
-                  View on Commons
+                  View on {{ sourceName(resultSource()) }}
                 </a>
               }
               @if (candidate.usedOnAnimal; as usedOnAnimal) {
@@ -171,7 +185,13 @@
       </ul>
 
       @if (isAtEnd()) {
-        <p class="hint">That's everything in this category.</p>
+        <p class="hint">
+          {{
+            resultSource() === 'commons'
+              ? "That's everything in this category."
+              : "That's everything from iNaturalist."
+          }}
+        </p>
       }
     </div>
   }

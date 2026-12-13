@@ -74,6 +74,19 @@ const anotherCommonsPhoto: CommonsPhotoCandidate = {
   sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Emperor_penguin.jpg',
 };
 
+const inaturalistPhoto: CommonsPhotoCandidate = {
+  ...commonsPhoto,
+  fileName: 'Photo-456.jpg',
+  title: 'iNaturalist observation 123',
+  url: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/large.jpg',
+  thumbnailUrl: 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/square.jpg',
+  attribution: 'iNaturalist photographer',
+  sourcePageUrl: 'https://www.inaturalist.org/observations/123',
+  licenseName: 'CC BY-NC 4.0',
+  licenseUrl: 'https://creativecommons.org/licenses/by-nc/4.0/',
+  licenseId: 'cc-by-nc-4.0',
+};
+
 function candidatesPage(
   candidates: CommonsPhotoCandidate[] = [commonsPhoto],
 ): CommonsPhotoCandidatesResponse {
@@ -247,7 +260,7 @@ describe('AnimalForm Commons photo picker', () => {
     findButton(fixture, 'Find photos on Commons')?.click();
     fixture.detectChanges();
 
-    expect(getCandidates).toHaveBeenCalledWith('Aptenodytes forsteri', null, null);
+    expect(getCandidates).toHaveBeenCalledWith('Aptenodytes forsteri', null, null, 'commons');
     const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
       '.commons-photo-card input[type="checkbox"]',
     );
@@ -280,13 +293,49 @@ describe('AnimalForm Commons photo picker', () => {
     expect(lookupImagesCredit).not.toHaveBeenCalled();
   });
 
+  it('adds iNaturalist picker metadata to the shared image rows without a credit lookup', () => {
+    const { fixture, form, lookupImagesCredit, getCandidates } = setup();
+    form.form.controls.scientificName.setValue('Aptenodytes forsteri');
+    fixture.detectChanges();
+    findButton(fixture, 'Find photos on Commons')?.click();
+    fixture.detectChanges();
+    getCandidates.mockReturnValue(of(candidatesPage([inaturalistPhoto])));
+
+    const element = fixture.nativeElement as HTMLElement;
+    const source = element.querySelector<HTMLSelectElement>('#commons-photo-source')!;
+    source.value = 'inaturalist';
+    source.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.commons-photo-picker__source-controls button')?.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLInputElement>('.commons-photo-card input[type="checkbox"]')?.click();
+    fixture.detectChanges();
+    findButton(fixture, 'Add 1 selected photo')?.click();
+    fixture.detectChanges();
+
+    const row = form.imageRows.at(0);
+    expect(getCandidates).toHaveBeenLastCalledWith(
+      'Aptenodytes forsteri',
+      null,
+      null,
+      'inaturalist',
+    );
+    expect(row.get('url')?.value).toBe(inaturalistPhoto.url);
+    expect(row.get('attribution')?.value).toBe('iNaturalist photographer');
+    expect(row.get('sourcePageUrl')?.value).toBe(inaturalistPhoto.sourcePageUrl);
+    expect(row.get('licenseName')?.value).toBe('CC BY-NC 4.0');
+    expect(row.get('licenseUrl')?.value).toBe(inaturalistPhoto.licenseUrl);
+    expect(form.imageLookupResult(0)?.licenseId).toBe('cc-by-nc-4.0');
+    expect(lookupImagesCredit).not.toHaveBeenCalled();
+  });
+
   it('passes the editing animal id and disables an already-present candidate', () => {
     const { fixture, form, getCandidates } = setup('admin', 10, '42', [savedImage]);
     fixture.detectChanges();
     findButton(fixture, 'Find photos on Commons')?.click();
     fixture.detectChanges();
 
-    expect(getCandidates).toHaveBeenCalledWith('Aptenodytes forsteri', null, 42);
+    expect(getCandidates).toHaveBeenCalledWith('Aptenodytes forsteri', null, 42, 'commons');
     const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
       '.commons-photo-card input[type="checkbox"]',
     );

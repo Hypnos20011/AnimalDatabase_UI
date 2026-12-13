@@ -86,4 +86,21 @@ describe('ImageCredit', () => {
     const empty = render({ attribution: ' ', licenseName: null });
     expect(empty.querySelector('.credit-line')).toBeNull();
   });
+
+  it('links an iNaturalist photographer to the observation and preserves the exact licence', () => {
+    const element = render({
+      attribution: 'iNaturalist photographer',
+      sourcePageUrl: 'https://www.inaturalist.org/observations/363751429',
+      licenseName: 'CC BY-NC-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    });
+
+    expect(element.querySelector('.credit-line')?.textContent?.trim()).toBe(
+      'Credit: iNaturalist photographer, CC BY-NC-SA 4.0',
+    );
+    expect(Array.from(element.querySelectorAll('a')).map((link) => link.href)).toEqual([
+      'https://www.inaturalist.org/observations/363751429',
+      'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    ]);
+  });
 });

@@ -14,6 +14,7 @@ import { Subscription } from 'rxjs';
 import type {
   CommonsPhotoCandidate,
   CommonsPhotoCandidatesResponse,
+  PhotoSource,
 } from '../../animal-model/commons-candidate.model';
 import { apiErrorMessage } from '../../shared/api-error';
 import { CommonsPhotosService } from '../../shared/commons-photos.service';
@@ -49,6 +50,7 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
   readonly scientificNameChanged = signal(false);
   readonly selectedIds = signal<ReadonlySet<string>>(new Set());
   readonly resultsExpanded = signal(true);
+  readonly source = signal<PhotoSource>('commons');
 
   private readonly service = inject(CommonsPhotosService);
   private activeRequest: Subscription | null = null;
@@ -56,6 +58,7 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
   private retryCursor: string | null = null;
   private hasCompletedRequest = false;
   private loadedSearchName = signal('');
+  private loadedSource = signal<PhotoSource>('commons');
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['scientificName'] && this.isOpen()) {
@@ -172,11 +175,16 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
   emptyState(): string | null {
     const page = this.response();
     if (!page || this.loading() || this.requestError()) return null;
-    if (!page.categoryFound) {
+    const source = page.source ?? this.loadedSource();
+    if (!page.categoryFound && source === 'commons') {
       return `No Commons category found for ${this.loadedSearchName()}. Try another scientific name or paste a link.`;
     }
     if (this.candidates().length === 0 && page.nextCursor === null) {
-      return `No usable photos in this category.${this.hiddenText() ? ` ${this.hiddenText()}` : ''}`;
+      const emptyMessage =
+        source === 'inaturalist'
+          ? 'No usable photos found on iNaturalist.'
+          : 'No usable photos in this category.';
+      return `${emptyMessage}${this.hiddenText() ? ` ${this.hiddenText()}` : ''}`;
     }
     return null;
   }
@@ -209,7 +217,19 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
   searchAgain(): void {
     const name = this.scientificName().trim();
     if (name.length < 3) return;
-    this.startSearch(name);
+    this.startSearch(name, this.source());
+  }
+
+  setSource(source: string): void {
+    if (source === 'commons' || source === 'inaturalist') this.source.set(source);
+  }
+
+  sourceName(source: PhotoSource = this.source()): string {
+    return source === 'inaturalist' ? 'iNaturalist' : 'Commons';
+  }
+
+  resultSource(): PhotoSource {
+    return this.response()?.source ?? this.loadedSource();
   }
 
   onEscape(event: Event): void {
@@ -221,14 +241,19 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
   private openPanel(): void {
     const name = this.scientificName().trim();
     if (name.length < 3) return;
-    if (name !== this.loadedSearchName() || (!this.hasCompletedRequest && !this.response())) {
-      this.startSearch(name);
+    if (
+      name !== this.loadedSearchName() ||
+      this.source() !== this.loadedSource() ||
+      (!this.hasCompletedRequest && !this.response())
+    ) {
+      this.startSearch(name, this.source());
     }
   }
 
-  private startSearch(name: string): void {
+  private startSearch(name: string, source: PhotoSource): void {
     this.cancelRequest();
     this.loadedSearchName.set(name);
+    this.loadedSource.set(source);
     this.scientificNameChanged.set(false);
     this.response.set(null);
     this.candidates.set([]);
@@ -247,10 +272,12 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
     this.retryCursor = cursor;
     this.requestError.set('');
     this.liveAnnouncement.set(
-      append ? 'Loading more photos...' : 'Looking for photos on Commons...',
+      append ? 'Loading more photos...' : `Looking for photos on ${this.sourceName(this.loadedSource())}...`,
     );
     this.loading.set(true);
-    this.activeRequest = this.service.getCandidates(name, cursor, this.animalId()).subscribe({
+    this.activeRequest = this.service
+      .getCandidates(name, cursor, this.animalId(), this.loadedSource())
+      .subscribe({
       next: (page) => {
         if (requestId !== this.requestVersion || !this.isOpen()) return;
         const previous = this.response();
@@ -286,7 +313,7 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
         this.loading.set(false);
         this.activeRequest = null;
       },
-    });
+      });
   }
 
   private cancelRequest(): void {
@@ -318,6 +345,9 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
       if (error.status === 404) return "Photo search isn't available yet.";
       if (isRateLimited(error)) return rateLimitMessage(error, 'photo searches');
     }
-    return apiErrorMessage(error, 'Wikimedia Commons is busy right now. Try again in a minute.');
+    return apiErrorMessage(
+      error,
+      `${this.loadedSource() === 'inaturalist' ? 'iNaturalist' : 'Wikimedia Commons'} is busy right now. Try again in a minute.`,
+    );
   }
 }
