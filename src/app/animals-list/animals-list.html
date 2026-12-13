@@ -56,24 +56,6 @@
             }
           </select>
         </label>
-        <div class="list-view-toggle" role="group" aria-label="List view">
-          <button
-            type="button"
-            class="pill pill-sm"
-            [attr.aria-pressed]="listView() === 'cards'"
-            (click)="setListView('cards')"
-          >
-            Cards
-          </button>
-          <button
-            type="button"
-            class="pill pill-sm"
-            [attr.aria-pressed]="listView() === 'compact'"
-            (click)="setListView('compact')"
-          >
-            Compact
-          </button>
-        </div>
       </div>
     </div>
 
@@ -143,143 +125,30 @@
   }
 
   @if (!loading() && !error() && filteredAnimals().length > 0) {
-    <section #results class="list-results" [class.compact-view]="listView() === 'compact'">
-      @if (listView() === 'cards') {
-        <ul class="list-grid">
-          @for (tile of tiles(); track tile.animal.id) {
-            <li class="list-tile">
-              @if (tile.reviewStatus) {
-                <span
-                  class="tile-review-status status-badge"
-                  [class.is-rejected]="tile.animal.status === 'rejected'"
-                  >{{ tile.reviewStatus }}</span
-                >
-              }
-              <app-animal-card
-                [animal]="tile.animal"
-                [size]="'row'"
-                [subtitle]="tile.subtitle"
-                [line]="tile.line"
-                [badge]="tile.badge"
-                [badgeStatus]="tile.badgeStatus"
-                [lift]="false"
-                (click)="recordOpen(tile.animal)"
-              />
-              <div class="tile-actions">
-                <button
-                  type="button"
-                  class="icon-button favorite-toggle"
-                  [class.is-favorite]="tile.isFavorite"
-                  [attr.aria-pressed]="tile.isFavorite"
-                  [attr.aria-label]="tile.favoriteLabel"
-                  [attr.title]="tile.favoriteLabel"
-                  (click)="toggleFavorite(tile.animal)"
-                >
-                  <span aria-hidden="true">{{ tile.isFavorite ? '★' : '☆' }}</span>
-                </button>
-                <button
-                  type="button"
-                  class="icon-button compare-toggle"
-                  [class.is-compared]="tile.isCompared"
-                  [attr.aria-pressed]="tile.isCompared"
-                  [attr.aria-label]="tile.compareLabel"
-                  [attr.title]="tile.compareLabel"
-                  (click)="toggleCompare(tile.animal)"
-                >
-                  <svg
-                    aria-hidden="true"
-                    focusable="false"
-                    viewBox="0 0 24 24"
-                    width="1em"
-                    height="1em"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M7 4L3 8l4 4" />
-                    <path d="M3 8h14" />
-                    <path d="M17 12l4 4-4 4" />
-                    <path d="M21 16H7" />
-                  </svg>
-                </button>
-              </div>
-            </li>
-          }
-        </ul>
-      } @else {
-        <ul class="list-compact">
-          @for (tile of tiles(); track tile.animal.id) {
-            <li class="list-entry">
-              <div class="compact-row-content">
-                <app-animal-row
-                  [animal]="tile.animal"
-                  [compact]="true"
-                  [subtitle]="tile.subtitle"
-                  [line]="tile.animal.profile ?? ''"
-                  [chips]="compactChips(tile.animal)"
-                  (click)="recordOpen(tile.animal)"
-                />
-                @if (tile.reviewStatus) {
-                  <span
-                    class="compact-review-status status-badge"
-                    [class.is-rejected]="tile.animal.status === 'rejected'"
-                    >{{ tile.reviewStatus }}</span
-                  >
-                }
-              </div>
-              <div class="compact-row-actions">
-                @if (tile.stat) {
-                  <span class="compact-stat" [attr.data-status]="tile.statStatus">
-                    {{ tile.stat }}
-                  </span>
-                }
-                <div class="tile-actions">
-                  <button
-                    type="button"
-                    class="icon-button favorite-toggle"
-                    [class.is-favorite]="tile.isFavorite"
-                    [attr.aria-pressed]="tile.isFavorite"
-                    [attr.aria-label]="tile.favoriteLabel"
-                    [attr.title]="tile.favoriteLabel"
-                    (click)="toggleFavorite(tile.animal)"
-                  >
-                    <span aria-hidden="true">{{ tile.isFavorite ? '★' : '☆' }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="icon-button compare-toggle"
-                    [class.is-compared]="tile.isCompared"
-                    [attr.aria-pressed]="tile.isCompared"
-                    [attr.aria-label]="tile.compareLabel"
-                    [attr.title]="tile.compareLabel"
-                    (click)="toggleCompare(tile.animal)"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      focusable="false"
-                      viewBox="0 0 24 24"
-                      width="1em"
-                      height="1em"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M7 4L3 8l4 4" />
-                      <path d="M3 8h14" />
-                      <path d="M17 12l4 4-4 4" />
-                      <path d="M21 16H7" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </li>
-          }
-        </ul>
-      }
+    <section #results class="list-results">
+      <ul class="list-grid">
+        @for (tile of tiles(); track tile.animal.id) {
+          <li class="list-tile">
+            @if (tile.reviewStatus) {
+              <span
+                class="tile-review-status status-badge"
+                [class.is-rejected]="tile.animal.status === 'rejected'"
+                >{{ tile.reviewStatus }}</span
+              >
+            }
+            <app-animal-card
+              [animal]="tile.animal"
+              [size]="'row'"
+              [subtitle]="tile.subtitle"
+              [line]="tile.line"
+              [badge]="tile.badge"
+              [badgeStatus]="tile.badgeStatus"
+              [lift]="false"
+              (click)="recordOpen(tile.animal)"
+            />
+          </li>
+        }
+      </ul>
 
       @if (hasMore()) {
         <div class="list-pagination">

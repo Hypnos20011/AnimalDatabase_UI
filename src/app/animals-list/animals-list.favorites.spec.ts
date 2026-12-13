@@ -72,13 +72,9 @@ describe('AnimalsList favorites', () => {
       Array.from(element.querySelectorAll('.list-tile .card-name')).map((name) =>
         name.textContent!.trim(),
       );
-    const star = (name: string) =>
-      Array.from(element.querySelectorAll<HTMLLIElement>('.list-tile'))
-        .find((tile) => tile.querySelector('.card-name')!.textContent!.trim() === name)!
-        .querySelector<HTMLButtonElement>('.favorite-toggle')!;
     const chip = () => element.querySelector<HTMLButtonElement>('button.favorites-chip')!;
     const favorites = TestBed.inject(FavoritesService);
-    return { fixture, element, rowNames, star, chip, favorites };
+    return { fixture, element, rowNames, chip, favorites };
   }
 
   it('shows the favorites empty state when the favorites-only filter has no matches', async () => {
@@ -113,112 +109,6 @@ describe('AnimalsList favorites', () => {
 
     expect(element.querySelector('.list-error')).not.toBeNull();
     expect(favorites.favorites()).toHaveLength(1);
-  });
-
-  it('stars and unstars an animal from its row', async () => {
-    const { fixture, star, favorites } = await setup();
-    const button = star('Axolotl');
-
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(button.getAttribute('aria-label')).toBe('Add Axolotl to favorites');
-    expect(button.closest('a')).toBeNull();
-
-    button.click();
-    fixture.detectChanges();
-
-    expect(favorites.isFavorite(2)).toBe(true);
-    expect(star('Axolotl').getAttribute('aria-pressed')).toBe('true');
-    expect(star('Axolotl').getAttribute('aria-label')).toBe('Remove Axolotl from favorites');
-    expect(star('Axolotl').textContent!.trim()).toBe('★');
-
-    star('Axolotl').click();
-    fixture.detectChanges();
-
-    expect(favorites.isFavorite(2)).toBe(false);
-    expect(star('Axolotl').textContent!.trim()).toBe('☆');
-  });
-
-  it('uses plain icon controls in card and compact views', async () => {
-    const { fixture, element } = await setup();
-    const expectPlainIcons = () => {
-      const buttons = Array.from(
-        element.querySelectorAll<HTMLButtonElement>('.tile-actions button'),
-      );
-      expect(buttons.length).toBeGreaterThan(0);
-      for (const button of buttons) {
-        expect(button.classList).toContain('icon-button');
-        expect(button.classList).not.toContain('pill');
-      }
-    };
-
-    expectPlainIcons();
-
-    fixture.componentInstance.listView.set('compact');
-    fixture.detectChanges();
-    expectPlainIcons();
-    const compactFavorite = element.querySelector<HTMLButtonElement>(
-      '.list-entry .favorite-toggle',
-    )!;
-    expect(compactFavorite.getAttribute('aria-pressed')).toBe('false');
-    expect(compactFavorite.getAttribute('aria-label')).toBe('Add Axolotl to favorites');
-    expect(compactFavorite.closest('a')).toBeNull();
-    compactFavorite.click();
-    fixture.detectChanges();
-    expect(
-      element.querySelector('.list-entry .favorite-toggle')?.getAttribute('aria-pressed'),
-    ).toBe('true');
-  });
-
-  it('shows class, habitat and family chips in the compact row under the name', async () => {
-    const { fixture, element } = await setup({
-      data: [
-        {
-          ...animals[0],
-          family: 'Giraffidae',
-          taxonomicClass: 'mammal',
-          habitatTypes: ['forest'],
-          thumbnailUrl: 'https://example.test/okapi.webp',
-        },
-      ],
-    });
-    fixture.componentInstance.listView.set('compact');
-    fixture.detectChanges();
-
-    const row = element.querySelector('.list-entry app-animal-row')!;
-    expect(row.querySelector('.collection-name')?.textContent?.trim()).toBe('Okapi');
-    expect(
-      Array.from(row.querySelectorAll('.collection-chip')).map((chip) => chip.textContent?.trim()),
-    ).toEqual(['Mammal', 'Forest', 'Giraffidae']);
-    const image = row.querySelector<HTMLImageElement>('.collection-thumbnail img');
-    expect(image).not.toBeNull();
-    expect(image?.style.objectPosition).toBe('50% 22%');
-  });
-
-  it('shows the profile, status and controls in a compact row without nesting buttons in the link', async () => {
-    const profile = 'A quiet forest mammal known for its striking coat.';
-    const { fixture, element } = await setup({
-      data: [
-        {
-          ...animals[0],
-          profile,
-          iucnStatus: 'endangered',
-        },
-      ],
-    });
-    fixture.componentInstance.listView.set('compact');
-    fixture.detectChanges();
-
-    const entry = element.querySelector('.list-entry')!;
-    const row = entry.querySelector('app-animal-row')!;
-    const actions = entry.querySelector('.compact-row-actions')!;
-    const status = actions.querySelector('.compact-stat')!;
-
-    expect(row.querySelector('.collection-row')?.classList.contains('is-compact')).toBe(true);
-    expect(row.querySelector('.collection-line')?.textContent?.trim()).toBe(profile);
-    expect(status.textContent?.trim()).toBe('Endangered');
-    expect(status.getAttribute('data-status')).toBe('endangered');
-    expect(actions.querySelector('.favorite-toggle')?.closest('a')).toBeNull();
-    expect(actions.querySelector('.compare-toggle')?.closest('a')).toBeNull();
   });
 
   it('shows only favorites when the favorites chip is on', async () => {

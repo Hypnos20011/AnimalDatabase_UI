@@ -59,18 +59,7 @@ describe('AnimalRow', () => {
     expect(image.alt).toBe('');
     expect(image.getAttribute('loading')).toBe('lazy');
     expect(image.getAttribute('decoding')).toBe('async');
-  });
-
-  it('uses the larger image size for compact rows', () => {
-    const fixture = setup();
-    fixture.componentRef.setInput('compact', true);
-    fixture.detectChanges();
-
-    const link = fixture.nativeElement.querySelector('a.collection-row') as HTMLAnchorElement;
-    const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
-
-    expect(link.classList.contains('is-compact')).toBe(true);
-    expect(image.getAttribute('sizes')).toBe('80px');
+    expect(image.getAttribute('sizes')).toBe('72px');
   });
 
   it('hides a duplicate scientific subtitle and italicizes the name', () => {

@@ -20,9 +20,7 @@ export class AnimalRow {
   readonly subtitle = input<string | null>(null);
   readonly line = input('');
   readonly inlineStat = input(false);
-  readonly compact = input(false);
   readonly showScientificName = input(true);
-  readonly chips = input<string[]>([]);
   readonly imageFailed = signal(false);
   private readonly fallbackImage = signal(false);
   protected readonly imageSource = computed(() => {

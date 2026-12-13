@@ -16,7 +16,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
 import { AnimalService } from '../shared/animal.service';
 import { Animal } from '../animal-model/animal.model';
-import { AnimalListState, ListView, SortOption } from './animal-list-state';
+import { AnimalListState, SortOption } from './animal-list-state';
 import { SearchService } from './search.service';
 import {
   matchAnimal,
@@ -38,7 +38,6 @@ import { convertUnit } from '../shared/unit-conversion';
 import { parseListQueryParams } from './list-query-params';
 import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
 import { AnimalCard } from '../shared/animal-card/animal-card';
-import { AnimalRow } from '../shared/animal-row/animal-row';
 import { ListFiltersDialog } from './list-filters-dialog';
 import { ListCompareTray } from './list-compare-tray';
 import { displayLabel } from '../shared/display-labels';
@@ -53,12 +52,6 @@ interface AnimalListTile {
   badge: string;
   badgeStatus: string;
   line: string;
-  stat: string;
-  statStatus: string;
-  isFavorite: boolean;
-  isCompared: boolean;
-  favoriteLabel: string;
-  compareLabel: string;
   reviewStatus: string | null;
 }
 
@@ -76,7 +69,6 @@ interface ActiveFilter {
     CommonModule,
     AnimalSearchBox,
     AnimalCard,
-    AnimalRow,
     ListFiltersDialog,
     ListCompareTray,
   ],
@@ -125,7 +117,6 @@ export class AnimalsList {
   sortBy = this.state.sortBy;
   favoritesOnly = this.state.favoritesOnly;
   visibleCount = this.state.visibleCount;
-  listView = this.state.listView;
   filtersOpen = signal(false);
   private retryCount = signal(0);
 
@@ -140,7 +131,6 @@ export class AnimalsList {
     { value: 'newest', label: 'Newest first' },
   ];
   favoriteIds = this.favoritesService.ids;
-  private comparedIds = computed(() => new Set(this.compare.ids()));
   compareItems = computed(() => {
     const byId = new Map(this.animals().map((animal) => [animal.id, animal]));
     return this.compare
@@ -321,16 +311,12 @@ export class AnimalsList {
   hasMore = computed(() => this.visibleCount() < this.sortedAnimals().length);
   tiles = computed<AnimalListTile[]>(() => {
     const matches = this.searchMatches();
-    const favoriteIds = this.favoriteIds();
-    const comparedIds = this.comparedIds();
     const unlocked = this.admin.unlocked();
     return this.visibleAnimals().map((animal) => {
       const status = animal.iucnStatus;
       const statusLabel = iucnLabel(status);
       const reviewStatus = unlocked ? animalStatusLabel(animal.status) : null;
       const hint = matchHint(matches.get(animal.id));
-      const isFavorite = favoriteIds.has(animal.id);
-      const isCompared = comparedIds.has(animal.id);
       return {
         animal,
         subtitle: animal.scientificName,
@@ -341,24 +327,10 @@ export class AnimalsList {
           : animal.taxonomicClass
             ? displayLabel('class', animal.taxonomicClass)
             : '',
-        stat: statusLabel ? displayLabel('iucn', statusLabel) : '',
-        statStatus: statusLabel || 'unknown',
-        isFavorite,
-        isCompared,
-        favoriteLabel: `${isFavorite ? 'Remove' : 'Add'} ${animal.commonName} ${isFavorite ? 'from' : 'to'} favorites`,
-        compareLabel: `${isCompared ? 'Remove' : 'Add'} ${animal.commonName} ${isCompared ? 'from' : 'to'} compare`,
         reviewStatus,
       };
     });
   });
-
-  protected compactChips(animal: Animal): string[] {
-    return [
-      ...(animal.taxonomicClass ? [displayLabel('class', animal.taxonomicClass)] : []),
-      ...(animal.habitatTypes?.[0] ? [displayLabel('habitat', animal.habitatTypes[0])] : []),
-      ...(animal.family?.trim() ? [animal.family] : []),
-    ];
-  }
   activeFilters = computed<ActiveFilter[]>(() => {
     const filters: ActiveFilter[] = [];
     for (const value of this.selectedClasses()) {
@@ -514,16 +486,12 @@ export class AnimalsList {
     afterNextRender(
       () => {
         const links = this.results()?.nativeElement.querySelectorAll<HTMLElement>(
-          '.list-tile app-animal-card a.animal-card, .list-entry app-animal-row a.collection-row',
+          '.list-tile app-animal-card a.animal-card',
         );
         links?.[firstNewIndex]?.focus();
       },
       { injector: this.injector },
     );
-  }
-
-  setListView(view: ListView): void {
-    this.listView.set(view);
   }
 
   removeFilter(filter: ActiveFilter): void {
@@ -609,14 +577,6 @@ export class AnimalsList {
 
   toggleFavoritesOnly(): void {
     this.favoritesOnly.update((value) => !value);
-  }
-
-  toggleFavorite(animal: Animal): void {
-    this.favoritesService.toggle(animal.id, animal.commonName);
-  }
-
-  toggleCompare(animal: Animal): void {
-    this.compare.toggle(animal.id, animal.commonName);
   }
 
   clearAll(): void {
