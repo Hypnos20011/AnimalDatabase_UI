@@ -44,7 +44,8 @@ export class HomeThemeRow {
   private readonly visibleCardCount = signal<number | null>(null);
   protected readonly visibleCards = computed(() => {
     const count = this.visibleCardCount();
-    return count === null ? this.cards() : this.cards().slice(0, count);
+    if (count !== null) return this.cards().slice(0, count);
+    return this.carousel() && window.innerWidth <= 600 ? this.cards().slice(0, 8) : this.cards();
   });
 
   constructor() {
@@ -53,6 +54,10 @@ export class HomeThemeRow {
       if (!row) return;
 
       const updateVisibleCardCount = () => {
+        if (window.innerWidth <= 600) {
+          this.visibleCardCount.set(null);
+          return;
+        }
         const columns = window.getComputedStyle(row).gridTemplateColumns.trim();
         if (!columns || columns === 'none') return;
         this.visibleCardCount.set(columns.split(/\s+/).length);

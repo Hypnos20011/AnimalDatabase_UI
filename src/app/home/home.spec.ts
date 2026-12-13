@@ -304,9 +304,12 @@ describe('Home', () => {
     expect(element.querySelector('.collection-measure-switch')).toBeNull();
   });
 
-  it('limits homepage animal sections to the responsive grid row capacity', async () => {
+  it('limits desktop homepage grids to one row and preserves mobile theme presentations', async () => {
     let columnCount = 7;
     const resizeCallbacks: Array<() => void> = [];
+    const originalInnerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    const setViewportWidth = (width: number) =>
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
     class TestResizeObserver implements ResizeObserver {
       constructor(private readonly callback: ResizeObserverCallback) {}
 
@@ -351,6 +354,7 @@ describe('Home', () => {
     vi.stubGlobal('ResizeObserver', TestResizeObserver);
 
     try {
+      setViewportWidth(1440);
       const { fixture, element } = await setup({ animals });
       const sectionCount = (id: string) =>
         element.querySelector(`#${id}`)?.closest('.theme-row')?.querySelectorAll('app-animal-card')
@@ -363,11 +367,35 @@ describe('Home', () => {
       expect(rowCounts()).toEqual([7, 7, 7, 7, 7]);
 
       columnCount = 3;
+      setViewportWidth(1024);
       resizeCallbacks.forEach((notify) => notify());
+      window.dispatchEvent(new Event('resize'));
       fixture.detectChanges();
 
       expect(rowCounts()).toEqual([3, 3, 3, 3, 3]);
+
+      setViewportWidth(400);
+      resizeCallbacks.forEach((notify) => notify());
+      window.dispatchEvent(new Event('resize'));
+      fixture.detectChanges();
+
+      expect(rowCounts()).toEqual([10, 8, 10, 10, 10]);
+      expect(
+        element
+          .querySelector('#risk-heading')
+          ?.closest('.theme-row')
+          ?.querySelector('.card-row')
+          ?.classList.contains('card-row--carousel'),
+      ).toBe(true);
+      expect(element.querySelectorAll('app-home-explore app-animal-row')).toHaveLength(8);
+      expect(element.querySelector('.paired-theme-rows')).not.toBeNull();
+      expect(element.querySelector('app-home-explore')).not.toBeNull();
     } finally {
+      if (originalInnerWidth) {
+        Object.defineProperty(window, 'innerWidth', originalInnerWidth);
+      } else {
+        Reflect.deleteProperty(window, 'innerWidth');
+      }
       getComputedStyle.mockRestore();
       vi.unstubAllGlobals();
     }

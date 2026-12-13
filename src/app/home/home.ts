@@ -29,6 +29,7 @@ import { THEME_REGISTRY } from './themes';
 import { HomeHero } from './home-hero';
 import { HomeTopSearches } from './top-searches';
 import { HomeThemeRow, ThemeCard } from './theme-row';
+import { HomeExplore } from './home-explore';
 import { HomeChipSection } from './chip-section';
 import { viennaDateKey } from '../shared/vienna-date';
 import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
@@ -40,6 +41,7 @@ import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
     HomeHero,
     HomeTopSearches,
     HomeThemeRow,
+    HomeExplore,
     HomeChipSection,
     AnimalSearchBox,
   ],

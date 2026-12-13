@@ -88,6 +88,9 @@
 }
 
 @media (max-width: 600px) {
+  .paired-theme-rows {
+    display: none;
+  }
   .home-search {
     flex-basis: auto;
     width: 100%;
