@@ -73,7 +73,6 @@ export class Home {
   protected readonly atRisk = computed(() =>
     THEME_REGISTRY['at-risk']
       .selector(this.animals())
-      .slice(0, 8)
       .map((animal) =>
         this.card(animal, THEME_REGISTRY['at-risk'].formatMetric(animal), animal.iucnStatus),
       ),
@@ -81,13 +80,11 @@ export class Home {
   protected readonly tiniest = computed(() =>
     THEME_REGISTRY.tiny
       .selector(this.animals())
-      .slice(0, 8)
       .map((animal) => this.card(animal, THEME_REGISTRY.tiny.formatMetric(animal))),
   );
   protected readonly longest = computed(() =>
     THEME_REGISTRY.longest
       .selector(this.animals())
-      .slice(0, 8)
       .map((animal) => this.card(animal, THEME_REGISTRY.longest.formatMetric(animal))),
   );
   protected readonly kinds = computed(() => classCounts(this.animals()));

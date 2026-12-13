@@ -18,7 +18,7 @@
     (keydown)="onRowKeydown($event)"
     [attr.aria-labelledby]="titleId()"
   >
-    @for (card of cards(); track card.animal.id) {
+    @for (card of visibleCards(); track card.animal.id) {
       <app-animal-card
         [animal]="card.animal"
         [line]="card.line"
