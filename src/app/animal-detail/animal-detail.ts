@@ -30,7 +30,7 @@ import { displayLabel } from '../shared/display-labels';
 import { RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { FavoritesService } from '../animals-list/favorites.service';
 import { splitProfile } from '../shared/profile';
-import { LEGSPAN_CLASSES } from '../animal-form/animal-plausibility';
+import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
 import { CompareService } from '../compare/compare.service';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
@@ -67,6 +67,7 @@ const COLLECTION_TITLES: Record<string, string> = {
 export class AnimalDetail {
   protected readonly displayLabel = displayLabel;
   protected readonly shouldShowScientificName = shouldShowScientificName;
+  protected readonly heightMeasurementLabel = heightMeasurementLabel;
 
   protected isScientificTitle(): boolean {
     const animal = this.animal();
@@ -101,8 +102,24 @@ export class AnimalDetail {
     );
   }
 
+  measurementVisibleForAnimal(animal: Animal, kind: MeasurementKind): boolean {
+    const bounds: Record<MeasurementKind, [number | null, number | null]> = {
+      length: [animal.lengthMmMin, animal.lengthMmMax],
+      wingspan: [animal.wingspanMmMin ?? null, animal.wingspanMmMax ?? null],
+      legSpan: [animal.legSpanMmMin ?? null, animal.legSpanMmMax ?? null],
+      height: [animal.heightMmMin, animal.heightMmMax],
+      weight: [animal.weightGramsMin, animal.weightGramsMax],
+      lifespan: [animal.lifespanMonthsMin, animal.lifespanMonthsMax],
+    };
+    const [min, max] = bounds[kind];
+    return isMeasurementVisibleForClass(kind, animal.taxonomicClass, min, max);
+  }
+
   isUnknownMeasurement(animal: Animal, kind: MeasurementKind): boolean {
-    return animal.unknownFacts?.includes(kind) ?? false;
+    return (
+      (animal.unknownFacts?.includes(kind) ?? false) &&
+      this.measurementVisibleForAnimal(animal, kind)
+    );
   }
 
   knownIucnStatus(value: string | null | undefined): string {
@@ -114,8 +131,7 @@ export class AnimalDetail {
   }
 
   isLegSpanClass(value: string | null | undefined): boolean {
-    const taxonomicClass = (value ?? '').trim().toLowerCase();
-    return LEGSPAN_CLASSES.includes(taxonomicClass as (typeof LEGSPAN_CLASSES)[number]);
+    return isMeasurementVisibleForClass('legSpan', value);
   }
 
   habitatTypesText(types: string[] | null | undefined): string {
@@ -156,6 +172,8 @@ export class AnimalDetail {
 
   private animalService = inject(AnimalService);
   private router = inject(Router);
+  private readonly navigationAnimal = this.router.currentNavigation()?.extras.state?.['animal'] as
+    Animal | undefined;
   private readonly backToOrigin = inject(BackToOriginService);
   private title = inject(Title);
   private animalRequest?: Subscription;
@@ -318,14 +336,14 @@ export class AnimalDetail {
       this.loadImages(id, key);
     }
     this.animalRequest?.unsubscribe();
+    if (changedView && !keyChangedForSameAnimal && this.navigationAnimal?.id === id) {
+      this.setAnimalData(this.navigationAnimal);
+      return;
+    }
     this.animalRequest = this.animalService.getById(id).subscribe({
       next: (data) => {
         if (!this.isCurrentView(id, key)) return;
-        this.animal.set(data);
-        if (isPublicAnimal(data)) this.recentlyViewed.record(data.id, data.commonName);
-        this.compare.rename(data.id, data.commonName);
-        this.title.setTitle(`${data.commonName} · Unusual Animals`);
-        this.loading.set(false);
+        this.setAnimalData(data);
       },
       error: (error: unknown) => {
         if (!this.isCurrentView(id, key)) return;
@@ -337,6 +355,14 @@ export class AnimalDetail {
         }
       },
     });
+  }
+
+  private setAnimalData(data: Animal): void {
+    this.animal.set(data);
+    if (isPublicAnimal(data)) this.recentlyViewed.record(data.id, data.commonName);
+    this.compare.rename(data.id, data.commonName);
+    this.title.setTitle(`${data.commonName} · Unusual Animals`);
+    this.loading.set(false);
   }
 
   private isCurrentView(id: number, key: string | null): boolean {

@@ -3,11 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import {
   provideRouter,
+  NavigationEnd,
   Router,
   RouterOutlet,
+  Scroll,
   withComponentInputBinding,
   withInMemoryScrolling,
 } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
@@ -69,9 +72,6 @@ const animals = [
   }),
 ];
 
-@Component({ standalone: true, imports: [RouterOutlet], template: '<router-outlet />' })
-class CollectionTestHost {}
-
 @Component({ selector: 'test-collection-home', standalone: true, template: '' })
 class CollectionHomeStub {}
 
@@ -98,6 +98,21 @@ describe('CollectionPage', () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value });
   }
 
+  function emitScrollEvent(router: Router): void {
+    const scrollEvent = new Scroll(new NavigationEnd(1, '/', '/'), null, null);
+    (router.events as unknown as Subject<Scroll>).next(scrollEvent);
+  }
+
+  async function waitForAnimationFrame(): Promise<void> {
+    await new Promise<void>((resolve) => {
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => resolve());
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+  }
+
   async function mount(
     theme: string,
     publicAnimals: () => Observable<Animal[]> = () => of(animals),
@@ -118,7 +133,6 @@ describe('CollectionPage', () => {
   async function mountWithRouter(publicAnimals: () => Observable<Animal[]> = () => of(animals)) {
     const catalog = { publicAnimals: vi.fn(publicAnimals) };
     TestBed.configureTestingModule({
-      imports: [CollectionTestHost],
       providers: [
         provideRouter(
           [
@@ -132,11 +146,9 @@ describe('CollectionPage', () => {
         { provide: AnimalCatalogService, useValue: catalog },
       ],
     });
-    const fixture = TestBed.createComponent(CollectionTestHost);
-    fixture.detectChanges();
+    const harness = await RouterTestingHarness.create('/');
+    const fixture = harness.fixture;
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/');
-    fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     return { fixture, router, catalog };
@@ -173,9 +185,49 @@ describe('CollectionPage', () => {
     responses[1].next(animals);
     fixture.detectChanges();
     await fixture.whenStable();
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 620);
+    emitScrollEvent(router);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await waitForAnimationFrame();
     fixture.detectChanges();
 
     expect(scrollTo).toHaveBeenCalledWith(0, 620);
+  });
+
+  it('restores a cached collection position after the router scroll event on return', async () => {
+    const { fixture, router } = await mountWithRouter();
+    const scrollPositions = TestBed.inject(ScrollPositionService);
+    const restore = vi.spyOn(scrollPositions, 'restore');
+    const scrollEvents: Scroll[] = [];
+    const scrollSubscription = router.events.subscribe((event) => {
+      if (event instanceof Scroll) scrollEvents.push(event);
+    });
+
+    await router.navigateByUrl('/collections/at-risk');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    setScrollY(620);
+    await router.navigateByUrl('/animals/1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(scrollPositions.restore('collection:at-risk')).toBe(620);
+    scrollTo.mockClear();
+
+    await router.navigateByUrl('/collections/at-risk');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    emitScrollEvent(router);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await waitForAnimationFrame();
+    fixture.detectChanges();
+
+    expect(scrollEvents.length).toBeGreaterThan(0);
+    expect(restore).toHaveBeenCalledWith('collection:at-risk');
+    expect(scrollTo.mock.calls.at(-1)).toEqual([0, 620]);
+    scrollSubscription.unsubscribe();
   });
 
   it('starts at the top on a fresh visit instead of restoring an old position', async () => {
@@ -184,12 +236,16 @@ describe('CollectionPage', () => {
     TestBed.inject(ScrollPositionService).save('collection:at-risk', 620);
     setScrollY(900);
     scrollTo.mockClear();
+    const restore = vi.spyOn(TestBed.inject(ScrollPositionService), 'restore');
     await router.navigateByUrl('/collections/at-risk');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    emitScrollEvent(router);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(restore).not.toHaveBeenCalledWith('collection:at-risk');
     expect(scrollTo).not.toHaveBeenCalledWith(0, 620);
   });
 
@@ -225,10 +281,7 @@ describe('CollectionPage', () => {
       'Pocket bird',
     ]);
     expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/animals/1', '/animals/2']);
-    expect(cards.map((card) => card.querySelector('.rank')?.textContent)).toEqual([
-      '1',
-      '2',
-    ]);
+    expect(cards.map((card) => card.querySelector('.rank')?.textContent)).toEqual(['1', '2']);
     expect(cards[0].querySelector('.scientific-name')?.textContent).toBe('Frogus minimus');
     expect(cards[0].querySelector('.card-stat')?.textContent).toBe('Up to 10 cm');
     expect(cards[0].querySelector('img')?.getAttribute('alt')).toBe('');
@@ -431,7 +484,9 @@ describe('CollectionPage', () => {
       animal(5, { commonName: 'Pending', iucnStatus: 'endangered', status: 'pending' }),
     ];
     const { element } = await mount('at-risk', () => of(riskAnimals));
-    const cards = Array.from(element.querySelectorAll<HTMLElement>('.collection-grid .animal-card'));
+    const cards = Array.from(
+      element.querySelectorAll<HTMLElement>('.collection-grid .animal-card'),
+    );
 
     expect(element.querySelector('.collection-podium')).toBeNull();
     expect(cards.map((card) => card.querySelector('.card-name')?.textContent)).toEqual([
@@ -440,9 +495,7 @@ describe('CollectionPage', () => {
       'Endangered',
     ]);
     expect(cards.every((card) => card.querySelector('.rank') === null)).toBe(true);
-    expect(cards[2].querySelector('.card-badge')?.getAttribute('data-status')).toBe(
-      'endangered',
-    );
+    expect(cards[2].querySelector('.card-badge')?.getAttribute('data-status')).toBe('endangered');
     expect(cards[2].querySelector('.card-badge')?.textContent).toBe('Endangered');
   });
 

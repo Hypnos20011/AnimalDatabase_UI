@@ -110,6 +110,17 @@ describe('AnimalForm pending submission', () => {
     expect(element.querySelector('.submitted-actions a')?.getAttribute('href')).toBe('/animals');
   });
 
+  it('submits the marker-only fun-fact profile unchanged', () => {
+    const { form, service } = setup(of(approved));
+    expect(form.form.controls.profile.value).toBe('\n\nFun fact: ');
+
+    form.submit();
+
+    expect(service.create).toHaveBeenCalledWith(
+      expect.objectContaining({ profile: '\n\nFun fact: ' }),
+    );
+  });
+
   it('starts another submission with default values and clears import and image state', () => {
     const { fixture, form, element, service } = setup();
     form.wikiUrl.set('Okapi');
@@ -209,11 +220,36 @@ describe('AnimalForm pending submission', () => {
     expect(form.importMessage()).toBe('');
   });
 
-  it('navigates to the created animal after an approved create', () => {
-    const { form, navigate } = setup(of(approved));
+  it('navigates with the animal returned by an approved create', () => {
+    const returnedAnimal = {
+      ...approved,
+      iucnStatus: 'endangered',
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '2026-2',
+    } as Animal;
+    const { form, navigate } = setup(of(returnedAnimal));
     form.form.controls.commonName.setValue('Okapi');
     form.submit();
-    expect(navigate).toHaveBeenCalledWith(['/animals', 1], { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith(['/animals', 1], {
+      replaceUrl: true,
+      state: { animal: returnedAnimal },
+    });
+  });
+
+  it('waits for the create response before navigating', () => {
+    const response = new Subject<Animal>();
+    const { form, navigate } = setup(response);
+    form.form.controls.commonName.setValue('Okapi');
+    form.submit();
+
+    expect(navigate).not.toHaveBeenCalled();
+
+    response.next(approved);
+    expect(navigate).toHaveBeenCalledWith(['/animals', 1], {
+      replaceUrl: true,
+      state: { animal: approved },
+    });
   });
 
   it.each([undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, '1'])(
@@ -231,7 +267,10 @@ describe('AnimalForm pending submission', () => {
     const { form, service, navigate } = setup(of(pending), '1');
     form.submit();
     expect(service.update).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith(['/animals', '1'], { replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith(['/animals', '1'], {
+      replaceUrl: true,
+      state: { animal: pending },
+    });
   });
 
   it('uses the English access denied message for a 403 instead of the server body', () => {

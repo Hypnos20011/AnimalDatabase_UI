@@ -60,7 +60,7 @@ export class AnimalCard {
   });
   protected imageObjectPosition(): string {
     const animal = this.animal();
-    return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 22%');
+    return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 30%');
   }
   protected readonly showImage = computed(
     () => !!this.imageSource() && this.failedUrl() !== this.animal().thumbnailUrl?.trim(),

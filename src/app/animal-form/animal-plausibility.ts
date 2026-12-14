@@ -1,5 +1,6 @@
 import { fromCanonical } from '../shared/unit-conversion';
 import type { MeasurementKind, MeasurementUnit } from '../shared/unit-conversion';
+import { CLASS_RESTRICTED_MEASUREMENT_FIELDS } from '../shared/measurement-fields';
 
 export type PlausibilitySeverity = 'warn' | 'hint';
 
@@ -64,9 +65,9 @@ export const PLAUSIBILITY_LIMITS: Record<string, ClassLimits> = {
   invertebrate: { lifespan: 1200, weight: 1000000, length: 20000, height: 5000 },
 };
 
-export const WINGSPAN_CLASSES = ['bird', 'invertebrate'] as const;
+export const WINGSPAN_CLASSES = CLASS_RESTRICTED_MEASUREMENT_FIELDS.wingspan;
 export const WINGSPAN_LIMITS_MM: Record<string, number> = { bird: 4000, invertebrate: 450 };
-export const LEGSPAN_CLASSES = ['invertebrate'] as const;
+export const LEGSPAN_CLASSES = CLASS_RESTRICTED_MEASUREMENT_FIELDS.legSpan;
 export const LEGSPAN_LIMITS_MM: Record<string, number> = { invertebrate: 4500 };
 
 const FIELD_ORDER: PlausibilityField[] = [
@@ -487,8 +488,6 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
     if (weightMin === null && weightMax === null) missing.push('weight');
     if (lengthMin === null && lengthMax === null) missing.push('length');
     if (lifespanMin === null && lifespanMax === null) missing.push('lifespan');
-    if (input.habitatTypes.length === 0) missing.push('habitat types');
-    if (!range) missing.push('range');
     if (!animalClass) missing.push('class');
     if (missing.length) {
       warnings.push(
@@ -507,8 +506,6 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
             lengthMax,
             lifespanMin,
             lifespanMax,
-            input.habitatTypes.join(','),
-            range,
             animalClass,
           ],
           15,

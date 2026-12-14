@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { AnimalDetail } from './animal-detail';
@@ -84,5 +85,49 @@ describe('AnimalDetail source link', () => {
 
   it('hides the link when the source is empty', async () => {
     expect((await render('')).querySelector('.detail-actions a.source')).toBeNull();
+  });
+});
+
+describe('AnimalDetail create response state', () => {
+  it('renders the saved IUCN source fields without refetching stale data', async () => {
+    const returnedAnimal = {
+      ...base,
+      iucnStatus: 'endangered',
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '2026-2',
+    } satisfies Animal;
+    const getById = vi.fn(() => of({ ...base, iucnStatus: 'least concern' }));
+
+    TestBed.configureTestingModule({
+      imports: [AnimalDetail],
+      providers: [
+        provideRouter(
+          [{ path: 'animals/:id', component: AnimalDetail }],
+          withComponentInputBinding(),
+        ),
+        {
+          provide: AnimalService,
+          useValue: { getById, getImages: vi.fn(() => of([])) },
+        },
+        {
+          provide: AdminKeyService,
+          useValue: { key: signal(null), unlocked: signal(false), role: signal('none') },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await TestBed.inject(Router).navigateByUrl('/animals/2', { state: { animal: returnedAnimal } });
+    harness.fixture.detectChanges();
+    await harness.fixture.whenStable();
+    harness.fixture.detectChanges();
+
+    expect(getById).not.toHaveBeenCalled();
+    expect(
+      harness.routeNativeElement
+        ?.querySelector('.fact-source')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('Source: IUCN Red List (2026-2), assessed 2022');
   });
 });

@@ -51,15 +51,14 @@ import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox
 import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import { buildAiTextDraftRequest, normalizeDraftName } from './ai-draft';
-import { composeProfile } from '../shared/profile';
+import { composeProfile, FUN_FACT_MARKER, splitProfile } from '../shared/profile';
+import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
 import { CommonsPhotoPicker } from './commons-photo-picker/commons-photo-picker';
 import {
   checkAnimalPlausibility,
   type PlausibilityField,
   type PlausibilityInput,
   type PlausibilityWarning,
-  LEGSPAN_CLASSES,
-  WINGSPAN_CLASSES,
 } from './animal-plausibility';
 import {
   chooseDisplayUnit,
@@ -367,7 +366,7 @@ export class AnimalForm {
       iucnTaxonId: [null as number | null, positiveInteger],
       habitatTypes: this.fb.nonNullable.control<string[]>([], [Validators.required]),
       rangeRegion: ['', [Validators.required, Validators.maxLength(255)]],
-      profile: ['', Validators.maxLength(20000)],
+      profile: [FUN_FACT_MARKER, Validators.maxLength(20000)],
       sourceUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
       images: this.fb.array([this.createImageRow()]),
     },
@@ -426,21 +425,21 @@ export class AnimalForm {
   showWingspan = computed(() => {
     this.formValue();
     const value = this.form.getRawValue();
-    const taxonomicClass = (value.taxonomicClass ?? '').trim().toLowerCase();
-    return (
-      WINGSPAN_CLASSES.includes(taxonomicClass as (typeof WINGSPAN_CLASSES)[number]) ||
-      value.wingspanMin != null ||
-      value.wingspanMax != null
+    return isMeasurementVisibleForClass(
+      'wingspan',
+      value.taxonomicClass,
+      value.wingspanMin,
+      value.wingspanMax,
     );
   });
   showLegSpan = computed(() => {
     this.formValue();
     const value = this.form.getRawValue();
-    const taxonomicClass = (value.taxonomicClass ?? '').trim().toLowerCase();
-    return (
-      LEGSPAN_CLASSES.includes(taxonomicClass as (typeof LEGSPAN_CLASSES)[number]) ||
-      value.legSpanMin != null ||
-      value.legSpanMax != null
+    return isMeasurementVisibleForClass(
+      'legSpan',
+      value.taxonomicClass,
+      value.legSpanMin,
+      value.legSpanMax,
     );
   });
 
@@ -630,6 +629,12 @@ export class AnimalForm {
 
   measurementFields(kind: MeasurementKind): { min: string; max: string; unit: string } {
     return MEASUREMENTS[kind];
+  }
+
+  measurementLabel(kind: MeasurementKind): string {
+    return kind === 'height'
+      ? heightMeasurementLabel(this.form.controls.taxonomicClass.value)
+      : this.measurementLabels[kind];
   }
 
   measurementUnitOptions(kind: MeasurementKind): MeasurementUnit[] {
@@ -890,7 +895,7 @@ export class AnimalForm {
       habitatTypes: [...(v.habitatTypes ?? [])],
       unknownFacts: this.measurementKinds.filter((kind) => this.unknownFacts().has(kind)),
       rangeRegion: this.text(v.rangeRegion),
-      profile: this.text(v.profile),
+      profile: v.profile?.trim() ? v.profile : null,
       sourceUrl: this.text(v.sourceUrl),
       images: this.collectImages(),
       ...(this.isAdmin()
@@ -916,13 +921,18 @@ export class AnimalForm {
           this.submittedPending.set(result);
         } else {
           const createdId = result?.id;
+          const returnedAnimal =
+            typeof createdId === 'number' && Number.isFinite(createdId) && createdId > 0
+              ? result
+              : null;
+          const detailId = id ? Number(id) : createdId;
+          const navigationState =
+            returnedAnimal && returnedAnimal.id === detailId
+              ? { state: { animal: returnedAnimal } }
+              : {};
           this.router.navigate(
-            id
-              ? ['/animals', id]
-              : typeof createdId === 'number' && Number.isFinite(createdId) && createdId > 0
-                ? ['/animals', createdId]
-                : ['/animals'],
-            { replaceUrl: true },
+            id ? ['/animals', id] : returnedAnimal ? ['/animals', createdId] : ['/animals'],
+            { replaceUrl: true, ...navigationState },
           );
         }
       },
@@ -988,7 +998,7 @@ export class AnimalForm {
       iucnTaxonId: null,
       habitatTypes: [],
       rangeRegion: '',
-      profile: '',
+      profile: FUN_FACT_MARKER,
       sourceUrl: '',
       images: [
         {
@@ -1374,6 +1384,13 @@ export class AnimalForm {
               values[field] = value;
             }
           }
+          const licenseName = this.text(result.licenseName);
+          const licenseUrl = this.text(result.licenseUrl);
+          if (licenseName || licenseUrl) {
+            row.patchValue({ licenseName: licenseName ?? '', licenseUrl: licenseUrl ?? '' });
+            if (licenseName) values.licenseName = licenseName;
+            if (licenseUrl) values.licenseUrl = licenseUrl;
+          }
 
           this.imageCreditLookups.set(row, { resolvedUrl, values });
           this.lookupResults.update((results) => new Map(results).set(row, result));
@@ -1500,7 +1517,8 @@ export class AnimalForm {
       );
       return;
     }
-    if ((this.form.controls.profile.value ?? '').trim()) {
+    const profileParts = splitProfile(this.form.controls.profile.value);
+    if (profileParts.text || profileParts.funFact) {
       this.pendingDraft.set(draft);
       this.focusAiDraftConfirmation();
       return;
@@ -1618,8 +1636,7 @@ export class AnimalForm {
       'family',
       'taxonomicClass',
       'iucnStatus',
-      'rangeRegion',
-      ...(!this.isAdmin() ? (['profile'] as const) : []),
+      ...(!this.isAdmin() && !this.editing() ? (['profile'] as const) : []),
     ] as const;
     let filled = 0;
     for (const key of keys) {
@@ -2567,37 +2584,15 @@ export class AnimalForm {
           focusY: original.focusY ?? null,
         });
       } else {
-        const wasLoadedImage = this.loadedImageUrls.has(previousUrl);
-        if (wasLoadedImage) {
-          row.patchValue({
-            attribution: '',
-            sourcePageUrl: '',
-            licenseName: '',
-            licenseUrl: '',
-            focusX: null,
-            focusY: null,
-          });
-        } else {
-          const lookup = this.imageCreditLookups.get(row);
-          for (const [field, filledValue] of Object.entries(lookup?.values ?? {})) {
-            const control = row.get(field);
-            if (control && this.sameValue(control.value, filledValue)) control.setValue('');
-          }
-          const imported = this.importedImageCredits.get(row);
-          if (imported) {
-            const remaining = { ...imported };
-            for (const [field, importedValue] of Object.entries(imported)) {
-              const control = row.get(field);
-              if (control && this.sameValue(control.value, importedValue)) {
-                control.setValue('');
-                delete remaining[field as ImageCreditField];
-              }
-            }
-            if (Object.keys(remaining).length > 0) this.importedImageCredits.set(row, remaining);
-            else this.importedImageCredits.delete(row);
-          }
-          row.patchValue({ focusX: null, focusY: null });
-        }
+        row.patchValue({
+          attribution: '',
+          sourcePageUrl: '',
+          licenseName: '',
+          licenseUrl: '',
+          focusX: null,
+          focusY: null,
+        });
+        this.importedImageCredits.delete(row);
       }
       this.clearPhotoFocusError(row);
     }

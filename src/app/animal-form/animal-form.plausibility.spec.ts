@@ -299,6 +299,28 @@ describe('AnimalForm plausibility confirmation', () => {
     expect(imported.form.review()).toBeNull();
   });
 
+  it('does not request range or habitat text that Wikipedia imports do not provide', () => {
+    const imported = setup({
+      importData: {
+        commonName: 'Imported animal',
+        taxonomicClass: 'mammal',
+        habitat: 'Forest',
+        suggestedHabitatTypes: [],
+        rangeRegion: 'Central America',
+      } as unknown as WikipediaImport,
+    });
+    imported.form.form.controls.habitatTypes.setValue([]);
+    imported.form.form.controls.rangeRegion.setValue('');
+    imported.form.wikiUrl.set('Imported animal');
+    imported.form.importFromWikipedia();
+    imported.fixture.detectChanges();
+
+    expect(imported.form.form.controls.habitatTypes.value).toEqual([]);
+    expect(imported.form.form.controls.rangeRegion.value).toBe('');
+    expect(imported.fixture.nativeElement.textContent).not.toContain('habitat types');
+    expect(imported.fixture.nativeElement.textContent).not.toContain('range.');
+  });
+
   it('keeps hard validation errors blocking and does not open the confirmation panel', () => {
     const { fixture, form, create } = setup();
     form.form.patchValue({ weightMin: 10, weightMax: 5 });

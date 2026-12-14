@@ -1382,6 +1382,25 @@ describe('AnimalDetail facts', () => {
     expect(fact('Body length')).not.toBeUndefined();
   });
 
+  it('hides class-unsupported wingspan and labels non-mammal height as Height', async () => {
+    const { element } = await setup({
+      ...okapi,
+      taxonomicClass: 'reptile',
+      wingspanMmMin: null,
+      wingspanMmMax: null,
+      heightMmMin: 700,
+      heightMmMax: 900,
+      unknownFacts: ['wingspan'],
+    });
+    const labels = Array.from(element.querySelectorAll('.stats-grid dt')).map((dt) =>
+      dt.textContent?.trim(),
+    );
+
+    expect(labels).not.toContain('Wingspan');
+    expect(labels).toContain('Height');
+    expect(labels).not.toContain('Shoulder height');
+  });
+
   it('shows filled moth stats and hides empty stats for visitors and key holders', async () => {
     const moth = {
       ...okapi,

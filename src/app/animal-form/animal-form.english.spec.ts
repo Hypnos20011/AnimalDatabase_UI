@@ -24,7 +24,6 @@ function okapi(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
     iucnStatus: null,
     habitat: null,
     suggestedHabitatTypes: [],
-    rangeRegion: null,
     profile: null,
     imageUrl: null,
     attribution: null,

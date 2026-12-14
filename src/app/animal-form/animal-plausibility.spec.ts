@@ -438,17 +438,18 @@ describe('checkAnimalPlausibility', () => {
     expect(codes({ habitatTypes: ['wetland'] })).not.toContain('rangeHasNumbers');
   });
 
-  it('uses selected chips rather than habitat prose and keeps range cutoff checks', () => {
+  it('does not request range or habitat text after import and keeps range cutoff checks', () => {
     const emptySelection = warningFor('missingAfterImport', {
       imported: true,
       habitatTypes: [],
     });
-    expect(emptySelection.question).toContain('habitat types');
+    expect(emptySelection.question).not.toContain('habitat types');
     const selected = warningFor('missingAfterImport', {
       imported: true,
       habitatTypes: ['wetland'],
     });
     expect(selected.question).not.toContain('habitat types');
+    expect(selected.question).not.toContain('range');
     expect(codes({ rangeRegion: 'Closed-canopy tropical forests' })).not.toContain(
       'rangeLooksLikeHabitat',
     );
@@ -469,7 +470,7 @@ describe('checkAnimalPlausibility', () => {
       code: 'missingAfterImport',
       field: 'general',
       severity: 'hint',
-      question: 'The import did not find: weight, length, lifespan, habitat types, range.',
+      question: 'The import did not find: weight, length, lifespan.',
       detail: '',
     });
     expect(check({ imported: false, habitatTypes: ['forest'] })).toEqual([]);

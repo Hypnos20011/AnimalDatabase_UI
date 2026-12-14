@@ -15,7 +15,6 @@ export interface WikipediaImport {
   iucnTaxonId: number | null;
   habitat: string | null;
   suggestedHabitatTypes: string[];
-  rangeRegion: string | null;
   profile: string | null;
   imageUrl: string | null;
   attribution: string | null;

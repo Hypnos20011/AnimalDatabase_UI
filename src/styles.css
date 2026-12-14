@@ -42,7 +42,7 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-  --photo-focus: 50% 22%;
+  --photo-focus: 50% 30%;
   --color-heart: var(--color-primary);
   --control-h: 2.25rem;
   --control-h-sm: 2rem;
@@ -146,7 +146,7 @@ app-animal-card .animal-card.size-side {
 app-animal-card .animal-card.size-hero {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
-  min-height: 27rem;
+  min-height: 0;
 }
 
 app-animal-card .animal-card.size-side {
@@ -166,7 +166,9 @@ app-animal-card .animal-card.size-side .image-frame {
 }
 
 app-animal-card .animal-card.size-hero .image-frame {
-  min-height: 100%;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  max-height: 520px;
 }
 
 app-animal-card .animal-card.size-side .image-frame {
@@ -183,7 +185,7 @@ app-animal-card .animal-card.size-side .card-content {
 }
 
 app-animal-card .animal-card.size-hero .card-content {
-  min-height: 27rem;
+  min-height: 0;
   padding: 1.5rem;
 }
 
@@ -208,19 +210,19 @@ app-animal-card .animal-card.no-photo .card-content {
 
 @media (min-width: 701px) and (max-width: 1100px) {
   app-animal-card .animal-card.size-hero {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
     min-height: 0;
   }
 
   app-animal-card .animal-card.size-hero .image-frame {
     grid-column: 1;
     grid-row: 1;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
   }
 
   app-animal-card .animal-card.size-hero .card-content {
-    grid-column: 1;
-    grid-row: 2;
+    grid-column: 2;
+    grid-row: 1;
     min-height: 0;
   }
 }
@@ -234,7 +236,7 @@ app-animal-card .animal-card.no-photo .card-content {
   app-animal-card .animal-card.size-hero .image-frame {
     grid-column: 1;
     grid-row: 1;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
   }
 
   app-animal-card .animal-card.size-hero .card-content {
@@ -253,7 +255,7 @@ app-animal-card .animal-card.no-photo .card-content {
   app-animal-card .animal-card.size-hero .image-frame {
     grid-column: 1;
     grid-row: 1;
-    aspect-ratio: 3 / 2;
+    aspect-ratio: 4 / 3;
   }
 
   app-animal-card .animal-card.size-hero .card-content {

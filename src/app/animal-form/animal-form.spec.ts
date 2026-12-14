@@ -37,8 +37,7 @@ function shoebill(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
     iucnTaxonId: null,
     habitat: 'Freshwater swamps',
     suggestedHabitatTypes: ['freshwater', 'wetland'],
-    rangeRegion: 'Central tropical Africa',
-    profile: 'The shoebill is a large long-legged wading bird.',
+    profile: '\n\nFun fact: ',
     imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Shoebill.jpg',
     attribution: 'Charles J. Sharp',
     sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Shoebill.jpg',
@@ -82,7 +81,30 @@ beforeEach(() => {
 });
 
 describe('AnimalForm Wikipedia lookup', () => {
-  function setup(data: WikipediaImport) {
+  function setup(data: WikipediaImport, id?: string) {
+    const savedAnimal = {
+      id: Number(id ?? 2),
+      commonName: 'Saved animal',
+      scientificName: null,
+      family: null,
+      taxonomicClass: null,
+      ...emptyMeasurements,
+      iucnStatus: 'least concern',
+      iucnTaxonId: null,
+      habitat: null,
+      habitatTypes: ['forest'],
+      rangeRegion: 'Saved range',
+      profile: 'Saved profile text. Fun fact: Saved fact.',
+      sourceUrl: null,
+      thumbnailUrl: null,
+      thumbnail: null,
+      status: 'approved',
+      submittedBy: 'admin',
+      reviewedAt: null,
+      reviewNote: null,
+      createdAt: '',
+      updatedAt: '',
+    } as Animal;
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
@@ -91,24 +113,44 @@ describe('AnimalForm Wikipedia lookup', () => {
           provide: AnimalService,
           useValue: {
             getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(savedAnimal)),
+            getImages: vi.fn(() => of([])),
             importFromWikipedia: vi.fn(() => of(data)),
           },
         },
       ],
     });
     const fixture = TestBed.createComponent(AnimalForm);
+    if (id) fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
     return fixture.componentInstance;
   }
 
-  it('preselects suggested habitat types and fills range from the lookup', () => {
+  it('preselects suggested habitat types without filling range text from the lookup', () => {
     const form = setup(shoebill());
     form.wikiUrl.set('Shoebill');
     form.importFromWikipedia();
     expect(form.form.controls.habitatTypes.value).toEqual(['freshwater', 'wetland']);
     expect(Object.keys(form.form.controls)).not.toContain('habitat');
-    expect(form.form.controls.rangeRegion.value).toBe('Central tropical Africa');
-    expect(form.importMessage()).toContain('Filled in 17 fields');
+    expect(form.form.controls.rangeRegion.value).toBe('');
+    expect(form.importMessage()).toContain('Filled in 16 fields');
+  });
+
+  it('starts new profiles with only the exact fun-fact marker', () => {
+    const marker = '\n\nFun fact: ';
+    const form = setup(shoebill({ profile: marker }));
+    expect(form.form.controls.profile.value).toBe(marker);
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    expect(form.form.controls.profile.value).toBe(marker);
+  });
+
+  it('keeps existing profile text unchanged when importing into an edit form', () => {
+    const marker = '\n\nFun fact: ';
+    const editing = setup(shoebill({ profile: marker }), '2');
+    editing.wikiUrl.set('Shoebill');
+    editing.importFromWikipedia();
+    expect(editing.form.controls.profile.value).toBe('Saved profile text. Fun fact: Saved fact.');
   });
 
   it('fills canonical measurements including height in appropriate display units', () => {
@@ -142,7 +184,7 @@ describe('AnimalForm Wikipedia lookup', () => {
         lifespanUnit: 'month',
       }),
     );
-    expect(form.importMessage()).toContain('Filled in 21 fields');
+    expect(form.importMessage()).toContain('Filled in 20 fields');
   });
 
   it('shows imported measurement inputs with at most two decimals', () => {
@@ -197,7 +239,7 @@ describe('AnimalForm Wikipedia lookup', () => {
     expect(image.get('licenseUrl')?.value).toBe('https://creativecommons.org/licenses/by-sa/4.0/');
   });
 
-  it('does not overwrite typed image credits during a Wikipedia import', () => {
+  it('replaces photo credits with the imported photo data', () => {
     const form = setup(shoebill());
     const image = form.imageRows.at(0);
     image.get('attribution')?.setValue('My photographer');
@@ -208,14 +250,16 @@ describe('AnimalForm Wikipedia lookup', () => {
     form.wikiUrl.set('Shoebill');
     form.importFromWikipedia();
 
-    expect(image.get('attribution')?.value).toBe('My photographer');
-    expect(image.get('sourcePageUrl')?.value).toBe('https://example.com/my-source');
-    expect(image.get('licenseName')?.value).toBe('My licence');
-    expect(image.get('licenseUrl')?.value).toBe('https://example.com/my-licence');
+    expect(image.get('attribution')?.value).toBe('Charles J. Sharp');
+    expect(image.get('sourcePageUrl')?.value).toBe(
+      'https://commons.wikimedia.org/wiki/File:Shoebill.jpg',
+    );
+    expect(image.get('licenseName')?.value).toBe('CC BY-SA 4.0');
+    expect(image.get('licenseUrl')?.value).toBe('https://creativecommons.org/licenses/by-sa/4.0/');
   });
 
   it('keeps selected habitat types and range when the lookup has none', () => {
-    const form = setup(shoebill({ habitat: null, suggestedHabitatTypes: [], rangeRegion: '' }));
+    const form = setup(shoebill({ habitat: null, suggestedHabitatTypes: [] }));
     form.form.controls.habitatTypes.setValue(['wetland']);
     form.form.controls.rangeRegion.setValue('South Sudan');
     form.wikiUrl.set('Shoebill');
@@ -471,13 +515,11 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
         commonName: 'Cat',
         lifespanMonthsMin: 144,
         lifespanMonthsMax: 180,
-        rangeRegion: 'Much of the world',
       }),
       shoebill({
         commonName: 'Blue-ringed octopus',
         lifespanMonthsMin: null,
         lifespanMonthsMax: null,
-        rangeRegion: null,
       }),
     );
     lookUp(form, 'cat');
@@ -489,8 +531,8 @@ describe('AnimalForm repeated Wikipedia lookups', () => {
 
   it('keeps a value the user changed after the earlier lookup', () => {
     const { form } = setup(
-      shoebill({ rangeRegion: 'Much of the world', lifespanMonthsMax: 180 }),
-      shoebill({ rangeRegion: null, lifespanMonthsMax: null }),
+      shoebill({ lifespanMonthsMax: 180 }),
+      shoebill({ lifespanMonthsMax: null }),
     );
     lookUp(form, 'cat');
     form.form.controls.rangeRegion.setValue('Indo-Pacific');
@@ -2007,12 +2049,13 @@ describe('AnimalForm image credit lookup', () => {
       .dispatchEvent(new Event('blur'));
   }
 
-  it('fills only empty credit fields, replaces the URL, and clears lookup-filled values on edit', () => {
+  it('uses the verified licence, fills photo credits, and clears all old values on replacement', () => {
     const { fixture, form, element, service } = setup(of(lookupResult));
     const row = form.imageRows.at(0);
     row.get('url')?.setValue(openversePage);
     row.get('attribution')?.setValue('My author');
     row.get('licenseName')?.setValue('My licence');
+    row.get('licenseUrl')?.setValue('https://example.com/my-licence');
     fixture.detectChanges();
 
     blurImageUrl(element);
@@ -2021,15 +2064,29 @@ describe('AnimalForm image credit lookup', () => {
     expect(service.lookupImagesCredit).toHaveBeenCalledWith(openversePage);
     expect(row.get('url')?.value).toBe(lookupResult.url);
     expect(row.get('attribution')?.value).toBe('My author');
-    expect(row.get('licenseName')?.value).toBe('My licence');
+    expect(row.get('licenseName')?.value).toBe(lookupResult.licenseName);
+    expect(row.get('licenseUrl')?.value).toBe(lookupResult.licenseUrl);
     expect(row.get('sourcePageUrl')?.value).toBe(lookupResult.sourcePageUrl);
     expect(form.imageLookupResult(0)?.licenseUrl).toBe(lookupResult.licenseUrl);
 
+    row.patchValue({ focusX: 24, focusY: 38 });
     row.get('url')?.setValue('https://example.com/user-photo.jpg');
-    expect(row.get('attribution')?.value).toBe('My author');
-    expect(row.get('licenseName')?.value).toBe('My licence');
+    expect(row.get('attribution')?.value).toBe('');
     expect(row.get('sourcePageUrl')?.value).toBe('');
+    expect(row.get('licenseName')?.value).toBe('');
     expect(row.get('licenseUrl')?.value).toBe('');
+    expect(row.get('focusX')?.value).toBeNull();
+    expect(row.get('focusY')?.value).toBeNull();
+
+    row.get('url')?.setValue(openversePage);
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(row.get('attribution')?.value).toBe(lookupResult.attribution);
+    expect(row.get('sourcePageUrl')?.value).toBe(lookupResult.sourcePageUrl);
+    expect(row.get('licenseName')?.value).toBe(lookupResult.licenseName);
+    expect(row.get('licenseUrl')?.value).toBe(lookupResult.licenseUrl);
+    expect(service.lookupImagesCredit).toHaveBeenCalledTimes(2);
   });
 
   it('shows the ND server message without changing other fields or breaking the preview', () => {
