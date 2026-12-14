@@ -982,6 +982,51 @@ describe('AnimalForm status fields', () => {
     });
   }
 
+  it.each([
+    ['Add', undefined],
+    ['Edit', '2'],
+  ])('shows the server duplicate-name message and keeps entered data on %s', (_, id) => {
+    const { fixture, form, create, update } = setup(id);
+    const message = 'An animal with this scientific name already exists.';
+    const duplicateResponse = () =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: message,
+            statusText: 'Conflict',
+          }),
+      );
+    if (id) update.mockImplementationOnce(duplicateResponse);
+    else create.mockImplementationOnce(duplicateResponse);
+
+    form.form.patchValue({ scientificName: 'Canis lupus', profile: 'Entered profile text.' });
+    fillRequiredFields(form);
+    form.submit();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(form.form.controls.commonName.value).toBe('Dog');
+    expect(form.form.controls.scientificName.value).toBe('Canis lupus');
+    expect(form.form.controls.profile.value).toBe('Entered profile text.');
+    expect(form.saving()).toBe(false);
+    expect(form.error()).toBe(message);
+    expect(element.querySelector('#scientific-name-conflict')?.textContent?.trim()).toBe(message);
+    expect(element.querySelector('form > .field-error')?.textContent?.trim()).toBe(message);
+    expect(element.textContent).not.toContain('Could not save animal');
+
+    const saveButton = element.querySelector<HTMLButtonElement>('.sticky-save-bar button[type="submit"]')!;
+    expect(saveButton.disabled).toBe(false);
+    form.form.controls.scientificName.setValue('Canis latrans');
+    fixture.detectChanges();
+    expect(form.error()).toBe('');
+    expect(element.querySelector('#scientific-name-conflict')).toBeNull();
+
+    saveButton.click();
+    fixture.detectChanges();
+    expect(id ? update : create).toHaveBeenCalledTimes(2);
+  });
+
   it('does not render a domestication field or lock IUCN status', () => {
     const { fixture, form, iucnSelect } = setup();
     form.form.controls.iucnStatus.setValue('vulnerable');
@@ -1610,6 +1655,23 @@ describe('AnimalForm status fields', () => {
 
     expect(create.mock.calls[0]?.[0].rangeRegion).toBe(originalRange);
     expect(create.mock.calls[0]?.[0].rangeKind).toBe('foundIn');
+  });
+
+  it('normalizes endemic place suggestions to the API casing rules', () => {
+    const { fixture, form } = setup(
+      undefined,
+      'admin',
+      dog,
+      shoebill(),
+      () => of(['south africa, lesotho and eswatini']),
+    );
+    form.selectRangeKind('endemicTo');
+    form.form.controls.rangeRegion.setValue('south africa');
+    fixture.detectChanges();
+
+    expect(form.endemicPlaceSuggestions()).toEqual(['South Africa, Lesotho and Eswatini']);
+    form.selectEndemicPlace(form.endemicPlaceSuggestions()[0]);
+    expect(form.form.controls.rangeRegion.value).toBe('South Africa, Lesotho and Eswatini');
   });
 
   it('falls back to a plain text input without an error banner when endemic places fail to load', () => {

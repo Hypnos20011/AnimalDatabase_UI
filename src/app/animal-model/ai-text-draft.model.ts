@@ -1,3 +1,5 @@
+import type { ActivityPattern, DangerLevel, Skittishness } from './animal.model';
+
 export interface AiTextDraftRequest {
   name?: string;
   commonName?: string;
@@ -19,4 +21,8 @@ export interface AiTextDraft {
   noGoodSources: boolean;
   message: string | null;
   warnings: string[] | null;
+  dangerLevel: DangerLevel | null;
+  activityPattern: ActivityPattern | null;
+  skittishness: Skittishness | null;
+  handlingOk: boolean | null;
 }

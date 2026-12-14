@@ -55,6 +55,10 @@ function draftResponse(overrides: Partial<AiTextDraft> = {}): AiTextDraft {
     noGoodSources: false,
     message: null,
     warnings: [],
+    dangerLevel: null,
+    activityPattern: null,
+    skittishness: null,
+    handlingOk: null,
     ...overrides,
   };
 }
@@ -307,6 +311,50 @@ describe('AnimalForm AI text drafts', () => {
       '· example.org',
     );
     expect(fixture.nativeElement.textContent).toContain('Draft — check before saving');
+  });
+
+  it('fills only empty game facts from Fill in and keeps existing values when suggestions are null', () => {
+    const { fixture, form } = setup('admin', {
+      draftTexts: () =>
+        of(
+          draftResponse({
+            dangerLevel: 'Dangerous',
+            activityPattern: null,
+            skittishness: 'High',
+            handlingOk: true,
+          }),
+        ),
+    });
+    form.wikiUrl.set('Shoebill');
+    form.form.patchValue({
+      dangerLevel: 'Harmless',
+      activityPattern: 'Nocturnal',
+      skittishness: '',
+      handlingOk: 'false',
+    });
+
+    form.fillIn();
+    fixture.detectChanges();
+
+    expect(form.form.controls.dangerLevel.value).toBe('Harmless');
+    expect(form.form.controls.activityPattern.value).toBe('Nocturnal');
+    expect(form.form.controls.skittishness.value).toBe('High');
+    expect(form.form.controls.skittishness.dirty).toBe(true);
+    expect(form.form.controls.handlingOk.value).toBe('false');
+  });
+
+  it.each([
+    [true, 'true'],
+    [false, 'false'],
+  ] as const)('maps handling suggestion %s to the existing Yes/No option', (suggestion, expected) => {
+    const { form } = setup('admin', {
+      draftTexts: () => of(draftResponse({ handlingOk: suggestion })),
+    });
+    form.wikiUrl.set('Shoebill');
+    form.requestDraft('redraft');
+
+    expect(form.form.controls.handlingOk.value).toBe(expected);
+    expect(form.form.controls.handlingOk.dirty).toBe(true);
   });
 
   it('uses a suggested common name and removes that suggestion', () => {

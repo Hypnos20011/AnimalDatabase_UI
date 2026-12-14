@@ -48,7 +48,25 @@ describe('range plausibility warnings', () => {
     expect(warnings('Madagascar').some((item) => item.code === 'rangeHasPrefix')).toBe(false);
   });
 
+  it.each([
+    'South Africa, Lesotho and Eswatini',
+    'Java, Bali and Timor',
+    'South Africa, Lesotho, Eswatini, Botswana and Namibia',
+  ])(
+    'does not warn for a comma-separated place list: %s',
+    (rangeRegion) => {
+      expect(
+        warnings(rangeRegion, 'endemicTo').some((item) => item.code === 'endemicRangeTooDetailed'),
+      ).toBe(false);
+    },
+  );
+
   it('warns for detailed endemic ranges but not short places or found-in ranges', () => {
+    expect(
+      warnings('Madagascar, in forests', 'endemicTo').some(
+        (item) => item.code === 'endemicRangeTooDetailed',
+      ),
+    ).toBe(true);
     expect(
       warnings('Madagascar, in lowland forests and on the island of Nosy Be', 'endemicTo').some(
         (item) => item.code === 'endemicRangeTooDetailed',
