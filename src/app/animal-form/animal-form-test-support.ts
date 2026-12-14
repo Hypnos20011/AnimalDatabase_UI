@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { FormOptionsService, type FormOptions } from '../shared/form-options.service';
 import { HABITAT_TYPES } from '../shared/habitat-types';
 import { AdminKeyService } from '../admin/admin-key.service';
-import { of } from 'rxjs';
+import { of, type Observable } from 'rxjs';
 
 export const FORM_OPTIONS_FIXTURE: FormOptions = {
   licenses: [
@@ -54,11 +54,16 @@ export const FORM_OPTIONS_FIXTURE: FormOptions = {
   maxRangeAreas: 12,
 };
 
-export function provideFormOptions() {
+export function provideFormOptions(getEndemicPlaces?: () => Observable<string[]>) {
   return [
     {
       provide: FormOptionsService,
-      useValue: { isConfigured: true, get: () => of(FORM_OPTIONS_FIXTURE) },
+      useValue: {
+        isConfigured: true,
+        get: () => of(FORM_OPTIONS_FIXTURE),
+        getEndemicPlaces:
+          getEndemicPlaces ?? (() => of(['Lord Howe Island', 'Madagascar', 'São Tomé'])),
+      },
     },
     provideAdminRole('tester'),
   ];

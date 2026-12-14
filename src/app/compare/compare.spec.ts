@@ -34,6 +34,11 @@ function animal(id: number, commonName: string, extra: Partial<Animal> = {}): An
     habitat: null,
     habitatTypes: [],
     rangeRegion: null,
+    dangerLevel: null,
+    activityPattern: null,
+    skittishness: null,
+    handlingOk: null,
+    rangeKind: null,
     profile: null,
     sourceUrl: null,
     thumbnailUrl: null,
@@ -162,6 +167,9 @@ describe('Compare', () => {
       'Habitat',
     );
     expect(row('range')).toEqual(['DR Congo', 'Mexico']);
+    expect(element.querySelector('tr[data-row="range"] th')?.classList).not.toContain(
+      'visually-hidden',
+    );
     expect(row('length')).toEqual(['1.9–2.5 m', '—']);
     expect(element.querySelector('tr[data-row="height"] th')?.textContent?.trim()).toBe('Height');
     expect(row('weight')).toEqual(['200–350 kg', '—']);
@@ -177,6 +185,53 @@ describe('Compare', () => {
       'Did you know? It cleans its ears with its tongue.',
       'Profile A salamander that keeps its larval features.',
     ]);
+  });
+
+  it('prefixes typed ranges and hides the repeated row label accessibly', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(
+        id === 1
+          ? {
+              ...okapi,
+              rangeKind: 'foundIn' as const,
+              dangerLevel: 'Dangerous' as const,
+              activityPattern: 'Nocturnal' as const,
+              skittishness: 'High' as const,
+              handlingOk: false,
+            }
+          : {
+              ...axolotl,
+              rangeKind: 'endemicTo' as const,
+              dangerLevel: 'Harmless' as const,
+              activityPattern: 'Diurnal' as const,
+              skittishness: 'Low' as const,
+              handlingOk: true,
+            },
+      ),
+    );
+    const { element, row } = await setup('/compare', getById);
+
+    expect(row('range')).toEqual(['Found in DR Congo', 'Endemic to Mexico']);
+    expect(element.querySelector('tr[data-row="range"] th')?.textContent?.trim()).toBe(
+      'Range / region',
+    );
+    expect(element.querySelector('tr[data-row="range"] th')?.classList).toContain(
+      'visually-hidden',
+    );
+    expect(element.querySelector('table')?.textContent).not.toMatch(
+      /Dangerous|Nocturnal|Skittishness|Gentle handling/u,
+    );
+  });
+
+  it('keeps plain text for legacy ranges in a comparison with typed ranges', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(id === 1 ? { ...okapi, rangeKind: 'foundIn' as const } : { ...axolotl, rangeKind: null }),
+    );
+    const { row } = await setup('/compare', getById);
+
+    expect(row('range')).toEqual(['Found in DR Congo', 'Mexico']);
   });
 
   it('shows habitat types in stored order and unknown for an empty list', async () => {

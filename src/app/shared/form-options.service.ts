@@ -36,6 +36,12 @@ export class FormOptionsService {
     return this.options$;
   }
 
+  getEndemicPlaces(): Observable<string[]> {
+    return this.http
+      ? this.http.get<string[]>(`${environment.apiUrl}/form-options/endemic-places`)
+      : of([]);
+  }
+
   get isConfigured(): boolean {
     return this.http !== null;
   }

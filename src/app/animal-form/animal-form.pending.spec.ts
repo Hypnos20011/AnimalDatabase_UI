@@ -20,6 +20,12 @@ describe('AnimalForm pending submission', () => {
     weightGramsMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
+    rangeRegion: null,
+    dangerLevel: null,
+    activityPattern: null,
+    skittishness: null,
+    handlingOk: null,
+    rangeKind: null,
   } as Animal;
   const pending = { ...animal, status: 'pending' as const };
   const approved = { ...animal, status: 'approved' as const };

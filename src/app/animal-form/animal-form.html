@@ -369,6 +369,43 @@
                 </p>
               }
             </fieldset>
+            <div class="game-fact-fields">
+              <label>
+                Danger
+                <select formControlName="dangerLevel">
+                  <option value="">Unknown</option>
+                  @for (option of dangerLevelOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Activity
+                <select formControlName="activityPattern">
+                  <option value="">Unknown</option>
+                  @for (option of activityPatternOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Skittishness
+                <select formControlName="skittishness">
+                  <option value="">Unknown</option>
+                  @for (option of skittishnessOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Gentle handling
+                <select formControlName="handlingOk">
+                  @for (option of handlingOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+            </div>
           </div>
         }
       </fieldset>
@@ -433,6 +470,26 @@
             }
           </fieldset>
 
+          <div
+            class="range-kind-switch"
+            role="radiogroup"
+            aria-label="Range kind"
+            (keydown)="onRangeKindKeydown($event)"
+          >
+            @for (option of rangeKindOptions; track option.value) {
+              <button
+                type="button"
+                role="radio"
+                class="range-kind-button pill"
+                [attr.data-range-kind]="option.value"
+                [attr.aria-checked]="rangeKind() === option.value"
+                [attr.tabindex]="rangeKind() === option.value ? 0 : -1"
+                (click)="selectRangeKind(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
           <label for="animal-range-region">
             Range / region *
             <textarea
@@ -441,14 +498,64 @@
               class="autogrow"
               formControlName="rangeRegion"
               required
+              [attr.maxlength]="rangeRegionMaxLength()"
+              [attr.role]="isEndemicAutocomplete() ? 'combobox' : null"
+              [attr.aria-autocomplete]="isEndemicAutocomplete() ? 'list' : null"
+              [attr.aria-controls]="isEndemicAutocomplete() ? 'endemic-place-options' : null"
+              [attr.aria-expanded]="
+                isEndemicAutocomplete()
+                  ? endemicPlaceSuggestions().length > 0
+                    ? 'true'
+                    : 'false'
+                  : null
+              "
+              [attr.aria-activedescendant]="
+                endemicPlaceSuggestions().length > 0
+                  ? 'endemic-place-option-' + activeEndemicSuggestion()
+                  : null
+              "
               [attr.aria-invalid]="isFieldInvalid('rangeRegion') ? 'true' : null"
-              [attr.aria-describedby]="isFieldInvalid('rangeRegion') ? 'range-region-error' : null"
-              (keydown.enter)="blockNewline($event)"
+              [attr.aria-describedby]="rangeRegionDescribedBy()"
+              (input)="onRangeRegionInput()"
+              (blur)="onRangeRegionBlur()"
+              (keydown)="onRangeRegionKeydown($event)"
             ></textarea>
           </label>
+          @if (rangeKind() === 'endemicTo') {
+            <p id="range-region-hint" class="hint">
+              Write just the place, for example Madagascar.
+            </p>
+          }
+          @if (isEndemicAutocomplete() && endemicPlaceSuggestions().length > 0) {
+            <ul id="endemic-place-options" class="endemic-place-options" role="listbox">
+              @for (place of endemicPlaceSuggestions(); track $index; let i = $index) {
+                <li
+                  [id]="'endemic-place-option-' + i"
+                  class="endemic-place-option"
+                  [class.is-active]="activeEndemicSuggestion() === i"
+                  role="option"
+                  [attr.aria-selected]="activeEndemicSuggestion() === i"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="selectEndemicPlace(place)"
+                >
+                  {{ place }}
+                </li>
+              }
+            </ul>
+          }
           @if (isFieldInvalid('rangeRegion')) {
             <p id="range-region-error" class="field-error" role="alert">
-              Range / region is required.
+              {{ rangeRegionErrorMessage() }}
+            </p>
+          }
+          @if (plausibilityHint('rangeHasPrefix'); as warning) {
+            <p class="range-warning">
+              <strong>{{ warning.question }}</strong> {{ warning.detail }}
+            </p>
+          }
+          @if (plausibilityHint('endemicRangeTooDetailed'); as warning) {
+            <p class="range-warning">
+              <strong>{{ warning.question }}</strong> {{ warning.detail }}
             </p>
           }
         </div>

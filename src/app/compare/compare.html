@@ -84,7 +84,7 @@
         <tbody>
           @for (row of rows(); track row.key) {
             <tr [class.is-same]="row.same" [attr.data-row]="row.key">
-              <th scope="row">{{ row.label }}</th>
+              <th scope="row" [class.visually-hidden]="row.hideLabel">{{ row.label }}</th>
               @for (value of row.values; track $index) {
                 <td
                   [class.is-muted]="

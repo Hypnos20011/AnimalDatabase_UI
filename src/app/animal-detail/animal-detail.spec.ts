@@ -29,6 +29,11 @@ const okapi = {
   habitat: null,
   habitatTypes: [],
   rangeRegion: null,
+  dangerLevel: null,
+  activityPattern: null,
+  skittishness: null,
+  handlingOk: null,
+  rangeKind: null,
   profile: null,
   thumbnailUrl: null,
   createdAt: '2026-10-08T10:00:00',
@@ -1253,6 +1258,43 @@ describe('AnimalDetail facts', () => {
       (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Lifespan',
     );
     expect(lifespan?.textContent).toContain('years');
+  });
+
+  it.each([
+    { rangeKind: 'foundIn' as const, expected: 'Found in Madagascar' },
+    { rangeKind: 'endemicTo' as const, expected: 'Endemic to Madagascar' },
+  ])('renders the public range sentence for $rangeKind', async ({ rangeKind, expected }) => {
+    const { element, settle } = await setup({
+      ...okapi,
+      rangeRegion: 'Madagascar',
+      rangeKind,
+      dangerLevel: 'Dangerous',
+      activityPattern: 'Nocturnal',
+      skittishness: 'High',
+      handlingOk: false,
+    });
+
+    (element.querySelector('.more') as HTMLButtonElement).click();
+    await settle();
+
+    const range = element.querySelector<HTMLElement>('.more-details .fact.extra-wide')!;
+    expect(range.querySelector('dt')?.textContent?.trim()).toBe('Range');
+    expect(range.querySelector('dt')?.classList).toContain('visually-hidden');
+    expect(range.querySelector('dd')?.textContent?.trim()).toBe(expected);
+    expect(element.querySelector('.more-details')?.textContent).not.toMatch(
+      /Dangerous|Nocturnal|Skittishness|Gentle handling/u,
+    );
+  });
+
+  it('keeps the visible range label for legacy animals without a kind', async () => {
+    const { element, settle } = await setup({ ...okapi, rangeRegion: 'Peru', rangeKind: null });
+
+    (element.querySelector('.more') as HTMLButtonElement).click();
+    await settle();
+
+    const range = element.querySelector<HTMLElement>('.more-details .fact.extra-wide')!;
+    expect(range.querySelector('dt')?.classList).not.toContain('visually-hidden');
+    expect(range.querySelector('dd')?.textContent?.trim()).toBe('Peru');
   });
 
   it('shows a one-sided leg span to visitors', async () => {

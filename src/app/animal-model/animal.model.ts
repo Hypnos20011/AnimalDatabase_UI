@@ -2,6 +2,32 @@ import type { PhotoMedia } from '../shared/photo-source';
 
 export type AnimalReviewStatus = 'pending' | 'approved' | 'rejected';
 export type AnimalSubmitter = 'tester' | 'admin';
+export const DANGER_LEVEL_OPTIONS = [
+  { value: 'Harmless', label: 'Harmless' },
+  { value: 'Mild', label: 'Mild (painful bite or sting)' },
+  { value: 'Venomous', label: 'Venomous' },
+  { value: 'Dangerous', label: 'Dangerous' },
+] as const;
+export const ACTIVITY_PATTERN_OPTIONS = [
+  { value: 'Diurnal', label: 'Diurnal' },
+  { value: 'Nocturnal', label: 'Nocturnal' },
+  { value: 'Crepuscular', label: 'Crepuscular' },
+  { value: 'Cathemeral', label: 'Cathemeral' },
+] as const;
+export const SKITTISHNESS_OPTIONS = [
+  { value: 'Low', label: 'Low' },
+  { value: 'Medium', label: 'Medium' },
+  { value: 'High', label: 'High' },
+] as const;
+export const RANGE_KIND_OPTIONS = [
+  { value: 'foundIn', label: 'Found in' },
+  { value: 'endemicTo', label: 'Endemic to' },
+] as const;
+
+export type DangerLevel = (typeof DANGER_LEVEL_OPTIONS)[number]['value'];
+export type ActivityPattern = (typeof ACTIVITY_PATTERN_OPTIONS)[number]['value'];
+export type Skittishness = (typeof SKITTISHNESS_OPTIONS)[number]['value'];
+export type RangeKind = (typeof RANGE_KIND_OPTIONS)[number]['value'];
 
 export interface Animal {
   id: number;
@@ -32,6 +58,13 @@ export interface Animal {
   rangeAreas?: string[];
   unknownFacts?: string[];
   rangeRegion: string | null;
+  dangerLevel: DangerLevel | null;
+  activityPattern: ActivityPattern | null;
+  skittishness: Skittishness | null;
+  handlingOk: boolean | null;
+  rangeKind: RangeKind | null;
+  isEndemic?: true | null;
+  endemicTo?: string | null;
   profile: string | null;
   sourceUrl: string | null;
   thumbnailUrl: string | null;
@@ -79,6 +112,14 @@ export type NewAnimal = Omit<
   | 'iucnRedListVersion'
   | 'iucnAssessmentUrl'
   | 'habitat'
+  | 'dangerLevel'
+  | 'activityPattern'
+  | 'skittishness'
+  | 'handlingOk'
 > & {
+  dangerLevel?: DangerLevel | null;
+  activityPattern?: ActivityPattern | null;
+  skittishness?: Skittishness | null;
+  handlingOk?: boolean | null;
   images: NewAnimalImage[];
 };

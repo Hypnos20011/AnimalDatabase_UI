@@ -41,6 +41,7 @@ import { ImageCredit } from '../shared/image-credit/image-credit';
 import { isKnownIucnStatus } from '../shared/iucn';
 import { photoObjectPosition } from '../shared/photo-focus';
 import { shouldShowScientificName } from '../shared/scientific-name';
+import { rangeSentence } from '../shared/range-sentence';
 
 export const SHARE_STATUS_MS = 3000;
 
@@ -68,6 +69,7 @@ export class AnimalDetail {
   protected readonly displayLabel = displayLabel;
   protected readonly shouldShowScientificName = shouldShowScientificName;
   protected readonly heightMeasurementLabel = heightMeasurementLabel;
+  protected readonly rangeSentence = rangeSentence;
 
   protected isScientificTitle(): boolean {
     const animal = this.animal();

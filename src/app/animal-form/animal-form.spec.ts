@@ -94,6 +94,11 @@ describe('AnimalForm Wikipedia lookup', () => {
       habitat: null,
       habitatTypes: ['forest'],
       rangeRegion: 'Saved range',
+      dangerLevel: null,
+      activityPattern: null,
+      skittishness: null,
+      handlingOk: null,
+      rangeKind: null,
       profile: 'Saved profile text. Fun fact: Saved fact.',
       sourceUrl: null,
       thumbnailUrl: null,
@@ -735,6 +740,11 @@ describe('AnimalForm status fields', () => {
     habitat: 'Forest',
     habitatTypes: ['forest'],
     rangeRegion: 'Worldwide',
+    dangerLevel: null,
+    activityPattern: null,
+    skittishness: null,
+    handlingOk: null,
+    rangeKind: null,
     rangeAreas: [],
     iucnStatus: 'least concern',
   } as unknown as Animal;
@@ -744,13 +754,14 @@ describe('AnimalForm status fields', () => {
     role: 'tester' | 'admin' = 'tester',
     loadedAnimal: Animal = dog,
     importData: WikipediaImport = shoebill(),
+    getEndemicPlaces?: () => Observable<string[]>,
   ) {
     const create = vi.fn((payload: NewAnimal) => of(dog));
     const update = vi.fn((_id: number, _payload: NewAnimal) => of(dog));
     TestBed.configureTestingModule({
       imports: [AnimalForm],
       providers: [
-        provideFormOptions(),
+        provideFormOptions(getEndemicPlaces),
         provideAdminRole(role),
         provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
         {
@@ -922,6 +933,12 @@ describe('AnimalForm status fields', () => {
 
     expect(create).toHaveBeenCalledOnce();
     expect(create.mock.calls[0]?.[0]).toMatchObject({ rangeAreas: ['africa'] });
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      dangerLevel: null,
+      activityPattern: null,
+      skittishness: null,
+      handlingOk: null,
+    });
     expect(create.mock.calls[0]?.[0]).not.toHaveProperty('rangeCountries');
   });
 
@@ -1245,6 +1262,259 @@ describe('AnimalForm status fields', () => {
 
     expect(form.photoFocusError(0)).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Tap the photo to set its focus point.');
+  });
+
+  it('saves admin game facts using API tokens and boolean values', () => {
+    const { fixture, form, create } = setup(undefined, 'admin');
+    const element = fixture.nativeElement as HTMLElement;
+    const gameFactSelects = element.querySelectorAll('.game-fact-fields select');
+    const handlingOptions = Array.from(
+      element.querySelector<HTMLSelectElement>('[formControlName="handlingOk"]')!.options,
+    ).map((option) => [option.value, option.textContent?.trim()]);
+
+    expect(gameFactSelects).toHaveLength(4);
+    expect(Array.from(gameFactSelects).map((select) => (select as HTMLSelectElement).value)).toEqual([
+      '',
+      '',
+      '',
+      '',
+    ]);
+    expect(handlingOptions).toEqual([
+      ['', 'Unknown'],
+      ['true', 'Yes'],
+      ['false', 'No'],
+    ]);
+    expect(element.querySelector('#game-facts-content')?.textContent).not.toMatch(
+      /Countries|Endemic to/u,
+    );
+
+    form.form.patchValue({
+      dangerLevel: 'Mild',
+      activityPattern: 'Nocturnal',
+      skittishness: 'High',
+      handlingOk: 'false',
+      rangeKind: 'endemicTo',
+      rangeRegion: '  lord   howe island ',
+    });
+    form.toggleRangeArea('africa');
+    makeFormValid(form);
+    form.submit();
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      dangerLevel: 'Mild',
+      activityPattern: 'Nocturnal',
+      skittishness: 'High',
+      handlingOk: false,
+      rangeKind: 'endemicTo',
+      rangeRegion: 'Lord Howe Island',
+    });
+    expect(form.form.controls.rangeRegion.value).toBe('Lord Howe Island');
+    expect(create.mock.calls[0]?.[0]).not.toHaveProperty('isEndemic');
+    expect(create.mock.calls[0]?.[0]).not.toHaveProperty('endemicTo');
+  });
+
+  it('sends null when loaded game facts are changed back to Unknown', () => {
+    const loadedAnimal = {
+      ...dog,
+      dangerLevel: 'Dangerous',
+      activityPattern: 'Nocturnal',
+      skittishness: 'High',
+      handlingOk: true,
+    } as Animal;
+    const { form, update } = setup('2', 'admin', loadedAnimal);
+    form.form.patchValue({
+      dangerLevel: '',
+      activityPattern: '',
+      skittishness: '',
+      handlingOk: '',
+    });
+    form.toggleRangeArea('africa');
+    makeFormValid(form);
+    form.submit();
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(update.mock.calls[0]?.[1]).toMatchObject({
+      dangerLevel: null,
+      activityPattern: null,
+      skittishness: null,
+      handlingOk: null,
+    });
+  });
+
+  it('keeps game fields hidden and out of tester payloads', () => {
+    const { fixture, form, create } = setup(undefined, 'tester');
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.game-fact-fields')).toBeNull();
+    form.form.patchValue({ dangerLevel: 'Dangerous', handlingOk: 'true' });
+    makeFormValid(form);
+    form.submit();
+
+    expect(create).toHaveBeenCalledOnce();
+    const payload = create.mock.calls[0]?.[0];
+    expect(payload?.rangeKind).toBe('foundIn');
+    expect(payload).not.toHaveProperty('dangerLevel');
+    expect(payload).not.toHaveProperty('activityPattern');
+    expect(payload).not.toHaveProperty('skittishness');
+    expect(payload).not.toHaveProperty('handlingOk');
+    expect(payload).not.toHaveProperty('rangeAreas');
+  });
+
+  it('validates endemic range length and restores the normal range limit', () => {
+    const { fixture, form } = setup(undefined, 'admin');
+    const range = form.form.controls.rangeRegion;
+    const textarea = fixture.nativeElement.querySelector(
+      '#animal-range-region',
+    ) as HTMLTextAreaElement;
+
+    form.selectRangeKind('endemicTo');
+    fixture.detectChanges();
+    expect(textarea.maxLength).toBe(120);
+    range.setValue('x'.repeat(121));
+    expect(range.hasError('maxlength')).toBe(true);
+    form.selectRangeKind('foundIn');
+    fixture.detectChanges();
+    expect(textarea.maxLength).toBe(255);
+    expect(range.hasError('maxlength')).toBe(false);
+  });
+
+  it('offers accent-insensitive endemic suggestions and supports keyboard selection', () => {
+    const { fixture, form } = setup(undefined, 'admin');
+    const range = form.form.controls.rangeRegion;
+    form.selectRangeKind('endemicTo');
+    range.setValue('mada');
+    fixture.detectChanges();
+    expect(form.endemicPlaceSuggestions()).toEqual(['Madagascar']);
+    range.setValue('MADAGASCAR');
+    form.onRangeRegionInput();
+    expect(form.endemicPlaceSuggestions()).toEqual([]);
+    range.setValue('sao');
+    form.onRangeRegionInput();
+    fixture.detectChanges();
+
+    expect(form.endemicPlaceSuggestions()).toEqual(['São Tomé']);
+    const textarea = fixture.nativeElement.querySelector(
+      '#animal-range-region',
+    ) as HTMLTextAreaElement;
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(range.value).toBe('São Tomé');
+    expect(form.endemicPlaceSuggestions()).toEqual([]);
+  });
+
+  it('does not expose endemic suggestions to testers', () => {
+    const { fixture, form } = setup(undefined, 'tester');
+    form.selectRangeKind('endemicTo');
+    form.form.controls.rangeRegion.setValue('sao');
+    fixture.detectChanges();
+
+    expect(form.endemicPlaceSuggestions()).toEqual([]);
+    expect(
+      fixture.nativeElement
+        .querySelector('#animal-range-region')
+        ?.getAttribute('role'),
+    ).toBeNull();
+  });
+
+  it('keeps the range-kind controls labelled and switches by arrow keys without losing text', () => {
+    const { fixture, form } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    const group = element.querySelector<HTMLElement>('[role="radiogroup"]')!;
+    const radios = Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    form.form.controls.rangeRegion.setValue('western coasts of Central and South America');
+
+    expect(group.getAttribute('aria-label')).toBe('Range kind');
+    expect(radios.map((radio) => radio.textContent?.trim())).toEqual(['Found in', 'Endemic to']);
+    expect(form.rangeKind()).toBe('foundIn');
+    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+
+    radios[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(form.rangeKind()).toBe('endemicTo');
+    expect(form.form.controls.rangeRegion.value).toBe('western coasts of Central and South America');
+    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+  });
+
+  it('loads game facts and selects Endemic to for an existing animal', async () => {
+    const loadedAnimal = {
+      ...dog,
+      rangeKind: 'endemicTo',
+      rangeRegion: 'Madagascar',
+      dangerLevel: 'Mild',
+      activityPattern: 'Nocturnal',
+      skittishness: 'High',
+      handlingOk: false,
+    } as Animal;
+    const { fixture, form } = setup('2', 'admin', loadedAnimal);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(form.rangeKind()).toBe('endemicTo');
+    expect(form.form.controls.dangerLevel.value).toBe('Mild');
+    expect(form.form.controls.activityPattern.value).toBe('Nocturnal');
+    expect(form.form.controls.skittishness.value).toBe('High');
+    expect(form.form.controls.handlingOk.value).toBe('false');
+  });
+
+  it('blocks a blank endemic range with the API validation text', () => {
+    const { fixture, form, create } = setup(undefined, 'admin');
+    form.form.patchValue({
+      commonName: 'Test animal',
+      iucnStatus: 'least concern',
+      habitatTypes: ['forest'],
+      rangeKind: 'endemicTo',
+      rangeRegion: '',
+    });
+    form.toggleRangeArea('africa');
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Range / region is required when the range kind is endemic to.',
+    );
+  });
+
+  it('leaves Found in range text unchanged when saving', () => {
+    const originalRange = 'western coasts of Central and South America, including the Galápagos Islands';
+    const { form, create } = setup();
+    form.form.controls.rangeRegion.setValue(originalRange);
+    makeFormValid(form);
+    form.submit();
+
+    expect(create.mock.calls[0]?.[0].rangeRegion).toBe(originalRange);
+    expect(create.mock.calls[0]?.[0].rangeKind).toBe('foundIn');
+  });
+
+  it('falls back to a plain text input without an error banner when endemic places fail to load', () => {
+    const { fixture, form, create } = setup(
+      undefined,
+      'admin',
+      dog,
+      shoebill(),
+      () => throwError(() => new Error('unavailable')),
+    );
+    form.selectRangeKind('endemicTo');
+    form.form.controls.rangeRegion.setValue('New Place');
+    form.toggleRangeArea('africa');
+    fixture.detectChanges();
+
+    const range = fixture.nativeElement.querySelector('#animal-range-region') as HTMLTextAreaElement;
+    expect(range.value).toBe('New Place');
+    expect(range.getAttribute('role')).toBeNull();
+    expect(form.endemicPlaceSuggestions()).toEqual([]);
+    expect(form.formOptionsError()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+
+    makeFormValid(form);
+    form.submit();
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls[0]?.[0].rangeRegion).toBe('New Place');
   });
 });
 
@@ -2168,6 +2438,11 @@ const iucnSourceAnimal = (id: number, overrides: Partial<Animal> = {}): Animal =
     habitat: 'Forest canopy',
     habitatTypes: ['forest'],
     rangeRegion: 'Central Africa',
+    dangerLevel: null,
+    activityPattern: null,
+    skittishness: null,
+    handlingOk: null,
+    rangeKind: null,
     profile: null,
     sourceUrl: null,
     thumbnailUrl: null,
@@ -2286,6 +2561,7 @@ describe('AnimalForm IUCN Red List source', () => {
         'habitatTypes',
         'unknownFacts',
         'rangeRegion',
+        'rangeKind',
         'profile',
         'sourceUrl',
         'images',
@@ -2322,6 +2598,7 @@ describe('AnimalForm IUCN Red List source', () => {
         'habitatTypes',
         'unknownFacts',
         'rangeRegion',
+        'rangeKind',
         'profile',
         'sourceUrl',
         'images',
