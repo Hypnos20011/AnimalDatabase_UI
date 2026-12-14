@@ -45,6 +45,7 @@ import { displayLabel } from '../shared/display-labels';
 import { shouldShowScientificName } from '../shared/scientific-name';
 import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
+import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
 import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
 import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
@@ -299,6 +300,7 @@ export class AnimalForm {
   importMessage = signal('');
   importError = signal('');
   importWarnings = signal<string[]>([]);
+  wikiHabitatSuggested = signal(false);
   drafting = signal(false);
   draftApplied = signal(false);
   draftHint = signal('');
@@ -363,7 +365,6 @@ export class AnimalForm {
       lifespanUnit: ['year' as MeasurementUnit],
       iucnStatus: ['', Validators.required],
       iucnTaxonId: [null as number | null, positiveInteger],
-      habitat: ['', [Validators.required, Validators.maxLength(255)]],
       habitatTypes: this.fb.nonNullable.control<string[]>([], [Validators.required]),
       rangeRegion: ['', [Validators.required, Validators.maxLength(255)]],
       profile: ['', Validators.maxLength(20000)],
@@ -886,7 +887,6 @@ export class AnimalForm {
       lifespanMonthsMax: this.canonical(v.lifespanMax, 'lifespan', v.lifespanUnit ?? 'year'),
       iucnStatus: this.text(v.iucnStatus),
       iucnTaxonId: v.iucnTaxonId === null ? null : Number(v.iucnTaxonId),
-      habitat: this.text((v.habitat ?? '').replace(/\s*[\r\n]+\s*/g, ' ')),
       habitatTypes: [...(v.habitatTypes ?? [])],
       unknownFacts: this.measurementKinds.filter((kind) => this.unknownFacts().has(kind)),
       rangeRegion: this.text(v.rangeRegion),
@@ -986,7 +986,6 @@ export class AnimalForm {
       lifespanUnit: 'year',
       iucnStatus: '',
       iucnTaxonId: null,
-      habitat: '',
       habitatTypes: [],
       rangeRegion: '',
       profile: '',
@@ -1032,6 +1031,7 @@ export class AnimalForm {
     this.importMessage.set('');
     this.importError.set('');
     this.importWarnings.set([]);
+    this.wikiHabitatSuggested.set(false);
     this.error.set('');
     this.submittedPending.set(null);
   }
@@ -1572,6 +1572,7 @@ export class AnimalForm {
     this.importMessage.set('');
     this.importError.set('');
     this.importWarnings.set([]);
+    this.wikiHabitatSuggested.set(false);
     this.animalService
       .importFromWikipedia(url)
       .pipe(takeUntil(this.cancelImports), takeUntilDestroyed(this.destroyRef))
@@ -1617,7 +1618,6 @@ export class AnimalForm {
       'family',
       'taxonomicClass',
       'iucnStatus',
-      'habitat',
       'rangeRegion',
       ...(!this.isAdmin() ? (['profile'] as const) : []),
     ] as const;
@@ -1638,6 +1638,7 @@ export class AnimalForm {
         this.importedValues.delete(key);
       }
     }
+    filled += this.applyHabitatTypeSuggestions(data.suggestedHabitatTypes ?? []);
     const taxonIdControl = this.form.controls.iucnTaxonId;
     if (data.iucnTaxonId !== null && data.iucnTaxonId !== undefined) {
       taxonIdControl.setValue(data.iucnTaxonId);
@@ -1703,6 +1704,21 @@ export class AnimalForm {
     }
     if (filled > 0) this.importedFromWikipedia.set(true);
     return filled;
+  }
+
+  private applyHabitatTypeSuggestions(suggestedTypes: readonly string[]): number {
+    this.wikiHabitatSuggested.set(suggestedTypes.length > 0);
+    const allowed = new Set<string>(HABITAT_TYPES);
+    const current = this.form.controls.habitatTypes.value;
+    const selected = [...current];
+    const max = this.maxHabitatTypes() || MAX_HABITAT_TYPES;
+    for (const type of suggestedTypes) {
+      if (!allowed.has(type) || selected.includes(type) || selected.length >= max) continue;
+      selected.push(type);
+    }
+    const added = selected.length - current.length;
+    if (added > 0) this.form.controls.habitatTypes.setValue(selected);
+    return added > 0 ? 1 : 0;
   }
 
   private applyImportedImageCredits(
@@ -1853,7 +1869,7 @@ export class AnimalForm {
       heightUnit: heightUnit as PlausibilityInput['heightUnit'],
       weightUnit: weightUnit as PlausibilityInput['weightUnit'],
       lifespanUnit: lifespanUnit as PlausibilityInput['lifespanUnit'],
-      habitat: this.text(value.habitat),
+      habitatTypes: [...(value.habitatTypes ?? [])],
       rangeRegion: this.text(value.rangeRegion),
       imported,
     };
@@ -1868,7 +1884,6 @@ export class AnimalForm {
       height: 'heightMax',
       weight: 'weightMax',
       lifespan: 'lifespanMax',
-      habitat: 'habitat',
       rangeRegion: 'rangeRegion',
     };
     return controls[field] ?? null;
@@ -2379,6 +2394,7 @@ export class AnimalForm {
   private loadAnimal(id: number): void {
     this.loadingAnimal.set(true);
     this.iucnStatusSourceHint.set(null);
+    this.wikiHabitatSuggested.set(false);
     this.error.set('');
     this.resetImageCreditState();
     forkJoin({
@@ -2400,7 +2416,6 @@ export class AnimalForm {
           taxonomicClass: animal.taxonomicClass ?? '',
           iucnStatus,
           iucnTaxonId: animal.iucnTaxonId ?? null,
-          habitat: animal.habitat ?? '',
           habitatTypes: [...(animal.habitatTypes ?? [])],
           rangeRegion: animal.rangeRegion ?? '',
           profile: animal.profile ?? '',

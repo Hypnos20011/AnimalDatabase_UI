@@ -216,7 +216,7 @@ describe('quiz data question helpers', () => {
     expect(round?.choices.some((choice) => [7, 8, 9].includes(choice.id))).toBe(false);
   });
 
-  it('requires an actual habitat tag and excludes related tags and free-text habitat matches', () => {
+  it('requires an actual habitat tag and excludes related types without consulting habitat prose', () => {
     const pool = [
       animal(1, 'Forest winner', { habitatTypes: [' Forest '] }),
       animal(2, 'Rainforest neighbor', { habitatTypes: ['tropical rainforest'] }),
@@ -231,14 +231,14 @@ describe('quiz data question helpers', () => {
       animal(8, 'Burrowing animal', { habitatTypes: ['underground'] }),
     ];
     expect(dataWinners('habitat', 'forest', pool).map((item) => item.id)).toEqual([1]);
-    const round = buildDataRound(pool, () => 0);
+    const round = buildDataRound(pool.slice(0, 6), () => 0);
     expect(round?.kind).toBe('data');
     if (round?.kind === 'data') {
       expect(round.data?.type).toBe('habitat');
       expect(round.data?.target).toBe('forest');
       expect(round.choices.map((choice) => choice.id)).not.toContain(2);
       expect(round.choices.map((choice) => choice.id)).not.toContain(3);
-      expect(round.choices.map((choice) => choice.id)).not.toContain(4);
+      expect(round.choices.map((choice) => choice.id)).toContain(4);
     }
     expect(HABITAT_TYPES).toContain('forest');
   });
@@ -344,6 +344,21 @@ describe('quiz data question helpers', () => {
     ] as const;
     for (const [question, text] of questions) {
       expect(dataQuestionText(question)).toBe(text);
+    }
+    const habitatQuestions = [
+      ['coral reef', 'around coral reefs'],
+      ['coast', 'along coasts'],
+      ['mangroves', 'in mangroves'],
+      ['caves', 'in caves'],
+      ['islands', 'on islands'],
+      ['scrubland', 'in scrublands'],
+      ['tundra', 'in the tundra'],
+      ['urban', 'in urban areas'],
+    ] as const;
+    for (const [target, phrase] of habitatQuestions) {
+      expect(dataQuestionText({ type: 'habitat', target })).toBe(
+        `Which of these animals lives ${phrase}?`,
+      );
     }
   });
 
@@ -571,51 +586,24 @@ function independentlyCorrectChoices(round: QuizRound): Animal[] {
   const habitatGroups: Record<string, string[]> = {
     forest: ['forest', 'tropical rainforest'],
     'tropical rainforest': ['forest', 'tropical rainforest'],
-    grassland: ['grassland', 'savanna'],
-    savanna: ['grassland', 'savanna'],
+    grassland: ['grassland', 'savanna', 'scrubland'],
+    savanna: ['grassland', 'savanna', 'scrubland'],
+    scrubland: ['grassland', 'savanna', 'scrubland'],
     desert: ['desert'],
-    mountains: ['mountains'],
-    wetland: ['wetland', 'freshwater'],
-    freshwater: ['wetland', 'freshwater'],
-    ocean: ['ocean', 'deep sea'],
-    'deep sea': ['ocean', 'deep sea'],
-    underground: ['underground'],
+    mountains: ['mountains', 'tundra'],
+    tundra: ['mountains', 'tundra'],
+    wetland: ['wetland', 'freshwater', 'mangroves'],
+    freshwater: ['wetland', 'freshwater', 'mangroves'],
+    mangroves: ['wetland', 'freshwater', 'mangroves'],
+    ocean: ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+    'deep sea': ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+    'coral reef': ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+    coast: ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+    islands: ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+    underground: ['underground', 'caves'],
+    caves: ['underground', 'caves'],
+    urban: ['urban'],
   };
-  const habitatWords: Record<string, string[]> = {
-    forest: ['forest', 'woodland', 'jungle', 'rainforest'],
-    'tropical rainforest': ['forest', 'woodland', 'jungle', 'rainforest'],
-    grassland: ['grassland', 'prairie', 'steppe', 'pampas', 'savanna', 'savannah'],
-    savanna: ['grassland', 'prairie', 'steppe', 'pampas', 'savanna', 'savannah'],
-    desert: ['desert', 'arid'],
-    mountains: ['mountain', 'alpine', 'highland'],
-    wetland: [
-      'wetland',
-      'swamp',
-      'marsh',
-      'bog',
-      'mangrove',
-      'freshwater',
-      'river',
-      'lake',
-      'stream',
-    ],
-    freshwater: [
-      'wetland',
-      'swamp',
-      'marsh',
-      'bog',
-      'mangrove',
-      'freshwater',
-      'river',
-      'lake',
-      'stream',
-    ],
-    ocean: ['ocean', 'sea', 'marine', 'deep sea', 'abyss'],
-    'deep sea': ['ocean', 'sea', 'marine', 'deep sea', 'abyss'],
-    underground: ['underground', 'burrow', 'cave', 'subterranean'],
-  };
-  const wordMatch = (text: string, words: readonly string[]) =>
-    words.some((word) => new RegExp(`\\b${word}`, 'i').test(text));
   const name = (animal: Animal) => animal.commonName.trim().toLowerCase();
   const category = (value: string | null | undefined) => value?.trim().toLowerCase() ?? '';
 
@@ -670,17 +658,12 @@ function independentlyCorrectChoices(round: QuizRound): Animal[] {
   if (question.type === 'habitat') {
     const target = category(question.target);
     const related = habitatGroups[target] ?? [target];
-    const words = habitatWords[target] ?? [];
     return choices.filter((candidate) => {
       if (!candidate.habitatTypes?.some((tag) => category(tag) === target)) return false;
       return choices.every((other) => {
         if (other.id === candidate.id) return true;
         const tags = (other.habitatTypes ?? []).map(category).filter(Boolean);
-        return (
-          tags.length > 0 &&
-          !tags.some((tag) => related.includes(tag)) &&
-          !wordMatch(other.habitat ?? '', words)
-        );
+        return tags.length > 0 && !tags.some((tag) => related.includes(tag));
       });
     });
   }

@@ -392,22 +392,6 @@
       </legend>
       @if (formSectionOpen('habitat')) {
         <div id="habitat-facts-content" class="form-section-content">
-          <label for="animal-habitat">
-            Habitat *
-            <textarea
-              id="animal-habitat"
-              rows="1"
-              class="autogrow"
-              formControlName="habitat"
-              [attr.aria-invalid]="isFieldInvalid('habitat') ? 'true' : null"
-              [attr.aria-describedby]="isFieldInvalid('habitat') ? 'habitat-error' : null"
-              (keydown.enter)="blockNewline($event)"
-            ></textarea>
-          </label>
-          @if (isFieldInvalid('habitat')) {
-            <p id="habitat-error" class="field-error" role="alert">Habitat is required.</p>
-          }
-
           <fieldset
             class="habitat-types"
             tabindex="-1"
@@ -418,7 +402,7 @@
                 : 'habitat-types-hint'
             "
           >
-            <legend>Habitat types</legend>
+            <legend>Habitat *</legend>
             <div class="habitat-type-options">
               @for (type of habitatTypes(); track type) {
                 <label
@@ -439,6 +423,9 @@
             <p id="habitat-types-hint" class="hint">
               Choose up to {{ maxHabitatTypes() }}. The first one is shown first.
             </p>
+            @if (wikiHabitatSuggested()) {
+              <p class="hint">These habitat types were suggested from Wikipedia. Check them.</p>
+            }
             @if (isFieldInvalid('habitatTypes')) {
               <p id="habitat-types-error" class="field-error" role="alert">
                 Choose at least one habitat type.

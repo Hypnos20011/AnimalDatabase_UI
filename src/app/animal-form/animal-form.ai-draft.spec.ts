@@ -31,6 +31,7 @@ function wikiResponse(overrides: Partial<WikipediaImport> = {}): WikipediaImport
     iucnStatus: null,
     iucnTaxonId: null,
     habitat: null,
+    suggestedHabitatTypes: [],
     rangeRegion: null,
     profile: 'Wikipedia profile text.',
     imageUrl: null,

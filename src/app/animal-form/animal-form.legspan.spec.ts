@@ -59,7 +59,6 @@ async function setup(animal?: Animal) {
   form.form.patchValue({
     commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
     iucnStatus: value.iucnStatus?.trim() ? value.iucnStatus : 'least concern',
-    habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
     habitatTypes: value.habitatTypes?.length ? value.habitatTypes : ['forest'],
     rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
   });

@@ -22,19 +22,22 @@ describe('AdminDashboard', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement, lock };
   }
 
-  it('shows only the Review card and loads its count once', () => {
+  it('shows the Review and Habitat review cards and loads the Review count once', () => {
     const request = new Subject<Animal[]>();
     const pendingReview = vi.fn(() => request);
     const { fixture, element, lock } = setup(pendingReview);
 
     expect(pendingReview).toHaveBeenCalledOnce();
-    expect(element.querySelectorAll('.card')).toHaveLength(1);
+    expect(element.querySelectorAll('.card')).toHaveLength(2);
     expect(element.querySelector('.card-review')).not.toBeNull();
     expect(element.querySelector('.card-review .card-count')?.textContent?.trim()).toBe('—');
     expect(element.querySelector('.card-review')?.getAttribute('aria-label')).toBe(
       'Review count is loading',
     );
     expect(element.querySelector('.card-review')?.getAttribute('href')).toBe('/admin/review');
+    expect(element.querySelector('.card-habitat-review')?.getAttribute('href')).toBe(
+      '/admin/habitat-review',
+    );
     expect(element.querySelector('.status')).toBeNull();
 
     request.next([{ id: 1 }, { id: 2 }] as Animal[]);

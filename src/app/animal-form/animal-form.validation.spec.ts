@@ -23,7 +23,6 @@ describe('AnimalForm number checks', () => {
     form.form.patchValue({
       commonName: 'Blue whale',
       iucnStatus: 'least concern',
-      habitat: 'Open ocean',
       habitatTypes: ['ocean'],
       rangeRegion: 'Worldwide',
     });
@@ -351,7 +350,6 @@ describe('AnimalForm number checks', () => {
     const { form } = setup(create);
     form.form.patchValue({
       commonName: 'Okapi',
-      habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });

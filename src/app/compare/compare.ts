@@ -112,12 +112,11 @@ export class Compare implements OnInit {
       { key: 'family', label: 'Family', value: (a) => text(a.family) },
       {
         key: 'habitatTypes',
-        label: 'Habitat types',
+        label: 'Habitat',
         value: (a) =>
           (a.habitatTypes ?? []).map((habitat) => displayLabel('habitat', habitat)).join(', ') ||
           unknown,
       },
-      { key: 'habitat', label: 'Habitat', value: (a) => text(a.habitat) },
       { key: 'range', label: 'Range / region', value: (a) => text(a.rangeRegion) },
       {
         key: 'length',

@@ -12,7 +12,6 @@ export type PlausibilityField =
   | 'height'
   | 'weight'
   | 'lifespan'
-  | 'habitat'
   | 'rangeRegion';
 
 export interface PlausibilityInput {
@@ -35,7 +34,7 @@ export interface PlausibilityInput {
   heightUnit: 'mm' | 'cm' | 'm';
   weightUnit: 'g' | 'kg';
   lifespanUnit: 'month' | 'year';
-  habitat: string | null;
+  habitatTypes: string[];
   rangeRegion: string | null;
   imported: boolean;
 }
@@ -79,66 +78,8 @@ const FIELD_ORDER: PlausibilityField[] = [
   'height',
   'weight',
   'lifespan',
-  'habitat',
   'rangeRegion',
 ];
-
-const MONTH_NAMES = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-];
-
-const HABITAT_WORDS = [
-  'forest',
-  'forests',
-  'rainforest',
-  'rainforests',
-  'jungle',
-  'jungles',
-  'savanna',
-  'savannah',
-  'grassland',
-  'grasslands',
-  'swamp',
-  'swamps',
-  'marsh',
-  'marshes',
-  'wetland',
-  'wetlands',
-  'woodland',
-  'woodlands',
-  'shrubland',
-  'shrublands',
-  'desert',
-  'steppe',
-  'canopy',
-  'undergrowth',
-  'scrub',
-  'reef',
-  'reefs',
-  'burrow',
-  'burrows',
-];
-
-const habitatPattern = wholeWordPattern(HABITAT_WORDS);
-function wholeWordPattern(words: string[]): RegExp {
-  const alternatives = [...new Set(words)].sort((a, b) => b.length - a.length).map(escapeRegExp);
-  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 function finiteValue(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -204,7 +145,6 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
   const weightMax = finiteValue(input.weightGramsMax);
   const lifespanMin = finiteValue(input.lifespanMonthsMin);
   const lifespanMax = finiteValue(input.lifespanMonthsMax);
-  const habitat = trimmedText(input.habitat);
   const range = trimmedText(input.rangeRegion);
   const warnings: Array<PlausibilityWarning & { ruleOrder: number }> = [];
 
@@ -486,20 +426,6 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
     );
   }
 
-  if (habitat && isDateLike(habitat)) {
-    warnings.push(
-      warning(
-        'habitatLooksLikeDate',
-        'habitat',
-        'warn',
-        `Did you mean to write "${habitat}" as the habitat?`,
-        'That looks like a date.',
-        [habitat],
-        9,
-      ),
-    );
-  }
-
   if (range && /\d/u.test(range)) {
     warnings.push(
       warning(
@@ -514,21 +440,6 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
     );
   }
 
-  if (range && looksLikeHabitat(range)) {
-    warnings.push(
-      warning(
-        'rangeLooksLikeHabitat',
-        'rangeRegion',
-        'warn',
-        `Did you mean to write "${range}" as the range?`,
-        'That looks like a habitat description, not a place. It may belong under Habitat.',
-        [range],
-        12,
-      ),
-    );
-  }
-
-  addTextCutoffWarning(warnings, 'habitat', habitat);
   addTextCutoffWarning(warnings, 'rangeRegion', range);
 
   if (
@@ -576,7 +487,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
     if (weightMin === null && weightMax === null) missing.push('weight');
     if (lengthMin === null && lengthMax === null) missing.push('length');
     if (lifespanMin === null && lifespanMax === null) missing.push('lifespan');
-    if (!habitat) missing.push('habitat');
+    if (input.habitatTypes.length === 0) missing.push('habitat types');
     if (!range) missing.push('range');
     if (!animalClass) missing.push('class');
     if (missing.length) {
@@ -596,7 +507,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
             lengthMax,
             lifespanMin,
             lifespanMax,
-            habitat,
+            input.habitatTypes.join(','),
             range,
             animalClass,
           ],
@@ -639,26 +550,9 @@ function addSpreadWarning(
   );
 }
 
-function isDateLike(value: string): boolean {
-  return (
-    /^\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,4})?$/u.test(value) ||
-    /\b\d{4}-\d{2}-\d{2}\b/u.test(value) ||
-    new RegExp(
-      `(?<![\\p{L}\\p{N}])(?:${MONTH_NAMES.map(escapeRegExp).join('|')})(?![\\p{L}\\p{N}])\\s+\\d{1,4}\\b`,
-      'iu',
-    ).test(value)
-  );
-}
-
-function looksLikeHabitat(value: string): boolean {
-  if (!habitatPattern.test(value)) return false;
-  const words = value.match(/[\p{L}\p{N}]+/gu) ?? [];
-  return words.slice(1).every((word) => word === word.toLocaleLowerCase());
-}
-
 function addTextCutoffWarning(
   warnings: Array<PlausibilityWarning & { ruleOrder: number }>,
-  field: 'habitat' | 'rangeRegion',
+  field: 'rangeRegion',
   value: string | null,
 ): void {
   if (
@@ -668,13 +562,12 @@ function addTextCutoffWarning(
     )
   )
     return;
-  const displayField = field === 'habitat' ? 'habitat' : 'range';
   warnings.push(
     warning(
       'textCutOff',
       field,
       'warn',
-      `Did you mean to write "${value}" as the ${displayField}?`,
+      `Did you mean to write "${value}" as the range?`,
       'The text looks cut off.',
       [value],
       13,

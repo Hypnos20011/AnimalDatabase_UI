@@ -33,6 +33,7 @@ const importResult = (iucnTaxonId: number | null): WikipediaImport => ({
   iucnStatus: null,
   iucnTaxonId,
   habitat: null,
+  suggestedHabitatTypes: [],
   rangeRegion: null,
   profile: null,
   imageUrl: null,
@@ -109,7 +110,6 @@ describe('AnimalForm IUCN status and taxon ID', () => {
     form.form.patchValue({
       commonName: 'Okapi',
       iucnStatus: 'least concern',
-      habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -162,7 +162,9 @@ describe('AnimalForm IUCN status and taxon ID', () => {
     fixture.detectChanges();
 
     expect(create).not.toHaveBeenCalled();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('IUCN status is required.');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'IUCN status is required.',
+    );
   });
 
   it('shows a required error for an old animal whose IUCN status is empty', () => {
@@ -175,7 +177,9 @@ describe('AnimalForm IUCN status and taxon ID', () => {
     ) as HTMLSelectElement;
     expect(form.form.controls.iucnStatus.value).toBe('');
     expect(select.options[0].textContent?.trim()).toBe('Choose a status');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('IUCN status is required.');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'IUCN status is required.',
+    );
   });
 
   it('fills the required status when Wikipedia import finds one', () => {
@@ -207,8 +211,9 @@ describe('AnimalForm IUCN status and taxon ID', () => {
     form.submit();
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('#iucn-status-error')?.textContent)
-      .toContain('IUCN status is required.');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#iucn-status-error')?.textContent,
+    ).toContain('IUCN status is required.');
     expect(form.form.controls.iucnStatus.invalid).toBe(true);
   });
 

@@ -9,6 +9,23 @@ describe('displayLabel', () => {
     expect(displayLabel('iucn', 'not evaluated')).toBe('Not evaluated');
   });
 
+  it('labels every habitat type added for richer habitat chips', () => {
+    expect(
+      ['coral reef', 'coast', 'mangroves', 'caves', 'islands', 'scrubland', 'tundra', 'urban'].map(
+        (type) => displayLabel('habitat', type),
+      ),
+    ).toEqual([
+      'Coral reef',
+      'Coast',
+      'Mangroves',
+      'Caves',
+      'Islands',
+      'Scrubland',
+      'Tundra',
+      'Urban',
+    ]);
+  });
+
   it('preserves unknown values', () => {
     expect(displayLabel('class', 'Unlisted class')).toBe('Unlisted class');
   });

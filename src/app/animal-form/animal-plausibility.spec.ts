@@ -30,7 +30,7 @@ const base: PlausibilityInput = {
   heightUnit: 'cm',
   weightUnit: 'kg',
   lifespanUnit: 'year',
-  habitat: null,
+  habitatTypes: [],
   rangeRegion: null,
   imported: false,
 };
@@ -427,48 +427,32 @@ describe('checkAnimalPlausibility', () => {
       'Breeds from southwestern Europe to central Asia, northwestern China and India, and northern birds migrate to sub-Saharan Africa for the winter',
       'Breeds in Europe, winters in Africa',
     ]) {
-      expect(check({ rangeRegion: value }).filter((warning) => warning.field === 'rangeRegion')).toEqual(
-        [],
-      );
+      expect(
+        check({ rangeRegion: value }).filter((warning) => warning.field === 'rangeRegion'),
+      ).toEqual([]);
     }
   });
 
   it('flags numbers only in the range field', () => {
     expect(codes({ rangeRegion: '3,000 m' })).toContain('rangeHasNumbers');
-    expect(codes({ habitat: 'up to 3,000 m' })).not.toContain('rangeHasNumbers');
+    expect(codes({ habitatTypes: ['wetland'] })).not.toContain('rangeHasNumbers');
   });
 
-  it('flags habitat descriptions only in the range field', () => {
-    expect(codes({ rangeRegion: 'Closed-canopy tropical forests' })).toContain(
+  it('uses selected chips rather than habitat prose and keeps range cutoff checks', () => {
+    const emptySelection = warningFor('missingAfterImport', {
+      imported: true,
+      habitatTypes: [],
+    });
+    expect(emptySelection.question).toContain('habitat types');
+    const selected = warningFor('missingAfterImport', {
+      imported: true,
+      habitatTypes: ['wetland'],
+    });
+    expect(selected.question).not.toContain('habitat types');
+    expect(codes({ rangeRegion: 'Closed-canopy tropical forests' })).not.toContain(
       'rangeLooksLikeHabitat',
     );
-    expect(codes({ rangeRegion: 'Tropical jungles with dense undergrowth' })).toContain(
-      'rangeLooksLikeHabitat',
-    );
-    for (const value of [
-      'Central and South America',
-      'Namib Desert of southwestern Africa',
-      'West and Central African rainforests, including the Atlantic island of Bioko',
-    ]) {
-      expect(codes({ rangeRegion: value })).not.toContain('rangeLooksLikeHabitat');
-    }
-  });
-
-  it('detects date-like habitat text and cut-off habitat or range text after trimming', () => {
-    for (const value of ['2024-03-01', 'March 5']) {
-      expect(codes({ habitat: value })).toContain('habitatLooksLikeDate');
-    }
-    expect(codes({ habitat: 'Humid montane forest' })).not.toContain('habitatLooksLikeDate');
-    expect(
-      codes({
-        habitat:
-          '  Montane shrublands and grasslands, rocky outcrops, scree slopes and ravines in areas  ',
-      }),
-    ).toContain('textCutOff');
     expect(codes({ rangeRegion: 'Central America, ' })).toContain('textCutOff');
-    expect(warningFor('habitatLooksLikeDate', { habitat: '  March 5  ' }).question).toBe(
-      'Did you mean to write "March 5" as the habitat?',
-    );
   });
 
   it('adds a missing-class hint when measurements are present and skips class-based checks', () => {
@@ -479,16 +463,16 @@ describe('checkAnimalPlausibility', () => {
   });
 
   it('reports absent measurements and fields after an import, but ignores height', () => {
-    const results = check({ imported: true, habitat: 'forest' });
+    const results = check({ imported: true, habitatTypes: [] });
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({
       code: 'missingAfterImport',
       field: 'general',
       severity: 'hint',
-      question: 'The import did not find: weight, length, lifespan, range.',
+      question: 'The import did not find: weight, length, lifespan, habitat types, range.',
       detail: '',
     });
-    expect(check({ imported: false, habitat: 'forest' })).toEqual([]);
+    expect(check({ imported: false, habitatTypes: ['forest'] })).toEqual([]);
   });
 
   it('keeps warning order deterministic by field and rule, with value-sensitive keys', () => {
@@ -497,7 +481,7 @@ describe('checkAnimalPlausibility', () => {
       heightMmMax: 7000,
       weightGramsMax: null,
       lifespanMonthsMax: 2000,
-      habitat: 'March 5',
+      habitatTypes: [],
       rangeRegion: '3,000 m',
       imported: true,
     };
@@ -507,7 +491,6 @@ describe('checkAnimalPlausibility', () => {
       'length',
       'height',
       'lifespan',
-      'habitat',
       'rangeRegion',
     ]);
     expect(check(input)).toEqual(first);
@@ -530,7 +513,7 @@ describe('checkAnimalPlausibility', () => {
       lengthMmMax: Number.POSITIVE_INFINITY,
       weightGramsMax: Number.NEGATIVE_INFINITY,
       taxonomicClass: undefined as unknown as string | null,
-      habitat: '   ',
+      habitatTypes: [],
       rangeRegion: null,
     });
     expect(invalidValues).toEqual([]);

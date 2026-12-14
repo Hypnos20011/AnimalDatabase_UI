@@ -1,0 +1,92 @@
+<section class="habitat-review" aria-labelledby="habitat-review-title">
+  <header class="page-head">
+    <h2 id="habitat-review-title">Habitat review</h2>
+    <a class="btn btn-secondary btn-sm" routerLink="/admin">Admin</a>
+  </header>
+
+  <p class="remaining" aria-live="polite">{{ remainingLabel() }}</p>
+
+  @if (loading()) {
+    <p class="state-message" role="status">Loading habitat review...</p>
+  } @else if (loadError()) {
+    <div class="load-error" role="alert">
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-secondary" (click)="load()">Retry</button>
+    </div>
+  } @else if (visibleRows().length === 0) {
+    <p class="state-message">No habitat suggestions are waiting for review.</p>
+  } @else {
+    <ul class="review-list">
+      @for (row of visibleRows(); track row.id) {
+        <li class="review-card" [attr.data-animal-id]="row.id">
+          <header>
+            <h3>{{ row.commonName }}</h3>
+            @if (row.scientificName) {
+              <p class="scientific-name">{{ row.scientificName }}</p>
+            }
+          </header>
+
+          <section class="source-habitat" aria-label="Source habitat text">
+            <h4>Habitat text (read-only)</h4>
+            <p>{{ row.habitat || 'No source habitat text.' }}</p>
+          </section>
+
+          <section class="current-types" aria-label="Current habitat types">
+            <h4>Current chips</h4>
+            <div class="chip-list">
+              @for (type of row.currentHabitatTypes; track $index) {
+                <span class="pill pill-sm">{{ displayLabel('habitat', type) }}</span>
+              } @empty {
+                <span class="hint">None</span>
+              }
+            </div>
+          </section>
+
+          <fieldset class="suggested-types">
+            <legend>Suggested new chips</legend>
+            <p class="hint">
+              Suggestions start selected. Nothing is added until you choose Add selected.
+            </p>
+            <div class="chip-list">
+              @for (type of row.suggestedNewTypes; track type) {
+                <button
+                  type="button"
+                  class="pill pill-sm suggestion-chip"
+                  [class.is-selected]="isSelected(row.id, type)"
+                  [attr.aria-pressed]="isSelected(row.id, type)"
+                  [disabled]="busy() !== null"
+                  (click)="toggleType(row.id, type)"
+                >
+                  {{ displayLabel('habitat', type) }}
+                </button>
+              }
+            </div>
+          </fieldset>
+
+          @if (actionError(row.id)) {
+            <p class="action-error" role="alert">{{ actionError(row.id) }}</p>
+          }
+
+          <div class="review-actions">
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="busy() !== null || selectedTypes(row.id).length === 0"
+              (click)="addSelected(row)"
+            >
+              {{ busy() === row.id ? 'Adding...' : 'Add selected' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="busy() !== null"
+              (click)="skip(row.id)"
+            >
+              Skip
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

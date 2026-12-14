@@ -160,12 +160,12 @@ describe('AnimalsList English UI', () => {
   it('shows English match hints for habitat and range results', async () => {
     const okapi = {
       ...animal(1, 'Okapi'),
-      habitat: 'rainforest canopy',
+      habitatTypes: ['tropical rainforest'],
       rangeRegion: 'Congo',
     } as Animal;
     const { fixture, element, search } = await render([okapi]);
     const hint = () => element.querySelector('.card-line')?.textContent?.trim();
-    search().value = 'canopy';
+    search().value = 'rainforest';
     search().dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(hint()).toBe('Matches habitat');

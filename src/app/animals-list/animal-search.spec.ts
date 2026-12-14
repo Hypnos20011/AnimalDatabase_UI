@@ -10,7 +10,7 @@ import {
 const okapi: SearchableAnimal = {
   commonName: 'Okapi',
   scientificName: 'Okapia johnstoni',
-  habitat: 'canopy forest',
+  habitatTypes: ['forest'],
   rangeRegion: 'Congo basin, Africa',
   profile: 'A forest giraffe with zebra stripes.',
 };
@@ -18,7 +18,7 @@ const okapi: SearchableAnimal = {
 const tiger: SearchableAnimal = {
   commonName: 'Tiger',
   scientificName: 'Panthera tigris',
-  habitat: 'rainforests, grasslands, savannas',
+  habitatTypes: ['tropical rainforest', 'grassland', 'savanna'],
   rangeRegion: 'Asia (India, Nepal, Russia / Siberia)',
   profile: null,
 };
@@ -26,7 +26,7 @@ const tiger: SearchableAnimal = {
 const pangolin: SearchableAnimal = {
   commonName: 'Indian pangolin',
   scientificName: 'Manis crassicaudata',
-  habitat: 'grasslands, secondary forests',
+  habitatTypes: ['grassland', 'forest'],
   rangeRegion: 'Sri Lanka, Nilgiri mountains',
   profile: null,
 };
@@ -56,8 +56,10 @@ describe('matchAnimal', () => {
     expect(matchAnimal(tiger, 'panthera')?.name).toBe(true);
   });
 
-  it('matches the habitat', () => {
-    expect(matchAnimal(okapi, 'canopy')).toEqual({
+  it('matches a habitat type by its display label', () => {
+    expect(
+      matchAnimal({ ...okapi, habitatTypes: ['coral reef'], profile: null }, 'coral reef'),
+    ).toEqual({
       name: false,
       habitat: true,
       range: false,
@@ -89,28 +91,38 @@ describe('matchAnimal', () => {
 
   it('normalizes case and whitespace in query and fields', () => {
     expect(matchAnimal(okapi, '  CONGO   basin ')?.range).toBe(true);
-    expect(matchAnimal({ ...okapi, habitat: 'Canopy\n   Forest' }, 'canopy forest')?.habitat).toBe(
-      true,
-    );
+    expect(
+      matchAnimal({ ...okapi, habitatTypes: ['tropical rainforest'] }, '  TROPICAL   rainforest')
+        ?.habitat,
+    ).toBe(true);
   });
 
   it('copes with missing fields', () => {
     const bare: SearchableAnimal = {
       commonName: 'Blobfish',
       scientificName: null,
-      habitat: null,
+      habitatTypes: [],
       rangeRegion: null,
       profile: null,
     };
     expect(matchAnimal(bare, 'deep')).toBeNull();
     expect(matchAnimal(bare, 'blob')?.name).toBe(true);
   });
+
+  it('does not search free-text habitat prose', () => {
+    expect(
+      matchAnimal(
+        { ...okapi, habitatTypes: [], habitat: 'coral reef' } as SearchableAnimal,
+        'coral reef',
+      ),
+    ).toBeNull();
+  });
 });
 
 describe('ranking', () => {
   it('ranks name above habitat above range above description', () => {
     const name = matchRank(matchAnimal(okapi, 'okapi'));
-    const habitat = matchRank(matchAnimal(okapi, 'canopy'));
+    const habitat = matchRank(matchAnimal(okapi, 'forest'));
     const range = matchRank(matchAnimal(okapi, 'africa'));
     const description = matchRank(matchAnimal(okapi, 'zebra'));
     expect(name).toBeLessThan(habitat);
@@ -135,13 +147,13 @@ describe('ranking', () => {
 
 describe('matchHint', () => {
   it('shows no hint for name matches', () => {
-    expect(matchHint(matchAnimal({ ...okapi, habitat: 'okapi forest' }, 'okapi'))).toBeNull();
+    expect(matchHint(matchAnimal({ ...okapi, habitatTypes: ['forest'] }, 'okapi'))).toBeNull();
   });
 
   it('names the habitat, the range or both', () => {
-    expect(matchHint(matchAnimal(okapi, 'canopy'))).toBe('Matches habitat');
+    expect(matchHint(matchAnimal(okapi, 'forest'))).toBe('Matches habitat');
     expect(matchHint(matchAnimal(okapi, 'congo'))).toBe('Matches range');
-    expect(matchHint(matchAnimal({ ...okapi, rangeRegion: 'canopy of the Congo' }, 'canopy'))).toBe(
+    expect(matchHint(matchAnimal({ ...okapi, rangeRegion: 'forest of the Congo' }, 'forest'))).toBe(
       'Matches habitat and range',
     );
   });
@@ -164,7 +176,7 @@ describe('suggestAnimals', () => {
   });
 
   it('excludes habitat-only, range-only and description-only matches', () => {
-    expect(suggestAnimals([okapi, tiger], 'canopy')).toEqual([]);
+    expect(suggestAnimals([okapi, tiger], 'forest')).toEqual([]);
     expect(suggestAnimals([okapi, tiger], 'siberia')).toEqual([]);
     expect(suggestAnimals([okapi, tiger], 'zebra')).toEqual([]);
   });

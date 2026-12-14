@@ -131,7 +131,10 @@ describe('home data selectors', () => {
 
   it('counts unique classes and habitats across public animals', () => {
     const animals = [
-      animal(1, { taxonomicClass: 'bird', habitatTypes: ['forest', 'ocean'] }),
+      animal(1, {
+        taxonomicClass: 'bird',
+        habitatTypes: ['forest', 'ocean', 'coral reef', 'urban'],
+      }),
       animal(2, { taxonomicClass: 'mammal', habitatTypes: ['forest', 'forest'] }),
       animal(3, { taxonomicClass: 'bird', habitatTypes: ['ocean'], status: 'rejected' }),
     ];
@@ -141,8 +144,10 @@ describe('home data selectors', () => {
       { value: 'mammal', count: 1 },
     ]);
     expect(habitatCounts(animals)).toEqual([
+      { value: 'coral reef', count: 1 },
       { value: 'forest', count: 2 },
       { value: 'ocean', count: 1 },
+      { value: 'urban', count: 1 },
     ]);
   });
 

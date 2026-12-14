@@ -194,6 +194,17 @@ describe('Home', () => {
     expect(getTop).toHaveBeenCalledWith(7, 30);
   });
 
+  it('shows the new habitat types with display labels in the Habitats chips', async () => {
+    const { element } = await setup({
+      animals: [animal(1, { commonName: 'City fox', habitatTypes: ['urban', 'coral reef'] })],
+    });
+    const labels = Array.from(
+      element.querySelectorAll<HTMLElement>('#habitats .pill span:first-child'),
+    ).map((span) => span.textContent?.trim());
+
+    expect(labels).toEqual(['Coral reef', 'Urban']);
+  });
+
   it('keeps a neutral photo placeholder and search details when a top-search animal has no image', async () => {
     const searchesWithoutFirstImage = topSearches.map((search, index) =>
       index === 0 ? { ...search, thumbnailUrl: null, thumbnail: null } : search,
@@ -360,9 +371,13 @@ describe('Home', () => {
         element.querySelector(`#${id}`)?.closest('.theme-row')?.querySelectorAll('app-animal-card')
           .length;
       const rowCounts = () =>
-        ['recent-heading', 'risk-heading', 'tiny-heading', 'longest-heading', 'favorites-heading'].map(
-          sectionCount,
-        );
+        [
+          'recent-heading',
+          'risk-heading',
+          'tiny-heading',
+          'longest-heading',
+          'favorites-heading',
+        ].map(sectionCount);
 
       expect(rowCounts()).toEqual([7, 7, 7, 7, 7]);
 

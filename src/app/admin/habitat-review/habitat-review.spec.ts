@@ -1,0 +1,152 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { HabitatReview } from './habitat-review';
+import { HabitatTypeReviewItem, HabitatTypeReviewService } from './habitat-type-review.service';
+
+const firstAnimal: HabitatTypeReviewItem = {
+  id: 8,
+  commonName: 'Blue-ringed octopus',
+  scientificName: 'Hapalochlaena lunulata',
+  habitat: 'Tide pools and coral reefs',
+  currentHabitatTypes: ['ocean'],
+  suggestedNewTypes: ['coast', 'coral reef'],
+};
+
+const secondAnimal: HabitatTypeReviewItem = {
+  id: 9,
+  commonName: 'City fox',
+  scientificName: 'Vulpes vulpes',
+  habitat: 'Urban parks and gardens',
+  currentHabitatTypes: ['forest'],
+  suggestedNewTypes: ['urban'],
+};
+
+describe('HabitatReview', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+
+  function setup(
+    options: {
+      load?: () => ReturnType<HabitatTypeReviewService['getReviewItems']>;
+      add?: () => ReturnType<HabitatTypeReviewService['addSelectedTypes']>;
+    } = {},
+  ) {
+    const service = {
+      getReviewItems: vi.fn(options.load ?? (() => of([firstAnimal, secondAnimal]))),
+      addSelectedTypes: vi.fn(options.add ?? (() => of({ id: firstAnimal.id, habitatTypes: [] }))),
+    };
+    TestBed.configureTestingModule({
+      imports: [HabitatReview],
+      providers: [provideRouter([]), { provide: HabitatTypeReviewService, useValue: service }],
+    });
+    const fixture = TestBed.createComponent(HabitatReview);
+    fixture.detectChanges();
+    return {
+      fixture,
+      component: fixture.componentInstance,
+      element: fixture.nativeElement as HTMLElement,
+      service,
+    };
+  }
+
+  it('loads source habitat text, current chips, all-selected suggestions, and the remaining count', () => {
+    const { element, service } = setup();
+
+    expect(service.getReviewItems).toHaveBeenCalledOnce();
+    expect(element.querySelectorAll('.review-card')).toHaveLength(2);
+    expect(element.textContent).toContain('Tide pools and coral reefs');
+    expect(element.textContent).toContain('Current chips');
+    expect(element.textContent).toContain('Ocean');
+    expect(element.textContent).toContain('Coast');
+    expect(element.textContent).toContain('Coral reef');
+    expect(element.querySelectorAll('.suggestion-chip[aria-pressed="true"]')).toHaveLength(3);
+    expect(element.textContent).toContain('2 animals left to review');
+  });
+
+  it('toggles suggestions without applying them before Add selected', () => {
+    const { fixture, element, service } = setup();
+    const coast = Array.from(element.querySelectorAll<HTMLButtonElement>('.suggestion-chip')).find(
+      (button) => button.textContent?.trim() === 'Coast',
+    )!;
+
+    coast.click();
+    fixture.detectChanges();
+
+    expect(coast.getAttribute('aria-pressed')).toBe('false');
+    expect(service.addSelectedTypes).not.toHaveBeenCalled();
+  });
+
+  it('adds only selected chips and removes the animal after success', () => {
+    const { fixture, component, element, service } = setup();
+    component.toggleType(firstAnimal.id, 'coral reef');
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.review-card .btn-primary')!.click();
+    fixture.detectChanges();
+
+    expect(service.addSelectedTypes).toHaveBeenCalledWith(firstAnimal.id, ['coast']);
+    expect(element.querySelector('[data-animal-id="8"]')).toBeNull();
+    expect(element.querySelectorAll('.review-card')).toHaveLength(1);
+    expect(element.textContent).toContain('1 animal left to review');
+  });
+
+  it('skips an animal locally without submitting or removing it from the fetched set', () => {
+    const { fixture, component, element, service } = setup();
+    element.querySelector<HTMLButtonElement>('[data-animal-id="8"] .btn-secondary')!.click();
+    fixture.detectChanges();
+
+    expect(component.rows()).toHaveLength(2);
+    expect(element.querySelector('[data-animal-id="8"]')).toBeNull();
+    expect(element.querySelectorAll('.review-card')).toHaveLength(1);
+    expect(element.textContent).toContain('1 animal left to review');
+    expect(service.addSelectedTypes).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [400, 'Choose at least one habitat type to add.', 'Choose at least one habitat type to add.'],
+    [404, null, 'That animal no longer exists.'],
+    [
+      409,
+      { message: 'Adding these would exceed five.', habitatTypes: ['urban'] },
+      'Adding these would exceed five.',
+    ],
+  ] as const)(
+    'shows a clear %i response and keeps the item for review',
+    (status, error, expected) => {
+      const { fixture, element, service } = setup({
+        add: () =>
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status,
+                statusText: 'Request failed',
+                error,
+              }),
+          ),
+      });
+      element.querySelector<HTMLButtonElement>('[data-animal-id="8"] .btn-primary')!.click();
+      fixture.detectChanges();
+
+      expect(service.addSelectedTypes).toHaveBeenCalledOnce();
+      expect(element.textContent).toContain(expected);
+      expect(element.querySelector('[data-animal-id="8"]')).not.toBeNull();
+      if (status === 409) {
+        expect(element.querySelector('[data-animal-id="8"] .current-types')?.textContent).toContain(
+          'Urban',
+        );
+      }
+    },
+  );
+
+  it('shows an explicit auth error when the review list requires admin access', () => {
+    const { fixture, element } = setup({
+      load: () =>
+        throwError(
+          () => new HttpErrorResponse({ status: 403, statusText: 'Forbidden', error: 'Forbidden' }),
+        ),
+    });
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Admin access is required to load habitat suggestions.');
+  });
+});
