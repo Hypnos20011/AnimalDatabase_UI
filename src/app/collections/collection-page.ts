@@ -10,7 +10,14 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, NavigationStart, PRIMARY_OUTLET, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationStart,
+  PRIMARY_OUTLET,
+  Router,
+  RouterLink,
+  Scroll,
+} from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { filter, Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -69,6 +76,8 @@ export class CollectionPage {
   private readonly scrollPositions = inject(ScrollPositionService);
   private readonly retryCount = signal(0);
   private readonly returningFromAnimalDetail: boolean;
+  private catalogLoaded = false;
+  private scrollEventReceived = false;
   private restoredScroll = false;
 
   constructor() {
@@ -89,6 +98,16 @@ export class CollectionPage {
         }
       });
 
+    this.router.events
+      .pipe(
+        filter((event): event is Scroll => event instanceof Scroll),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.scrollEventReceived = true;
+        this.restoreScrollAfterRouterEvent('scroll');
+      });
+
     effect((onCleanup) => {
       this.retryCount();
       this.loading.set(true);
@@ -97,7 +116,8 @@ export class CollectionPage {
         next: (animals) => {
           this.animals.set(animals);
           this.loading.set(false);
-          this.restoreScrollAfterRender();
+          this.catalogLoaded = true;
+          this.restoreScrollAfterRouterEvent('catalog');
         },
         error: () => {
           this.animals.set([]);
@@ -166,16 +186,21 @@ export class CollectionPage {
 
   private isAnimalDetailUrl(url: string): boolean {
     const segments =
-      this.router.parseUrl(url).root.children[PRIMARY_OUTLET]?.segments.map((segment) => segment.path) ?? [];
+      this.router
+        .parseUrl(url)
+        .root.children[PRIMARY_OUTLET]?.segments.map((segment) => segment.path) ?? [];
     return segments.length === 2 && segments[0] === 'animals' && /^\d+$/.test(segments[1]);
   }
 
-  private restoreScrollAfterRender(): void {
-    if (this.restoredScroll) return;
+  private restoreScrollAfterRouterEvent(trigger: 'catalog' | 'scroll'): void {
+    if (!this.catalogLoaded || !this.scrollEventReceived || this.restoredScroll) return;
     this.restoredScroll = true;
     const savedPosition = this.returningFromAnimalDetail
       ? this.scrollPositions.restore(this.scrollKey)
       : null;
-    afterNextRender(() => window.scrollTo(0, savedPosition ?? 0), { injector: this.injector });
+    if (savedPosition === null) return;
+    const restore = () => window.requestAnimationFrame(() => window.scrollTo(0, savedPosition));
+    if (trigger === 'catalog') afterNextRender(restore, { injector: this.injector });
+    else restore();
   }
 }

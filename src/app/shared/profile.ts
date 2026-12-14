@@ -4,6 +4,7 @@ export interface ProfileParts {
 }
 
 export const SNIPPET_LENGTH = 220;
+export const FUN_FACT_MARKER = '\n\nFun fact: ';
 
 export function composeProfile(
   profile: string | null | undefined,
@@ -12,7 +13,7 @@ export function composeProfile(
   const text = profile?.trim() ?? '';
   const fact = funFact?.trim() ?? '';
   if (!fact) return text;
-  return text ? `${text}\n\nFun fact: ${fact}` : `Fun fact: ${fact}`;
+  return text ? `${text}${FUN_FACT_MARKER}${fact}` : `${FUN_FACT_MARKER.trimStart()}${fact}`;
 }
 
 export function preserveFunFactMarker(

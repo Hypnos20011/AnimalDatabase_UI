@@ -155,13 +155,13 @@
             @for (kind of measurementRows(); track kind) {
               @let fields = measurementFields(kind);
               <div class="range fact-row" [attr.data-measurement]="kind">
-                <strong class="fact-row-name">{{ measurementLabels[kind] }}</strong>
+                <strong class="fact-row-name">{{ measurementLabel(kind) }}</strong>
                 <div class="fact-measurements">
                   <input
                     type="text"
                     inputmode="decimal"
                     placeholder="min"
-                    [attr.aria-label]="measurementLabels[kind] + ' minimum'"
+                    [attr.aria-label]="measurementLabel(kind) + ' minimum'"
                     [attr.aria-invalid]="
                       isFieldInvalid(fields.min) || rangeReversed(fields.min) ? 'true' : null
                     "
@@ -174,7 +174,7 @@
                     type="text"
                     inputmode="decimal"
                     placeholder="max"
-                    [attr.aria-label]="measurementLabels[kind] + ' maximum'"
+                    [attr.aria-label]="measurementLabel(kind) + ' maximum'"
                     [attr.aria-invalid]="isFieldInvalid(fields.max) ? 'true' : null"
                     [attr.data-control-name]="fields.max"
                     [formControlName]="fields.max"
@@ -182,7 +182,7 @@
                     (blur)="normalizeMeasurementInput(fields.max)"
                   />
                   <select
-                    [attr.aria-label]="measurementLabels[kind] + ' unit'"
+                    [attr.aria-label]="measurementLabel(kind) + ' unit'"
                     [attr.data-control-name]="fields.unit"
                     [formControlName]="fields.unit"
                     (change)="changeUnit(kind)"
@@ -203,7 +203,7 @@
                 <button
                   type="button"
                   class="btn btn-secondary btn-sm remove-fact"
-                  [attr.aria-label]="'Remove ' + measurementLabels[kind]"
+                  [attr.aria-label]="'Remove ' + measurementLabel(kind)"
                   (click)="removeMeasurement(kind)"
                 >
                   ×
@@ -237,7 +237,7 @@
                 >
                   @for (kind of addableFacts(); track kind) {
                     <button type="button" class="btn btn-secondary" (click)="addMeasurement(kind)">
-                      {{ measurementLabels[kind] }}
+                      {{ measurementLabel(kind) }}
                     </button>
                   }
                 </div>

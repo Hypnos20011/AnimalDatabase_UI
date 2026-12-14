@@ -65,6 +65,28 @@ describe('AnimalCard', () => {
     expect(fixture.nativeElement.querySelector('.size-hero .rank')).not.toBeNull();
   });
 
+  it('uses a bounded hero photo frame and respects the saved focus point', () => {
+    const fixture = setup({ thumbnailFocusX: 38, thumbnailFocusY: 30 });
+    fixture.componentRef.setInput('size', 'hero');
+    fixture.detectChanges();
+    const frame = fixture.nativeElement.querySelector('.image-frame') as HTMLElement;
+    const image = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+
+    expect(getComputedStyle(frame).aspectRatio).toBe('4 / 3');
+    expect(getComputedStyle(frame).maxHeight).toBe('520px');
+    expect(getComputedStyle(image).objectFit).toBe('cover');
+    expect(image.style.objectPosition).toBe('38% 30%');
+  });
+
+  it('uses the 30 percent center fallback when a hero photo has no saved focus', () => {
+    const fallback = setup();
+    fallback.componentRef.setInput('size', 'hero');
+    fallback.detectChanges();
+    expect(
+      (fallback.nativeElement.querySelector('img') as HTMLImageElement).style.objectPosition,
+    ).toBe('50% 30%');
+  });
+
   it('renders podium sizes with prominent stats and keeps responsive images lazy', () => {
     const media = {
       src: '/media/3f/example-960.webp',

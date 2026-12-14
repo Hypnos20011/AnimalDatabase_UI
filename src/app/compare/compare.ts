@@ -21,6 +21,7 @@ import { PhotoSource, photoSource } from '../shared/photo-source';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { COMPARE_MAX, CompareService } from './compare.service';
 import { isKnownIucnStatus } from '../shared/iucn';
+import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
 
 export interface CompareRow {
   key: string;
@@ -82,21 +83,45 @@ export class Compare implements OnInit {
     };
     const unknown = 'Unknown';
     const empty = '—';
-    const range = (animal: Animal, min: number | null, max: number | null, kind: MeasurementKind) =>
-      formatMeasurementRange(min, max, kind, units) ||
-      (animal.unknownFacts?.includes(kind) ? unknown : empty);
+    const range = (
+      animal: Animal,
+      min: number | null,
+      max: number | null,
+      kind: MeasurementKind,
+    ) =>
+      !isMeasurementVisibleForClass(kind, animal.taxonomicClass, min, max)
+        ? 'Not applicable'
+        : formatMeasurementRange(min, max, kind, units) ||
+          (animal.unknownFacts?.includes(kind) ? unknown : empty);
     const text = (value: string | null | undefined) => value?.trim() || unknown;
     const hasWingspan = animals.some(
       (animal) =>
-        animal.wingspanMmMin != null ||
-        animal.wingspanMmMax != null ||
-        animal.unknownFacts?.includes('wingspan'),
+        isMeasurementVisibleForClass(
+          'wingspan',
+          animal.taxonomicClass,
+          animal.wingspanMmMin,
+          animal.wingspanMmMax,
+        ) &&
+        (animal.wingspanMmMin != null ||
+          animal.wingspanMmMax != null ||
+          animal.unknownFacts?.includes('wingspan')),
     );
     const hasLegSpan = animals.some(
       (animal) =>
-        animal.legSpanMmMin != null ||
-        animal.legSpanMmMax != null ||
-        animal.unknownFacts?.includes('legSpan'),
+        isMeasurementVisibleForClass(
+          'legSpan',
+          animal.taxonomicClass,
+          animal.legSpanMmMin,
+          animal.legSpanMmMax,
+        ) &&
+        (animal.legSpanMmMin != null ||
+          animal.legSpanMmMax != null ||
+          animal.unknownFacts?.includes('legSpan')),
+    );
+    const heightLabel = heightMeasurementLabel(
+      animals.every((animal) => animal.taxonomicClass?.trim().toLowerCase() === 'mammal')
+        ? 'mammal'
+        : null,
     );
     const spec: { key: string; label: string; value: (a: Animal) => string }[] = [
       {
@@ -145,7 +170,7 @@ export class Compare implements OnInit {
         : []),
       {
         key: 'height',
-        label: 'Shoulder height',
+        label: heightLabel,
         value: (a) => range(a, a.heightMmMin, a.heightMmMax, 'height'),
       },
       {

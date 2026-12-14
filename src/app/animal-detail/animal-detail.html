@@ -192,8 +192,7 @@
               detailAnimal.legSpanMmMax ?? null,
               'legSpan'
             );
-          @let shoulderHeight =
-            measurement(detailAnimal.heightMmMin, detailAnimal.heightMmMax, 'height');
+          @let height = measurement(detailAnimal.heightMmMin, detailAnimal.heightMmMax, 'height');
           @let weight =
             measurement(detailAnimal.weightGramsMin, detailAnimal.weightGramsMax, 'weight');
           @let lifespan =
@@ -267,7 +266,10 @@
                   </dd>
                 </div>
               }
-              @if (wingspan || isUnknownMeasurement(detailAnimal, 'wingspan')) {
+              @if (
+                measurementVisibleForAnimal(detailAnimal, 'wingspan') &&
+                (wingspan || isUnknownMeasurement(detailAnimal, 'wingspan'))
+              ) {
                 <div class="fact stat" [class.is-empty]="!wingspan">
                   <dt>Wingspan</dt>
                   <dd>
@@ -278,7 +280,10 @@
                   </dd>
                 </div>
               }
-              @if (legSpan || isUnknownMeasurement(detailAnimal, 'legSpan')) {
+              @if (
+                measurementVisibleForAnimal(detailAnimal, 'legSpan') &&
+                (legSpan || isUnknownMeasurement(detailAnimal, 'legSpan'))
+              ) {
                 <div class="fact stat" [class.is-empty]="!legSpan">
                   <dt>Leg span</dt>
                   <dd>
@@ -289,12 +294,12 @@
                   </dd>
                 </div>
               }
-              @if (shoulderHeight || isUnknownMeasurement(detailAnimal, 'height')) {
-                <div class="fact stat" [class.is-empty]="!shoulderHeight">
-                  <dt>Shoulder height</dt>
+              @if (height || isUnknownMeasurement(detailAnimal, 'height')) {
+                <div class="fact stat" [class.is-empty]="!height">
+                  <dt>{{ heightMeasurementLabel(detailAnimal.taxonomicClass) }}</dt>
                   <dd>
                     {{
-                      shoulderHeight ||
+                      height ||
                         (isUnknownMeasurement(detailAnimal, 'height') ? 'Unknown' : emptyStatText)
                     }}
                   </dd>

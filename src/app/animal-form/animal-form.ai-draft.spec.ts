@@ -7,6 +7,7 @@ import { AnimalService } from '../shared/animal.service';
 import type { NewAnimal } from '../animal-model/animal.model';
 import type { AiTextDraft } from '../animal-model/ai-text-draft.model';
 import type { WikipediaImport } from '../animal-model/wikipedia-import.model';
+import { FUN_FACT_MARKER } from '../shared/profile';
 import { provideAdminRole, provideFormOptions } from './animal-form-test-support';
 
 const testRoutes = [
@@ -32,8 +33,7 @@ function wikiResponse(overrides: Partial<WikipediaImport> = {}): WikipediaImport
     iucnTaxonId: null,
     habitat: null,
     suggestedHabitatTypes: [],
-    rangeRegion: null,
-    profile: 'Wikipedia profile text.',
+    profile: '\n\nFun fact: ',
     imageUrl: null,
     attribution: null,
     sourcePageUrl: null,
@@ -208,7 +208,7 @@ describe('AnimalForm AI text drafts', () => {
     const admin = setup('admin');
     admin.form.wikiUrl.set('Shoebill');
     admin.form.importFromWikipedia();
-    expect(admin.form.form.controls.profile.value).toBe('');
+    expect(admin.form.form.controls.profile.value).toBe('\n\nFun fact: ');
     expect(admin.form.importMessage()).toContain('Filled in 2 fields');
     expect(
       (admin.form as unknown as { importedValues: Map<string, unknown> }).importedValues.has(
@@ -221,7 +221,7 @@ describe('AnimalForm AI text drafts', () => {
     const tester = setup('tester');
     tester.form.wikiUrl.set('Shoebill');
     tester.form.importFromWikipedia();
-    expect(tester.form.form.controls.profile.value).toBe('Wikipedia profile text.');
+    expect(tester.form.form.controls.profile.value).toBe('\n\nFun fact: ');
     expect(tester.form.importMessage()).toContain('Filled in 3 fields');
   });
 
@@ -415,7 +415,7 @@ describe('AnimalForm AI text drafts', () => {
     form.fillIn();
     fixture.detectChanges();
     expect(form.importMessage()).toContain('Filled in 2 fields');
-    expect(form.form.controls.profile.value).toBe('');
+    expect(form.form.controls.profile.value).toBe(FUN_FACT_MARKER);
     expect(form.draftHint()).toContain("Couldn't find good scientific sources");
     expect(form.draftSources()).toEqual([]);
     expect(form.draftApplied()).toBe(false);
@@ -435,7 +435,7 @@ describe('AnimalForm AI text drafts', () => {
     form.wikiUrl.set('Shoebill');
     form.requestDraft('redraft');
     expect(form.draftError()).toBe(message);
-    expect(form.form.controls.profile.value).toBe('');
+    expect(form.form.controls.profile.value).toBe(FUN_FACT_MARKER);
     expect(form.drafting()).toBe(false);
   });
 
@@ -451,7 +451,7 @@ describe('AnimalForm AI text drafts', () => {
     form.wikiUrl.set('Shoebill');
     form.requestDraft('redraft');
     expect(form.draftError()).toBe(message);
-    expect(form.form.controls.profile.value).toBe('');
+    expect(form.form.controls.profile.value).toBe(FUN_FACT_MARKER);
   });
 
   it('clears prior sources on the next draft and on form reset', () => {
@@ -490,7 +490,7 @@ describe('AnimalForm AI text drafts', () => {
     form.requestDraft('redraft');
     form.addAnother();
     draftSubject.next(draftResponse());
-    expect(form.form.controls.profile.value).toBe('');
+    expect(form.form.controls.profile.value).toBe(FUN_FACT_MARKER);
     expect(form.draftApplied()).toBe(false);
 
     const saveSubject = new Subject<AiTextDraft>();
@@ -499,7 +499,7 @@ describe('AnimalForm AI text drafts', () => {
     form.requestDraft('redraft');
     form['save']();
     saveSubject.next(draftResponse());
-    expect(form.form.controls.profile.value).toBe('');
+    expect(form.form.controls.profile.value).toBe(FUN_FACT_MARKER);
     expect(form.draftApplied()).toBe(false);
     expect(service.create).toHaveBeenCalledOnce();
   });
@@ -529,7 +529,7 @@ describe('AnimalForm AI text drafts', () => {
     form.requestDraft('redraft');
     fixture.destroy();
     draftSubject.next(draftResponse());
-    expect(form.form.controls.profile.value).toBe('');
+    expect(form.form.controls.profile.value).toBe(FUN_FACT_MARKER);
     expect(form.draftApplied()).toBe(false);
   });
 });

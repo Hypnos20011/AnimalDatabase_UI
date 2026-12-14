@@ -34,7 +34,6 @@ const importResult = (iucnTaxonId: number | null): WikipediaImport => ({
   iucnTaxonId,
   habitat: null,
   suggestedHabitatTypes: [],
-  rangeRegion: null,
   profile: null,
   imageUrl: null,
   attribution: null,

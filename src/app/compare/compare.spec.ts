@@ -163,6 +163,7 @@ describe('Compare', () => {
     );
     expect(row('range')).toEqual(['DR Congo', 'Mexico']);
     expect(row('length')).toEqual(['1.9–2.5 m', '—']);
+    expect(element.querySelector('tr[data-row="height"] th')?.textContent?.trim()).toBe('Height');
     expect(row('weight')).toEqual(['200–350 kg', '—']);
     expect(row('lifespan')).toEqual(['20–30 years', 'up to 15 years']);
     expect(row('iucn')).toEqual(['Endangered', 'Critically endangered']);
@@ -208,7 +209,7 @@ describe('Compare', () => {
     expect(element.querySelector('tr[data-row="wingspan"] th')?.textContent?.trim()).toBe(
       'Wingspan',
     );
-    expect(row('wingspan')).toEqual(['2.25–2.87 m', '—']);
+    expect(row('wingspan')).toEqual(['2.25–2.87 m', 'Not applicable']);
   });
 
   it('shows Unknown only for measurements marked in unknownFacts', async () => {
@@ -223,8 +224,33 @@ describe('Compare', () => {
     const { row } = await setup('/compare', getById);
 
     expect(row('length')).toEqual(['1.9–2.5 m', 'Unknown']);
-    expect(row('wingspan')).toEqual(['—', 'Unknown']);
+    expect(row('wingspan')).toEqual([]);
     expect(row('iucn')).toEqual(['—', 'Critically endangered']);
+  });
+
+  it('marks class-hidden measurements as not applicable in compare', async () => {
+    seed({ id: 1, commonName: 'Shoebill' }, { id: 2, commonName: 'Plumed basilisk' });
+    const shoebill: Animal = {
+      ...okapi,
+      commonName: 'Shoebill',
+      taxonomicClass: 'bird',
+      heightMmMin: 700,
+      heightMmMax: 900,
+      unknownFacts: ['wingspan'],
+    };
+    const basilisk: Animal = {
+      ...axolotl,
+      commonName: 'Plumed basilisk',
+      taxonomicClass: 'reptile',
+      heightMmMin: 500,
+      heightMmMax: 700,
+      unknownFacts: ['wingspan'],
+    };
+    const getById = vi.fn((id: number) => of(id === 1 ? shoebill : basilisk));
+    const { element, row } = await setup('/compare', getById);
+
+    expect(row('wingspan')).toEqual(['Unknown', 'Not applicable']);
+    expect(element.querySelector('tr[data-row="height"] th')?.textContent?.trim()).toBe('Height');
   });
 
   it('shows the wingspan row when only the second animal has a maximum', async () => {
@@ -234,7 +260,7 @@ describe('Compare', () => {
     );
     const { row } = await setup('/compare', getById);
 
-    expect(row('wingspan')).toEqual(['—', 'up to 1.5 m']);
+    expect(row('wingspan')).toEqual(['Not applicable', 'up to 1.5 m']);
   });
 
   it('shows the wingspan row when a minimum is zero', async () => {
@@ -242,7 +268,7 @@ describe('Compare', () => {
     const getById = vi.fn((id: number) => of(id === 1 ? { ...okapi, wingspanMmMin: 0 } : axolotl));
     const { row } = await setup('/compare', getById);
 
-    expect(row('wingspan')).toEqual(['at least 0 mm', '—']);
+    expect(row('wingspan')).toEqual(['at least 0 mm', 'Not applicable']);
   });
 
   it('hides the wingspan row when both animals have null values', async () => {
@@ -276,7 +302,7 @@ describe('Compare', () => {
     expect(element.querySelector('tr[data-row="legSpan"] th')?.textContent?.trim()).toBe(
       'Leg span',
     );
-    expect(row('legSpan')).toEqual(['up to 30 cm', '—']);
+    expect(row('legSpan')).toEqual(['up to 30 cm', 'Not applicable']);
   });
 
   it('hides the leg span row when neither animal has a value', async () => {
