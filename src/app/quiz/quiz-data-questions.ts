@@ -72,20 +72,14 @@ export const HABITAT_PHRASES: Record<HabitatType, string> = {
   ocean: 'in the ocean',
   'deep sea': 'in the deep sea',
   underground: 'underground',
-};
-
-export const HABITAT_KEYWORDS: Record<HabitatType, readonly string[]> = {
-  forest: ['forest', 'woodland', 'jungle'],
-  'tropical rainforest': ['rainforest', 'jungle'],
-  grassland: ['grassland', 'prairie', 'steppe', 'pampas'],
-  savanna: ['savanna', 'savannah'],
-  desert: ['desert', 'arid'],
-  mountains: ['mountain', 'alpine', 'highland'],
-  wetland: ['wetland', 'swamp', 'marsh', 'bog', 'mangrove'],
-  freshwater: ['freshwater', 'river', 'lake', 'stream'],
-  ocean: ['ocean', 'sea', 'marine'],
-  'deep sea': ['deep sea', 'abyss'],
-  underground: ['underground', 'burrow', 'cave', 'subterranean'],
+  'coral reef': 'around coral reefs',
+  coast: 'along coasts',
+  mangroves: 'in mangroves',
+  caves: 'in caves',
+  islands: 'on islands',
+  scrubland: 'in scrublands',
+  tundra: 'in the tundra',
+  urban: 'in urban areas',
 };
 
 export const CLASS_ARTICLES: Record<AnimalClass, 'a' | 'an'> = {
@@ -102,15 +96,23 @@ const USABLE_IUCN_STATUSES = IUCN_STATUSES_ORDER.slice(0, 5) as IucnTarget[];
 const HABITAT_GROUPS: Record<HabitatType, readonly HabitatType[]> = {
   forest: ['forest', 'tropical rainforest'],
   'tropical rainforest': ['forest', 'tropical rainforest'],
-  grassland: ['grassland', 'savanna'],
-  savanna: ['grassland', 'savanna'],
+  grassland: ['grassland', 'savanna', 'scrubland'],
+  savanna: ['grassland', 'savanna', 'scrubland'],
+  scrubland: ['grassland', 'savanna', 'scrubland'],
   desert: ['desert'],
-  mountains: ['mountains'],
-  wetland: ['wetland', 'freshwater'],
-  freshwater: ['wetland', 'freshwater'],
-  ocean: ['ocean', 'deep sea'],
-  'deep sea': ['ocean', 'deep sea'],
-  underground: ['underground'],
+  mountains: ['mountains', 'tundra'],
+  tundra: ['mountains', 'tundra'],
+  wetland: ['wetland', 'freshwater', 'mangroves'],
+  freshwater: ['wetland', 'freshwater', 'mangroves'],
+  mangroves: ['wetland', 'freshwater', 'mangroves'],
+  ocean: ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+  'deep sea': ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+  'coral reef': ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+  coast: ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+  islands: ['ocean', 'deep sea', 'coral reef', 'coast', 'islands'],
+  underground: ['underground', 'caves'],
+  caves: ['underground', 'caves'],
+  urban: ['urban'],
 };
 
 const NUMERIC_QUESTION_SPECS: Record<NumericQuestionType, NumericQuestionSpec> = {
@@ -275,15 +277,6 @@ function relatedHabitats(target: HabitatType): readonly HabitatType[] {
   return HABITAT_GROUPS[target];
 }
 
-function matchesHabitatText(animal: Animal, target: HabitatType): boolean {
-  const text = animal.habitat ?? '';
-  const keywords = new Set(relatedHabitats(target).flatMap((habitat) => HABITAT_KEYWORDS[habitat]));
-  return [...keywords].some((keyword) => {
-    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`\\b${escaped}`, 'i').test(text);
-  });
-}
-
 function winnerMatches(animal: Animal, question: DataQuestion): boolean {
   const target = validQuestionTarget(question.type, question.target);
   if (target === null && !numericQuestionType(question.type)) return false;
@@ -304,11 +297,7 @@ function distractorMatches(answer: Animal, distractor: Animal, question: DataQue
   if (question.type === 'habitat') {
     const related = new Set(relatedHabitats(target as HabitatType));
     const tags = habitatTags(distractor);
-    return (
-      tags.length > 0 &&
-      !tags.some((tag) => related.has(tag as HabitatType)) &&
-      !matchesHabitatText(distractor, target as HabitatType)
-    );
+    return tags.length > 0 && !tags.some((tag) => related.has(tag as HabitatType));
   }
   const className = categoryKey(distractor.taxonomicClass);
   const name = nameKey(distractor);
@@ -518,8 +507,6 @@ export function dataReveal(round: QuizRound): DataReveal | null {
   });
   return {
     answer: revealValueFor(round.answer),
-    others: round.choices
-      .filter((animal) => animal.id !== round.answer.id)
-      .map(revealValueFor),
+    others: round.choices.filter((animal) => animal.id !== round.answer.id).map(revealValueFor),
   };
 }

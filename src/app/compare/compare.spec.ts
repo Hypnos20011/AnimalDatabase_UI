@@ -157,7 +157,10 @@ describe('Compare', () => {
     expect(row('scientificName')).toEqual(['Okapia johnstoni', 'Ambystoma mexicanum']);
     expect(row('class')).toEqual(['Mammal', 'Amphibian']);
     expect(row('habitatTypes')).toEqual(['Forest', 'Freshwater']);
-    expect(row('habitat')).toEqual(['Rainforest', 'Unknown']);
+    expect(element.querySelector('tr[data-row="habitat"]')).toBeNull();
+    expect(element.querySelector('tr[data-row="habitatTypes"] th')?.textContent?.trim()).toBe(
+      'Habitat',
+    );
     expect(row('range')).toEqual(['DR Congo', 'Mexico']);
     expect(row('length')).toEqual(['1.9–2.5 m', '—']);
     expect(row('weight')).toEqual(['200–350 kg', '—']);
@@ -187,7 +190,7 @@ describe('Compare', () => {
     const { element, row } = await setup('/compare', getById);
 
     expect(element.querySelector('tr[data-row="habitatTypes"] th')?.textContent?.trim()).toBe(
-      'Habitat types',
+      'Habitat',
     );
     expect(row('habitatTypes')).toEqual(['Ocean, Forest', 'Unknown']);
   });
@@ -326,7 +329,9 @@ describe('Compare', () => {
     const { element } = await setup();
 
     expect(element.querySelector('tr[data-row="class"]')!.classList).toContain('is-same');
-    expect(element.querySelector('tr[data-row="habitat"]')!.classList).not.toContain('is-same');
+    expect(element.querySelector('tr[data-row="habitatTypes"]')!.classList).not.toContain(
+      'is-same',
+    );
   });
 
   it('formats canonical measurements as English ranges', async () => {

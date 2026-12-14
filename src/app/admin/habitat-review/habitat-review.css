@@ -1,0 +1,124 @@
+:host {
+  display: block;
+}
+
+.habitat-review {
+  max-width: 48rem;
+}
+
+.remaining {
+  margin: 0 0 1rem;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.load-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.load-error p {
+  margin: 0;
+  color: var(--color-danger, #ff8b8b);
+}
+
+.review-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-card {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.review-card h3,
+.review-card h4,
+.review-card p {
+  margin: 0;
+}
+
+.review-card h3 {
+  font-size: 1.15rem;
+}
+
+.review-card h4,
+.suggested-types legend {
+  margin-bottom: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.scientific-name,
+.source-habitat p,
+.hint {
+  color: var(--color-muted);
+}
+
+.source-habitat p {
+  overflow-wrap: anywhere;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 0.5rem);
+  background: var(--color-surface-muted);
+}
+
+.suggested-types {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.suggested-types .hint {
+  margin-bottom: 0.65rem;
+  font-size: 0.9rem;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.suggestion-chip {
+  cursor: pointer;
+}
+
+.suggestion-chip.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent, #082523);
+}
+
+.suggestion-chip:disabled {
+  cursor: default;
+}
+
+.action-error {
+  color: var(--color-danger, #ff8b8b);
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+@media (max-width: 480px) {
+  .review-card {
+    padding: 0.85rem;
+  }
+
+  .review-actions > button {
+    flex: 1 1 8rem;
+  }
+}

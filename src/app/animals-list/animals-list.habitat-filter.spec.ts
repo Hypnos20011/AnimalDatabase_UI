@@ -40,6 +40,7 @@ const animals = [
   animal(4, 'Tapir', ['forest']),
   animal(5, 'Mystery', []),
   animal(6, 'Zebra', ['savanna']),
+  animal(7, 'City fox', ['urban', 'coral reef']),
 ];
 
 describe('AnimalsList habitat filter', () => {
@@ -82,11 +83,13 @@ describe('AnimalsList habitat filter', () => {
   it('lists each habitat type once, sorted, without nulls', async () => {
     const fixture = await setup();
     expect(fixture.componentInstance.availableHabitats()).toEqual([
+      'coral reef',
       'deep sea',
       'forest',
       'grassland',
       'ocean',
       'savanna',
+      'urban',
     ]);
   });
 
@@ -94,11 +97,13 @@ describe('AnimalsList habitat filter', () => {
     const fixture = await setup();
     const chips = habitatChips(fixture.nativeElement as HTMLElement).map(chipText);
     expect(chips).toEqual([
+      'Coral reef · 1',
       'Deep sea · 1',
       'Forest · 2',
       'Grassland · 1',
       'Ocean · 1',
       'Savanna · 1',
+      'Urban · 1',
     ]);
   });
 
@@ -171,7 +176,9 @@ describe('AnimalsList habitat filter', () => {
 
   it('filters the list to the selected habitat', async () => {
     const fixture = await setup();
-    const forest = habitatChips(fixture.nativeElement as HTMLElement)[1];
+    const forest = habitatChips(fixture.nativeElement as HTMLElement).find((chip) =>
+      chipText(chip).startsWith('Forest'),
+    )!;
     forest.click();
     fixture.detectChanges();
     const names = fixture.componentInstance.filteredAnimals().map((a) => a.commonName);
@@ -198,7 +205,7 @@ describe('AnimalsList habitat filter', () => {
     const filter = component.activeFilters().find((item) => item.type === 'habitat')!;
     component.removeFilter(filter);
     expect(component.selectedHabitats().has('forest')).toBe(false);
-    expect(component.filteredAnimals().length).toBe(6);
+    expect(component.filteredAnimals().length).toBe(7);
   });
 
   it('counts selected habitats in the active filter count', async () => {
@@ -214,6 +221,6 @@ describe('AnimalsList habitat filter', () => {
     component.selectedHabitats.set(new Set(['forest']));
     component.clearAll();
     expect(component.selectedHabitats().size).toBe(0);
-    expect(component.filteredAnimals().length).toBe(6);
+    expect(component.filteredAnimals().length).toBe(7);
   });
 });

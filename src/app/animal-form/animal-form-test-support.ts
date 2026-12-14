@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { FormOptionsService, type FormOptions } from '../shared/form-options.service';
+import { HABITAT_TYPES } from '../shared/habitat-types';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { of } from 'rxjs';
 
@@ -47,19 +48,7 @@ export const FORM_OPTIONS_FIXTURE: FormOptions = {
     { id: 'arctic ocean', name: 'Arctic Ocean', kind: 'ocean' },
     { id: 'southern ocean', name: 'Southern Ocean', kind: 'ocean' },
   ],
-  habitatTypes: [
-    'forest',
-    'tropical rainforest',
-    'grassland',
-    'savanna',
-    'desert',
-    'mountains',
-    'wetland',
-    'freshwater',
-    'ocean',
-    'deep sea',
-    'underground',
-  ],
+  habitatTypes: [...HABITAT_TYPES],
   maxImages: 10,
   maxHabitatTypes: 5,
   maxRangeAreas: 12,

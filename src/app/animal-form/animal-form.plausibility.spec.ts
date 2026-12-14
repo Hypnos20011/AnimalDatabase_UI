@@ -44,7 +44,6 @@ function setup(options: SetupOptions = {}) {
   form.form.patchValue({
     commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
     iucnStatus: value.iucnStatus?.trim() ? value.iucnStatus : 'least concern',
-    habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
     habitatTypes: value.habitatTypes?.length ? value.habitatTypes : ['forest'],
     rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
   });
@@ -285,8 +284,9 @@ describe('AnimalForm plausibility confirmation', () => {
         commonName: 'Imported animal',
         taxonomicClass: 'mammal',
         habitat: 'forest',
+        suggestedHabitatTypes: [],
         rangeRegion: 'Central America',
-      } as WikipediaImport,
+      } as unknown as WikipediaImport,
     });
     imported.form.wikiUrl.set('Imported animal');
     imported.form.importFromWikipedia();
@@ -320,8 +320,9 @@ describe('AnimalForm plausibility confirmation', () => {
         commonName: 'Imported animal',
         taxonomicClass: 'mammal',
         habitat: 'forest',
+        suggestedHabitatTypes: [],
         rangeRegion: 'Central America',
-      } as WikipediaImport,
+      } as unknown as WikipediaImport,
     });
     form.wikiUrl.set('Imported animal');
     form.importFromWikipedia();
@@ -340,7 +341,6 @@ describe('AnimalForm plausibility confirmation', () => {
       commonName: 'Test animal',
       iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
-      habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
       lifespanMax: 250,

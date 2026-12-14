@@ -20,6 +20,14 @@ export const routes: Routes = [
     data: { keyHolderOnly: true },
   },
   {
+    path: 'admin/habitat-review',
+    loadComponent: () =>
+      import('./admin/habitat-review/habitat-review').then((m) => m.HabitatReview),
+    canActivate: [adminOnlyGuard],
+    title: 'Habitat review · Unusual Animals',
+    data: { keyHolderOnly: true },
+  },
+  {
     path: 'collections/:theme',
     loadComponent: () => import('./collections/collection-page').then((m) => m.CollectionPage),
     canActivate: [collectionThemeGuard],

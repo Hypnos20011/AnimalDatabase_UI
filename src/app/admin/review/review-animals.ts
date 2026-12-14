@@ -8,6 +8,7 @@ import { Animal } from '../../animal-model/animal.model';
 import { apiErrorMessage } from '../../shared/api-error';
 import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { AnimalService } from '../../shared/animal.service';
+import { displayLabel } from '../../shared/display-labels';
 import { PhotoSource, photoSource } from '../../shared/photo-source';
 import { photoObjectPosition } from '../../shared/photo-focus';
 
@@ -49,7 +50,7 @@ export class ReviewAnimals {
         animal.scientificName,
         animal.family,
         animal.taxonomicClass,
-        (animal.habitatTypes ?? []).join(', '),
+        (animal.habitatTypes ?? []).map((type) => displayLabel('habitat', type)).join(', '),
       ]
         .map((value) => value?.trim())
         .filter(Boolean)

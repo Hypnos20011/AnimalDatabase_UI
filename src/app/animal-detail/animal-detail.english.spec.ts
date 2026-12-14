@@ -136,7 +136,7 @@ describe('AnimalDetail English UI', () => {
       'Shoulder height',
       'Weight',
       'Lifespan',
-      'Habitat types',
+      'Habitat',
     ]);
     expect(text('.more')).toBe('More details');
     expect(text('.back')).toBe('Back to home');
@@ -343,7 +343,7 @@ describe('AnimalDetail English UI', () => {
       animal: { ...okapi, habitatTypes: ['ocean', 'freshwater'] },
     });
     const habitatFact = Array.from(element.querySelectorAll('.facts .fact')).find(
-      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Habitat types',
+      (fact) => fact.querySelector('dt')?.textContent?.trim() === 'Habitat',
     );
     const habitatList = habitatFact!.querySelector('ul.habitat-chips');
     expect(habitatList).not.toBeNull();
@@ -365,7 +365,6 @@ describe('AnimalDetail English UI', () => {
       'Family',
       'Class',
       'Last updated',
-      'Habitat',
       'Range',
     ]);
     expect(

@@ -23,6 +23,7 @@ function okapi(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
     lifespanMonthsMax: null,
     iucnStatus: null,
     habitat: null,
+    suggestedHabitatTypes: [],
     rangeRegion: null,
     profile: null,
     imageUrl: null,
@@ -60,7 +61,6 @@ describe('AnimalForm English UI', () => {
     form.form.patchValue({
       commonName: 'Okapi',
       iucnStatus: 'least concern',
-      habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -111,7 +111,7 @@ describe('AnimalForm English UI', () => {
     );
   });
 
-  it('shows English class, IUCN and habitat labels without changing stored values', () => {
+  it('shows English class, IUCN and habitat chip labels without changing stored values', () => {
     const { element } = setup();
     const option = (control: string, value: string) =>
       element.querySelector(
@@ -120,16 +120,45 @@ describe('AnimalForm English UI', () => {
     expect(option('taxonomicClass', 'mammal').textContent).toBe('Mammal');
     expect(option('iucnStatus', 'least concern').textContent).toBe('Least concern');
     expect(option('iucnStatus', '').textContent).toBe('Choose a status');
-    expect(element.querySelector('.habitat-types legend')?.textContent?.trim()).toBe(
-      'Habitat types',
-    );
+    expect(element.querySelector('.habitat-types legend')?.textContent?.trim()).toBe('Habitat *');
     const habitatLabel = (value: string) =>
       Array.from(element.querySelectorAll<HTMLLabelElement>('.habitat-type-option'))
         .find((label) => label.querySelector('input')?.value === value)
         ?.textContent?.trim();
     expect(habitatLabel('deep sea')).toBe('Deep sea');
     expect(habitatLabel('savanna')).toBe('Savanna');
+    expect(habitatLabel('coral reef')).toBe('Coral reef');
+    expect(habitatLabel('urban')).toBe('Urban');
     expect(element.querySelector('.habitat-types input[value=""]')).toBeNull();
+  });
+
+  it('preselects Wikipedia habitat suggestions without removing existing chips or exceeding five', () => {
+    const { fixture, form, element } = setup({
+      importFromWikipedia: vi.fn(() =>
+        of(
+          okapi({
+            habitat: 'Tide pools and coral reefs',
+            suggestedHabitatTypes: ['coral reef', 'coast'],
+          }),
+        ),
+      ),
+    });
+    form.form.controls.habitatTypes.setValue(['forest', 'wetland', 'ocean', 'caves']);
+    form.wikiUrl.set('Blue-ringed octopus');
+
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect(form.form.controls.habitatTypes.value).toEqual([
+      'forest',
+      'wetland',
+      'ocean',
+      'caves',
+      'coral reef',
+    ]);
+    expect(form.wikiHabitatSuggested()).toBe(true);
+    expect(element.textContent).toContain('These habitat types were suggested from Wikipedia.');
+    expect(Object.keys(form.form.controls)).not.toContain('habitat');
   });
 
   it('shows English validation messages and rejects a reversed measurement range', () => {
@@ -182,7 +211,7 @@ describe('AnimalForm English UI', () => {
 
   it('saves an unspecified image without a generated caption', () => {
     const { form, service } = setup();
-    form.form.patchValue({ commonName: 'Okapi', habitat: 'Forest', rangeRegion: 'Worldwide' });
+    form.form.patchValue({ commonName: 'Okapi', rangeRegion: 'Worldwide' });
     form.form.controls.habitatTypes.setValue(['forest']);
     form.imageRows.at(0).get('url')?.setValue('https://upload.wikimedia.org/okapi.jpg');
     form.imageRows.at(0).patchValue({ focusX: 50, focusY: 50 });

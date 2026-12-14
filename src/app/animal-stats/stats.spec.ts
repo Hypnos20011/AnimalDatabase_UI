@@ -10,7 +10,7 @@ const sampleStats: AnimalStats = {
   animalsMissingRangeAreas: 2,
   byClass: { mammal: 9, fish: 2 },
   byIucnStatus: { 'least concern': 4, unknown: 5 },
-  byHabitatType: { 'deep sea': 1, forest: 10, unknown: 7 },
+  byHabitatType: { 'coral reef': 2, 'deep sea': 1, forest: 10, unknown: 7, urban: 4 },
 };
 
 describe('Stats', () => {
@@ -124,7 +124,13 @@ describe('Stats page', () => {
     const page = render(sampleStats);
     const headings = Array.from(page.querySelectorAll('h3')).map((h) => h.textContent?.trim());
     expect(headings[2]).toBe('By habitat type');
-    expect(lists(page)[2]).toEqual(['Deep sea: 1', 'Forest: 10', 'Unknown: 7']);
+    expect(lists(page)[2]).toEqual([
+      'Coral reef: 2',
+      'Deep sea: 1',
+      'Forest: 10',
+      'Unknown: 7',
+      'Urban: 4',
+    ]);
   });
 });
 

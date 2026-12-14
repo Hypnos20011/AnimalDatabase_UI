@@ -1409,13 +1409,13 @@ describe('AnimalDetail facts', () => {
 
     unlocked.set(false);
     await settle();
-    expect(labels()).toEqual(['IUCN status', 'Wingspan', 'Lifespan', 'Habitat types']);
+    expect(labels()).toEqual(['IUCN status', 'Wingspan', 'Lifespan', 'Habitat']);
     expect(facts()?.textContent).toContain('Not evaluated');
     expect(facts()?.textContent).not.toContain('Unknown');
 
     unlocked.set(true);
     await settle();
-    expect(labels()).toEqual(['IUCN status', 'Wingspan', 'Lifespan', 'Habitat types']);
+    expect(labels()).toEqual(['IUCN status', 'Wingspan', 'Lifespan', 'Habitat']);
     expect(fact('IUCN status')?.classList.contains('is-empty')).toBe(false);
     expect(fact('IUCN status')?.textContent).toContain('Not evaluated');
   });
@@ -1476,11 +1476,10 @@ describe('AnimalDetail facts', () => {
 
     expect(
       Array.from(element.querySelectorAll('.stats-grid dt')).map((dt) => dt.textContent?.trim()),
-    ).toEqual(['IUCN status', 'Habitat types']);
-    expect(facts).toHaveLength(2);
-    expect(facts.filter((fact) => fact.classList.contains('is-empty'))).toHaveLength(2);
+    ).toEqual(['IUCN status']);
+    expect(facts).toHaveLength(1);
+    expect(facts.filter((fact) => fact.classList.contains('is-empty'))).toHaveLength(1);
     expect(facts.map((fact) => fact.querySelector('dd')?.textContent?.trim())).toEqual([
-      'Not filled in',
       'Not filled in',
     ]);
   });
@@ -1574,7 +1573,7 @@ describe('AnimalDetail facts', () => {
       'Shoulder height',
       'Weight',
       'Lifespan',
-      'Habitat types',
+      'Habitat',
     ]);
     expect(
       Array.from(element.querySelectorAll('.habitat-chip')).map((chip) => chip.textContent?.trim()),
@@ -1624,31 +1623,30 @@ describe('AnimalDetail habitat', () => {
       (element.querySelector('.more') as HTMLButtonElement).click();
       fixture.detectChanges();
     };
-    return { fact, openDetails };
+    return { element, fact, openDetails };
   }
 
-  it('shows the habitat type and the full habitat text', async () => {
-    const { fact, openDetails } = await setup({
+  it('shows only habitat chips, not the free-text habitat', async () => {
+    const { fact, openDetails, element } = await setup({
       ...okapi,
       habitatTypes: ['forest'],
       habitat: 'Dense tropical rainforest',
     });
     openDetails();
-    expect(fact('Habitat types')).toBe('Forest');
-    expect(fact('Habitat')).toBe('Dense tropical rainforest');
+    expect(fact('Habitat')).toBe('Forest');
+    expect(element.textContent).not.toContain('Dense tropical rainforest');
   });
 
-  it('keeps the habitat text when there is no habitat type', async () => {
+  it('hides the Habitat block when no habitat chips are selected', async () => {
     const { fact, openDetails } = await setup({ ...okapi, habitat: 'Dense tropical rainforest' });
     openDetails();
-    expect(fact('Habitat types')).toBe('Not filled in');
-    expect(fact('Habitat')).toBe('Dense tropical rainforest');
+    expect(fact('Habitat')).toBeUndefined();
   });
 
   it('shows the habitat type when there is no habitat text', async () => {
     const { fact, openDetails } = await setup({ ...okapi, habitatTypes: ['deep sea'] });
     openDetails();
-    expect(fact('Habitat types')).toBe('Deep sea');
+    expect(fact('Habitat')).toBe('Deep sea');
   });
 });
 

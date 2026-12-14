@@ -57,11 +57,11 @@ describe('ReviewAnimals', () => {
     expect(element.textContent).toContain('Okapia johnstoni');
     expect(element.textContent).toContain('Giraffidae');
     expect(element.textContent).toContain('mammal');
-    expect(element.textContent).toContain('forest');
+    expect(element.textContent).toContain('Forest');
     expect(element.textContent).toContain('Submitted by tester');
     expect(element.textContent).toContain('No game range yet.');
     expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe(
-      'Okapia johnstoni · Giraffidae · mammal · forest',
+      'Okapia johnstoni · Giraffidae · mammal · Forest',
     );
     expect(element.querySelector('img')?.getAttribute('alt')).toBe('');
     expect(element.querySelector('a[href="/animals/1"]')).not.toBeNull();
@@ -80,7 +80,7 @@ describe('ReviewAnimals', () => {
     const { element } = setup(() => of([submittedByAdmin]));
 
     expect(element.querySelector('.animal-header p')?.textContent?.trim()).toBe(
-      'Giraffidae · ocean, forest',
+      'Giraffidae · Ocean, Forest',
     );
     expect(element.textContent).toContain('Submitted by admin');
   });

@@ -1,8 +1,9 @@
 import { Animal } from '../animal-model/animal.model';
+import { displayLabel } from '../shared/display-labels';
 
 export type SearchableAnimal = Pick<
   Animal,
-  'commonName' | 'scientificName' | 'habitat' | 'rangeRegion' | 'profile'
+  'commonName' | 'scientificName' | 'habitatTypes' | 'rangeRegion' | 'profile'
 >;
 
 export interface SearchMatch {
@@ -20,9 +21,12 @@ export function matchAnimal(animal: SearchableAnimal, query: string): SearchMatc
   const needle = normalizeText(query);
   if (!needle) return null;
   const contains = (value: string | null | undefined) => normalizeText(value).includes(needle);
+  const habitatMatch = (animal.habitatTypes ?? []).some((habitat) =>
+    contains(displayLabel('habitat', habitat)),
+  );
   const match: SearchMatch = {
     name: contains(animal.commonName) || contains(animal.scientificName),
-    habitat: contains(animal.habitat),
+    habitat: habitatMatch,
     range: contains(animal.rangeRegion),
     description: contains(animal.profile),
   };

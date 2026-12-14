@@ -322,26 +322,22 @@
                   </dd>
                 </div>
               }
-              @if (admin.unlocked() || habitatTypes.length) {
-                <div class="fact stat stat-habitats" [class.is-empty]="!habitatTypes.length">
-                  <dt>Habitat types</dt>
+              @if (habitatTypes.length) {
+                <div class="fact stat stat-habitats">
+                  <dt>Habitat</dt>
                   <dd>
-                    @if (habitatTypes.length) {
-                      <ul class="habitat-chips">
-                        @for (type of habitatTypes; track type) {
-                          <li>
-                            <a
-                              class="habitat-chip pill pill-sm"
-                              [routerLink]="['/animals']"
-                              [queryParams]="{ habitat: type }"
-                              >{{ displayLabel('habitat', type) }}</a
-                            >
-                          </li>
-                        }
-                      </ul>
-                    } @else {
-                      {{ emptyStatText }}
-                    }
+                    <ul class="habitat-chips">
+                      @for (type of habitatTypes; track type) {
+                        <li>
+                          <a
+                            class="habitat-chip pill pill-sm"
+                            [routerLink]="['/animals']"
+                            [queryParams]="{ habitat: type }"
+                            >{{ displayLabel('habitat', type) }}</a
+                          >
+                        </li>
+                      }
+                    </ul>
                   </dd>
                 </div>
               }
@@ -495,12 +491,6 @@
             <div class="fact extra-detail">
               <dt>Last updated</dt>
               <dd>{{ animal()!.updatedAt | date: 'longDate' : undefined : 'en' }}</dd>
-            </div>
-          }
-          @if (animal()!.habitat) {
-            <div class="fact extra-detail extra-wide">
-              <dt>Habitat</dt>
-              <dd>{{ animal()!.habitat }}</dd>
             </div>
           }
           @if (animal()!.rangeRegion) {

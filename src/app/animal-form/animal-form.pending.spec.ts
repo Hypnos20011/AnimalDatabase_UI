@@ -40,7 +40,8 @@ describe('AnimalForm pending submission', () => {
     weightGramsMax: null,
     lifespanMonthsMin: null,
     lifespanMonthsMax: null,
-  } as WikipediaImport;
+    suggestedHabitatTypes: [],
+  } as unknown as WikipediaImport;
 
   beforeEach(() => {
     localStorage.clear();
@@ -73,7 +74,6 @@ describe('AnimalForm pending submission', () => {
     fixture.componentInstance.form.patchValue({
       commonName: 'Okapi',
       iucnStatus: 'least concern',
-      habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -174,7 +174,6 @@ describe('AnimalForm pending submission', () => {
     form.form.patchValue({
       commonName: 'Second',
       iucnStatus: 'least concern',
-      habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });

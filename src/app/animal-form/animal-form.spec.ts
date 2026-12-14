@@ -36,6 +36,7 @@ function shoebill(overrides: Partial<WikipediaImport> = {}): WikipediaImport {
     iucnStatus: 'vulnerable',
     iucnTaxonId: null,
     habitat: 'Freshwater swamps',
+    suggestedHabitatTypes: ['freshwater', 'wetland'],
     rangeRegion: 'Central tropical Africa',
     profile: 'The shoebill is a large long-legged wading bird.',
     imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Shoebill.jpg',
@@ -65,7 +66,6 @@ function makeFormValid(form: AnimalForm): void {
   form.form.patchValue({
     commonName: value.commonName?.trim() ? value.commonName : 'Test animal',
     iucnStatus: value.iucnStatus?.trim() ? value.iucnStatus : 'least concern',
-    habitat: value.habitat?.trim() ? value.habitat : 'Forest canopy',
     habitatTypes: value.habitatTypes.length > 0 ? value.habitatTypes : ['forest'],
     rangeRegion: value.rangeRegion?.trim() ? value.rangeRegion : 'Worldwide',
   });
@@ -101,11 +101,12 @@ describe('AnimalForm Wikipedia lookup', () => {
     return fixture.componentInstance;
   }
 
-  it('fills habitat and range from the lookup', () => {
+  it('preselects suggested habitat types and fills range from the lookup', () => {
     const form = setup(shoebill());
     form.wikiUrl.set('Shoebill');
     form.importFromWikipedia();
-    expect(form.form.controls.habitat.value).toBe('Freshwater swamps');
+    expect(form.form.controls.habitatTypes.value).toEqual(['freshwater', 'wetland']);
+    expect(Object.keys(form.form.controls)).not.toContain('habitat');
     expect(form.form.controls.rangeRegion.value).toBe('Central tropical Africa');
     expect(form.importMessage()).toContain('Filled in 17 fields');
   });
@@ -213,13 +214,13 @@ describe('AnimalForm Wikipedia lookup', () => {
     expect(image.get('licenseUrl')?.value).toBe('https://example.com/my-licence');
   });
 
-  it('keeps typed habitat and range when the lookup has none', () => {
-    const form = setup(shoebill({ habitat: null, rangeRegion: '' }));
-    form.form.controls.habitat.setValue('Papyrus marshes');
+  it('keeps selected habitat types and range when the lookup has none', () => {
+    const form = setup(shoebill({ habitat: null, suggestedHabitatTypes: [], rangeRegion: '' }));
+    form.form.controls.habitatTypes.setValue(['wetland']);
     form.form.controls.rangeRegion.setValue('South Sudan');
     form.wikiUrl.set('Shoebill');
     form.importFromWikipedia();
-    expect(form.form.controls.habitat.value).toBe('Papyrus marshes');
+    expect(form.form.controls.habitatTypes.value).toEqual(['wetland']);
     expect(form.form.controls.rangeRegion.value).toBe('South Sudan');
     expect(form.importMessage()).toContain('Filled in 15 fields');
   });
@@ -801,7 +802,6 @@ describe('AnimalForm status fields', () => {
       commonName: 'Dog',
       iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
-      habitat: 'Forest',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -842,7 +842,6 @@ describe('AnimalForm status fields', () => {
     form.form.patchValue({
       commonName: 'Dog',
       iucnStatus: 'least concern',
-      habitat: 'Forest',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -861,7 +860,6 @@ describe('AnimalForm status fields', () => {
     form.form.patchValue({
       commonName: 'Dog',
       iucnStatus: 'least concern',
-      habitat: 'Forest',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -1123,7 +1121,6 @@ describe('AnimalForm status fields', () => {
       commonName: 'Dog',
       iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
-      habitat: 'Forest',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -1182,7 +1179,6 @@ describe('AnimalForm status fields', () => {
       commonName: 'Dog',
       iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
-      habitat: 'Forest',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -1262,6 +1258,14 @@ describe('AnimalForm habitat types', () => {
       'ocean',
       'deep sea',
       'underground',
+      'coral reef',
+      'coast',
+      'mangroves',
+      'caves',
+      'islands',
+      'scrubland',
+      'tundra',
+      'urban',
     ]);
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('.habitat-types option[value=""]'),
@@ -1271,7 +1275,7 @@ describe('AnimalForm habitat types', () => {
   it('requires at least one habitat type on a new animal', () => {
     const { form, create } = setup();
     expect(form.form.controls.habitatTypes.value).toEqual([]);
-    form.form.patchValue({ commonName: 'Okapi', habitat: 'Forest', rangeRegion: 'Worldwide' });
+    form.form.patchValue({ commonName: 'Okapi', rangeRegion: 'Worldwide' });
     form.submit();
     expect(create).not.toHaveBeenCalled();
     expect(form.form.controls.habitatTypes.invalid).toBe(true);
@@ -1316,7 +1320,7 @@ describe('AnimalForm habitat types', () => {
     }
     fixture.detectChanges();
     expect(form.habitatTypesFull()).toBe(true);
-    expect(habitatCheckboxes().filter((checkbox) => checkbox.disabled)).toHaveLength(6);
+    expect(habitatCheckboxes().filter((checkbox) => checkbox.disabled)).toHaveLength(14);
     form.toggleHabitatType('ocean');
     fixture.detectChanges();
     expect(form.habitatTypesFull()).toBe(false);
@@ -1552,7 +1556,6 @@ describe('AnimalForm image previews', () => {
       commonName: 'Okapi',
       iucnStatus: 'least concern',
       taxonomicClass: 'mammal',
-      habitat: 'Forest canopy',
       habitatTypes: ['forest'],
       rangeRegion: 'Worldwide',
     });
@@ -2223,7 +2226,6 @@ describe('AnimalForm IUCN Red List source', () => {
         'lifespanMonthsMax',
         'iucnStatus',
         'iucnTaxonId',
-        'habitat',
         'habitatTypes',
         'unknownFacts',
         'rangeRegion',
@@ -2260,7 +2262,6 @@ describe('AnimalForm IUCN Red List source', () => {
         'lifespanMonthsMax',
         'iucnStatus',
         'iucnTaxonId',
-        'habitat',
         'habitatTypes',
         'unknownFacts',
         'rangeRegion',

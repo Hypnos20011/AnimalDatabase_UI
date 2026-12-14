@@ -78,6 +78,7 @@ export type NewAnimal = Omit<
   | 'iucnAssessmentYear'
   | 'iucnRedListVersion'
   | 'iucnAssessmentUrl'
+  | 'habitat'
 > & {
   images: NewAnimalImage[];
 };
