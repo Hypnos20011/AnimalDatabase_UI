@@ -34,7 +34,19 @@ import {
   type FormOptions,
   type FormRangeArea,
 } from '../shared/form-options.service';
-import { Animal, NewAnimal, NewAnimalImage } from '../animal-model/animal.model';
+import {
+  ACTIVITY_PATTERN_OPTIONS,
+  DANGER_LEVEL_OPTIONS,
+  RANGE_KIND_OPTIONS,
+  SKITTISHNESS_OPTIONS,
+  type ActivityPattern,
+  type Animal,
+  type DangerLevel,
+  type NewAnimal,
+  type NewAnimalImage,
+  type RangeKind,
+  type Skittishness,
+} from '../animal-model/animal.model';
 import type { AnimalImage } from '../animal-model/animal-image.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import type { AiTextDraft, AiTextDraftSource } from '../animal-model/ai-text-draft.model';
@@ -53,6 +65,7 @@ import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import { buildAiTextDraftRequest, normalizeDraftName } from './ai-draft';
 import { composeProfile, FUN_FACT_MARKER, splitProfile } from '../shared/profile';
 import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
+import { normalizeEndemicRange } from '../shared/endemic-range';
 import { CommonsPhotoPicker } from './commons-photo-picker/commons-photo-picker';
 import {
   checkAnimalPlausibility,
@@ -187,7 +200,7 @@ function apiValidationMessage(error: unknown, field: string): string | null {
   selector: 'app-animal-form',
   imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker, ImageLightbox],
   templateUrl: './animal-form.html',
-  styleUrls: ['./animal-form.css', './animal-form-controls.css'],
+  styleUrls: ['./animal-form.css', './animal-form-controls.css', './animal-form-range.css'],
 })
 export class AnimalForm {
   protected readonly displayLabel = displayLabel;
@@ -250,6 +263,19 @@ export class AnimalForm {
   readonly formOptions = signal<FormOptions | null>(null);
   readonly formOptionsLoading = signal(true);
   readonly formOptionsError = signal(false);
+  readonly endemicPlaces = signal<string[]>([]);
+  private readonly endemicPlacesLoaded = signal(false);
+  readonly activeEndemicSuggestion = signal(0);
+  private readonly endemicSuggestionsDismissed = signal(false);
+  readonly dangerLevelOptions = DANGER_LEVEL_OPTIONS;
+  readonly activityPatternOptions = ACTIVITY_PATTERN_OPTIONS;
+  readonly skittishnessOptions = SKITTISHNESS_OPTIONS;
+  readonly rangeKindOptions = RANGE_KIND_OPTIONS;
+  readonly handlingOptions = [
+    { value: '', label: 'Unknown' },
+    { value: 'true', label: 'Yes' },
+    { value: 'false', label: 'No' },
+  ] as const;
   readonly habitatTypes = computed(() => this.formOptions()?.habitatTypes ?? []);
   readonly maxHabitatTypes = computed(() => this.formOptions()?.maxHabitatTypes ?? 0);
   readonly maxImages = computed(() => this.formOptions()?.maxImages ?? 10);
@@ -365,7 +391,12 @@ export class AnimalForm {
       iucnStatus: ['', Validators.required],
       iucnTaxonId: [null as number | null, positiveInteger],
       habitatTypes: this.fb.nonNullable.control<string[]>([], [Validators.required]),
+      rangeKind: ['foundIn' as RangeKind],
       rangeRegion: ['', [Validators.required, Validators.maxLength(255)]],
+      dangerLevel: [''],
+      activityPattern: [''],
+      skittishness: [''],
+      handlingOk: [''],
       profile: [FUN_FACT_MARKER, Validators.maxLength(20000)],
       sourceUrl: ['', [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
       images: this.fb.array([this.createImageRow()]),
@@ -418,6 +449,15 @@ export class AnimalForm {
   private formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
+  readonly endemicPlaceSuggestions = computed(() => {
+    this.formValue();
+    if (!this.isEndemicAutocomplete() || this.endemicSuggestionsDismissed()) return [];
+    const query = this.foldSearch(this.form.controls.rangeRegion.value ?? '');
+    if (!query) return [];
+    const matches = this.endemicPlaces().filter((place) => this.foldSearch(place).includes(query));
+    if (matches.some((place) => this.foldSearch(place) === query)) return [];
+    return matches.slice(0, 8);
+  });
   habitatTypesFull = computed(() => {
     this.formValue();
     return this.form.controls.habitatTypes.value.length >= this.maxHabitatTypes();
@@ -462,7 +502,12 @@ export class AnimalForm {
   }
 
   plausibilityHint(
-    code: 'lifespanInMonthsHint' | 'classMissing' | 'missingAfterImport',
+    code:
+      | 'lifespanInMonthsHint'
+      | 'classMissing'
+      | 'missingAfterImport'
+      | 'rangeHasPrefix'
+      | 'endemicRangeTooDetailed',
   ): PlausibilityWarning | undefined {
     return this.plausibility().find((warning) => warning.code === code);
   }
@@ -470,6 +515,103 @@ export class AnimalForm {
   blockNewline(event: Event): void {
     const keyboardEvent = event as KeyboardEvent;
     if (keyboardEvent.key === 'Enter' && !keyboardEvent.isComposing) keyboardEvent.preventDefault();
+  }
+
+  rangeKind(): RangeKind {
+    return this.form.controls.rangeKind.value === 'endemicTo' ? 'endemicTo' : 'foundIn';
+  }
+
+  selectRangeKind(kind: RangeKind): void {
+    this.form.controls.rangeKind.setValue(kind);
+    this.form.controls.rangeKind.markAsDirty();
+    this.endemicSuggestionsDismissed.set(false);
+    this.activeEndemicSuggestion.set(0);
+    this.refreshInvalidFieldCount();
+  }
+
+  onRangeKindKeydown(event: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const kind = this.rangeKind() === 'foundIn' ? 'endemicTo' : 'foundIn';
+    this.selectRangeKind(kind);
+    (event.currentTarget as HTMLElement)
+      .querySelector<HTMLButtonElement>(`[data-range-kind="${kind}"]`)
+      ?.focus();
+  }
+
+  isEndemicAutocomplete(): boolean {
+    return this.isAdmin() && this.rangeKind() === 'endemicTo' && this.endemicPlacesLoaded();
+  }
+
+  rangeRegionMaxLength(): number {
+    return this.rangeKind() === 'endemicTo' ? 120 : 255;
+  }
+
+  rangeRegionDescribedBy(): string | null {
+    const descriptions: string[] = [];
+    if (this.rangeKind() === 'endemicTo') descriptions.push('range-region-hint');
+    if (this.isFieldInvalid('rangeRegion')) descriptions.push('range-region-error');
+    return descriptions.length > 0 ? descriptions.join(' ') : null;
+  }
+
+  rangeRegionErrorMessage(): string {
+    const control = this.form.controls.rangeRegion;
+    const serverError = control.getError('server');
+    if (typeof serverError === 'string') return serverError;
+    if (control.hasError('required') && this.rangeKind() === 'endemicTo') {
+      return 'Range / region is required when the range kind is endemic to.';
+    }
+    if (control.hasError('required')) return 'Range / region is required.';
+    if (control.hasError('maxlength') && this.rangeKind() === 'endemicTo') {
+      return 'An endemic range must be 120 characters or fewer; write just the place.';
+    }
+    return 'Range / region must be 255 characters or fewer.';
+  }
+
+  onRangeRegionInput(): void {
+    this.endemicSuggestionsDismissed.set(false);
+    this.activeEndemicSuggestion.set(0);
+  }
+
+  onRangeRegionBlur(): void {
+    if (this.rangeKind() === 'endemicTo') {
+      const normalized = normalizeEndemicRange(this.form.controls.rangeRegion.value);
+      this.form.controls.rangeRegion.setValue(normalized ?? '');
+    }
+    this.endemicSuggestionsDismissed.set(true);
+  }
+
+  onRangeRegionKeydown(event: KeyboardEvent): void {
+    const suggestions = this.endemicPlaceSuggestions();
+    if (suggestions.length > 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const current = Math.min(this.activeEndemicSuggestion(), suggestions.length - 1);
+      this.activeEndemicSuggestion.set(
+        event.key === 'ArrowDown'
+          ? (current + 1) % suggestions.length
+          : (current - 1 + suggestions.length) % suggestions.length,
+      );
+      return;
+    }
+    if (event.key === 'Enter' && suggestions.length > 0) {
+      event.preventDefault();
+      this.selectEndemicPlace(
+        suggestions[Math.min(this.activeEndemicSuggestion(), suggestions.length - 1)],
+      );
+      return;
+    }
+    if (event.key === 'Escape' && suggestions.length > 0) {
+      event.preventDefault();
+      this.endemicSuggestionsDismissed.set(true);
+      return;
+    }
+    if (event.key === 'Enter') this.blockNewline(event);
+  }
+
+  selectEndemicPlace(place: string): void {
+    this.form.controls.rangeRegion.setValue(place);
+    this.form.controls.rangeRegion.markAsDirty();
+    this.endemicSuggestionsDismissed.set(true);
   }
 
   isHabitatTypeSelected(type: string): boolean {
@@ -699,6 +841,22 @@ export class AnimalForm {
     }
   }
 
+  private updateRangeRegionValidators(kind: RangeKind = this.rangeKind()): void {
+    const control = this.form.controls.rangeRegion;
+    control.setValidators([
+      Validators.required,
+      Validators.maxLength(kind === 'endemicTo' ? 120 : 255),
+    ]);
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private normalizeRangeRegion(): void {
+    if (this.rangeKind() !== 'endemicTo') return;
+    const control = this.form.controls.rangeRegion;
+    const normalized = normalizeEndemicRange(control.value);
+    if (control.value !== (normalized ?? '')) control.setValue(normalized ?? '');
+  }
+
   isFieldInvalid(key: string): boolean {
     const control = this.form.get(key);
     return !!control && control.invalid && (control.touched || this.submitAttempted());
@@ -758,6 +916,25 @@ export class AnimalForm {
           this.formOptionsLoading.set(false);
         },
       });
+    this.form.controls.rangeKind.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((kind) => this.updateRangeRegionValidators(kind as RangeKind));
+    this.updateRangeRegionValidators();
+    if (this.isAdmin()) {
+      this.formOptionsService
+        .getEndemicPlaces()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (places) => {
+            this.endemicPlaces.set(places);
+            this.endemicPlacesLoaded.set(true);
+          },
+          error: () => {
+            this.endemicPlaces.set([]);
+            this.endemicPlacesLoaded.set(false);
+          },
+        });
+    }
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.refreshInvalidFieldCount();
       if (this.review()) this.review.set(null);
@@ -793,6 +970,7 @@ export class AnimalForm {
   }
 
   submit(): void {
+    this.normalizeRangeRegion();
     this.submitAttempted.set(true);
     this.refreshInvalidFieldCount();
     if (
@@ -894,12 +1072,21 @@ export class AnimalForm {
       iucnTaxonId: v.iucnTaxonId === null ? null : Number(v.iucnTaxonId),
       habitatTypes: [...(v.habitatTypes ?? [])],
       unknownFacts: this.measurementKinds.filter((kind) => this.unknownFacts().has(kind)),
-      rangeRegion: this.text(v.rangeRegion),
+      rangeRegion:
+        v.rangeKind === 'endemicTo'
+          ? normalizeEndemicRange(v.rangeRegion)
+          : this.text(v.rangeRegion),
+      rangeKind: (v.rangeKind ?? 'foundIn') as RangeKind,
       profile: v.profile?.trim() ? v.profile : null,
       sourceUrl: this.text(v.sourceUrl),
       images: this.collectImages(),
       ...(this.isAdmin()
         ? {
+            dangerLevel: this.text(v.dangerLevel) as DangerLevel | null,
+            activityPattern: this.text(v.activityPattern) as ActivityPattern | null,
+            skittishness: this.text(v.skittishness) as Skittishness | null,
+            handlingOk:
+              v.handlingOk === 'true' ? true : v.handlingOk === 'false' ? false : null,
             rangeAreas: [...this.selectedRangeAreas()],
           }
         : {}),
@@ -998,6 +1185,11 @@ export class AnimalForm {
       iucnTaxonId: null,
       habitatTypes: [],
       rangeRegion: '',
+      rangeKind: 'foundIn',
+      dangerLevel: '',
+      activityPattern: '',
+      skittishness: '',
+      handlingOk: '',
       profile: FUN_FACT_MARKER,
       sourceUrl: '',
       images: [
@@ -1888,6 +2080,7 @@ export class AnimalForm {
       lifespanUnit: lifespanUnit as PlausibilityInput['lifespanUnit'],
       habitatTypes: [...(value.habitatTypes ?? [])],
       rangeRegion: this.text(value.rangeRegion),
+      rangeKind: value.rangeKind as PlausibilityInput['rangeKind'],
       imported,
     };
   }
@@ -2435,6 +2628,12 @@ export class AnimalForm {
           iucnTaxonId: animal.iucnTaxonId ?? null,
           habitatTypes: [...(animal.habitatTypes ?? [])],
           rangeRegion: animal.rangeRegion ?? '',
+          rangeKind: animal.rangeKind === 'endemicTo' ? 'endemicTo' : 'foundIn',
+          dangerLevel: animal.dangerLevel ?? '',
+          activityPattern: animal.activityPattern ?? '',
+          skittishness: animal.skittishness ?? '',
+          handlingOk:
+            animal.handlingOk === true ? 'true' : animal.handlingOk === false ? 'false' : '',
           profile: animal.profile ?? '',
           sourceUrl: animal.sourceUrl ?? '',
         });

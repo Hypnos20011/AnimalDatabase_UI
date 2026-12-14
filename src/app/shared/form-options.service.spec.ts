@@ -45,4 +45,19 @@ describe('FormOptionsService', () => {
 
     expect(error).toHaveBeenCalledOnce();
   });
+
+  it('loads endemic places with a fresh request', () => {
+    const service = TestBed.inject(FormOptionsService);
+    const places = ['Lord Howe Island', 'Madagascar', 'São Tomé'];
+    const first = vi.fn();
+    service.getEndemicPlaces().subscribe(first);
+
+    const firstRequest = http.expectOne(`${environment.apiUrl}/form-options/endemic-places`);
+    expect(firstRequest.request.method).toBe('GET');
+    firstRequest.flush(places);
+    expect(first).toHaveBeenCalledWith(places);
+
+    service.getEndemicPlaces().subscribe();
+    http.expectOne(`${environment.apiUrl}/form-options/endemic-places`).flush(places);
+  });
 });

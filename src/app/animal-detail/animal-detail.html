@@ -500,8 +500,14 @@
           }
           @if (animal()!.rangeRegion) {
             <div class="fact extra-detail extra-wide">
-              <dt>Range</dt>
-              <dd>{{ animal()!.rangeRegion }}</dd>
+              <dt
+                [class.visually-hidden]="
+                  animal()!.rangeKind === 'foundIn' || animal()!.rangeKind === 'endemicTo'
+                "
+              >
+                Range
+              </dt>
+              <dd>{{ rangeSentence(animal()!) }}</dd>
             </div>
           }
         </dl>

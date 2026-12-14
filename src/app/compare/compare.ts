@@ -22,10 +22,12 @@ import { AdminKeyService } from '../admin/admin-key.service';
 import { COMPARE_MAX, CompareService } from './compare.service';
 import { isKnownIucnStatus } from '../shared/iucn';
 import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
+import { rangeSentence } from '../shared/range-sentence';
 
 export interface CompareRow {
   key: string;
   label: string;
+  hideLabel?: boolean;
   values: string[];
   same: boolean;
 }
@@ -94,6 +96,7 @@ export class Compare implements OnInit {
         : formatMeasurementRange(min, max, kind, units) ||
           (animal.unknownFacts?.includes(kind) ? unknown : empty);
     const text = (value: string | null | undefined) => value?.trim() || unknown;
+    const hideRangeLabel = animals.some((animal) => animal.rangeKind != null);
     const hasWingspan = animals.some(
       (animal) =>
         isMeasurementVisibleForClass(
@@ -123,7 +126,12 @@ export class Compare implements OnInit {
         ? 'mammal'
         : null,
     );
-    const spec: { key: string; label: string; value: (a: Animal) => string }[] = [
+    const spec: {
+      key: string;
+      label: string;
+      hideLabel?: boolean;
+      value: (a: Animal) => string;
+    }[] = [
       {
         key: 'scientificName',
         label: 'Scientific name',
@@ -142,7 +150,12 @@ export class Compare implements OnInit {
           (a.habitatTypes ?? []).map((habitat) => displayLabel('habitat', habitat)).join(', ') ||
           unknown,
       },
-      { key: 'range', label: 'Range / region', value: (a) => text(a.rangeRegion) },
+      {
+        key: 'range',
+        label: 'Range / region',
+        hideLabel: hideRangeLabel,
+        value: (a) => rangeSentence(a) ?? text(a.rangeRegion),
+      },
       {
         key: 'length',
         label: 'Body length',
@@ -199,6 +212,7 @@ export class Compare implements OnInit {
       return {
         key: row.key,
         label: row.label,
+        hideLabel: row.hideLabel,
         values,
         same: values[0] === values[1] && values[0] !== unknown && values[0] !== empty,
       };

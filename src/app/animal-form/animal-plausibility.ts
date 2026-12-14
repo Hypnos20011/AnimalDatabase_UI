@@ -37,6 +37,7 @@ export interface PlausibilityInput {
   lifespanUnit: 'month' | 'year';
   habitatTypes: string[];
   rangeRegion: string | null;
+  rangeKind?: 'foundIn' | 'endemicTo' | null;
   imported: boolean;
 }
 
@@ -442,6 +443,41 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
   }
 
   addTextCutoffWarning(warnings, 'rangeRegion', range);
+
+  if (
+    range &&
+    /^(?:found in|found only in|only found in|endemic to|native to)(?:\s|$)/iu.test(range)
+  ) {
+    warnings.push(
+      warning(
+        'rangeHasPrefix',
+        'rangeRegion',
+        'warn',
+        `Did you mean to write "${range}" as the range?`,
+        'The range already starts with "Found in", "Found only in", "Only found in", "Endemic to" or "Native to". The page adds that prefix itself, so write just the place.',
+        [range],
+        14,
+      ),
+    );
+  }
+
+  if (
+    range &&
+    input.rangeKind === 'endemicTo' &&
+    (/[;,.]/u.test(range) || range.split(/\s+/u).length > 6)
+  ) {
+    warnings.push(
+      warning(
+        'endemicRangeTooDetailed',
+        'rangeRegion',
+        'warn',
+        `Did you mean to write "${range}" as the range?`,
+        'For an endemic animal, write just the place, for example Madagascar.',
+        [range],
+        15,
+      ),
+    );
+  }
 
   if (
     !animalClass &&
