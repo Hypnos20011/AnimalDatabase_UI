@@ -192,6 +192,23 @@ describe('AnimalForm Wikipedia lookup', () => {
     expect(form.importMessage()).toContain('Filled in 20 fields');
   });
 
+  it('fills the existing default measurement rows without duplicating or dropping them', () => {
+    const form = setup(
+      shoebill({
+        lengthMmMin: 1000,
+        lengthMmMax: 1400,
+        weightGramsMin: 4000,
+        weightGramsMax: 7000,
+      }),
+    );
+    expect(form.measurementRows()).toEqual(['length', 'height', 'weight', 'lifespan']);
+
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+
+    expect(form.measurementRows()).toEqual(['length', 'height', 'weight', 'lifespan']);
+  });
+
   it('shows imported measurement inputs with at most two decimals', () => {
     const form = setup(
       shoebill({
@@ -796,6 +813,111 @@ describe('AnimalForm status fields', () => {
     return checkbox;
   }
 
+  it('starts add forms with the four default rows and restores them for another animal', () => {
+    const { fixture, form } = setup();
+    const defaultRows = ['length', 'height', 'weight', 'lifespan'];
+
+    expect(form.measurementRows()).toEqual(defaultRows);
+    expect(
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('[data-measurement]'),
+      ).map((row) => row.getAttribute('data-measurement')),
+    ).toEqual(defaultRows);
+
+    form.removeMeasurement('height');
+    form.addAnother();
+
+    expect(form.measurementRows()).toEqual(defaultRows);
+  });
+
+  it('keeps edit forms empty when the animal has no measured or unknown facts', () => {
+    const { fixture, form } = setup('1');
+    fixture.detectChanges();
+
+    expect(form.measurementRows()).toEqual([]);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-measurement]')).toHaveLength(
+      0,
+    );
+  });
+
+  it('orders the Add a fact menu and inserts re-added facts into their form positions', () => {
+    const { fixture, form } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    form.form.controls.taxonomicClass.setValue('invertebrate');
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('[aria-label="Remove Length"]')?.click();
+    element.querySelector<HTMLButtonElement>('[aria-label="Remove Height"]')?.click();
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.add-fact-button')?.click();
+    fixture.detectChanges();
+    expect(
+      Array.from(element.querySelectorAll('#add-fact-menu button')).map((button) =>
+        button.textContent?.trim(),
+      ),
+    ).toEqual(['Length', 'Height', 'Wingspan', 'Leg span']);
+
+    element.querySelector<HTMLButtonElement>('#add-fact-menu button:nth-child(2)')?.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('.add-fact-button')?.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('#add-fact-menu button:first-child')?.click();
+    fixture.detectChanges();
+
+    expect(form.measurementRows()).toEqual(['length', 'height', 'weight', 'lifespan']);
+  });
+
+  it('shows a non-blocking hint for empty defaults and saves them like removed rows', () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    const defaultRows = ['length', 'height', 'weight', 'lifespan'];
+
+    for (const kind of defaultRows) {
+      const row = element.querySelector(`[data-measurement="${kind}"]`);
+      expect(row?.querySelector('.hint')?.textContent).toContain('Fill in, tick Unknown, or remove');
+      expect(row?.querySelector('.field-error')).toBeNull();
+      expect(row?.querySelector('[aria-invalid="true"]')).toBeNull();
+    }
+
+    makeFormValid(form);
+    form.submit();
+    expect(create).toHaveBeenCalledOnce();
+    const emptyRowPayload = create.mock.calls[0]?.[0];
+
+    for (const kind of defaultRows) form.removeMeasurement(kind as 'length' | 'height' | 'weight' | 'lifespan');
+    form.submit();
+
+    expect(create.mock.calls[1]?.[0]).toEqual(emptyRowPayload);
+    expect(emptyRowPayload).toMatchObject({
+      lengthMmMin: null,
+      lengthMmMax: null,
+      heightMmMin: null,
+      heightMmMax: null,
+      weightGramsMin: null,
+      weightGramsMax: null,
+      lifespanMonthsMin: null,
+      lifespanMonthsMax: null,
+      unknownFacts: [],
+    });
+  });
+
+  it('does not count empty default measurement rows as fields needing fixing', async () => {
+    const { fixture, form } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    form.submit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.fact-row [aria-invalid="true"]')).toHaveLength(0);
+    expect(form.invalidFieldCount()).toBe(
+      element.querySelectorAll('form [aria-invalid="true"]').length,
+    );
+    expect(element.querySelector('.sticky-save-bar__validation')?.textContent).toContain(
+      `${form.invalidFieldCount()} field`,
+    );
+  });
+
   it('starts every section open and preserves form values when toggled and reopened on invalid save', () => {
     const { fixture, form } = setup(undefined, 'admin');
     const element = fixture.nativeElement as HTMLElement;
@@ -1169,7 +1291,7 @@ describe('AnimalForm status fields', () => {
     expect(payload?.lengthMmMax).toBeNull();
 
     form.addAnother();
-    expect(form.measurementRows()).toEqual([]);
+    expect(form.measurementRows()).toEqual(['length', 'height', 'weight', 'lifespan']);
     expect(form.unknownFacts().size).toBe(0);
     expect(form.form.controls.lengthMin.enabled).toBe(true);
   });

@@ -92,6 +92,8 @@ const MEASUREMENTS: Record<MeasurementKind, { min: string; max: string; unit: st
   lifespan: { min: 'lifespanMin', max: 'lifespanMax', unit: 'lifespanUnit' },
 };
 
+const DEFAULT_MEASUREMENT_ROWS: MeasurementKind[] = ['length', 'height', 'weight', 'lifespan'];
+
 const rangeRules = (kind: MeasurementKind): ValidatorFn[] => [
   Validators.min(0),
   (control: AbstractControl): ValidationErrors | null => {
@@ -295,11 +297,19 @@ export class AnimalForm {
     weight: 'Weight',
     lifespan: 'Lifespan',
   };
+  readonly measurementFormOrder: MeasurementKind[] = [
+    'length',
+    'height',
+    'weight',
+    'lifespan',
+    'wingspan',
+    'legSpan',
+  ];
   readonly measurementRows = signal<MeasurementKind[]>([]);
   readonly unknownFacts = signal<ReadonlySet<MeasurementKind>>(new Set());
   readonly addFactMenuOpen = signal(false);
   readonly addableFacts = computed(() =>
-    this.measurementKinds.filter(
+    this.measurementFormOrder.filter(
       (kind) =>
         !this.measurementRows().includes(kind) &&
         (kind !== 'wingspan' || this.showWingspan()) &&
@@ -731,7 +741,7 @@ export class AnimalForm {
 
   addMeasurement(kind: MeasurementKind): void {
     if (!this.addableFacts().includes(kind)) return;
-    this.measurementRows.update((rows) => [...rows, kind]);
+    this.insertMeasurementRow(kind);
     this.addFactMenuOpen.set(false);
   }
 
@@ -767,6 +777,28 @@ export class AnimalForm {
 
   isUnknownFact(kind: MeasurementKind): boolean {
     return this.unknownFacts().has(kind);
+  }
+
+  isEmptyMeasurement(kind: MeasurementKind): boolean {
+    const fields = MEASUREMENTS[kind];
+    const minimum = this.form.get(fields.min)?.value;
+    const maximum = this.form.get(fields.max)?.value;
+    return (
+      DEFAULT_MEASUREMENT_ROWS.includes(kind) &&
+      (minimum === null || minimum === '') &&
+      (maximum === null || maximum === '') &&
+      !this.isUnknownFact(kind)
+    );
+  }
+
+  private insertMeasurementRow(kind: MeasurementKind): void {
+    this.measurementRows.update((rows) => {
+      if (rows.includes(kind)) return rows;
+      return [...rows, kind].sort(
+        (left, right) =>
+          this.measurementFormOrder.indexOf(left) - this.measurementFormOrder.indexOf(right),
+      );
+    });
   }
 
   measurementFields(kind: MeasurementKind): { min: string; max: string; unit: string } {
@@ -945,7 +977,7 @@ export class AnimalForm {
         const hasValue =
           (minimum !== null && minimum !== '') || (maximum !== null && maximum !== '');
         if (hasValue && !this.measurementRows().includes(kind)) {
-          this.measurementRows.update((rows) => [...rows, kind]);
+          this.insertMeasurementRow(kind);
         }
         if (hasValue && this.isUnknownFact(kind)) {
           this.unknownFacts.update((facts) => {
@@ -964,7 +996,12 @@ export class AnimalForm {
     effect(() => {
       const id = this.id();
       untracked(() => {
-        if (id) this.loadAnimal(Number(id));
+        if (id) {
+          this.measurementRows.set([]);
+          this.loadAnimal(Number(id));
+        } else {
+          this.measurementRows.set([...DEFAULT_MEASUREMENT_ROWS]);
+        }
       });
     });
   }
@@ -1205,7 +1242,7 @@ export class AnimalForm {
       ],
     });
     this.enableMeasurementControls();
-    this.measurementRows.set([]);
+    this.measurementRows.set([...DEFAULT_MEASUREMENT_ROWS]);
     this.unknownFacts.set(new Set());
     this.selectedRangeAreas.set([]);
     this.submitAttempted.set(false);
@@ -1990,7 +2027,8 @@ export class AnimalForm {
       if (
         (currentMin === null || currentMin === '') &&
         (currentMax === null || currentMax === '') &&
-        !this.isUnknownFact(kind)
+        !this.isUnknownFact(kind) &&
+        (this.editing() || !DEFAULT_MEASUREMENT_ROWS.includes(kind))
       ) {
         this.measurementRows.update((rows) => rows.filter((item) => item !== kind));
       }
@@ -1998,7 +2036,7 @@ export class AnimalForm {
     }
 
     if (!this.measurementRows().includes(kind)) {
-      this.measurementRows.update((rows) => [...rows, kind]);
+      this.insertMeasurementRow(kind);
     }
     if (this.isUnknownFact(kind)) this.setMeasurementUnknown(kind, false);
 
@@ -2026,7 +2064,7 @@ export class AnimalForm {
   ): void {
     const config = MEASUREMENTS[kind];
     if ((min !== null || max !== null) && !this.measurementRows().includes(kind)) {
-      this.measurementRows.update((rows) => [...rows, kind]);
+      this.insertMeasurementRow(kind);
     }
     const unit = chooseDisplayUnit(kind, min, max);
     this.form.get(config.unit)?.setValue(unit);
@@ -2661,7 +2699,7 @@ export class AnimalForm {
         );
         for (const kind of unknownFacts) {
           if (!this.measurementRows().includes(kind)) {
-            this.measurementRows.update((rows) => [...rows, kind]);
+            this.insertMeasurementRow(kind);
           }
           this.setMeasurementUnknown(kind, true);
         }
