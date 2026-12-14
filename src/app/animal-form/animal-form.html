@@ -129,8 +129,19 @@
 
           <label>
             Scientific name
-            <input type="text" formControlName="scientificName" />
+            <input
+              id="animal-scientific-name"
+              type="text"
+              formControlName="scientificName"
+              [attr.aria-invalid]="scientificNameConflict() ? 'true' : null"
+              [attr.aria-describedby]="scientificNameConflict() ? 'scientific-name-conflict' : null"
+            />
           </label>
+          @if (scientificNameConflict()) {
+            <p id="scientific-name-conflict" class="field-error" role="alert">
+              {{ scientificNameConflict() }}
+            </p>
+          }
 
           <label>
             Family
@@ -1107,7 +1118,7 @@
     </fieldset>
 
     @if (error()) {
-      <p class="field-error">{{ error() }}</p>
+      <p class="field-error" role="alert">{{ error() }}</p>
     }
 
     @if (review(); as r) {

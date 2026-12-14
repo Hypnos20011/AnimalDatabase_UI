@@ -345,6 +345,7 @@ export class AnimalForm {
   draftNameSuggestions = signal<AiDraftNameSuggestion[]>([]);
   pendingDraft = signal<AiTextDraft | null>(null);
   error = signal('');
+  scientificNameConflict = signal('');
   importedFromWikipedia = signal(false);
   review = signal<{ queue: PlausibilityWarning[]; index: number } | null>(null);
   private confirmedKeys = signal<ReadonlySet<string>>(new Set());
@@ -464,7 +465,9 @@ export class AnimalForm {
     if (!this.isEndemicAutocomplete() || this.endemicSuggestionsDismissed()) return [];
     const query = this.foldSearch(this.form.controls.rangeRegion.value ?? '');
     if (!query) return [];
-    const matches = this.endemicPlaces().filter((place) => this.foldSearch(place).includes(query));
+    const matches = this.endemicPlaces()
+      .map((place) => normalizeEndemicRange(place) ?? place)
+      .filter((place) => this.foldSearch(place).includes(query));
     if (matches.some((place) => this.foldSearch(place) === query)) return [];
     return matches.slice(0, 8);
   });
@@ -619,7 +622,7 @@ export class AnimalForm {
   }
 
   selectEndemicPlace(place: string): void {
-    this.form.controls.rangeRegion.setValue(place);
+    this.form.controls.rangeRegion.setValue(normalizeEndemicRange(place) ?? place);
     this.form.controls.rangeRegion.markAsDirty();
     this.endemicSuggestionsDismissed.set(true);
   }
@@ -894,6 +897,13 @@ export class AnimalForm {
     return !!control && control.invalid && (control.touched || this.submitAttempted());
   }
 
+  clearScientificNameConflict(): void {
+    const message = this.scientificNameConflict();
+    if (!message) return;
+    this.scientificNameConflict.set('');
+    if (this.error() === message) this.error.set('');
+  }
+
   selectedCommonsPhotoCount(): number {
     return this.commonsPhotoPicker()?.selectedCount() ?? 0;
   }
@@ -951,6 +961,9 @@ export class AnimalForm {
     this.form.controls.rangeKind.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((kind) => this.updateRangeRegionValidators(kind as RangeKind));
+    this.form.controls.scientificName.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.clearScientificNameConflict());
     this.updateRangeRegionValidators();
     if (this.isAdmin()) {
       this.formOptionsService
@@ -1131,6 +1144,7 @@ export class AnimalForm {
 
     this.saving.set(true);
     this.error.set('');
+    this.scientificNameConflict.set('');
     const id = this.id();
     const request = id
       ? this.animalService.update(Number(id), animal)
@@ -1167,10 +1181,13 @@ export class AnimalForm {
           control.setErrors({ ...control.errors, server: iucnStatusError });
           control.markAsTouched();
         }
-        const message =
-          err instanceof HttpErrorResponse && err.status === 403
+        const duplicateNameError = err instanceof HttpErrorResponse && err.status === 409;
+        const message = duplicateNameError
+          ? apiErrorMessage(err, 'An animal with this scientific name already exists.')
+          : err instanceof HttpErrorResponse && err.status === 403
             ? 'You do not have permission to perform this action.'
             : apiErrorMessage(err, 'Could not save animal');
+        if (duplicateNameError) this.scientificNameConflict.set(message);
         this.error.set(iucnStatusError ? '' : message);
         if (message.includes('Tap the photo to set its focus point.')) {
           const row = this.imageRows.controls.find((imageRow) =>
@@ -1759,6 +1776,7 @@ export class AnimalForm {
     const profile = composeProfile(draft.profile, draft.funFact);
     this.form.controls.profile.setValue(profile);
     this.form.controls.profile.markAsDirty();
+    this.applyDraftGameFacts(draft);
     this.applyDraftName('commonName', draft.commonName);
     this.applyDraftName('scientificName', draft.scientificName);
     this.draftWarnings.set(draft.warnings ?? []);
@@ -1766,6 +1784,23 @@ export class AnimalForm {
     this.draftHint.set('');
     this.draftError.set('');
     this.draftApplied.set(true);
+  }
+
+  private applyDraftGameFacts(draft: AiTextDraft): void {
+    this.applyDraftGameFact('dangerLevel', draft.dangerLevel);
+    this.applyDraftGameFact('activityPattern', draft.activityPattern);
+    this.applyDraftGameFact('skittishness', draft.skittishness);
+    this.applyDraftGameFact('handlingOk', draft.handlingOk === null ? null : String(draft.handlingOk));
+  }
+
+  private applyDraftGameFact(
+    field: 'dangerLevel' | 'activityPattern' | 'skittishness' | 'handlingOk',
+    suggestion: string | null,
+  ): void {
+    const control = this.form.controls[field];
+    if (suggestion === null || (control.value ?? '').trim()) return;
+    control.setValue(suggestion);
+    control.markAsDirty();
   }
 
   private applyDraftName(field: AiDraftNameField, suggestion: string | null): void {

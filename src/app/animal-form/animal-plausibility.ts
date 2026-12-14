@@ -93,6 +93,20 @@ function trimmedText(value: unknown): string | null {
   return trimmed.length ? trimmed : null;
 }
 
+function isDetailedEndemicRange(range: string): boolean {
+  const sentencePunctuation = /[;!?]/u.test(range);
+  const descriptiveText =
+    /\b(?:in|on|at|upon|within|across|throughout|where|which|that|found|native|inhabits?|occurs?|lives?|ranges?|known|located|because|while|has|have|is|are)\b/iu.test(
+      range,
+    );
+  const commaSeparatedPlaces = range.includes(',') && !sentencePunctuation && !descriptiveText;
+  return (
+    sentencePunctuation ||
+    descriptiveText ||
+    (!commaSeparatedPlaces && range.split(/\s+/u).length > 6)
+  );
+}
+
 function displayNumber(value: number, kind: MeasurementKind, unit: MeasurementUnit): string {
   return String(Number(fromCanonical(value, kind, unit)!.toPrecision(10)));
 }
@@ -464,7 +478,7 @@ export function checkAnimalPlausibility(input: PlausibilityInput): PlausibilityW
   if (
     range &&
     input.rangeKind === 'endemicTo' &&
-    (/[;,.]/u.test(range) || range.split(/\s+/u).length > 6)
+    isDetailedEndemicRange(range)
   ) {
     warnings.push(
       warning(
