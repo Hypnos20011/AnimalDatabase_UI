@@ -65,7 +65,8 @@
   grid-row: 1;
 }
 
-.fact-row > .field-error {
+.fact-row > .field-error,
+.fact-row > .hint {
   grid-column: 1 / -1;
   margin: 0;
 }

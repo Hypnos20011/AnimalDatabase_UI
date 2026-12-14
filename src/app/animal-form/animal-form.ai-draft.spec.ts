@@ -96,6 +96,23 @@ function button(fixture: ComponentFixture<AnimalForm>, text: string): HTMLButton
 }
 
 describe('AnimalForm AI text drafts', () => {
+  it('fills measurements from Wikipedia during Fill in without duplicating default rows', () => {
+    const { fixture, form, service } = setup('admin', {
+      importFromWikipedia: () =>
+        of(wikiResponse({ lengthMmMin: 1200, lengthMmMax: 1400, weightGramsMin: 5000 })),
+    });
+    form.wikiUrl.set('Shoebill');
+
+    form.fillIn();
+    fixture.detectChanges();
+
+    expect(service.importFromWikipedia).toHaveBeenCalledOnce();
+    expect(service.draftTexts).toHaveBeenCalledOnce();
+    expect(form.measurementRows()).toEqual(['length', 'height', 'weight', 'lifespan']);
+    expect(form.form.controls.lengthMin.value).not.toBeNull();
+    expect(form.form.controls.weightMin.value).not.toBeNull();
+  });
+
   it.each(['tester', 'none'] as const)('keeps the existing Fill in UI for %s role', (role) => {
     const { fixture, form, service } = setup(role);
     form.wikiUrl.set('Shoebill');

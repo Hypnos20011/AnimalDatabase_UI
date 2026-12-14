@@ -213,6 +213,9 @@
                     {{ rangeErrorText(fields.min, fields.max) }}
                   </p>
                 }
+                @if (isEmptyMeasurement(kind)) {
+                  <p class="hint">Fill in, tick Unknown, or remove</p>
+                }
               </div>
             }
             @if (plausibilityHint('lifespanInMonthsHint'); as hint) {
