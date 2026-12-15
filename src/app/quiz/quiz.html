@@ -104,15 +104,27 @@
 
   <div class="quiz-scorebar quiz-actions">
     <dl class="quiz-score">
-      <div>
+      <div class="quiz-stat-pill">
         <dt>Score</dt>
         <dd data-stat="score">{{ score() }}/{{ played() }}</dd>
       </div>
-      <div>
+      <div class="quiz-stat-pill">
         <dt>Streak</dt>
-        <dd data-stat="streak">{{ streak() }}</dd>
+        <dd data-stat="streak">
+          <svg
+            [class.is-popping]="streakPop()"
+            aria-hidden="true"
+            class="quiz-streak-flame"
+            fill="currentColor"
+            focusable="false"
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 22c4.4 0 7-2.8 7-6.6 0-2.4-1.2-4.8-4.2-7.5.1 2.4-1 3.8-2.7 4.4.4-4.3-1.5-7.4-4.6-9.3.4 4.2-1.2 6.3-2.3 8.3C4.3 13 4 14.4 4 15.7 4 19.3 7 22 12 22Z"/>
+          </svg>
+          <span>{{ streak() }}</span>
+        </dd>
       </div>
-      <div>
+      <div class="quiz-stat-pill">
         <dt>Best streak</dt>
         <dd data-stat="best">
           <span>{{ best() }}</span>
@@ -146,17 +158,27 @@
       </div>
     </dl>
     @if (progressTotal() > 0 && !finished()) {
-      <div class="quiz-progress-block quiz-actions">
-        <progress
-          [attr.aria-label]="progressText()"
-          [max]="progressTotal()"
-          [value]="progressValue()"
-          class="quiz-progress"
-        ></progress>
+      <div class="quiz-progress-block">
+        <ol aria-label="Quiz progress" class="quiz-progress-dots">
+          @for (dot of progressDots(); track dot.index) {
+            <li
+              [attr.aria-current]="dot.state === 'current' ? 'step' : null"
+              [attr.aria-label]="progressDotText(dot)"
+              [class.quiz-progress-dot--correct]="dot.state === 'correct'"
+              [class.quiz-progress-dot--wrong]="dot.state === 'wrong'"
+              [class.quiz-progress-dot--current]="dot.state === 'current'"
+              class="quiz-progress-dot"
+            >
+              <span aria-hidden="true"></span>
+            </li>
+          }
+        </ol>
         @if (dailyMode()) {
-          <p class="daily-progress" data-daily="progress">{{ progressText() }}</p>
+          <p class="daily-progress visually-hidden" data-daily="progress">{{ progressText() }}</p>
         } @else {
-          <p class="daily-progress round-progress" data-round="progress">{{ progressText() }}</p>
+          <p class="daily-progress round-progress visually-hidden" data-round="progress">
+            {{ progressText() }}
+          </p>
         }
       </div>
     }
@@ -170,8 +192,8 @@
         <p class="state-message visually-hidden" data-daily="done">{{ dailyDoneText() }}</p>
       }
       <section aria-labelledby="round-summary-title" class="round-summary result-card">
-        <h3 id="round-summary-title">Round complete!</h3>
-        <p>You got {{ score() }} of {{ progressTotal() }} right.</p>
+        <h3 id="round-summary-title">{{ scoreTitle() }}</h3>
+        <p class="round-score">{{ score() }} of {{ progressTotal() }}</p>
         @if (runBestStreak() > 0) {
           <p>Streak: {{ runBestStreak() }}</p>
         }
@@ -253,7 +275,7 @@
         </div>
       } @else {
         <button (click)="restart()" class="round-again btn btn-primary" type="button">
-          Play another round
+          Play again
         </button>
       }
     </div>
@@ -261,7 +283,10 @@
     @let photo = photoSourceFor(r);
     @let photoSrc = photo?.src;
     @let photoRevealed = r.kind === 'photo' || answered();
-    <div class="quiz-question-layout">
+    <div
+      [class.quiz-question-layout--photo]="r.kind === 'photo'"
+      class="quiz-question-layout"
+    >
       <div [class.quiz-photo-slot--pending]="!photoRevealed" class="quiz-photo-slot">
         @if (photoRevealed && photoSrc; as src) {
           <figure class="quiz-photo">
@@ -309,7 +334,10 @@
         }
       </div>
       <div class="quiz-question-copy">
-        <p class="quiz-prompt" id="quiz-prompt">{{ questionText(r) }}</p>
+        <p class="quiz-kicker kicker">
+          {{ r.kind === 'photo' ? 'Guess the animal' : 'Fact question' }}
+        </p>
+        <h3 class="quiz-prompt" id="quiz-prompt">{{ questionText(r) }}</h3>
         <div aria-labelledby="quiz-prompt" class="quiz-choices" role="group">
           @for (choice of r.choices; track choice.id; let i = $index) {
             <button
@@ -324,6 +352,35 @@
             >
               <span aria-hidden="true" class="key">{{ i + 1 }}</span>
               <span class="choice-name">{{ choice.commonName }}</span>
+              @if (answered() && choice.id === r.answer.id) {
+                <svg
+                  aria-hidden="true"
+                  class="choice-mark choice-mark--correct"
+                  fill="none"
+                  focusable="false"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="m5 12.5 4.5 4.5L19 7"/>
+                </svg>
+              } @else if (picked() === choice.id && choice.id !== r.answer.id) {
+                <svg
+                  aria-hidden="true"
+                  class="choice-mark choice-mark--wrong"
+                  fill="none"
+                  focusable="false"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+              }
             </button>
           }
         </div>
@@ -368,13 +425,15 @@
                 {{ factText(r) }}
               </p>
             }
-            <div class="quiz-actions">
+            <div class="quiz-actions quiz-reveal-actions">
+              <a
+                [attr.aria-label]="'Read more about the ' + r.answer.commonName"
+                [routerLink]="['/animals', r.answer.id]"
+                class="learn-more"
+              >Read more</a>
               <button #nextButton (click)="next()" class="next btn btn-primary" type="button">
                 {{ nextLabel() }}
               </button>
-              <a [routerLink]="['/animals', r.answer.id]" class="learn-more"
-              >Read about the {{ r.answer.commonName }}</a
-              >
               @if (!dailyMode() && played() > 1) {
                 <button (click)="restart()" class="restart btn btn-secondary btn-sm" type="button">
                   Start over

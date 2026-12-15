@@ -2,6 +2,9 @@
   display: block;
   max-width: 76rem;
   margin-inline: auto;
+  --quiz-correct: #7cdda4;
+  --quiz-correct-soft: #172a20;
+  --quiz-correct-border: #376a49;
 }
 
 .quiz-head {
@@ -58,13 +61,24 @@
   display: flex;
   flex-wrap: wrap;
   flex: 1 1 100%;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0.75rem;
   margin: 0;
 }
 
+.quiz-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
 .quiz-score dt {
   color: var(--color-muted);
+  font-size: 0.8rem;
 }
 
 .quiz-control-group .daily-best {
@@ -86,13 +100,81 @@
   align-items: center;
   gap: 0.3rem;
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+.quiz-streak-flame {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-status-warn);
+  transform-origin: center bottom;
+}
+
+.quiz-streak-flame.is-popping {
+  animation: quiz-streak-pop 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-streak-flame.is-popping {
+    animation: none;
+  }
+}
+
+@keyframes quiz-streak-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.35);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
 .quiz-progress-block {
   flex: 1 1 100%;
+}
+
+.quiz-progress-dots {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.4rem 0;
+  list-style: none;
+}
+
+.quiz-progress-dot {
+  display: grid;
+  min-width: 0;
+  min-height: 1rem;
+  place-items: center;
+}
+
+.quiz-progress-dot span {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+
+.quiz-progress-dot--correct span {
+  background: var(--quiz-correct);
+}
+
+.quiz-progress-dot--wrong span {
+  background: var(--color-danger);
+}
+
+.quiz-progress-dot--current span {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .daily-progress,
@@ -116,6 +198,14 @@
   height: 100%;
   min-height: 0;
   margin: 0;
+}
+
+.quiz-question-layout {
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .quiz-photo-slot {
@@ -194,9 +284,15 @@
   margin-top: 0.75rem;
 }
 
+.quiz-kicker {
+  margin: 0 0 0.5rem;
+}
+
 .quiz-prompt {
-  margin: 1rem 0 0.75rem;
-  font-weight: 600;
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.5rem, 2.4vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.15;
 }
 
 .quiz-choices {
@@ -208,14 +304,24 @@
 
 .choice {
   justify-content: flex-start;
-  gap: 0.6rem;
+  gap: 0.75rem;
+  min-height: 5rem;
+  padding: 0.9rem 1rem;
   text-align: left;
+  white-space: normal;
+}
+
+.choice:hover:not(:disabled),
+.choice:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  background: var(--color-tile-hover);
 }
 
 .choice:disabled {
   opacity: 1;
   color: var(--color-text);
-  cursor: not-allowed;
+  cursor: default;
 }
 
 .choice.is-correct,
@@ -224,9 +330,9 @@
 }
 
 .choice.is-correct {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--quiz-correct-border);
   outline-offset: -2px;
-  background: var(--color-accent-soft);
+  background: var(--quiz-correct-soft);
 }
 
 .choice.is-wrong {
@@ -237,17 +343,34 @@
 }
 
 .choice-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .key {
-  min-width: 1.4rem;
+  display: grid;
+  flex: 0 0 1.6rem;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-dim);
+  border-radius: var(--radius);
+  color: var(--color-muted);
   font-size: 0.75rem;
-  text-align: center;
+}
+
+.choice-mark {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.choice-mark--correct {
+  color: var(--quiz-correct);
+}
+
+.choice-mark--wrong {
+  color: var(--color-danger);
 }
 
 .result {
@@ -262,7 +385,7 @@
 }
 
 .result.is-correct {
-  color: var(--color-accent);
+  color: var(--quiz-correct);
 }
 
 .quiz-actions {
@@ -270,6 +393,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1rem;
+}
+
+.quiz-reveal-actions {
+  margin-top: 1rem;
+}
+
+.round-score {
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
 @media (max-width: 600px) {

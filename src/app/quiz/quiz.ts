@@ -42,6 +42,14 @@ export const QUIZ_CHOICES = 4;
 
 export const QUIZ_ROUND_LENGTH = 10;
 
+export function quizScoreTitle(score: number): string {
+  if (score >= 10) return 'Perfect! You know your animals';
+  if (score >= 8) return 'Amazing!';
+  if (score >= 6) return 'Well done!';
+  if (score >= 4) return 'Not bad!';
+  return 'Keep exploring!';
+}
+
 export const QUIZ_BEST_STORAGE = 'animaldb.quiz.bestStreak';
 
 export const QUIZ_MISSED_STORAGE = 'animaldb.quiz.missed';
@@ -458,6 +466,7 @@ export class Quiz {
   private optionsButton = viewChild<ElementRef<HTMLButtonElement>>('optionsButton');
   private quizLightbox = viewChild<ImageLightbox>('quizLightbox');
   private shareTimers = new Map<'daily' | 'best', ReturnType<typeof setTimeout>>();
+  private streakPopTimer?: ReturnType<typeof setTimeout>;
   private shareLock: 'daily' | 'best' | null = null;
 
   round = signal<QuizRound | null>(null);
@@ -470,6 +479,7 @@ export class Quiz {
   score = signal(0);
   played = signal(0);
   streak = signal(0);
+  streakPop = signal(false);
   best = signal(readBestStreak());
   missedIds = signal<number[]>(readMissedIds());
   roundMissedIds = signal<number[]>([]);
@@ -506,7 +516,22 @@ export class Quiz {
   );
   questionNumber = computed(() => this.index() + 1);
   progressTotal = computed(() => this.plan()?.length ?? 0);
-  progressValue = computed(() => this.index() + (this.answered() ? 1 : 0));
+  progressDots = computed(() => {
+    const plan = this.plan() ?? [];
+    const missed = new Set(this.roundMissedIds());
+    const index = this.index();
+    const answered = this.answered();
+    return plan.map((round, dotIndex) => {
+      let state: 'correct' | 'wrong' | 'current' | 'upcoming';
+      if (dotIndex < index || (dotIndex === index && answered)) {
+        state = missed.has(round.answer.id) ? 'wrong' : 'correct';
+      } else {
+        state = dotIndex === index ? 'current' : 'upcoming';
+      }
+      return { index: dotIndex, state };
+    });
+  });
+  scoreTitle = computed(() => quizScoreTitle(this.score()));
   summaryMisses = computed(() => {
     const missed = new Set(this.roundMissedIds());
     return (this.plan() ?? [])
@@ -533,6 +558,7 @@ export class Quiz {
     inject(DestroyRef).onDestroy(() => {
       this.request?.unsubscribe();
       for (const timer of this.shareTimers.values()) clearTimeout(timer);
+      this.clearStreakPop();
     });
   }
 
@@ -716,7 +742,14 @@ export class Quiz {
     this.resetRoundState(plan);
   }
 
+  private clearStreakPop(): void {
+    if (this.streakPopTimer) clearTimeout(this.streakPopTimer);
+    this.streakPopTimer = undefined;
+    this.streakPop.set(false);
+  }
+
   private resetRoundState(plan: QuizRound[] | null): void {
+    this.clearStreakPop();
     this.plan.set(plan);
     this.index.set(0);
     this.finished.set(false);
@@ -771,6 +804,12 @@ export class Quiz {
     if (choice.id === round.answer.id) {
       this.score.update((n) => n + 1);
       this.streak.update((n) => n + 1);
+      this.streakPop.set(true);
+      if (this.streakPopTimer) clearTimeout(this.streakPopTimer);
+      this.streakPopTimer = setTimeout(() => {
+        this.streakPop.set(false);
+        this.streakPopTimer = undefined;
+      }, 300);
       if (this.streak() > this.runBestStreak()) this.runBestStreak.set(this.streak());
       if (this.streak() > this.best()) {
         this.best.set(this.streak());
@@ -779,6 +818,7 @@ export class Quiz {
       this.clearMissed(round.answer.id);
     } else {
       this.streak.set(0);
+      this.clearStreakPop();
       this.recordRoundMiss(round.answer.id);
       this.addMissed(round.answer.id);
     }
@@ -816,6 +856,7 @@ export class Quiz {
     this.solutionShown.set(true);
     this.played.update((n) => n + 1);
     this.streak.set(0);
+    this.clearStreakPop();
     this.recordRoundMiss(round.answer.id);
     this.addMissed(round.answer.id);
     this.focusLater(() => this.nextButton()?.nativeElement);
@@ -932,7 +973,14 @@ export class Quiz {
     if (this.roundLast()) {
       return 'See results';
     }
-    return 'Next animal';
+    return 'Next question';
+  }
+
+  progressDotText(dot: { index: number; state: 'correct' | 'wrong' | 'current' | 'upcoming' }): string {
+    const question = `Question ${dot.index + 1} of ${this.progressTotal()}`;
+    if (dot.state === 'correct') return `${question}, answered correctly`;
+    if (dot.state === 'wrong') return `${question}, answered incorrectly`;
+    return question;
   }
 
   quizLink(): string {

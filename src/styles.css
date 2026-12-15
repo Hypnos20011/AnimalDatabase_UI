@@ -327,22 +327,37 @@ app-quiz .quiz-photo-zoom:focus-visible {
   outline-offset: -3px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   app-quiz .quiz-question-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    gap: 1.25rem;
   }
 
   app-quiz .quiz-question-copy,
   app-quiz .quiz-photo-slot {
     grid-column: 1;
-    grid-row: auto;
+  }
+
+  app-quiz .quiz-question-layout--photo .quiz-photo-slot {
+    grid-row: 1;
+  }
+
+  app-quiz .quiz-question-layout--photo .quiz-question-copy {
+    grid-row: 2;
+  }
+
+  app-quiz .quiz-question-layout:not(.quiz-question-layout--photo) .quiz-question-copy {
+    grid-row: 1;
+  }
+
+  app-quiz .quiz-question-layout:not(.quiz-question-layout--photo) .quiz-photo-slot {
+    grid-row: 2;
   }
 
   app-quiz .quiz-photo-slot {
     width: min(100%, 42rem);
     max-height: min(42vh, 22rem);
-    margin: 0 auto 0.75rem;
+    margin: 0 auto;
   }
 }
 
