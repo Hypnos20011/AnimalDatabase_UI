@@ -804,14 +804,24 @@ describe('Quiz', () => {
       'Show solution',
     );
     const photoSlot = element.querySelector<HTMLElement>('.quiz-photo-slot')!;
-    const placeholderPaw = photoSlot.querySelector<SVGElement>('.quiz-photo-placeholder svg')!;
+    const placeholder = photoSlot.querySelector<HTMLElement>('.quiz-photo-placeholder')!;
+    const placeholderMark = placeholder.querySelector<HTMLElement>(
+      '.quiz-photo-placeholder-mark',
+    )!;
+    const placeholderText = placeholder.querySelector<HTMLElement>(
+      '.quiz-photo-placeholder-text',
+    )!;
     const prompt = element.querySelector('.quiz-prompt')!;
     const choicesBlock = element.querySelector('.quiz-choices')!;
     expect(photoSlot.classList).toContain('quiz-photo-slot--pending');
-    expect(photoSlot.querySelector('.quiz-photo-placeholder')).not.toBeNull();
+    expect(placeholder.getAttribute('aria-hidden')).toBeNull();
+    expect(placeholderText.textContent!.trim()).toBe('Answer to reveal the photo');
+    expect(placeholder.textContent).not.toContain('Okapi');
+    expect(placeholderMark.textContent).toBe('?');
+    expect(placeholderMark.getAttribute('aria-hidden')).toBe('true');
     expect(getComputedStyle(photoSlot).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(getComputedStyle(placeholderPaw).width).toBe('24px');
-    expect(getComputedStyle(placeholderPaw).opacity).toBe('0.35');
+    expect(getComputedStyle(placeholderMark).width).toBe('104px');
+    expect(getComputedStyle(placeholderMark).opacity).toBe('1');
     expect(photoSlot.querySelector('img')).toBeNull();
     expect(
       photoSlot.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -846,6 +856,48 @@ describe('Quiz', () => {
     expect(progressDots[0].classList).toContain('quiz-progress-dot--current');
     expect(progressDots[1].classList).not.toContain('quiz-progress-dot--correct');
     expect(element.querySelector('.result')).toBeNull();
+  });
+
+  it('shows a neutral no-photo state after answering a fact question without a photo URL', async () => {
+    const noPhotos = zoo.map((item) => ({ ...item, thumbnailUrl: null }));
+    const { element, choice, refresh, answerName } = await setup(vi.fn(() => of(noPhotos)));
+
+    expect(element.querySelector('.quiz-photo-placeholder')?.textContent).toContain(
+      'Answer to reveal the photo',
+    );
+    choice(answerName()).click();
+    await refresh();
+
+    expect(element.querySelector('.quiz-photo-placeholder')).toBeNull();
+    expect(element.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+      'No photo known yet',
+    );
+  });
+
+  it('shows a neutral no-photo state when a revealed fact photo fails to load', async () => {
+    const { element, choice, refresh, answerName } = await setup();
+
+    choice(answerName()).click();
+    await refresh();
+    const image = element.querySelector<HTMLImageElement>('.quiz-photo-slot img')!;
+    image.dispatchEvent(new Event('error'));
+    await refresh();
+
+    expect(element.querySelector('.quiz-photo-placeholder')).toBeNull();
+    expect(element.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+      'No photo known yet',
+    );
+  });
+
+  it('does not show a placeholder on photo questions', async () => {
+    const { fixture, element, refresh } = await setup(vi.fn(() => of(photos)));
+    fixture.componentInstance.round.set(buildPhotoRound(testFacts, photos, () => 0)!);
+    await refresh();
+
+    expect(fixture.componentInstance.round()!.kind).toBe('photo');
+    expect(element.querySelector('.quiz-photo-slot img')).not.toBeNull();
+    expect(element.querySelector('.quiz-photo-placeholder')).toBeNull();
+    expect(element.querySelector('.quiz-photo-empty')).toBeNull();
   });
 
   it('uses self-hosted quiz photos then falls back before hiding a broken original', async () => {
@@ -906,7 +958,18 @@ describe('Quiz', () => {
     expect(element.querySelector('.data-reveal')).toBeNull();
     expect(element.querySelector('.fun-fact')).toBeNull();
     expect(element.querySelector('.quiz-kicker')!.textContent!.trim()).toBe('Fact question');
-    expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
+    const placeholder = element.querySelector<HTMLElement>(
+      '.quiz-photo-slot .quiz-photo-placeholder',
+    )!;
+    const placeholderText = placeholder.querySelector<HTMLElement>(
+      '.quiz-photo-placeholder-text',
+    )!;
+    expect(placeholder.getAttribute('aria-hidden')).toBeNull();
+    expect(placeholderText.textContent!.trim()).toBe('Answer to reveal the photo');
+    expect(placeholder.textContent).not.toContain(round.answer.commonName);
+    expect(
+      placeholder.querySelector('.quiz-photo-placeholder-mark')?.getAttribute('aria-hidden'),
+    ).toBe('true');
     expect(element.querySelector('.quiz-photo-slot img')).toBeNull();
 
     choice(answerName()).click();
@@ -1383,7 +1446,10 @@ describe('Quiz', () => {
     await refresh();
 
     const photoSlot = element.querySelector<HTMLElement>('.quiz-photo-slot')!;
-    expect(photoSlot.querySelector('.quiz-photo-placeholder')).not.toBeNull();
+    expect(photoSlot.querySelector('.quiz-photo-placeholder')).toBeNull();
+    expect(photoSlot.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+      'No photo known yet',
+    );
     expect(photoSlot.querySelector('img')).toBeNull();
     expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Okapi?');
     expect(element.querySelectorAll('button.choice')).toHaveLength(4);
@@ -1401,7 +1467,10 @@ describe('Quiz', () => {
     await refresh();
 
     expect(element.querySelector('.quiz-photo-slot')).toBe(photoSlot);
-    expect(photoSlot.querySelector('.quiz-photo-placeholder')).not.toBeNull();
+    expect(photoSlot.querySelector('.quiz-photo-placeholder')).toBeNull();
+    expect(photoSlot.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+      'No photo known yet',
+    );
     expect(photoSlot.querySelector('img')).toBeNull();
   });
 
@@ -1847,7 +1916,14 @@ describe('Quiz', () => {
       expect(panel.contains(select(element, 'habitat'))).toBe(true);
       expect(panel.contains(element.querySelector('button.practice-missed'))).toBe(true);
       expect(panel.parentElement?.classList).toContain('quiz-options-root');
-      expect(getComputedStyle(panel).position).toBe('static');
+      expect(getComputedStyle(panel.parentElement!).position).toBe('relative');
+      expect(getComputedStyle(panel).position).toBe('absolute');
+      expect(getComputedStyle(panel).right).toBe('0px');
+      expect(getComputedStyle(panel).zIndex).toBe('10');
+      expect(getComputedStyle(panel).boxShadow).not.toBe('none');
+      expect(parseFloat(getComputedStyle(panel).maxWidth)).toBeLessThanOrEqual(
+        window.innerWidth - 32,
+      );
       expect(
         panel.compareDocumentPosition(element.querySelector('.quiz-scorebar')!) &
           Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1858,6 +1934,7 @@ describe('Quiz', () => {
       button.click();
       fixture.detectChanges();
       expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(button.classList).toContain('is-active');
       expect(panel.hidden).toBe(false);
       select(element, 'class').dispatchEvent(new MouseEvent('click', { bubbles: true }));
       expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -1866,6 +1943,7 @@ describe('Quiz', () => {
       button.click();
       fixture.detectChanges();
       expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(button.classList).not.toContain('is-active');
     });
 
     it('uses the same compact control group for Daily and Options', async () => {
