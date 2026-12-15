@@ -1,26 +1,93 @@
 @if (stats(); as s) {
-  <p>Total animals: {{ s.totalAnimals }}</p>
-  <p>Animals without a game range: {{ s.animalsMissingRangeAreas }}</p>
-  <h3>By class</h3>
-  <ul>
-    @for (entry of s.byClass | keyvalue; track entry.key) {
-      <li>{{ displayLabel('class', entry.key) }}: {{ entry.value }}</li>
-    }
-  </ul>
-  <h3>By IUCN status</h3>
-  <ul>
-    @for (entry of s.byIucnStatus | keyvalue; track entry.key) {
-      @if (entry.key.trim().toLowerCase() !== 'unknown') {
-        <li>{{ displayLabel('iucn', entry.key) }}: {{ entry.value }}</li>
-      }
-    }
-  </ul>
-  <h3>By habitat type</h3>
-  <ul>
-    @for (entry of s.byHabitatType | keyvalue; track entry.key) {
-      <li>{{ displayLabel('habitat', entry.key) }}: {{ entry.value }}</li>
-    }
-  </ul>
+  <div class="stats-page">
+    <header class="stats-header">
+      <h2>Stats</h2>
+      <p>Approved animals only</p>
+    </header>
+
+    <section class="summary-grid" aria-label="Summary">
+      <article class="summary-card">
+        <p class="summary-label">Total animals</p>
+        <p class="summary-value">{{ s.totalAnimals }}</p>
+      </article>
+      <article class="summary-card">
+        <p class="summary-label">Animals without a game range</p>
+        <p class="summary-value">{{ s.animalsMissingRangeAreas }}</p>
+      </article>
+    </section>
+
+    <section class="breakdown-grid" aria-label="Animal breakdown">
+      <article class="breakdown-card">
+        <h3>By class</h3>
+        <ul class="stat-list">
+          @for (entry of rowsFor('class', s.byClass, s.totalAnimals); track entry.key) {
+            <li class="stat-row">
+              <span class="stat-label">{{ entry.label }}</span>
+              <span class="bar-track" aria-hidden="true">
+                <span
+                  class="bar-fill"
+                  [attr.data-status]="entry.status"
+                  [attr.data-muted]="entry.muted ? 'true' : null"
+                  [style.width.%]="entry.barWidth"
+                ></span>
+              </span>
+              <span class="stat-values">
+                <span class="stat-count">{{ entry.count }}</span>
+                <span class="stat-percentage">{{ entry.percentage }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </article>
+
+      <article class="breakdown-card">
+        <h3>By IUCN status</h3>
+        <ul class="stat-list">
+          @for (entry of rowsFor('iucn', s.byIucnStatus, s.totalAnimals); track entry.key) {
+            <li class="stat-row">
+              <span class="stat-label">{{ entry.label }}</span>
+              <span class="bar-track" aria-hidden="true">
+                <span
+                  class="bar-fill"
+                  [attr.data-status]="entry.status"
+                  [attr.data-muted]="entry.muted ? 'true' : null"
+                  [style.width.%]="entry.barWidth"
+                ></span>
+              </span>
+              <span class="stat-values">
+                <span class="stat-count">{{ entry.count }}</span>
+                <span class="stat-percentage">{{ entry.percentage }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </article>
+
+      <article class="breakdown-card">
+        <h3>By habitat type</h3>
+        <p class="group-note">An animal can have more than one habitat type.</p>
+        <ul class="stat-list">
+          @for (entry of rowsFor('habitat', s.byHabitatType, s.totalAnimals); track entry.key) {
+            <li class="stat-row">
+              <span class="stat-label">{{ entry.label }}</span>
+              <span class="bar-track" aria-hidden="true">
+                <span
+                  class="bar-fill"
+                  [attr.data-status]="entry.status"
+                  [attr.data-muted]="entry.muted ? 'true' : null"
+                  [style.width.%]="entry.barWidth"
+                ></span>
+              </span>
+              <span class="stat-values">
+                <span class="stat-count">{{ entry.count }}</span>
+                <span class="stat-percentage">{{ entry.percentage }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </article>
+    </section>
+  </div>
 } @else if (loadFailed()) {
   <p class="error-message" role="alert">Could not load the stats. Please try again later.</p>
 } @else {
