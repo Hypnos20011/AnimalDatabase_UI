@@ -258,15 +258,6 @@
   line-height: 1;
 }
 
-.quiz-photo-empty {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  place-items: center;
-  color: var(--color-muted);
-  text-align: center;
-}
-
 .fun-fact {
   margin: 0 0 1.25rem;
 }

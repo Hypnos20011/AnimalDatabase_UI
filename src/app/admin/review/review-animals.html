@@ -16,22 +16,25 @@
       @let animal = row.animal;
       <li>
         <div class="animal-header">
-          @if (animal.thumbnailUrl) {
-            @let source = photoSourceFor(animal);
-            @if (source) {
-              <img
-                [src]="source.src"
-                [attr.srcset]="source.srcset"
-                sizes="64px"
-                [attr.width]="source.width"
-                [attr.height]="source.height"
-                [style.object-position]="thumbnailPosition(animal)"
-                alt=""
-                loading="lazy"
-                decoding="async"
-                (error)="onPhotoError(animal)"
-              />
-            }
+          @if (photoSourceFor(animal); as source) {
+            <img
+              [src]="source.src"
+              [attr.srcset]="source.srcset"
+              sizes="64px"
+              [attr.width]="source.width"
+              [attr.height]="source.height"
+              [style.object-position]="thumbnailPosition(animal)"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              (error)="onPhotoError(animal)"
+            />
+          } @else {
+            <app-no-photo-placeholder
+              aria-hidden="true"
+              [taxonomicClass]="animal.taxonomicClass"
+              size="thumb"
+            />
           }
           <div>
             <a [routerLink]="['/animals', animal.id]">{{ animal.commonName }}</a>

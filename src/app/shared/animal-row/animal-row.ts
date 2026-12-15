@@ -4,10 +4,11 @@ import { Animal } from '../../animal-model/animal.model';
 import { photoSource } from '../photo-source';
 import { photoObjectPosition } from '../photo-focus';
 import { shouldShowScientificName } from '../scientific-name';
+import { NoPhotoPlaceholder } from '../no-photo-placeholder/no-photo-placeholder';
 
 @Component({
   selector: 'app-animal-row',
-  imports: [RouterLink],
+  imports: [RouterLink, NoPhotoPlaceholder],
   templateUrl: './animal-row.html',
   styleUrl: './animal-row.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

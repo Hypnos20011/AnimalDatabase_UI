@@ -221,8 +221,8 @@ describe('Home', () => {
 
     expect(frame).not.toBeNull();
     expect(frame?.querySelector('img')).toBeNull();
-    expect(frame?.querySelector('.image-placeholder')?.textContent?.trim()).toBe(
-      'Photo unavailable',
+    expect(frame?.querySelector('app-no-photo-placeholder')?.textContent?.trim()).toBe(
+      'No photo known yet',
     );
     expect(card?.querySelector('.card-name')?.textContent?.trim()).toBe('Aye-aye');
     expect(card?.querySelector('.card-line')?.textContent).toContain('20 searches');

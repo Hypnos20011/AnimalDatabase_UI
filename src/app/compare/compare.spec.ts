@@ -386,6 +386,26 @@ describe('Compare', () => {
     expect(getComputedStyle(frame).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 
+  it('shows the silhouette in missing and failed compare thumbnails', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(
+        id === 1
+          ? animal(1, 'Okapi', { thumbnailUrl: 'https://example.com/okapi.jpg' })
+          : animal(2, 'Axolotl', { thumbnailUrl: null }),
+      ),
+    );
+    const { harness, element } = await setup('/compare', getById);
+    const frames = () => element.querySelectorAll<HTMLElement>('.thumb');
+
+    expect(frames()).toHaveLength(2);
+    expect(frames()[1].querySelector('app-no-photo-placeholder')).not.toBeNull();
+    frames()[0].querySelector('img')!.dispatchEvent(new Event('error'));
+    harness.detectChanges();
+    expect(frames()[0].querySelector('img')).toBeNull();
+    expect(frames()[0].querySelector('app-no-photo-placeholder')).not.toBeNull();
+  });
+
   it('reloads on key changes and removes an animal that becomes unavailable', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     let restricted = false;

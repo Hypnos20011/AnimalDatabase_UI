@@ -23,6 +23,7 @@ import { COMPARE_MAX, CompareService } from './compare.service';
 import { isKnownIucnStatus } from '../shared/iucn';
 import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
 import { rangeSentence } from '../shared/range-sentence';
+import { NoPhotoPlaceholder } from '../shared/no-photo-placeholder/no-photo-placeholder';
 
 export interface CompareRow {
   key: string;
@@ -36,7 +37,7 @@ type LoadResult = { id: number; animal: Animal | null; missing: boolean };
 
 @Component({
   selector: 'app-compare',
-  imports: [RouterLink],
+  imports: [RouterLink, NoPhotoPlaceholder],
   templateUrl: './compare.html',
   styleUrl: './compare.css',
 })

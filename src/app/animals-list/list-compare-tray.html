@@ -5,9 +5,8 @@
       @for (animal of items(); track animal.id) {
         <li>
           <a [routerLink]="['/animals', animal.id]" class="compare-tray-item">
-            @if (animal.thumbnailUrl) {
-              @let source = photoSourceFor(animal);
-              @if (source) {
+            <span class="compare-tray-photo" aria-hidden="true">
+              @if (photoSourceFor(animal); as source) {
                 <img
                   (error)="onPhotoError(animal)"
                   [attr.height]="source.height"
@@ -20,8 +19,13 @@
                   loading="lazy"
                   sizes="32px"
                 />
+              } @else {
+                <app-no-photo-placeholder
+                  [taxonomicClass]="animal.taxonomicClass"
+                  size="thumb"
+                />
               }
-            }
+            </span>
             <span>{{ animal.commonName }}</span>
           </a>
           <button

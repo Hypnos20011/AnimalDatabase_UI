@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { PhotoMedia, photoSource } from '../photo-source';
 import { photoObjectPosition } from '../photo-focus';
 import { shouldShowScientificName } from '../scientific-name';
+import { NoPhotoPlaceholder } from '../no-photo-placeholder/no-photo-placeholder';
 
 export interface AnimalCardAnimal {
   id: number;
@@ -12,13 +13,14 @@ export interface AnimalCardAnimal {
   thumbnailFocusY?: number | null;
   thumbnail?: PhotoMedia | null;
   scientificName?: string | null;
+  taxonomicClass?: string | null;
 }
 
 export type AnimalCardSize = 'hero' | 'side' | 'row' | 'podium-first' | 'podium';
 
 @Component({
   selector: 'app-animal-card',
-  imports: [RouterLink],
+  imports: [RouterLink, NoPhotoPlaceholder],
   templateUrl: './animal-card.html',
   styleUrls: ['./animal-card.css', './animal-card-variants.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

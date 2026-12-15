@@ -819,6 +819,7 @@ describe('Quiz', () => {
     expect(placeholder.textContent).not.toContain('Okapi');
     expect(placeholderMark.textContent).toBe('?');
     expect(placeholderMark.getAttribute('aria-hidden')).toBe('true');
+    expect(photoSlot.querySelector('app-no-photo-placeholder')).toBeNull();
     expect(getComputedStyle(photoSlot).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(getComputedStyle(placeholderMark).width).toBe('104px');
     expect(getComputedStyle(placeholderMark).opacity).toBe('1');
@@ -865,11 +866,12 @@ describe('Quiz', () => {
     expect(element.querySelector('.quiz-photo-placeholder')?.textContent).toContain(
       'Answer to reveal the photo',
     );
+    expect(element.querySelector('app-no-photo-placeholder')).toBeNull();
     choice(answerName()).click();
     await refresh();
 
     expect(element.querySelector('.quiz-photo-placeholder')).toBeNull();
-    expect(element.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+    expect(element.querySelector('app-no-photo-placeholder')?.textContent?.trim()).toBe(
       'No photo known yet',
     );
   });
@@ -884,7 +886,7 @@ describe('Quiz', () => {
     await refresh();
 
     expect(element.querySelector('.quiz-photo-placeholder')).toBeNull();
-    expect(element.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+    expect(element.querySelector('app-no-photo-placeholder')?.textContent?.trim()).toBe(
       'No photo known yet',
     );
   });
@@ -897,7 +899,7 @@ describe('Quiz', () => {
     expect(fixture.componentInstance.round()!.kind).toBe('photo');
     expect(element.querySelector('.quiz-photo-slot img')).not.toBeNull();
     expect(element.querySelector('.quiz-photo-placeholder')).toBeNull();
-    expect(element.querySelector('.quiz-photo-empty')).toBeNull();
+    expect(element.querySelector('app-no-photo-placeholder')).toBeNull();
   });
 
   it('uses self-hosted quiz photos then falls back before hiding a broken original', async () => {
@@ -1447,7 +1449,7 @@ describe('Quiz', () => {
 
     const photoSlot = element.querySelector<HTMLElement>('.quiz-photo-slot')!;
     expect(photoSlot.querySelector('.quiz-photo-placeholder')).toBeNull();
-    expect(photoSlot.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+    expect(photoSlot.querySelector('app-no-photo-placeholder')!.textContent!.trim()).toBe(
       'No photo known yet',
     );
     expect(photoSlot.querySelector('img')).toBeNull();
@@ -1468,7 +1470,7 @@ describe('Quiz', () => {
 
     expect(element.querySelector('.quiz-photo-slot')).toBe(photoSlot);
     expect(photoSlot.querySelector('.quiz-photo-placeholder')).toBeNull();
-    expect(photoSlot.querySelector('.quiz-photo-empty')!.textContent!.trim()).toBe(
+    expect(photoSlot.querySelector('app-no-photo-placeholder')!.textContent!.trim()).toBe(
       'No photo known yet',
     );
     expect(photoSlot.querySelector('img')).toBeNull();

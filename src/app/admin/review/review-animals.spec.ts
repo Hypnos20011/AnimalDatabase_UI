@@ -85,6 +85,21 @@ describe('ReviewAnimals', () => {
     expect(element.textContent).toContain('Submitted by admin');
   });
 
+  it('shows the silhouette-only placeholder for missing and failed review photos', () => {
+    const missing = { ...animal, thumbnailUrl: null } as unknown as Animal;
+    const failed = { ...animal, id: 2 } as unknown as Animal;
+    const { fixture, element } = setup(() => of([missing, failed]));
+
+    expect(element.querySelectorAll('app-no-photo-placeholder')).toHaveLength(1);
+    expect(element.querySelector('app-no-photo-placeholder')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+    element.querySelector('img')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(element.querySelector('img')).toBeNull();
+    expect(element.querySelectorAll('app-no-photo-placeholder')).toHaveLength(2);
+  });
+
   it('shows an error with retry and an empty state after retry', () => {
     let attempts = 0;
     const { fixture, element } = setup(() =>
