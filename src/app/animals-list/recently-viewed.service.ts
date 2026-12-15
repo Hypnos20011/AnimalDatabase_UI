@@ -14,10 +14,10 @@ export class RecentlyViewedService {
   readonly recent = this.items.asReadonly();
 
   record(id: number, commonName: string): void {
-    const next = [
-      { id, commonName },
-      ...this.items().filter((item) => item.id !== id),
-    ].slice(0, RECENTLY_VIEWED_LIMIT);
+    const next = [{ id, commonName }, ...this.items().filter((item) => item.id !== id)].slice(
+      0,
+      RECENTLY_VIEWED_LIMIT,
+    );
     this.items.set(next);
     persist(next);
   }

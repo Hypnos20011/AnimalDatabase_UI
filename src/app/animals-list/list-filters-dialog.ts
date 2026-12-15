@@ -20,9 +20,6 @@ import { formatCount } from '../shared/plural';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListFiltersDialog {
-  private readonly injector = inject(Injector);
-  protected readonly state = inject(AnimalListState);
-  protected readonly displayLabel = displayLabel;
   readonly classes = input.required<string[]>();
   readonly statuses = input.required<string[]>();
   readonly habitats = input.required<string[]>();
@@ -31,10 +28,13 @@ export class ListFiltersDialog {
   readonly resultCount = input.required<number>();
   readonly close = output<void>();
   readonly clearAll = output<void>();
-  private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  protected readonly state = inject(AnimalListState);
+  protected readonly displayLabel = displayLabel;
   protected readonly showAnimalsLabel = computed(
     () => `Show ${formatCount(this.resultCount(), { one: 'animal', other: 'animals' })}`,
   );
+  private readonly injector = inject(Injector);
+  private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 
   constructor() {
     afterNextRender(() => this.closeButton()?.nativeElement.focus(), {

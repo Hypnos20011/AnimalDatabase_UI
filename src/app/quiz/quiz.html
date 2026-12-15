@@ -1,35 +1,35 @@
-<section class="quiz" aria-labelledby="quiz-title">
+<section aria-labelledby="quiz-title" class="quiz">
   <div class="quiz-head">
     <h2 id="quiz-title">Fact quiz</h2>
     <div #optionsRoot class="quiz-options-root">
       <div class="quiz-control-group">
         <button
-          type="button"
-          class="daily-challenge pill pill-sm"
-          [attr.aria-pressed]="dailyMode()"
           (click)="setDailyMode(!dailyMode())"
+          [attr.aria-pressed]="dailyMode()"
+          class="daily-challenge pill pill-sm"
+          type="button"
         >
           Daily challenge
         </button>
         @if (showFilters()) {
           <button
             #optionsButton
-            type="button"
-            class="quiz-options pill pill-sm"
-            aria-controls="quiz-options-panel"
-            [attr.aria-expanded]="optionsExpanded()"
             (click)="toggleOptions()"
+            [attr.aria-expanded]="optionsExpanded()"
+            aria-controls="quiz-options-panel"
+            class="quiz-options pill pill-sm"
+            type="button"
           >
             <span>Options</span>
             @if (classFilter()) {
               <span class="badge quiz-filter-badge">{{
-                displayLabel('class', classFilter())
-              }}</span>
+                  displayLabel('class', classFilter())
+                }}</span>
             }
             @if (habitatFilter()) {
               <span class="badge quiz-filter-badge">{{
-                displayLabel('habitat', habitatFilter())
-              }}</span>
+                  displayLabel('habitat', habitatFilter())
+                }}</span>
             }
           </button>
         }
@@ -40,19 +40,19 @@
         }
       </div>
       @if (showFilters()) {
-        <div id="quiz-options-panel" class="quiz-options-panel" [hidden]="!optionsExpanded()">
+        <div [hidden]="!optionsExpanded()" class="quiz-options-panel" id="quiz-options-panel">
           <div class="quiz-filters">
             @if (classes().length > 0) {
               <label>
                 <span>Class</span>
                 <select
                   #classSelect
-                  class="filter-class control-soft"
                   (change)="setClassFilter(classSelect.value)"
+                  class="filter-class control-soft"
                 >
-                  <option value="" [selected]="!classFilter()">All</option>
+                  <option [selected]="!classFilter()" value="">All</option>
                   @for (cls of classes(); track cls) {
-                    <option [value]="cls" [selected]="cls === classFilter()">
+                    <option [selected]="cls === classFilter()" [value]="cls">
                       {{ displayLabel('class', cls) }}
                     </option>
                   }
@@ -64,12 +64,12 @@
                 <span>Habitat</span>
                 <select
                   #habitatSelect
-                  class="filter-habitat control-soft"
                   (change)="setHabitatFilter(habitatSelect.value)"
+                  class="filter-habitat control-soft"
                 >
-                  <option value="" [selected]="!habitatFilter()">All</option>
+                  <option [selected]="!habitatFilter()" value="">All</option>
                   @for (habitat of habitats(); track habitat) {
-                    <option [value]="habitat" [selected]="habitat === habitatFilter()">
+                    <option [selected]="habitat === habitatFilter()" [value]="habitat">
                       {{ displayLabel('habitat', habitat) }}
                     </option>
                   }
@@ -78,10 +78,10 @@
             }
             @if (missedCount() > 0) {
               <button
-                type="button"
-                class="practice-missed pill pill-sm"
-                [attr.aria-pressed]="practiceMode()"
                 (click)="setPracticeMode(!practiceMode())"
+                [attr.aria-pressed]="practiceMode()"
+                class="practice-missed pill pill-sm"
+                type="button"
               >
                 Practice missed ({{ missedCount() }})
               </button>
@@ -92,12 +92,12 @@
     </div>
   </div>
   <p
-    class="share-status"
-    data-share-status="best"
     [class.is-error]="bestShareStatus() === 'error'"
     [hidden]="!bestShareMessage()"
-    role="status"
     aria-live="polite"
+    class="share-status"
+    data-share-status="best"
+    role="status"
   >
     {{ bestShareMessage() }}
   </p>
@@ -118,27 +118,27 @@
           <span>{{ best() }}</span>
           @if (best() > 0) {
             <button
-              type="button"
-              class="share-best icon-button"
-              aria-label="Share best streak"
-              title="Share best streak"
               (click)="shareBest()"
+              aria-label="Share best streak"
+              class="share-best icon-button"
+              title="Share best streak"
+              type="button"
             >
               <svg
                 aria-hidden="true"
-                focusable="false"
-                viewBox="0 0 24 24"
-                width="1em"
-                height="1em"
                 fill="none"
+                focusable="false"
+                height="1em"
                 stroke="currentColor"
-                stroke-width="2"
                 stroke-linecap="round"
                 stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="1em"
               >
-                <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
-                <path d="M12 3v12" />
-                <path d="M7 8l5-5 5 5" />
+                <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/>
+                <path d="M12 3v12"/>
+                <path d="M7 8l5-5 5 5"/>
               </svg>
             </button>
           }
@@ -148,10 +148,10 @@
     @if (progressTotal() > 0 && !finished()) {
       <div class="quiz-progress-block quiz-actions">
         <progress
-          class="quiz-progress"
           [attr.aria-label]="progressText()"
           [max]="progressTotal()"
           [value]="progressValue()"
+          class="quiz-progress"
         ></progress>
         @if (dailyMode()) {
           <p class="daily-progress" data-daily="progress">{{ progressText() }}</p>
@@ -169,7 +169,7 @@
       @if (dailyMode()) {
         <p class="state-message visually-hidden" data-daily="done">{{ dailyDoneText() }}</p>
       }
-      <section class="round-summary result-card" aria-labelledby="round-summary-title">
+      <section aria-labelledby="round-summary-title" class="round-summary result-card">
         <h3 id="round-summary-title">Round complete!</h3>
         <p>You got {{ score() }} of {{ progressTotal() }} right.</p>
         @if (runBestStreak() > 0) {
@@ -189,7 +189,7 @@
         }
       </section>
       @if (dailyMode()) {
-        <article class="result-card" data-share="card" aria-labelledby="daily-card-title">
+        <article aria-labelledby="daily-card-title" class="result-card" data-share="card">
           <p class="kicker" id="daily-card-title">Unusual Animals · Daily challenge</p>
           <p class="date" data-share="date">{{ dailyDateLabel() }}</p>
           <p class="stat" data-share="score">
@@ -202,36 +202,36 @@
           </p>
           <a class="link" data-share="link" routerLink="/quiz">{{ quizLink() }}</a>
           <button
-            type="button"
-            class="share-result btn btn-secondary btn-sm"
-            aria-label="Share result"
             (click)="shareDaily()"
+            aria-label="Share result"
+            class="share-result btn btn-secondary btn-sm"
+            type="button"
           >
             <svg
               aria-hidden="true"
-              focusable="false"
-              viewBox="0 0 24 24"
-              width="1em"
-              height="1em"
               fill="none"
+              focusable="false"
+              height="1em"
               stroke="currentColor"
-              stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="1em"
             >
-              <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
-              <path d="M12 3v12" />
-              <path d="M7 8l5-5 5 5" />
+              <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/>
+              <path d="M12 3v12"/>
+              <path d="M7 8l5-5 5 5"/>
             </svg>
             Share result
           </button>
           <p
-            class="share-status"
-            data-share-status="daily"
             [class.is-error]="dailyShareStatus() === 'error'"
             [hidden]="!dailyShareMessage()"
-            role="status"
             aria-live="polite"
+            class="share-status"
+            data-share-status="daily"
+            role="status"
           >
             {{ dailyShareMessage() }}
           </p>
@@ -240,19 +240,19 @@
           <p class="daily-best" data-daily="best">{{ dailyBestText() }}</p>
         }
         <div class="quiz-actions">
-          <button type="button" class="daily-again btn btn-primary" (click)="restart()">
+          <button (click)="restart()" class="daily-again btn btn-primary" type="button">
             Try again
           </button>
           <button
-            type="button"
-            class="daily-exit btn btn-secondary btn-sm"
             (click)="setDailyMode(false)"
+            class="daily-exit btn btn-secondary btn-sm"
+            type="button"
           >
             Back to quiz
           </button>
         </div>
       } @else {
-        <button type="button" class="round-again btn btn-primary" (click)="restart()">
+        <button (click)="restart()" class="round-again btn btn-primary" type="button">
           Play another round
         </button>
       }
@@ -262,86 +262,86 @@
     @let photoSrc = photo?.src;
     @let photoRevealed = r.kind === 'photo' || answered();
     <div class="quiz-question-layout">
-      <div class="quiz-photo-slot" [class.quiz-photo-slot--pending]="!photoRevealed">
+      <div [class.quiz-photo-slot--pending]="!photoRevealed" class="quiz-photo-slot">
         @if (photoRevealed && photoSrc; as src) {
           <figure class="quiz-photo">
             <button
               #quizPhotoOpener
-              type="button"
-              class="quiz-photo-zoom"
+              (click)="openPhotoLightbox(r, quizPhotoOpener)"
               aria-haspopup="dialog"
               aria-label="Enlarge photo"
-              (click)="openPhotoLightbox(r, quizPhotoOpener)"
+              class="quiz-photo-zoom"
+              type="button"
             >
               <img
-                [src]="src"
-                [attr.srcset]="photo?.srcset"
-                sizes="(max-width: 600px) 100vw, 48rem"
-                [attr.width]="photo?.width"
-                [attr.height]="photo?.height"
-                [alt]="photoAlt(r)"
-                loading="eager"
-                decoding="async"
                 (error)="photoFailed()"
+                [alt]="photoAlt(r)"
+                [attr.height]="photo?.height"
+                [attr.srcset]="photo?.srcset"
+                [attr.width]="photo?.width"
+                [src]="src"
+                decoding="async"
+                loading="eager"
+                sizes="(max-width: 600px) 100vw, 48rem"
               />
             </button>
           </figure>
         } @else {
-          <div class="quiz-photo-placeholder" aria-hidden="true">
+          <div aria-hidden="true" class="quiz-photo-placeholder">
             <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              height="48"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-width="2.5"
               viewBox="0 0 64 64"
               width="48"
-              height="48"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              aria-hidden="true"
-              focusable="false"
             >
-              <circle cx="17" cy="22" r="4" />
-              <circle cx="29" cy="16" r="4" />
-              <circle cx="42" cy="18" r="4" />
-              <circle cx="51" cy="28" r="4" />
-              <path d="M17 45c0-8 7-15 15-15s15 7 15 15c0 5-4 8-8 6l-7-3-7 3c-4 2-8-1-8-6z" />
+              <circle cx="17" cy="22" r="4"/>
+              <circle cx="29" cy="16" r="4"/>
+              <circle cx="42" cy="18" r="4"/>
+              <circle cx="51" cy="28" r="4"/>
+              <path d="M17 45c0-8 7-15 15-15s15 7 15 15c0 5-4 8-8 6l-7-3-7 3c-4 2-8-1-8-6z"/>
             </svg>
           </div>
         }
       </div>
       <div class="quiz-question-copy">
         <p class="quiz-prompt" id="quiz-prompt">{{ questionText(r) }}</p>
-        <div class="quiz-choices" role="group" aria-labelledby="quiz-prompt">
+        <div aria-labelledby="quiz-prompt" class="quiz-choices" role="group">
           @for (choice of r.choices; track choice.id; let i = $index) {
             <button
               #choiceButton
-              type="button"
-              class="choice btn btn-secondary"
+              (click)="choose(choice)"
+              [attr.aria-keyshortcuts]="i + 1"
               [class.is-correct]="answered() && choice.id === r.answer.id"
               [class.is-wrong]="picked() === choice.id && choice.id !== r.answer.id"
               [disabled]="answered()"
-              [attr.aria-keyshortcuts]="i + 1"
-              (click)="choose(choice)"
+              class="choice btn btn-secondary"
+              type="button"
             >
-              <span class="key" aria-hidden="true">{{ i + 1 }}</span>
+              <span aria-hidden="true" class="key">{{ i + 1 }}</span>
               <span class="choice-name">{{ choice.commonName }}</span>
             </button>
           }
         </div>
         @if (!answered()) {
           <button
-            type="button"
-            class="show-solution btn btn-secondary btn-sm"
             (click)="showSolution()"
+            class="show-solution btn btn-secondary btn-sm"
+            type="button"
           >
             Show solution
           </button>
         }
-        <div class="quiz-feedback" aria-live="polite">
+        <div aria-live="polite" class="quiz-feedback">
           @if (answered()) {
             <p
-              class="result"
               [class.is-correct]="correct()"
               [class.is-revealed]="picked() === null"
+              class="result"
             >
               {{ resultText(r) }}
             </p>
@@ -369,14 +369,14 @@
               </p>
             }
             <div class="quiz-actions">
-              <button #nextButton type="button" class="next btn btn-primary" (click)="next()">
+              <button #nextButton (click)="next()" class="next btn btn-primary" type="button">
                 {{ nextLabel() }}
               </button>
-              <a class="learn-more" [routerLink]="['/animals', r.answer.id]"
-                >Read about the {{ r.answer.commonName }}</a
+              <a [routerLink]="['/animals', r.answer.id]" class="learn-more"
+              >Read about the {{ r.answer.commonName }}</a
               >
               @if (!dailyMode() && played() > 1) {
-                <button type="button" class="restart btn btn-secondary btn-sm" (click)="restart()">
+                <button (click)="restart()" class="restart btn btn-secondary btn-sm" type="button">
                   Start over
                 </button>
               }
@@ -391,9 +391,9 @@
     <div class="quiz-empty quiz-actions">
       <p class="state-message">Not enough matching facts for today's challenge.</p>
       <button
-        type="button"
-        class="daily-exit btn btn-secondary btn-sm"
         (click)="setDailyMode(false)"
+        class="daily-exit btn btn-secondary btn-sm"
+        type="button"
       >
         Back to quiz
       </button>
@@ -403,18 +403,18 @@
       <p class="state-message">{{ emptyText() }}</p>
       @if (practiceMode()) {
         <button
-          type="button"
-          class="exit-practice btn btn-secondary btn-sm"
           (click)="setPracticeMode(false)"
+          class="exit-practice btn btn-secondary btn-sm"
+          type="button"
         >
           Back to all animals
         </button>
       }
       @if (filterActive()) {
         <button
-          type="button"
-          class="reset-filters btn btn-secondary btn-sm"
           (click)="clearFilters()"
+          class="reset-filters btn btn-secondary btn-sm"
+          type="button"
         >
           Show all animals
         </button>
@@ -428,9 +428,9 @@
 
   <app-image-lightbox
     #quizLightbox
+    [captionVisible]="false"
+    [imageCount]="1"
     [image]="lightboxImage()"
     animalName="Quiz photo"
-    [imageCount]="1"
-    [captionVisible]="false"
   />
 </section>

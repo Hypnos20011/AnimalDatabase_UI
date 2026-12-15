@@ -20,9 +20,7 @@ export class FavoritesService {
 
   add(id: number, commonName: string): void {
     if (this.isFavorite(id)) {
-      this.update(
-        this.items().map((item) => (item.id === id ? { ...item, commonName } : item)),
-      );
+      this.update(this.items().map((item) => (item.id === id ? { ...item, commonName } : item)));
       return;
     }
     this.update([{ id, commonName, starredAt: new Date().toISOString() }, ...this.items()]);

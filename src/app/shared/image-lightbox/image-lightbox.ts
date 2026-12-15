@@ -2,9 +2,9 @@ import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ElementRef,
-  OnDestroy,
   inject,
   input,
+  OnDestroy,
   output,
   signal,
   viewChild,
@@ -49,11 +49,6 @@ export class ImageLightbox implements OnDestroy {
   readonly zoom = signal(1);
   readonly pan = signal<Point>({ x: 0, y: 0 });
   readonly isOpen = signal(false);
-
-  protected photoSourceFor(image: ImageLightboxImage): PhotoSource | null {
-    return photoSource(image.url, image.media);
-  }
-
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('closeButton');
@@ -265,6 +260,10 @@ export class ImageLightbox implements OnDestroy {
   imageTransform(): string {
     const { x, y } = this.pan();
     return `translate(${x}px, ${y}px) scale(${this.zoom()})`;
+  }
+
+  protected photoSourceFor(image: ImageLightboxImage): PhotoSource | null {
+    return photoSource(image.url, image.media);
   }
 
   private finishClose(): void {

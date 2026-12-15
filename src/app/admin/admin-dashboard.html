@@ -3,24 +3,24 @@
     <h2>Admin</h2>
     <div class="dashboard-actions">
       <a class="btn btn-secondary btn-sm" routerLink="/animals">Back to list</a>
-      <button type="button" class="btn btn-secondary btn-sm lock" (click)="admin.lock()">
+      <button (click)="admin.lock()" class="btn btn-secondary btn-sm lock" type="button">
         Lock
       </button>
     </div>
   </header>
   <div class="cards">
-    <a class="card card-review" routerLink="/admin/review" [attr.aria-label]="reviewCountLabel()">
+    <a [attr.aria-label]="reviewCountLabel()" class="card card-review" routerLink="/admin/review">
       <span class="card-label">Review</span>
-      <span class="card-count" [class.is-positive]="(pendingCount() ?? 0) > 0">{{
-        pendingCount() ?? '—'
-      }}</span>
+      <span [class.is-positive]="(pendingCount() ?? 0) > 0" class="card-count">{{
+          pendingCount() ?? '—'
+        }}</span>
       <span class="card-text">New animals waiting for approval</span>
-      <span class="card-arrow" aria-hidden="true">↗</span>
+      <span aria-hidden="true" class="card-arrow">↗</span>
     </a>
     <a class="card card-habitat-review" routerLink="/admin/habitat-review">
       <span class="card-label">Habitat review</span>
       <span class="card-text">Add suggested habitat types to animal records</span>
-      <span class="card-arrow" aria-hidden="true">↗</span>
+      <span aria-hidden="true" class="card-arrow">↗</span>
     </a>
   </div>
 </section>

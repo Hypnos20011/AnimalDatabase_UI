@@ -1,7 +1,7 @@
 import {
   DEFAULT_TOP_SEARCH_DAYS,
-  TOP_SEARCH_WINDOWS,
   parseTopSearchDays,
+  TOP_SEARCH_WINDOWS,
 } from './top-search-window';
 
 describe('top search window', () => {

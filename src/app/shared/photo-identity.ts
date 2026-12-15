@@ -82,7 +82,9 @@ function inaturalistPhotoId(value: string): string | null {
       return null;
     }
 
-    const match = url.pathname.match(/^\/photos\/(\d+)\/(?:square|small|medium|large|original)\.(?:jpe?g|png)$/i);
+    const match = url.pathname.match(
+      /^\/photos\/(\d+)\/(?:square|small|medium|large|original)\.(?:jpe?g|png)$/i,
+    );
     return match?.[1] ?? null;
   } catch {
     return null;

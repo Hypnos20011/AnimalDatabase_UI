@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PhotoMedia, photoSource } from '../photo-source';
 import { photoObjectPosition } from '../photo-focus';
@@ -58,13 +58,15 @@ export class AnimalCard {
     const subtitle = this.subtitle();
     return shouldShowScientificName(this.animal().commonName, subtitle) ? subtitle : null;
   });
+  protected readonly showImage = computed(
+    () => !!this.imageSource() && this.failedUrl() !== this.animal().thumbnailUrl?.trim(),
+  );
+
   protected imageObjectPosition(): string {
     const animal = this.animal();
     return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 30%');
   }
-  protected readonly showImage = computed(
-    () => !!this.imageSource() && this.failedUrl() !== this.animal().thumbnailUrl?.trim(),
-  );
+
   protected showHeroScientificName(): boolean {
     return (
       this.size() === 'hero' &&

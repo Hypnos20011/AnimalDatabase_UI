@@ -1,7 +1,7 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, ReplaySubject, catchError, map, of, take, throwError } from 'rxjs';
+import { catchError, map, Observable, of, ReplaySubject, take, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export const ADMIN_KEY_HEADER = 'X-Admin-Key';
@@ -11,16 +11,15 @@ export type AdminRoleState = AdminRole | 'none';
 
 @Injectable({ providedIn: 'root' })
 export class AdminKeyService {
-  private http = inject(HttpClient);
-  private router = inject(Router);
-  private readonly stored = signal<string | null>(readStoredKey());
-  private readonly initialCheck = new ReplaySubject<void>(1);
-  private initialCheckResolved = false;
-
-  readonly key = this.stored.asReadonly();
   readonly role = signal<AdminRoleState>('none');
   readonly unlocked = computed(() => this.role() !== 'none');
   readonly checkUrl = `${environment.apiUrl}/admin/check`;
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private readonly stored = signal<string | null>(readStoredKey());
+  readonly key = this.stored.asReadonly();
+  private readonly initialCheck = new ReplaySubject<void>(1);
+  private initialCheckResolved = false;
 
   constructor() {
     const key = this.stored();

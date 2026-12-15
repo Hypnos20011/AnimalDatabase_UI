@@ -1,34 +1,34 @@
-<section class="compare-tray" role="region" aria-label="Compare">
+<section aria-label="Compare" class="compare-tray" role="region">
   <div class="compare-tray-content">
     <strong class="compare-tray-label">Compare</strong>
     <ul class="compare-tray-items">
       @for (animal of items(); track animal.id) {
         <li>
-          <a class="compare-tray-item" [routerLink]="['/animals', animal.id]">
+          <a [routerLink]="['/animals', animal.id]" class="compare-tray-item">
             @if (animal.thumbnailUrl) {
               @let source = photoSourceFor(animal);
               @if (source) {
                 <img
-                  [src]="source.src"
-                  [attr.srcset]="source.srcset"
-                  sizes="32px"
-                  [attr.width]="source.width"
+                  (error)="onPhotoError(animal)"
                   [attr.height]="source.height"
+                  [attr.srcset]="source.srcset"
+                  [attr.width]="source.width"
+                  [src]="source.src"
                   [style.object-position]="thumbnailPosition(animal)"
                   alt=""
-                  loading="lazy"
                   decoding="async"
-                  (error)="onPhotoError(animal)"
+                  loading="lazy"
+                  sizes="32px"
                 />
               }
             }
             <span>{{ animal.commonName }}</span>
           </a>
           <button
-            type="button"
-            class="compare-tray-remove icon-button pill"
-            [attr.aria-label]="removeLabel(animal)"
             (click)="compare.remove(animal.id)"
+            [attr.aria-label]="removeLabel(animal)"
+            class="compare-tray-remove icon-button pill"
+            type="button"
           >
             <span aria-hidden="true">&times;</span>
           </button>
@@ -39,7 +39,7 @@
       @if (canCompare()) {
         <a class="btn btn-primary" routerLink="/compare">Compare now</a>
       }
-      <button type="button" class="pill pill-sm" (click)="compare.clear()">Clear</button>
+      <button (click)="compare.clear()" class="pill pill-sm" type="button">Clear</button>
     </div>
   </div>
 </section>

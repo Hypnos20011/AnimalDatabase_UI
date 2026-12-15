@@ -1,31 +1,31 @@
 <a
-  class="animal-card"
+  [class.no-lift]="!lift()"
+  [class.no-photo]="!showPhoto()"
+  [class.ranked-grid-card]="rankedGrid()"
   [class.size-hero]="size() === 'hero'"
-  [class.size-side]="size() === 'side'"
-  [class.size-row]="size() === 'row'"
   [class.size-podium-first]="size() === 'podium-first'"
   [class.size-podium]="size() === 'podium'"
-  [class.ranked-grid-card]="rankedGrid()"
-  [class.no-photo]="!showPhoto()"
-  [class.no-lift]="!lift()"
+  [class.size-row]="size() === 'row'"
+  [class.size-side]="size() === 'side'"
   [routerLink]="['/animals', animal().id]"
+  class="animal-card"
 >
   @if (showPhoto()) {
-    <span class="image-frame" aria-hidden="true">
+    <span aria-hidden="true" class="image-frame">
       @if (showImage()) {
         <img
-          class="main-photo"
-          [src]="imageSource()?.src"
-          [attr.srcset]="imageSource()?.srcset"
-          [sizes]="imageSizes()"
-          [attr.width]="imageSource()?.width"
+          (error)="onImageError()"
+          [attr.fetchpriority]="priority() ? 'high' : null"
           [attr.height]="imageSource()?.height"
+          [attr.loading]="priority() ? 'eager' : 'lazy'"
+          [attr.srcset]="imageSource()?.srcset"
+          [attr.width]="imageSource()?.width"
+          [sizes]="imageSizes()"
+          [src]="imageSource()?.src"
           [style.object-position]="imageObjectPosition()"
           alt=""
-          [attr.loading]="priority() ? 'eager' : 'lazy'"
-          [attr.fetchpriority]="priority() ? 'high' : null"
+          class="main-photo"
           decoding="async"
-          (error)="onImageError()"
         />
       } @else {
         <span class="image-placeholder">Photo unavailable</span>
@@ -33,7 +33,7 @@
     </span>
   }
   @if (rank(); as cardRank) {
-    <span class="rank" aria-hidden="true">{{ cardRank }}</span>
+    <span aria-hidden="true" class="rank">{{ cardRank }}</span>
     <span class="visually-hidden">Rank {{ cardRank }}</span>
   }
   <div class="card-content">
@@ -43,14 +43,14 @@
       }
       <h3 [class]="cardNameClass()">{{ animal().commonName }}</h3>
       @if (displaySubtitle(); as subtitleText) {
-        <em class="scientific-name" [attr.title]="rankedGrid() ? subtitleText : null">{{
-          subtitleText
-        }}</em>
+        <em [attr.title]="rankedGrid() ? subtitleText : null" class="scientific-name">{{
+            subtitleText
+          }}</em>
       } @else if (showHeroScientificName()) {
         <em class="scientific-name">{{ animal().scientificName }}</em>
       }
       @if (badge()) {
-        <span class="card-badge" [attr.data-status]="badgeStatus()">{{ badge() }}</span>
+        <span [attr.data-status]="badgeStatus()" class="card-badge">{{ badge() }}</span>
       }
       @if (stat()) {
         <span class="card-stat">{{ stat() }}</span>

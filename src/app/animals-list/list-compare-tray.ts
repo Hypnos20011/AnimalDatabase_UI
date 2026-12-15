@@ -13,13 +13,13 @@ import { photoObjectPosition } from '../shared/photo-focus';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListCompareTray {
-  protected readonly compare = inject(CompareService);
   readonly items = input.required<Animal[]>();
-  private readonly fallbackPhotoIds = signal<Set<number>>(new Set());
-  private readonly failedPhotoIds = signal<Set<number>>(new Set());
+  protected readonly compare = inject(CompareService);
   protected readonly canCompare = computed(
     () => this.compare.ready() && this.items().length === this.compare.count(),
   );
+  private readonly fallbackPhotoIds = signal<Set<number>>(new Set());
+  private readonly failedPhotoIds = signal<Set<number>>(new Set());
 
   protected removeLabel(animal: Animal): string {
     return `Remove ${animal.commonName} from compare`;
