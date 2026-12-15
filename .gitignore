@@ -42,3 +42,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+/fix-screens/
+/expeditions-screens/
+/String(window.__homeMockActivated)
+/window.__homeMockActivated
+/document.title
