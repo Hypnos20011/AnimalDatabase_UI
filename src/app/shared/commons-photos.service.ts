@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import type {
   CommonsPhotoCandidatesResponse,
   PhotoSource,
-} from '../animal-model/commons-candidate.model';
+} from '../shared-form/commons-candidate.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })

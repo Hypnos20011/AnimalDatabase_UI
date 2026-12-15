@@ -15,7 +15,7 @@ import type {
   CommonsPhotoCandidate,
   CommonsPhotoCandidatesResponse,
   PhotoSource,
-} from '../../animal-model/commons-candidate.model';
+} from '../commons-candidate.model';
 import { apiErrorMessage } from '../../shared/api-error';
 import { CommonsPhotosService } from '../../shared/commons-photos.service';
 import { isRateLimited, rateLimitMessage } from '../../shared/rate-limit';

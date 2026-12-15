@@ -168,40 +168,26 @@
               <div class="range fact-row" [attr.data-measurement]="kind">
                 <strong class="fact-row-name">{{ measurementLabel(kind) }}</strong>
                 <div class="fact-measurements">
-                  <input
-                    type="text"
-                    inputmode="decimal"
-                    placeholder="min"
-                    [attr.aria-label]="measurementLabel(kind) + ' minimum'"
-                    [attr.aria-invalid]="
-                      isFieldInvalid(fields.min) || rangeReversed(fields.min) ? 'true' : null
-                    "
-                    [attr.data-control-name]="fields.min"
-                    [formControlName]="fields.min"
-                    (input)="setMeasurementInput($event, fields.min)"
-                    (blur)="normalizeMeasurementInput(fields.min)"
+                  <app-measurement-range-fields
+                    class="animal-measurement-fields"
+                    [minControl]="measurementControl(fields.min)"
+                    [maxControl]="measurementControl(fields.max)"
+                    [unitControl]="measurementControl(fields.unit)"
+                    [unitOptions]="measurementUnitControlOptions(kind)"
+                    [minLabel]="measurementLabel(kind) + ' minimum'"
+                    [maxLabel]="measurementLabel(kind) + ' maximum'"
+                    [unitLabel]="measurementLabel(kind) + ' unit'"
+                    [minInvalid]="isFieldInvalid(fields.min) || rangeReversed(fields.min)"
+                    [maxInvalid]="isFieldInvalid(fields.max)"
+                    [minControlName]="fields.min"
+                    [maxControlName]="fields.max"
+                    [unitControlName]="fields.unit"
+                    (minimumInput)="setMeasurementInput($event, fields.min)"
+                    (maximumInput)="setMeasurementInput($event, fields.max)"
+                    (minimumBlur)="normalizeMeasurementInput(fields.min)"
+                    (maximumBlur)="normalizeMeasurementInput(fields.max)"
+                    (unitChanged)="changeUnit(kind)"
                   />
-                  <input
-                    type="text"
-                    inputmode="decimal"
-                    placeholder="max"
-                    [attr.aria-label]="measurementLabel(kind) + ' maximum'"
-                    [attr.aria-invalid]="isFieldInvalid(fields.max) ? 'true' : null"
-                    [attr.data-control-name]="fields.max"
-                    [formControlName]="fields.max"
-                    (input)="setMeasurementInput($event, fields.max)"
-                    (blur)="normalizeMeasurementInput(fields.max)"
-                  />
-                  <select
-                    [attr.aria-label]="measurementLabel(kind) + ' unit'"
-                    [attr.data-control-name]="fields.unit"
-                    [formControlName]="fields.unit"
-                    (change)="changeUnit(kind)"
-                  >
-                    @for (unit of measurementUnitOptions(kind); track unit) {
-                      <option [value]="unit">{{ measurementUnitLabel(unit) }}</option>
-                    }
-                  </select>
                 </div>
                 <label class="checkbox unknown-fact">
                   <input

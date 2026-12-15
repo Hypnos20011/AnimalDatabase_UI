@@ -19,6 +19,7 @@ import {
   AbstractControl,
   FormArray,
   FormBuilder,
+  FormControl,
   FormGroup,
   ReactiveFormsModule,
   ValidationErrors,
@@ -67,13 +68,14 @@ import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
 import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
 import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
-import { ConfirmDialog } from '../shared/confirm-dialog/confirm-dialog';
-import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
+import { ConfirmDialog } from '../shared-form/confirm-dialog/confirm-dialog';
+import { MeasurementRangeFields } from '../shared-form/measurement-range-fields/measurement-range-fields';
+import { imageDragAutoScrollDelta } from '../shared-form/image-drag-auto-scroll';
 import { buildAiTextDraftRequest, normalizeDraftName } from './ai-draft';
 import { composeProfile, FUN_FACT_MARKER, splitProfile } from '../shared/profile';
 import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
 import { normalizeEndemicRange } from '../shared/endemic-range';
-import { CommonsPhotoPicker } from './commons-photo-picker/commons-photo-picker';
+import { CommonsPhotoPicker } from '../shared-form/commons-photo-picker/commons-photo-picker';
 import {
   checkAnimalPlausibility,
   type PlausibilityField,
@@ -88,7 +90,7 @@ import {
   MeasurementKind,
   MeasurementUnit,
   toCanonical,
-} from '../shared/unit-conversion';
+} from '../shared-form/unit-conversion';
 
 const MEASUREMENTS: Record<MeasurementKind, { min: string; max: string; unit: string }> = {
   length: { min: 'lengthMin', max: 'lengthMax', unit: 'lengthUnit' },
@@ -214,9 +216,20 @@ function apiValidationMessage(error: unknown, field: string): string | null {
 
 @Component({
   selector: 'app-animal-form',
-  imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker, ImageLightbox, ConfirmDialog],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    CommonsPhotoPicker,
+    ImageLightbox,
+    ConfirmDialog,
+    MeasurementRangeFields,
+  ],
   templateUrl: './animal-form.html',
-  styleUrls: ['./animal-form.css', './animal-form-controls.css', './animal-form-range.css'],
+  styleUrls: [
+    '../shared-form/animal-form.css',
+    '../shared-form/animal-form-controls.css',
+    '../shared-form/animal-form-range.css',
+  ],
 })
 export class AnimalForm {
   protected readonly displayLabel = displayLabel;
@@ -1062,10 +1075,21 @@ export class AnimalForm {
     return ['mm', 'cm', 'm'];
   }
 
+  measurementUnitControlOptions(kind: MeasurementKind) {
+    return this.measurementUnitOptions(kind).map((value) => ({
+      value,
+      label: this.measurementUnitLabel(value),
+    }));
+  }
+
   measurementUnitLabel(unit: MeasurementUnit): string {
     if (unit === 'month') return 'months';
     if (unit === 'year') return 'years';
     return unit;
+  }
+
+  measurementControl(name: string): FormControl {
+    return this.form.get(name) as FormControl;
   }
 
   setMeasurementInput(event: Event, field: string): void {
