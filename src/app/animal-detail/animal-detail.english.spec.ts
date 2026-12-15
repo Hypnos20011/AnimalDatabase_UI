@@ -237,9 +237,11 @@ describe('AnimalDetail English UI', () => {
     expect(element.querySelector('.image-credit')?.textContent).toContain('Credit:');
   });
 
-  it('shows the English no-images message', async () => {
-    const { text } = await render();
-    expect(text('.no-images')).toBe('No images uploaded yet.');
+  it('shows the English no-photo placeholder', async () => {
+    const { element } = await render();
+    expect(element.querySelector('app-no-photo-placeholder')?.textContent?.trim()).toBe(
+      'No photo known yet',
+    );
   });
 
   it('shows the English not-found state and home destination', async () => {

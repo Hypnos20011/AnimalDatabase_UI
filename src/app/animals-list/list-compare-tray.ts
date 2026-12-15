@@ -4,10 +4,11 @@ import { Animal } from '../animal-model/animal.model';
 import { CompareService } from '../compare/compare.service';
 import { PhotoSource, photoSource } from '../shared/photo-source';
 import { photoObjectPosition } from '../shared/photo-focus';
+import { NoPhotoPlaceholder } from '../shared/no-photo-placeholder/no-photo-placeholder';
 
 @Component({
   selector: 'app-list-compare-tray',
-  imports: [RouterLink],
+  imports: [RouterLink, NoPhotoPlaceholder],
   templateUrl: './list-compare-tray.html',
   styleUrl: './list-compare-tray.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

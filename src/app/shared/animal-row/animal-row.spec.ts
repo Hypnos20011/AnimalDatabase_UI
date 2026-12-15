@@ -91,8 +91,19 @@ describe('AnimalRow', () => {
 
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
     expect(
-      fixture.nativeElement.querySelector('.collection-placeholder')?.getAttribute('aria-hidden'),
+      fixture.nativeElement
+        .querySelector('app-no-photo-placeholder')
+        ?.getAttribute('aria-hidden'),
     ).toBe('true');
+    expect(fixture.nativeElement.querySelector('app-no-photo-placeholder svg [data-shape="bird"]'))
+      .not.toBeNull();
+  });
+
+  it('shows the silhouette-only placeholder when the row has no photo URL', () => {
+    const fixture = setup({ ...animal, thumbnailUrl: null });
+
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-no-photo-placeholder')).not.toBeNull();
   });
 
   it('uses the self-hosted image first, then falls back to the original URL', () => {

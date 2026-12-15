@@ -313,7 +313,17 @@
             </button>
           </figure>
         } @else if (photoRevealed) {
-          <div class="quiz-photo-empty">No photo known yet</div>
+          @if (answered()) {
+            <app-no-photo-placeholder
+              [taxonomicClass]="r.answer.taxonomicClass"
+              size="large"
+            />
+          } @else {
+            <div class="quiz-photo-placeholder">
+              <span aria-hidden="true" class="quiz-photo-placeholder-mark">?</span>
+              <span class="quiz-photo-placeholder-text">Answer to reveal the photo</span>
+            </div>
+          }
         } @else {
           <div class="quiz-photo-placeholder">
             <span aria-hidden="true" class="quiz-photo-placeholder-mark">?</span>

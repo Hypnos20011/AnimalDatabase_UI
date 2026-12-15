@@ -246,13 +246,16 @@ describe('AnimalCard', () => {
     }
   });
 
-  it('hides an image after it fails and keeps the card link', () => {
+  it('shows the placeholder after an image fails and keeps the card link', () => {
     const fixture = setup();
     const image = fixture.nativeElement.querySelector('.main-photo') as HTMLImageElement;
     image.dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.main-photo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-no-photo-placeholder')?.textContent).toContain(
+      'No photo known yet',
+    );
     expect(fixture.nativeElement.querySelector('a.animal-card')).not.toBeNull();
   });
 
@@ -286,12 +289,25 @@ describe('AnimalCard', () => {
     failImage();
 
     expect(fixture.nativeElement.querySelector('.main-photo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-no-photo-placeholder')).not.toBeNull();
   });
 
-  it('renders without an image URL', () => {
+  it('shows the placeholder without an image URL', () => {
     const fixture = setup({ thumbnailUrl: null });
 
     expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-no-photo-placeholder')?.textContent).toContain(
+      'No photo known yet',
+    );
     expect(fixture.nativeElement.querySelector('a.animal-card')).not.toBeNull();
+  });
+
+  it('keeps photo-hidden cards unchanged', () => {
+    const fixture = setup({ thumbnailUrl: null });
+    fixture.componentRef.setInput('showPhoto', false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.image-frame')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-no-photo-placeholder')).toBeNull();
   });
 });

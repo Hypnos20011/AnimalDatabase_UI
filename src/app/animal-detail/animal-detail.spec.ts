@@ -227,10 +227,10 @@ describe('AnimalDetail hero', () => {
     document.body.style.overflow = '';
   });
 
-  async function setup(images: AnimalImage[]) {
+  async function setup(images: AnimalImage[], imageResult?: Subject<AnimalImage[]>) {
     const service = {
       getById: vi.fn(() => of(okapi)),
-      getImages: vi.fn(() => of(images)),
+      getImages: vi.fn(() => (imageResult ? imageResult.asObservable() : of(images))),
       delete: vi.fn(() => of(undefined)),
     };
     TestBed.configureTestingModule({
@@ -470,7 +470,7 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.gallery-counter')?.textContent?.trim()).toBe('2 / 3');
   });
 
-  it('drops the photo area when the photo fails to load', async () => {
+  it('shows a non-interactive placeholder when the photo fails to load', async () => {
     const { element, intro, settle } = await setup([photo]);
     const dialog = element.querySelector<HTMLDialogElement>('.lightbox')!;
 
@@ -480,18 +480,37 @@ describe('AnimalDetail hero', () => {
     element.querySelector('.lightbox-image')!.dispatchEvent(new Event('error'));
     await settle();
 
-    expect(element.querySelector('.hero')).toBeNull();
+    expect(element.querySelector('.hero')?.tagName).toBe('DIV');
+    expect(element.querySelector('app-no-photo-placeholder')).not.toBeNull();
+    expect(element.querySelector('.hero button')).toBeNull();
     expect(dialog.open).toBe(false);
-    expect(intro().classList).toContain('no-photo');
+    expect(intro().classList).not.toContain('no-photo');
     expect(element.querySelector('.intro-text h2')?.textContent).toContain('Okapi');
   });
 
-  it('drops the photo area when the animal has no photos', async () => {
+  it('shows a placeholder in the hero slot when the animal has no photos', async () => {
     const { element, intro } = await setup([]);
 
-    expect(element.querySelector('.hero')).toBeNull();
-    expect(intro().classList).toContain('no-photo');
-    expect(element.querySelector('.no-images')?.textContent).toContain('No images');
+    expect(element.querySelector('.hero')?.tagName).toBe('DIV');
+    expect(element.querySelector('app-no-photo-placeholder')?.textContent).toContain(
+      'No photo known yet',
+    );
+    expect(element.querySelector('.hero-frame')).not.toBeNull();
+    expect(intro().classList).not.toContain('no-photo');
+    expect(element.querySelector('.no-images')).toBeNull();
+  });
+
+  it('does not show a placeholder while the image list is still loading', async () => {
+    const pending = new Subject<AnimalImage[]>();
+    const { element, settle } = await setup([], pending);
+
+    expect(element.querySelector('app-no-photo-placeholder')).toBeNull();
+    expect(element.querySelector('.intro')?.classList).not.toContain('no-photo');
+
+    pending.next([]);
+    await settle();
+
+    expect(element.querySelector('app-no-photo-placeholder')).not.toBeNull();
   });
 
   it('shows the photo again after loading another animal', async () => {

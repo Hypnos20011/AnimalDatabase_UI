@@ -1,6 +1,6 @@
 @if (animal()) {
   <article class="detail">
-    <div class="intro" [class.no-photo]="noPhoto()">
+    <div class="intro">
       <ng-container *ngTemplateOutlet="introText"></ng-container>
       @if (!noPhoto()) {
         <figure
@@ -143,6 +143,15 @@
             (imageError)="onHeroError($event)"
           />
         </figure>
+      } @else {
+        <div class="hero">
+          <div class="hero-frame">
+            <app-no-photo-placeholder
+              [taxonomicClass]="animal()!.taxonomicClass"
+              size="large"
+            />
+          </div>
+        </div>
       }
 
       <ng-template #introText>
@@ -170,10 +179,6 @@
               <em class="sci">{{ animal()!.scientificName }}</em>
             }
           </header>
-          @if (!imagesLoading() && images().length === 0) {
-            <p class="no-images">No images uploaded yet.</p>
-          }
-
           @let emptyStatText = 'Not filled in';
           @let detailAnimal = animal()!;
           @let iucnStatus = knownIucnStatus(detailAnimal.iucnStatus);

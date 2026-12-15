@@ -45,14 +45,14 @@ describe('AnimalsList compare', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  async function setup(seed?: { id: number; commonName: string }[]) {
+  async function setup(seed?: { id: number; commonName: string }[], rows: Animal[] = animals) {
     if (seed) localStorage.setItem(COMPARE_STORAGE, JSON.stringify(seed));
     TestBed.configureTestingModule({
       imports: [AnimalsList],
       providers: [
         provideLockedAdmin(),
         provideRouter([]),
-        { provide: AnimalService, useValue: { getAll: vi.fn(() => of(animals)) } },
+        { provide: AnimalService, useValue: { getAll: vi.fn(() => of(rows)) } },
         {
           provide: SearchService,
           useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
@@ -97,6 +97,27 @@ describe('AnimalsList compare', () => {
       { text: 'Axolotl', href: '/animals/2' },
     ]);
     expect(tray()!.querySelector('a.btn-primary')?.getAttribute('href')).toBe('/compare');
+  });
+
+  it('keeps compare-tray slots aligned with missing and failed thumbnails', async () => {
+    const rows = animals.map((item, index) => ({
+      ...item,
+      thumbnailUrl: index === 0 ? 'https://example.test/okapi.jpg' : null,
+    }));
+    const { fixture, tray } = await setup(
+      [
+        { id: 1, commonName: 'Okapi' },
+        { id: 2, commonName: 'Axolotl' },
+      ],
+      rows,
+    );
+    const thumbnails = () => tray()!.querySelectorAll('app-no-photo-placeholder');
+
+    expect(thumbnails()).toHaveLength(1);
+    tray()!.querySelector('img')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(tray()!.querySelector('img')).toBeNull();
+    expect(thumbnails()).toHaveLength(2);
   });
 
   it('clears the selection from the strip', async () => {

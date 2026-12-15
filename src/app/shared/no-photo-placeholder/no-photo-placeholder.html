@@ -1,0 +1,66 @@
+<div
+  [class.placeholder--large]="size() === 'large'"
+  [class.placeholder--card]="size() === 'card'"
+  [class.placeholder--thumb]="size() === 'thumb'"
+  [attr.role]="size() === 'thumb' ? 'img' : null"
+  [attr.aria-label]="size() === 'thumb' ? 'No photo known yet' : null"
+  class="placeholder"
+>
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 100 100">
+    <g [attr.data-shape]="shape()" class="silhouette" fill="currentColor">
+      @switch (shape()) {
+        @case ('bird') {
+          <path d="M13 57c10-20 27-29 48-23 8 2 14 7 19 14l16 4-16 7c-8 12-22 19-40 16-12-2-22-8-27-18Z" />
+          <path d="M43 40c8 2 17 10 24 22-13-5-25-3-37 5 4-12 7-20 13-27Z" />
+          <path d="m78 42 17 10-17 5Z" />
+          <path d="M43 74v12m15-12v12m-20 0h10m5 0h10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" />
+          <circle cx="72" cy="42" r="2" fill="var(--color-surface-muted)" />
+        }
+        @case ('mammal') {
+          <path d="M17 49c2-12 13-19 31-19h16c10 0 17 6 19 15l12 5-12 7H23c-5 0-8-3-6-8Z" />
+          <path d="M66 33c3-9 13-12 21-7l5 14-10 8H69Z" />
+          <path d="M28 56v22m14-20v20m24-21v21m13-25v25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="7" />
+          <path d="M18 45c-8-4-10-10-8-16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" />
+          <circle cx="81" cy="34" r="2" fill="var(--color-surface-muted)" />
+        }
+        @case ('reptile') {
+          <path d="M26 48c11-10 29-11 42-4l14-4-5 10 7 8-17-2c-15 12-35 12-48 4l-15 8 8-16-8-14Z" />
+          <path d="m34 48-9-13m14 21-12 13m37-22 12-13m-13 22 11 13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" />
+          <circle cx="73" cy="48" r="2" fill="var(--color-surface-muted)" />
+        }
+        @case ('amphibian') {
+          <path d="M25 51c0-15 11-25 25-25s25 10 25 25c0 12-11 22-25 22S25 63 25 51Z" />
+          <circle cx="34" cy="34" r="9" />
+          <circle cx="66" cy="34" r="9" />
+          <circle cx="35" cy="34" r="2.5" fill="var(--color-surface-muted)" />
+          <circle cx="65" cy="34" r="2.5" fill="var(--color-surface-muted)" />
+          <path d="M31 67 18 81m51-14 13 14M34 61 19 62m47-1 15 1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="6" />
+          <path d="M39 54c5 5 17 5 22 0" fill="none" stroke="var(--color-surface-muted)" stroke-linecap="round" stroke-width="3" />
+        }
+        @case ('fish') {
+          <path d="M13 50c13-18 31-26 51-18 8 3 14 9 19 18-5 9-11 15-19 18-20 8-38 0-51-18Z" />
+          <path d="m80 50 17-17v34Z" />
+          <path d="m44 34 9-14 10 19m-20 27 10 14 10-19" />
+          <path d="M31 40c6 7 6 13 0 20" fill="none" stroke="var(--color-surface-muted)" stroke-linecap="round" stroke-width="3" />
+          <circle cx="69" cy="46" r="2.5" fill="var(--color-surface-muted)" />
+        }
+        @case ('invertebrate') {
+          <path d="M34 45c0-16 7-26 16-26s16 10 16 26c0 8-7 14-16 14s-16-6-16-14Z" />
+          <circle cx="43" cy="44" r="2" fill="var(--color-surface-muted)" />
+          <circle cx="57" cy="44" r="2" fill="var(--color-surface-muted)" />
+          <path d="M36 55c-2 12-16 10-15 22m27-17c-4 12-1 19 2 24m14-29c2 12 16 10 15 22M37 53c-7 8-19 2-23 12m49-12c7 8 19 2 23 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5" />
+        }
+        @default {
+          <circle cx="27" cy="33" r="10" />
+          <circle cx="48" cy="25" r="10" />
+          <circle cx="70" cy="33" r="10" />
+          <circle cx="84" cy="51" r="9" />
+          <path d="M50 43c-14 0-27 12-27 25 0 9 7 14 15 12l12-4 12 4c8 2 15-3 15-12 0-13-13-25-27-25Z" />
+        }
+      }
+    </g>
+  </svg>
+  @if (size() !== 'thumb') {
+    <span>No photo known yet</span>
+  }
+</div>

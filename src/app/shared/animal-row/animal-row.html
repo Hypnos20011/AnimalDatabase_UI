@@ -23,7 +23,11 @@
         sizes="72px"
       />
     } @else {
-      <span aria-hidden="true" class="collection-placeholder"></span>
+      <app-no-photo-placeholder
+        aria-hidden="true"
+        [taxonomicClass]="animal().taxonomicClass"
+        size="thumb"
+      />
     }
   </span>
   <span class="collection-copy">

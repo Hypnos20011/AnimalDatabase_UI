@@ -72,6 +72,9 @@ describe('AnimalSearchBox', () => {
     expect(listbox.hidden).toBe(false);
     expect(listbox.id).toBe(input.getAttribute('aria-controls'));
     expect(element.querySelectorAll('[role="option"]')).toHaveLength(2);
+    expect(
+      element.querySelectorAll('[role="option"] app-no-photo-placeholder'),
+    ).toHaveLength(1);
     expect(element.querySelector('[aria-live="polite"]')?.textContent?.trim()).toBe(
       '2 suggestions available',
     );
@@ -103,7 +106,9 @@ describe('AnimalSearchBox', () => {
     expect(image().getAttribute('src')).toBe(animals[0].thumbnailUrl);
     image().dispatchEvent(new Event('error'));
     fixture.detectChanges();
-    expect(image().style.visibility).toBe('hidden');
+    expect(element.querySelector('.suggestions img')).toBeNull();
+    expect(element.querySelector('.suggestions app-no-photo-placeholder')?.getAttribute('aria-hidden'))
+      .toBe('true');
   });
 
   it('wraps arrow keys, scrolls the active option and updates ARIA state', async () => {

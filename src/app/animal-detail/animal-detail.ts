@@ -42,6 +42,7 @@ import { isKnownIucnStatus } from '../shared/iucn';
 import { photoObjectPosition } from '../shared/photo-focus';
 import { shouldShowScientificName } from '../shared/scientific-name';
 import { rangeSentence } from '../shared/range-sentence';
+import { NoPhotoPlaceholder } from '../shared/no-photo-placeholder/no-photo-placeholder';
 
 export const SHARE_STATUS_MS = 3000;
 
@@ -61,6 +62,7 @@ const COLLECTION_TITLES: Record<string, string> = {
     SimilarAnimals,
     HorizontalWheelScroll,
     ImageCredit,
+    NoPhotoPlaceholder,
   ],
   templateUrl: './animal-detail.html',
   styleUrls: ['./animal-detail.css', './animal-detail-interactions.css'],

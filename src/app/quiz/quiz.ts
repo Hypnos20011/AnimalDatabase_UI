@@ -19,6 +19,7 @@ import { isPublicAnimal } from '../shared/animal-status';
 import { displayLabel } from '../shared/display-labels';
 import { PhotoSource, photoSource } from '../shared/photo-source';
 import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
+import { NoPhotoPlaceholder } from '../shared/no-photo-placeholder/no-photo-placeholder';
 import {
   formatQuizDate,
   QUIZ_CARD_FILE,
@@ -439,7 +440,7 @@ export function buildDailyPlan(
 
 @Component({
   selector: 'app-quiz',
-  imports: [RouterLink, ImageLightbox],
+  imports: [RouterLink, ImageLightbox, NoPhotoPlaceholder],
   templateUrl: './quiz.html',
   styleUrl: './quiz.css',
   host: {

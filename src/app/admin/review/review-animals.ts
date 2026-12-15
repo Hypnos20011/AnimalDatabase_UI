@@ -11,10 +11,11 @@ import { AnimalService } from '../../shared/animal.service';
 import { displayLabel } from '../../shared/display-labels';
 import { PhotoSource, photoSource } from '../../shared/photo-source';
 import { photoObjectPosition } from '../../shared/photo-focus';
+import { NoPhotoPlaceholder } from '../../shared/no-photo-placeholder/no-photo-placeholder';
 
 @Component({
   selector: 'app-review-animals',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, NoPhotoPlaceholder],
   templateUrl: './review-animals.html',
   styleUrl: './review-animals.css',
 })

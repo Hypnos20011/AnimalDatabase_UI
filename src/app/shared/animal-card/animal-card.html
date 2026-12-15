@@ -28,7 +28,10 @@
           decoding="async"
         />
       } @else {
-        <span class="image-placeholder">Photo unavailable</span>
+        <app-no-photo-placeholder
+          [taxonomicClass]="animal().taxonomicClass"
+          [size]="size() === 'side' ? 'thumb' : 'card'"
+        />
       }
     </span>
   }

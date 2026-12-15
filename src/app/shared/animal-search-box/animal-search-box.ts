@@ -20,11 +20,13 @@ import { photoSource, PhotoSource } from '../photo-source';
 import { photoObjectPosition } from '../photo-focus';
 import { normalizeText } from '../../animals-list/animal-search';
 import { shouldShowScientificName } from '../scientific-name';
+import { NoPhotoPlaceholder } from '../no-photo-placeholder/no-photo-placeholder';
 
 let nextSearchBoxId = 0;
 
 @Component({
   selector: 'app-animal-search-box',
+  imports: [NoPhotoPlaceholder],
   templateUrl: './animal-search-box.html',
   styleUrl: './animal-search-box.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +45,7 @@ export class AnimalSearchBox {
   readonly submitted = output<string>();
 
   private readonly fallbackPhotoIds = signal<Set<number>>(new Set());
+  protected readonly failedPhotoIds = signal<Set<number>>(new Set());
   protected photoSourceFor(animal: Animal): PhotoSource | null {
     const media = this.fallbackPhotoIds().has(animal.id) ? null : animal.thumbnail;
     return photoSource(animal.thumbnailUrl, media);
@@ -52,12 +55,12 @@ export class AnimalSearchBox {
     return photoObjectPosition(animal.thumbnailFocusX, animal.thumbnailFocusY, '50% 50%');
   }
 
-  protected onPhotoError(animal: Animal, event: Event): void {
+  protected onPhotoError(animal: Animal): void {
     if (this.photoSourceFor(animal)?.selfHosted) {
       this.fallbackPhotoIds.update((ids) => new Set(ids).add(animal.id));
       return;
     }
-    (event.target as HTMLImageElement).style.visibility = 'hidden';
+    this.failedPhotoIds.update((ids) => new Set(ids).add(animal.id));
   }
   protected readonly resolvedInputId = computed(() => this.inputId() || this.generatedInputId);
   protected readonly listboxId = computed(() => `${this.resolvedInputId()}-suggestions`);
