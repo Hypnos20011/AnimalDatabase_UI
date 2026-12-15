@@ -20,4 +20,3 @@ describe('normalizeEndemicRange', () => {
     expect(normalizeEndemicRange(value)).toBe(expected);
   });
 });
-

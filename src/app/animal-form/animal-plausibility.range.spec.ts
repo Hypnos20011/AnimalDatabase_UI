@@ -52,14 +52,11 @@ describe('range plausibility warnings', () => {
     'South Africa, Lesotho and Eswatini',
     'Java, Bali and Timor',
     'South Africa, Lesotho, Eswatini, Botswana and Namibia',
-  ])(
-    'does not warn for a comma-separated place list: %s',
-    (rangeRegion) => {
-      expect(
-        warnings(rangeRegion, 'endemicTo').some((item) => item.code === 'endemicRangeTooDetailed'),
-      ).toBe(false);
-    },
-  );
+  ])('does not warn for a comma-separated place list: %s', (rangeRegion) => {
+    expect(
+      warnings(rangeRegion, 'endemicTo').some((item) => item.code === 'endemicRangeTooDetailed'),
+    ).toBe(false);
+  });
 
   it('warns for detailed endemic ranges but not short places or found-in ranges', () => {
     expect(

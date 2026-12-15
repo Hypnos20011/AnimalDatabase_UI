@@ -1,7 +1,7 @@
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
-import { AnimalCard } from './animal-card';
 import type { AnimalCardAnimal } from './animal-card';
+import { AnimalCard } from './animal-card';
 
 describe('AnimalCard', () => {
   beforeEach(() => localStorage.clear());

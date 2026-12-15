@@ -2,13 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnDestroy,
-  OnChanges,
-  SimpleChanges,
   inject,
   input,
+  OnChanges,
+  OnDestroy,
   output,
   signal,
+  SimpleChanges,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import type {
@@ -272,47 +272,49 @@ export class CommonsPhotoPicker implements OnChanges, OnDestroy {
     this.retryCursor = cursor;
     this.requestError.set('');
     this.liveAnnouncement.set(
-      append ? 'Loading more photos...' : `Looking for photos on ${this.sourceName(this.loadedSource())}...`,
+      append
+        ? 'Loading more photos...'
+        : `Looking for photos on ${this.sourceName(this.loadedSource())}...`,
     );
     this.loading.set(true);
     this.activeRequest = this.service
       .getCandidates(name, cursor, this.animalId(), this.loadedSource())
       .subscribe({
-      next: (page) => {
-        if (requestId !== this.requestVersion || !this.isOpen()) return;
-        const previous = this.response();
-        if (append && previous) {
-          this.candidates.update((candidates) => [...candidates, ...page.candidates]);
-          this.response.set({
-            ...page,
-            hidden: {
-              licence: previous.hidden.licence + page.hidden.licence,
-              notPhoto: previous.hidden.notPhoto + page.hidden.notPhoto,
-            },
-          });
-        } else {
-          this.candidates.set(page.candidates);
-          this.response.set(page);
-        }
-        const count = this.candidates().length;
-        this.liveAnnouncement.set(
-          `Loaded ${count} ${count === 1 ? 'photo' : 'photos'}${append ? ' in total' : ''}.`,
-        );
-        this.hasCompletedRequest = true;
-        this.reconcileSelection();
-      },
-      error: (error: unknown) => {
-        if (requestId !== this.requestVersion) return;
-        this.loading.set(false);
-        this.liveAnnouncement.set('');
-        this.hasCompletedRequest = true;
-        this.requestError.set(this.errorMessage(error));
-      },
-      complete: () => {
-        if (requestId !== this.requestVersion) return;
-        this.loading.set(false);
-        this.activeRequest = null;
-      },
+        next: (page) => {
+          if (requestId !== this.requestVersion || !this.isOpen()) return;
+          const previous = this.response();
+          if (append && previous) {
+            this.candidates.update((candidates) => [...candidates, ...page.candidates]);
+            this.response.set({
+              ...page,
+              hidden: {
+                licence: previous.hidden.licence + page.hidden.licence,
+                notPhoto: previous.hidden.notPhoto + page.hidden.notPhoto,
+              },
+            });
+          } else {
+            this.candidates.set(page.candidates);
+            this.response.set(page);
+          }
+          const count = this.candidates().length;
+          this.liveAnnouncement.set(
+            `Loaded ${count} ${count === 1 ? 'photo' : 'photos'}${append ? ' in total' : ''}.`,
+          );
+          this.hasCompletedRequest = true;
+          this.reconcileSelection();
+        },
+        error: (error: unknown) => {
+          if (requestId !== this.requestVersion) return;
+          this.loading.set(false);
+          this.liveAnnouncement.set('');
+          this.hasCompletedRequest = true;
+          this.requestError.set(this.errorMessage(error));
+        },
+        complete: () => {
+          if (requestId !== this.requestVersion) return;
+          this.loading.set(false);
+          this.activeRequest = null;
+        },
       });
   }
 

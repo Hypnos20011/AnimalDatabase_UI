@@ -7,6 +7,7 @@ import { AnimalForm } from './animal-form';
 import { AnimalService, type ImageCreditLookup } from '../shared/animal.service';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
+import type { RangeSuggestion } from '../animal-model/wikipedia-import.model';
 import { Animal, NewAnimal } from '../animal-model/animal.model';
 import { provideAdminRole, provideFormOptions } from './animal-form-test-support';
 import { it } from 'vitest';
@@ -804,6 +805,52 @@ describe('AnimalForm status fields', () => {
     return { fixture, form, create, update, iucnSelect };
   }
 
+  function makeRangeSuggestion(overrides: Partial<RangeSuggestion> = {}): RangeSuggestion {
+    return {
+      sourceKind: 'dataset',
+      datasetKey: 'mdd',
+      label: 'Mammal Diversity Database',
+      sourceUrl: 'https://www.mammaldiversity.org/',
+      detail: 'A source range estimate.',
+      countries: [
+        'Country 1',
+        'Country 2',
+        'Country 3',
+        'Country 4',
+        'Country 5',
+        'Country 6',
+        'Country 7',
+        'Country 8',
+        'Country 9',
+        'Country 10',
+        'Country 11',
+        'Country 12',
+        'Country 13',
+      ],
+      countryCount: 13,
+      areas: ['africa'],
+      suggestedRangeKind: 'endemicTo',
+      suggestedRangeRegion: 'Tanzania',
+      warnings: ['Check this suggestion against the source map.'],
+      attribution: {
+        licenceName: 'CC BY 4.0',
+        licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        citation: 'MDD range data',
+        nonCommercialOnly: false,
+        supplementalSources: [
+          {
+            label: 'WoRMS',
+            sourceUrl: 'https://www.marinespecies.org/',
+            licenceName: 'CC0',
+            licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+            citation: 'WoRMS taxonomy check',
+          },
+        ],
+      },
+      ...overrides,
+    };
+  }
+
   function clickUnknown(element: HTMLElement, kind: string): HTMLInputElement {
     const checkbox = element.querySelector<HTMLInputElement>(
       `[data-measurement="${kind}"] .unknown-fact input`,
@@ -1046,15 +1093,328 @@ describe('AnimalForm status fields', () => {
     expect(legends).toEqual(['General facts', 'Game facts', 'Habitat facts', 'Pictures']);
   });
 
-  it('renders game range areas without country controls', () => {
+  it('renders range areas beside range text without country controls', () => {
     const { fixture } = setup(undefined, 'admin');
-    const gameFacts = (fixture.nativeElement as HTMLElement).querySelector('.game-facts');
+    const element = fixture.nativeElement as HTMLElement;
+    const habitatFacts = element.querySelector('.habitat-facts');
+    const gameFacts = element.querySelector('.game-facts');
 
-    expect(gameFacts?.querySelector('.range-area-picker')).not.toBeNull();
-    expect(gameFacts?.querySelector('#range-country-search')).toBeNull();
-    expect(gameFacts?.querySelector('.selected-range-countries')).toBeNull();
+    expect(habitatFacts?.querySelector('.range-area-picker')).not.toBeNull();
+    expect(gameFacts?.querySelector('.range-area-picker')).toBeNull();
+    expect(habitatFacts?.querySelector('#range-country-search')).toBeNull();
+    expect(habitatFacts?.querySelector('.selected-range-countries')).toBeNull();
     expect(gameFacts?.textContent).not.toContain('Countries');
     expect(gameFacts?.textContent).not.toContain('Search countries');
+  });
+
+  it('shows testers suggestions and expandable countries without filling range fields', () => {
+    const rangeSuggestion = makeRangeSuggestion();
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion,
+        rangeSourcesTried: [{ source: 'mdd', outcome: 'found', reason: null }],
+      }),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.range-suggestion-panel')).toBeNull();
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect(form.form.controls.rangeRegion.value).toBe('');
+    expect(form.selectedRangeAreas()).toEqual([]);
+    expect(element.querySelector('.habitat-facts .range-area-picker')).not.toBeNull();
+    expect(element.querySelector('.game-facts')).toBeNull();
+    expect(element.querySelector('.range-suggestion-panel')?.textContent).toContain(
+      'Mammal Diversity Database',
+    );
+    expect(element.querySelector('.range-suggestion-panel')?.textContent).toContain('CC BY 4.0');
+    expect(element.querySelector('.range-suggestion-panel')?.textContent).toContain(
+      'MDD (found)',
+    );
+    const sourceLink = element.querySelector<HTMLAnchorElement>('.range-suggestion-source a')!;
+    expect(sourceLink.href).toBe('https://www.mammaldiversity.org/');
+    expect(sourceLink.target).toBe('_blank');
+    expect(sourceLink.rel).toBe('noopener noreferrer');
+    expect(element.querySelector('.range-suggestion-areas')?.textContent).toContain('Africa');
+    expect(element.querySelector('.range-suggestion-warning')?.textContent).toContain(
+      'Check this suggestion against the source map.',
+    );
+    expect(element.querySelector('.range-suggestion-attribution')?.textContent).toContain(
+      'MDD range data',
+    );
+    expect(element.querySelector('.range-suggestion-attribution')?.textContent).toContain('WoRMS');
+    expect(element.querySelectorAll('.range-suggestion-countries li')).toHaveLength(12);
+
+    element.querySelector<HTMLButtonElement>('.range-suggestion-country-toggle')?.click();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('.range-suggestion-countries li')).toHaveLength(13);
+
+    expect(form.rangeSuggestionConfirmOpen()).toBe(false);
+    form.requestUseRangeSuggestion();
+    fixture.detectChanges();
+    expect(form.form.controls.rangeRegion.value).toBe('Tanzania');
+    expect(form.rangeKind()).toBe('endemicTo');
+    expect(form.selectedRangeAreas()).toEqual(['africa']);
+    expect(element.querySelector('.range-suggestion-panel')).not.toBeNull();
+    expect(element.textContent).toContain('Suggestion used. Edit the range if you like.');
+  });
+
+  it('does not show the panel when the import has no range suggestion', () => {
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({ rangeSourcesTried: [{ source: 'iucn', outcome: 'nothing', reason: null }] }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.range-suggestion-panel')).toBeNull();
+  });
+
+  it('dismisses the suggestion without changing range fields', () => {
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({ rangeSuggestion: makeRangeSuggestion() }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('.range-suggestion-heading button')?.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.range-suggestion-panel')).toBeNull();
+    expect(form.form.controls.rangeRegion.value).toBe('');
+    expect(form.selectedRangeAreas()).toEqual([]);
+  });
+
+  it('hides range suggestions from ordinary users', () => {
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({ rangeSuggestion: makeRangeSuggestion() }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    TestBed.inject(AdminKeyService).role.set('none');
+    fixture.detectChanges();
+
+    expect(form.canUseRangeSuggestions()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.range-suggestion-panel')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.range-area-picker')).toBeNull();
+  });
+
+  it('asks before replacing entered range text and areas', () => {
+    const { form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          suggestedRangeKind: 'foundIn',
+          suggestedRangeRegion: 'Madagascar',
+        }),
+      }),
+    );
+    form.form.controls.rangeRegion.setValue('Existing range');
+    form.form.controls.rangeKind.setValue('endemicTo');
+    form.selectedRangeAreas.set(['asia']);
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+
+    expect(form.rangeSuggestionConfirmOpen()).toBe(true);
+    form.cancelRangeSuggestion();
+    expect(form.form.controls.rangeRegion.value).toBe('Existing range');
+    expect(form.rangeKind()).toBe('endemicTo');
+    expect(form.selectedRangeAreas()).toEqual(['asia']);
+
+    form.requestUseRangeSuggestion();
+    form.confirmRangeSuggestion();
+    expect(form.form.controls.rangeRegion.value).toBe('Madagascar');
+    expect(form.rangeKind()).toBe('foundIn');
+    expect(form.selectedRangeAreas()).toEqual(['africa']);
+  });
+
+  it('leaves range text untouched when the suggestion has no displayable region', () => {
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          suggestedRangeKind: 'foundIn',
+          suggestedRangeRegion: null,
+        }),
+      }),
+    );
+    const existingText = ' Existing range ';
+    form.form.controls.rangeRegion.setValue(existingText);
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+    fixture.detectChanges();
+
+    expect(form.form.controls.rangeRegion.value).toBe(existingText);
+    expect(form.selectedRangeAreas()).toEqual(['africa']);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'This range has 13 countries, so write the range text yourself.',
+    );
+  });
+
+  it('applies the suggested text and clears areas when no area ids are supplied', () => {
+    const { fixture, form, create } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          areas: [],
+          suggestedRangeKind: 'endemicTo',
+          suggestedRangeRegion: 'Madagascar',
+        }),
+      }),
+    );
+    const existingText = 'Existing range';
+    form.form.controls.rangeRegion.setValue(existingText);
+    form.form.controls.rangeKind.setValue('foundIn');
+    form.selectedRangeAreas.set(['asia']);
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+    expect(form.rangeSuggestionConfirmOpen()).toBe(true);
+    form.confirmRangeSuggestion();
+    fixture.detectChanges();
+
+    expect(form.rangeKind()).toBe('endemicTo');
+    expect(form.form.controls.rangeRegion.value).toBe('Madagascar');
+    expect(form.selectedRangeAreas()).toEqual([]);
+    expect(form.rangeSuggestionNeedsManualRegion()).toBe(false);
+
+    makeFormValid(form);
+    expect(form.form.valid).toBe(true);
+    form.submit();
+    for (let attempt = 0; form.review() && attempt < 10; attempt++) form.answerYes();
+    expect(create.mock.calls[0]?.[0].factSources).toEqual([
+      expect.objectContaining({
+        fact: 'range',
+        sourceKind: 'dataset',
+        datasetKey: 'mdd',
+        label: 'Mammal Diversity Database',
+      }),
+    ]);
+  });
+
+  it('does not send a range source when the applied range is empty', () => {
+    const { form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          areas: [],
+          suggestedRangeKind: 'foundIn',
+          suggestedRangeRegion: null,
+        }),
+      }),
+    );
+    const emptyAnimal = {
+      rangeRegion: null,
+      rangeKind: 'foundIn',
+      rangeAreas: [],
+    } as unknown as NewAnimal;
+    const factSourcesForSave = (
+      form as unknown as {
+        factSourcesForSave: (animal: NewAnimal) => NewAnimal['factSources'];
+      }
+    ).factSourcesForSave.bind(form);
+
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    expect(factSourcesForSave(emptyAnimal)).toBeUndefined();
+
+    form.requestUseRangeSuggestion();
+    expect(factSourcesForSave(emptyAnimal)).toBeUndefined();
+  });
+
+  it('saves an applied range source and retains existing measurement sources on edit', () => {
+    const loadedAnimal = {
+      ...dog,
+      lengthMmMin: 1200,
+      rangeRegion: 'Saved range',
+      rangeKind: 'foundIn',
+      rangeAreas: ['asia'],
+      factSources: [
+        { fact: 'length', sourceKind: 'manual', label: 'Length measurement' },
+        { fact: 'range', sourceKind: 'iucn', label: 'Old range source' },
+      ],
+    } as Animal;
+    const { form, update } = setup(
+      '2',
+      'tester',
+      loadedAnimal,
+      shoebill({ rangeSuggestion: makeRangeSuggestion({ suggestedRangeKind: 'foundIn' }) }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+    expect(form.rangeSuggestionConfirmOpen()).toBe(true);
+    form.confirmRangeSuggestion();
+    makeFormValid(form);
+    form.submit();
+
+    const payload = update.mock.calls[0]?.[1];
+    expect(payload?.rangeAreas).toEqual(['africa']);
+    expect(payload?.factSources).toHaveLength(2);
+    expect(payload?.factSources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ fact: 'length', label: 'Length measurement' }),
+        expect.objectContaining({
+          fact: 'range',
+          sourceKind: 'dataset',
+          datasetKey: 'mdd',
+          label: 'Mammal Diversity Database',
+          sourceUrl: 'https://www.mammaldiversity.org/',
+          detail: 'A source range estimate.',
+        }),
+      ]),
+    );
+  });
+
+  it('omits factSources entirely when the range changes after applying a suggestion', () => {
+    const loadedAnimal = {
+      ...dog,
+      lengthMmMin: 1200,
+      rangeRegion: 'Saved range',
+      rangeKind: 'foundIn',
+      rangeAreas: ['asia'],
+      factSources: [{ fact: 'length', sourceKind: 'manual', label: 'Length measurement' }],
+    } as Animal;
+    const { form, update } = setup(
+      '2',
+      'tester',
+      loadedAnimal,
+      shoebill({ rangeSuggestion: makeRangeSuggestion({ suggestedRangeKind: 'foundIn' }) }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+    form.confirmRangeSuggestion();
+    form.form.controls.rangeRegion.setValue('Manually changed range');
+    makeFormValid(form);
+    form.submit();
+
+    expect(update.mock.calls[0]?.[1]).not.toHaveProperty('factSources');
   });
 
   it('does not include a domestication value in the create payload', () => {

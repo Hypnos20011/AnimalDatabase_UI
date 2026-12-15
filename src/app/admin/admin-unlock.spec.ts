@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { AdminUnlock } from './admin-unlock';
-import { AdminKeyService } from './admin-key.service';
 import type { AdminRole } from './admin-key.service';
+import { AdminKeyService } from './admin-key.service';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { AnimalService } from '../shared/animal.service';
 

@@ -1732,7 +1732,7 @@ describe('AnimalDetail IUCN source credit', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    return { element: fixture.nativeElement as HTMLElement };
+    return { element: fixture.nativeElement as HTMLElement, fixture };
   }
 
   const assessmentUrl = 'https://www.iucnredlist.org/species/22697583/123456789';
@@ -1848,5 +1848,74 @@ describe('AnimalDetail IUCN source credit', () => {
 
     expect(link.getAttribute('href')).toBe('https://www.iucnredlist.org/species/22697583');
     expect(link.getAttribute('aria-label')).toBe('IUCN Red List page');
+  });
+
+  it('shows a range source and dataset licence below the range sentence', async () => {
+    const sourceUrl = 'https://www.mammaldiversity.org/explore.html';
+    const { element, fixture } = await setup({
+      ...okapi,
+      rangeRegion: 'Tanzania',
+      rangeKind: 'foundIn',
+      factSources: [
+        {
+          fact: 'range',
+          sourceKind: 'dataset',
+          datasetKey: 'mdd',
+          label: 'Mammal Diversity Database',
+          sourceUrl,
+          licenceName: 'CC BY 4.0',
+          licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        },
+      ],
+    });
+    element.querySelector<HTMLButtonElement>('.more')?.click();
+    fixture.detectChanges();
+
+    const source = element.querySelector<HTMLElement>('.more-details .fact-source')!;
+    const link = source.querySelector<HTMLAnchorElement>('a')!;
+    expect(source.textContent).toContain('Source:');
+    expect(source.textContent).toContain('Mammal Diversity Database');
+    expect(source.textContent).toContain('CC BY 4.0');
+    expect(link.getAttribute('href')).toBe(sourceUrl);
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toBe('noopener noreferrer');
+    expect(source.querySelector<HTMLAnchorElement>('.range-source-licence')?.href).toBe(
+      'https://creativecommons.org/licenses/by/4.0/',
+    );
+  });
+
+  it('shows a plain source label when the source URL and licence are unavailable', async () => {
+    const { element, fixture } = await setup({
+      ...okapi,
+      rangeRegion: 'Tanzania',
+      rangeKind: 'foundIn',
+      factSources: [
+        {
+          fact: 'range',
+          sourceKind: 'iucn',
+          sourceUrl: 'javascript:alert(1)',
+        },
+      ],
+    });
+    element.querySelector<HTMLButtonElement>('.more')?.click();
+    fixture.detectChanges();
+
+    const source = element.querySelector<HTMLElement>('.more-details .fact-source')!;
+    expect(source.textContent).toContain('IUCN Red List');
+    expect(source.querySelector('a')).toBeNull();
+    expect(source.textContent).not.toContain('Licence');
+  });
+
+  it('does not show a range source line when no range source is present', async () => {
+    const { element, fixture } = await setup({
+      ...okapi,
+      rangeRegion: 'Tanzania',
+      rangeKind: 'foundIn',
+      factSources: [],
+    });
+    element.querySelector<HTMLButtonElement>('.more')?.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.more-details .fact-source')).toBeNull();
   });
 });

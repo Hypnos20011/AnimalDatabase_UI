@@ -121,7 +121,11 @@ describe('FavoritesService', () => {
       ]),
     );
 
-    expect(service().favorites().map((item) => item.id)).toEqual([2, 1]);
+    expect(
+      service()
+        .favorites()
+        .map((item) => item.id),
+    ).toEqual([2, 1]);
   });
 
   it('drops invalid and duplicate stored entries', () => {

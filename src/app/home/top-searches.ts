@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   effect,
+  ElementRef,
   inject,
   input,
   signal,
@@ -39,17 +39,17 @@ const SEARCH_TABS: readonly {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeTopSearches {
-  protected readonly searchTabs = SEARCH_TABS;
   readonly animals = input<Animal[]>([]);
+  protected readonly searchTabs = SEARCH_TABS;
   protected readonly days = inject(AnimalListState).topSearchDays;
+  protected readonly loading = signal(true);
+  protected readonly failed = signal(false);
+  protected readonly cards = signal<TopSearchCard[]>([]);
+  protected readonly low = signal(false);
   private readonly search = inject(SearchService);
   private readonly row = viewChild<ElementRef<HTMLElement>>('row');
   private readonly tabs = viewChildren<ElementRef<HTMLButtonElement>>('tab');
-  protected readonly loading = signal(true);
-  protected readonly failed = signal(false);
   private readonly rows = signal<TopSearch[]>([]);
-  protected readonly cards = signal<TopSearchCard[]>([]);
-  protected readonly low = signal(false);
   private readonly requests = new Subject<{ days: TopSearchDays }>();
 
   constructor() {

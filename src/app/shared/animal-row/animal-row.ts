@@ -22,15 +22,15 @@ export class AnimalRow {
   readonly inlineStat = input(false);
   readonly showScientificName = input(true);
   readonly imageFailed = signal(false);
-  private readonly fallbackImage = signal(false);
-  protected readonly imageSource = computed(() => {
-    const animal = this.animal();
-    return photoSource(animal.thumbnailUrl, this.fallbackImage() ? null : animal.thumbnail);
-  });
   protected readonly displaySubtitle = computed(() => {
     if (!this.showScientificName()) return null;
     const subtitle = this.subtitle() || this.animal().scientificName;
     return shouldShowScientificName(this.animal().commonName, subtitle) ? subtitle : null;
+  });
+  private readonly fallbackImage = signal(false);
+  protected readonly imageSource = computed(() => {
+    const animal = this.animal();
+    return photoSource(animal.thumbnailUrl, this.fallbackImage() ? null : animal.thumbnail);
   });
 
   protected isScientificTitle(): boolean {

@@ -1,31 +1,31 @@
 <dialog
   #dialog
-  class="confirm-dialog"
-  [attr.aria-labelledby]="titleId"
-  [attr.aria-describedby]="messageId"
   (cancel)="onNativeCancel($event)"
+  [attr.aria-describedby]="messageId"
+  [attr.aria-labelledby]="titleId"
+  class="confirm-dialog"
 >
-  <h2 class="confirm-title" [id]="titleId">{{ title() }}</h2>
-  <p class="confirm-message" [id]="messageId">{{ message() }}</p>
+  <h2 [id]="titleId" class="confirm-title">{{ title() }}</h2>
+  <p [id]="messageId" class="confirm-message">{{ message() }}</p>
   @if (error()) {
     <p class="confirm-error" role="alert">{{ error() }}</p>
   }
   <div class="confirm-actions">
     <button
       #cancelButton
-      type="button"
-      class="btn btn-secondary confirm-cancel"
-      [disabled]="busy()"
       (click)="cancel()"
+      [disabled]="busy()"
+      class="btn btn-secondary confirm-cancel"
+      type="button"
     >
       Cancel
     </button>
     <button
-      type="button"
-      class="btn btn-danger btn-solid confirm-delete"
-      [disabled]="busy()"
-      [attr.aria-busy]="busy()"
       (click)="confirm()"
+      [attr.aria-busy]="busy()"
+      [disabled]="busy()"
+      class="btn btn-danger btn-solid confirm-delete"
+      type="button"
     >
       {{ busy() ? busyLabel() : confirmLabel() }}
     </button>

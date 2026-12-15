@@ -41,6 +41,7 @@ import {
   SKITTISHNESS_OPTIONS,
   type ActivityPattern,
   type Animal,
+  type AnimalFactSource,
   type DangerLevel,
   type NewAnimal,
   type NewAnimalImage,
@@ -48,7 +49,12 @@ import {
   type Skittishness,
 } from '../animal-model/animal.model';
 import type { AnimalImage } from '../animal-model/animal-image.model';
-import { WikipediaImport } from '../animal-model/wikipedia-import.model';
+import {
+  type RangeSuggestion,
+  type RangeSuggestionSourceKey,
+  type RangeSourcesTried,
+  type WikipediaImport,
+} from '../animal-model/wikipedia-import.model';
 import type { AiTextDraft, AiTextDraftSource } from '../animal-model/ai-text-draft.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import type { CommonsPhotoCandidate } from '../animal-model/commons-candidate.model';
@@ -61,6 +67,7 @@ import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
 import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
 import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
+import { ConfirmDialog } from '../shared/confirm-dialog/confirm-dialog';
 import { imageDragAutoScrollDelta } from './image-drag-auto-scroll';
 import { buildAiTextDraftRequest, normalizeDraftName } from './ai-draft';
 import { composeProfile, FUN_FACT_MARKER, splitProfile } from '../shared/profile';
@@ -157,6 +164,13 @@ interface ImageCreditLookupState {
   values: ImageCreditValues;
 }
 
+interface AppliedRangeSuggestion {
+  suggestion: RangeSuggestion;
+  rangeKind: RangeKind;
+  rangeRegion: string | null;
+  rangeAreas: string[];
+}
+
 function isImageCreditLookupUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -200,7 +214,7 @@ function apiValidationMessage(error: unknown, field: string): string | null {
 
 @Component({
   selector: 'app-animal-form',
-  imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker, ImageLightbox],
+  imports: [ReactiveFormsModule, RouterLink, CommonsPhotoPicker, ImageLightbox, ConfirmDialog],
   templateUrl: './animal-form.html',
   styleUrls: ['./animal-form.css', './animal-form-controls.css', './animal-form-range.css'],
 })
@@ -317,6 +331,15 @@ export class AnimalForm {
     ),
   );
   readonly selectedRangeAreas = signal<string[]>([]);
+  private readonly rangeAreasChanged = signal(false);
+  readonly rangeSuggestion = signal<RangeSuggestion | null>(null);
+  readonly rangeSourcesTried = signal<RangeSourcesTried[]>([]);
+  readonly rangeSuggestionDismissed = signal(false);
+  readonly rangeSuggestionShowAllCountries = signal(false);
+  readonly rangeSuggestionMessage = signal('');
+  readonly rangeSuggestionNeedsManualRegion = signal(false);
+  readonly rangeSuggestionConfirmOpen = signal(false);
+  readonly pendingRangeSuggestion = signal<RangeSuggestion | null>(null);
   readonly submitAttempted = signal(false);
   readonly invalidFieldCount = signal(0);
   readonly photoFocusErrors = signal<ReadonlySet<FormGroup>>(new Set());
@@ -355,6 +378,8 @@ export class AnimalForm {
   private importedImageUrl = '';
   private savedImageUrl = '';
   private savedScientificName = '';
+  private appliedRangeSuggestion: AppliedRangeSuggestion | null = null;
+  private existingFactSources: AnimalFactSource[] = [];
   private importedValues = new Map<string, unknown>();
   private importedImageCredits = new Map<FormGroup, ImageCreditValues>();
   private imageCreditLookups = new Map<FormGroup, ImageCreditLookupState>();
@@ -542,6 +567,217 @@ export class AnimalForm {
     this.refreshInvalidFieldCount();
   }
 
+  canUseRangeSuggestions(): boolean {
+    const role = this.currentAdminRole();
+    return role === 'admin' || role === 'tester';
+  }
+
+  requestUseRangeSuggestion(suggestion: RangeSuggestion | null = this.rangeSuggestion()): void {
+    if (!suggestion || !this.canUseRangeSuggestions()) return;
+    const regionControl = this.form.controls.rangeRegion;
+    const currentRegion = regionControl.value ?? '';
+    const currentAreas = this.selectedRangeAreas();
+    const nextRegion = suggestion.suggestedRangeRegion !== null
+      ? this.rangeSuggestionText(suggestion.suggestedRangeRegion, suggestion.suggestedRangeKind)
+      : currentRegion;
+    const regionWouldReplace =
+      !!currentRegion.trim() &&
+      suggestion.suggestedRangeRegion !== null &&
+      this.rangeSuggestionText(currentRegion, suggestion.suggestedRangeKind) !== nextRegion;
+    const nextAreas = this.rangeSuggestionAreaIds(suggestion);
+    const areasWouldReplace =
+      currentAreas.length > 0 && !this.sameRangeAreas(currentAreas, nextAreas);
+    const kindWasEntered =
+      this.editing() ||
+      this.form.controls.rangeKind.dirty ||
+      !!currentRegion.trim() ||
+      currentAreas.length > 0;
+    const kindWouldReplace =
+      this.rangeKind() !== suggestion.suggestedRangeKind && kindWasEntered;
+
+    if (regionWouldReplace || areasWouldReplace || kindWouldReplace) {
+      this.pendingRangeSuggestion.set(suggestion);
+      this.rangeSuggestionConfirmOpen.set(true);
+      return;
+    }
+
+    this.applyRangeSuggestion(suggestion);
+  }
+
+  confirmRangeSuggestion(): void {
+    const suggestion = this.pendingRangeSuggestion();
+    this.pendingRangeSuggestion.set(null);
+    this.rangeSuggestionConfirmOpen.set(false);
+    if (suggestion) this.applyRangeSuggestion(suggestion);
+  }
+
+  cancelRangeSuggestion(): void {
+    this.pendingRangeSuggestion.set(null);
+    this.rangeSuggestionConfirmOpen.set(false);
+  }
+
+  dismissRangeSuggestion(): void {
+    this.pendingRangeSuggestion.set(null);
+    this.rangeSuggestionConfirmOpen.set(false);
+    this.rangeSuggestionDismissed.set(true);
+  }
+
+  rangeSuggestionSourceUrl(value: string | null): string | null {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  rangeSuggestionSourceLabel(suggestion: RangeSuggestion): string {
+    return suggestion.label.trim() || this.rangeSourceKindLabel(suggestion.sourceKind);
+  }
+
+  rangeSuggestionCountries(suggestion: RangeSuggestion): string[] {
+    return this.rangeSuggestionShowAllCountries()
+      ? suggestion.countries
+      : suggestion.countries.slice(0, 12);
+  }
+
+  toggleRangeSuggestionCountries(): void {
+    this.rangeSuggestionShowAllCountries.update((showAll) => !showAll);
+  }
+
+  rangeSuggestionAreaNames(suggestion: RangeSuggestion): string[] {
+    return suggestion.areas.map((id) => this.rangeAreaName(id));
+  }
+
+  rangeSourcesTriedText(): string {
+    return this.rangeSourcesTried()
+      .map((source) => {
+        const sourceNames: Record<RangeSuggestionSourceKey, string> = {
+          iucn: 'IUCN Red List',
+          mdd: 'MDD',
+          fishbase_range: 'FishBase',
+          sealifebase_range: 'SeaLifeBase',
+          gbif: 'GBIF',
+          worms: 'WoRMS',
+          amphibiaweb: 'AmphibiaWeb',
+        };
+        const outcomeLabels: Record<RangeSourcesTried['outcome'], string> = {
+          found: 'found',
+          nothing: 'nothing',
+          not_applicable: 'not applicable',
+          skipped: 'skipped',
+          unavailable: 'not available',
+        };
+        return `${sourceNames[source.source]} (${outcomeLabels[source.outcome]})`;
+      })
+      .join(', ');
+  }
+
+  private rangeSourceKindLabel(sourceKind: RangeSuggestion['sourceKind']): string {
+    return {
+      dataset: 'Dataset',
+      iucn: 'IUCN Red List',
+      gbif: 'GBIF',
+    }[sourceKind];
+  }
+
+  private applyRangeSuggestion(suggestion: RangeSuggestion): void {
+    const rangeKind = suggestion.suggestedRangeKind;
+    const regionControl = this.form.controls.rangeRegion;
+    const previousRegion = regionControl.value ?? '';
+    const rangeAreas = this.rangeSuggestionAreaIds(suggestion);
+    const rangeRegion =
+      suggestion.suggestedRangeRegion === null
+        ? previousRegion
+        : this.rangeSuggestionText(suggestion.suggestedRangeRegion, rangeKind);
+
+    if (this.rangeKind() !== rangeKind) this.selectRangeKind(rangeKind);
+    if (rangeRegion !== previousRegion) {
+      regionControl.setValue(rangeRegion);
+      regionControl.markAsDirty();
+      this.endemicSuggestionsDismissed.set(false);
+    }
+    if (!this.sameRangeAreas(this.selectedRangeAreas(), rangeAreas)) {
+      this.selectedRangeAreas.set(rangeAreas);
+      this.rangeAreasChanged.set(true);
+      this.form.markAsDirty();
+    }
+
+    this.appliedRangeSuggestion = {
+      suggestion,
+      rangeKind,
+      rangeRegion: this.rangeSuggestionText(rangeRegion, rangeKind) || null,
+      rangeAreas: [...rangeAreas].sort(),
+    };
+    this.rangeSuggestionNeedsManualRegion.set(suggestion.suggestedRangeRegion === null);
+    this.rangeSuggestionMessage.set('Suggestion used. Edit the range if you like.');
+    this.refreshInvalidFieldCount();
+    if (suggestion.suggestedRangeRegion === null) this.focusControlAfterRender('rangeRegion');
+  }
+
+  private rangeSuggestionText(value: string, kind: RangeKind): string {
+    if (kind === 'endemicTo') return normalizeEndemicRange(value) ?? this.text(value) ?? '';
+    return this.text(value) ?? '';
+  }
+
+  private rangeSuggestionAreaIds(suggestion: RangeSuggestion): string[] {
+    const areas = this.formOptions()?.rangeAreas ?? [];
+    const available = new Set(areas.map((area) => area.id));
+    const worldwideId = areas.find((area) => area.kind === 'worldwide')?.id;
+    const selected = [...new Set(suggestion.areas.filter((id) => available.has(id)))];
+    if (worldwideId && selected.includes(worldwideId)) return [worldwideId];
+    return selected.slice(0, this.rangeAreaLimit());
+  }
+
+  private sameRangeAreas(left: string[], right: string[]): boolean {
+    const sortedLeft = [...left].sort();
+    const sortedRight = [...right].sort();
+    return sortedLeft.length === sortedRight.length &&
+      sortedLeft.every((id, index) => id === sortedRight[index]);
+  }
+
+  private factSourcesForSave(animal: NewAnimal): AnimalFactSource[] | undefined {
+    const applied = this.appliedRangeSuggestion;
+    if (
+      !applied ||
+      animal.rangeKind !== applied.rangeKind ||
+      (animal.rangeRegion?.trim() ?? '') !== (applied.rangeRegion?.trim() ?? '') ||
+      !this.sameRangeAreas(this.selectedRangeAreas(), applied.rangeAreas) ||
+      (!animal.rangeRegion?.trim() && this.selectedRangeAreas().length === 0)
+    ) {
+      return undefined;
+    }
+
+    const { suggestion } = applied;
+    if (suggestion.sourceKind === 'dataset' && !suggestion.datasetKey) return undefined;
+    const rangeSource: AnimalFactSource = {
+      fact: 'range',
+      sourceKind: suggestion.sourceKind,
+      label: suggestion.label,
+      sourceUrl: suggestion.sourceUrl,
+      detail: suggestion.detail,
+      ...(suggestion.sourceKind === 'dataset' ? { datasetKey: suggestion.datasetKey } : {}),
+    };
+    const sources = this.editing()
+      ? this.existingFactSources.filter((source) => this.measurementHasValue(animal, source.fact))
+      : [];
+    sources.push(rangeSource);
+    return sources;
+  }
+
+  private measurementHasValue(animal: NewAnimal, fact: AnimalFactSource['fact']): boolean {
+    const values: Partial<Record<AnimalFactSource['fact'], [number | null, number | null]>> = {
+      length: [animal.lengthMmMin, animal.lengthMmMax],
+      height: [animal.heightMmMin, animal.heightMmMax],
+      weight: [animal.weightGramsMin, animal.weightGramsMax],
+      lifespan: [animal.lifespanMonthsMin, animal.lifespanMonthsMax],
+      wingspan: [animal.wingspanMmMin, animal.wingspanMmMax],
+      leg_span: [animal.legSpanMmMin, animal.legSpanMmMax],
+    };
+    return values[fact]?.some((value) => value !== null) ?? false;
+  }
+
   onRangeKindKeydown(event: KeyboardEvent): void {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
@@ -722,6 +958,8 @@ export class AnimalForm {
     const selected = this.selectedRangeAreas();
     if (selected.includes(id)) {
       this.selectedRangeAreas.set(selected.filter((area) => area !== id));
+      this.rangeAreasChanged.set(true);
+      this.form.markAsDirty();
       this.refreshInvalidFieldCount();
       return;
     }
@@ -734,11 +972,15 @@ export class AnimalForm {
     this.selectedRangeAreas.set(
       id === worldwideId ? [id] : [...selected.filter((area) => area !== worldwideId), id],
     );
+    this.rangeAreasChanged.set(true);
+    this.form.markAsDirty();
     this.refreshInvalidFieldCount();
   }
 
   removeRangeArea(id: string): void {
     this.selectedRangeAreas.update((areas) => areas.filter((area) => area !== id));
+    this.rangeAreasChanged.set(true);
+    this.form.markAsDirty();
     this.refreshInvalidFieldCount();
   }
 
@@ -1137,10 +1379,14 @@ export class AnimalForm {
             skittishness: this.text(v.skittishness) as Skittishness | null,
             handlingOk:
               v.handlingOk === 'true' ? true : v.handlingOk === 'false' ? false : null,
-            rangeAreas: [...this.selectedRangeAreas()],
           }
         : {}),
+      ...(this.isAdmin() || (this.canUseRangeSuggestions() && this.rangeAreasChanged())
+        ? { rangeAreas: [...this.selectedRangeAreas()] }
+        : {}),
     };
+    const factSources = this.factSourcesForSave(animal);
+    if (factSources) animal.factSources = factSources;
 
     this.saving.set(true);
     this.error.set('');
@@ -1262,6 +1508,7 @@ export class AnimalForm {
     this.measurementRows.set([...DEFAULT_MEASUREMENT_ROWS]);
     this.unknownFacts.set(new Set());
     this.selectedRangeAreas.set([]);
+    this.rangeAreasChanged.set(false);
     this.submitAttempted.set(false);
     this.photoFocusErrors.set(new Set());
     this.activeUnits = {
@@ -1288,6 +1535,16 @@ export class AnimalForm {
     this.importError.set('');
     this.importWarnings.set([]);
     this.wikiHabitatSuggested.set(false);
+    this.rangeSuggestion.set(null);
+    this.rangeSourcesTried.set([]);
+    this.rangeSuggestionDismissed.set(false);
+    this.rangeSuggestionShowAllCountries.set(false);
+    this.rangeSuggestionMessage.set('');
+    this.rangeSuggestionNeedsManualRegion.set(false);
+    this.rangeSuggestionConfirmOpen.set(false);
+    this.pendingRangeSuggestion.set(null);
+    this.appliedRangeSuggestion = null;
+    this.existingFactSources = [];
     this.error.set('');
     this.submittedPending.set(null);
   }
@@ -1855,12 +2112,23 @@ export class AnimalForm {
     this.importError.set('');
     this.importWarnings.set([]);
     this.wikiHabitatSuggested.set(false);
+    this.rangeSuggestion.set(null);
+    this.rangeSourcesTried.set([]);
+    this.rangeSuggestionDismissed.set(false);
+    this.rangeSuggestionShowAllCountries.set(false);
+    this.rangeSuggestionMessage.set('');
+    this.rangeSuggestionNeedsManualRegion.set(false);
+    this.pendingRangeSuggestion.set(null);
+    this.rangeSuggestionConfirmOpen.set(false);
+    this.appliedRangeSuggestion = null;
     this.animalService
       .importFromWikipedia(url)
       .pipe(takeUntil(this.cancelImports), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
           const filled = this.applyImport(data);
+          this.rangeSuggestion.set(data.rangeSuggestion ?? null);
+          this.rangeSourcesTried.set(data.rangeSourcesTried ?? []);
           const count = new Intl.NumberFormat('en').format(filled);
           const suffix = pluralWord(filled, {
             one: ' field from Wikipedia. Check it before saving.',
@@ -2676,8 +2944,11 @@ export class AnimalForm {
 
   private loadAnimal(id: number): void {
     this.loadingAnimal.set(true);
+    this.rangeAreasChanged.set(false);
     this.iucnStatusSourceHint.set(null);
     this.wikiHabitatSuggested.set(false);
+    this.appliedRangeSuggestion = null;
+    this.existingFactSources = [];
     this.error.set('');
     this.resetImageCreditState();
     forkJoin({
@@ -2685,6 +2956,7 @@ export class AnimalForm {
       images: this.animalService.getImages(id),
     }).subscribe({
       next: ({ animal, images }) => {
+        this.existingFactSources = [...(animal.factSources ?? [])];
         const assessmentYear = animal.iucnAssessmentYear;
         const iucnStatus = animal.iucnStatus?.trim().toLowerCase() ?? '';
         this.iucnStatusSourceHint.set(
@@ -2715,6 +2987,7 @@ export class AnimalForm {
         this.measurementRows.set([]);
         this.unknownFacts.set(new Set());
         this.selectedRangeAreas.set([...(animal.rangeAreas ?? [])]);
+        this.rangeAreasChanged.set(false);
         this.setMeasurementValues('length', animal.lengthMmMin, animal.lengthMmMax);
         this.setMeasurementValues(
           'wingspan',

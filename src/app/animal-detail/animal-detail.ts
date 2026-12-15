@@ -1,10 +1,10 @@
 import {
-  Component,
   afterNextRender,
+  Component,
   computed,
   DestroyRef,
-  ElementRef,
   effect,
+  ElementRef,
   inject,
   Injector,
   input,
@@ -66,17 +66,151 @@ const COLLECTION_TITLES: Record<string, string> = {
   styleUrls: ['./animal-detail.css', './animal-detail-interactions.css'],
 })
 export class AnimalDetail {
+  id = input.required<string>();
+  animal = signal<Animal | null>(null);
+  statusLabel = computed(() => animalStatusLabel(this.animal()?.status));
+  loading = signal(true);
+  images = signal<AnimalImage[]>([]);
+  galleryCounter = computed(() => `${this.galleryPosition()} / ${this.galleryImages().length}`);
+  galleryPositionLabel = computed(
+    () => `Photo ${this.galleryPosition()} of ${this.galleryImages().length}`,
+  );
+  heroFailed = signal(false);
+  favoriteLabel = computed(() => {
+    const name = this.animal()?.commonName ?? '';
+    return this.isFavorite() ? `Remove ${name} from favorites` : `Add ${name} to favorites`;
+  });
+  compareLabel = computed(() => {
+    const name = this.animal()?.commonName ?? '';
+    return this.isCompared() ? `Remove ${name} from compare` : `Add ${name} to compare`;
+  });
+  shareLabel = computed(() => `Share ${this.animal()?.commonName ?? ''}`);
+  printLabel = computed(() => `Print ${this.animal()?.commonName ?? ''}`);
+  shareStatus = signal<'copied' | 'error' | null>(null);
+  shareMessage = computed(() => {
+    const status = this.shareStatus();
+    if (status === 'copied') return 'Link copied to clipboard';
+    if (status === 'error') return 'Could not share or copy the link';
+    return '';
+  });
+  imagesLoading = signal(true);
+  noPhoto = computed(() => !this.imagesLoading() && (!this.heroImage() || this.heroFailed()));
+  showDetails = signal(false);
+  confirmOpen = signal(false);
+  deleting = signal(false);
+  deleteError = signal('');
+  deleteTitle = computed(() => `Delete ${this.animal()?.commonName ?? 'this animal'}?`);
+  deleteMessage = computed(
+    () =>
+      "This removes the animal and its pictures for good, and it drops out of Top searches. This can't be undone.",
+  );
   protected readonly displayLabel = displayLabel;
   protected readonly shouldShowScientificName = shouldShowScientificName;
   protected readonly heightMeasurementLabel = heightMeasurementLabel;
   protected readonly rangeSentence = rangeSentence;
-
-  protected isScientificTitle(): boolean {
+  protected admin = inject(AdminKeyService);
+  canEdit = computed(() => {
     const animal = this.animal();
-    const scientificName = animal?.scientificName?.trim();
     return (
-      !!animal && !!scientificName && !shouldShowScientificName(animal.commonName, scientificName)
+      !!animal &&
+      (this.admin.role() === 'admin' ||
+        (this.admin.role() === 'tester' && animal.status === 'pending'))
     );
+  });
+  canDelete = computed(() => {
+    const animal = this.animal();
+    return (
+      !!animal &&
+      (this.admin.role() === 'admin' ||
+        (this.admin.role() === 'tester' &&
+          animal.status === 'pending' &&
+          animal.submittedBy === 'tester'))
+    );
+  });
+  protected compare = inject(CompareService);
+  isCompared = computed(() => {
+    const animal = this.animal();
+    return !!animal && this.compare.ids().includes(animal.id);
+  });
+  compareHint = computed(() => {
+    if (!this.isCompared()) return null;
+    const selection = this.compare.selection();
+    if (this.compare.ready()) {
+      return {
+        ready: true,
+        text: `Compare ${selection[0].commonName} and ${selection[1].commonName}`,
+      };
+    }
+    return { ready: false, text: `Picked for comparison (${selection.length}/2).` };
+  });
+  protected readonly priorityHeroId = signal<number | null>(null);
+  protected galleryIndex = signal(0);
+  heroImage = computed(() => this.galleryImages()[this.galleryIndex()] ?? null);
+  galleryPosition = computed(() => this.galleryIndex() + 1);
+  private animalService = inject(AnimalService);
+  private router = inject(Router);
+  private readonly navigationAnimal = this.router.currentNavigation()?.extras.state?.['animal'] as
+    Animal | undefined;
+  private readonly backToOrigin = inject(BackToOriginService);
+  readonly backLabel = computed(() => {
+    const origin = this.backToOrigin.origin();
+    if (!origin) return 'Back to home';
+
+    const segments = this.backToOrigin.pathSegments(origin);
+    if (segments.length === 0) return 'Back to home';
+    if (segments.length === 1 && segments[0] === 'animals') return 'Back to list';
+
+    if (segments[0] === 'collections') {
+      const title = COLLECTION_TITLES[segments[1] ?? ''];
+      return title ? `Back to ${title}` : 'Back';
+    }
+
+    if (segments[0] === 'quiz') return 'Back to the quiz';
+    if (segments[0] === 'compare') return 'Back to compare';
+    return 'Back';
+  });
+  private title = inject(Title);
+  private animalRequest?: Subscription;
+  private imagesRequest?: Subscription;
+  private deleteRequest?: Subscription;
+  private loadedId?: number;
+  private loadedKey?: string | null;
+  private recentlyViewed = inject(RecentlyViewedService);
+  private favorites = inject(FavoritesService);
+  isFavorite = computed(() => {
+    const animal = this.animal();
+    return !!animal && this.favorites.ids().has(animal.id);
+  });
+  private animalCatalog = inject(AnimalCatalogService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private lightbox = viewChild<ImageLightbox>('lightbox');
+  private failedImageIds = signal<Set<number>>(new Set());
+  galleryImages = computed(() =>
+    this.images().filter((image) => !this.failedImageIds().has(image.id)),
+  );
+  private fallbackImageIds = signal<Set<number>>(new Set());
+  protected readonly lightboxImage = computed(() => {
+    const image = this.heroImage();
+    return image && this.fallbackImageIds().has(image.id) ? { ...image, media: null } : image;
+  });
+  private profileParts = computed(() => splitProfile(this.animal()?.profile));
+  profileText = computed(() => this.profileParts().text);
+  funFact = computed(() => this.profileParts().funFact);
+  private shareStatusTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.shareStatusTimer);
+      this.animalRequest?.unsubscribe();
+      this.imagesRequest?.unsubscribe();
+      this.deleteRequest?.unsubscribe();
+    });
+    effect(() => {
+      const id = Number(this.id());
+      const key = this.admin.key();
+      untracked(() => this.load(id, key));
+    });
   }
 
   measurement(min: number | null, max: number | null, kind: MeasurementKind): string {
@@ -128,10 +262,6 @@ export class AnimalDetail {
     return isKnownIucnStatus(value) ? value.trim().toLowerCase() : '';
   }
 
-  protected thumbnailObjectPosition(image: AnimalImage): string {
-    return photoObjectPosition(image.focusX, image.focusY, '50% 50%');
-  }
-
   isLegSpanClass(value: string | null | undefined): boolean {
     return isMeasurementVisibleForClass('legSpan', value);
   }
@@ -145,175 +275,6 @@ export class AnimalDetail {
     return (
       !!img.caption?.trim() && !sameName(img.caption, animal?.commonName, animal?.scientificName)
     );
-  }
-
-  protected iucnAssessmentHref(value: string | null | undefined): string | null {
-    const href = value?.trim();
-    if (!href) return null;
-
-    try {
-      const url = new URL(href);
-      return url.protocol === 'https:' && url.hostname ? href : null;
-    } catch {
-      return null;
-    }
-  }
-
-  protected iucnAssessmentLabel(
-    version: string | null | undefined,
-    year: number | null | undefined,
-  ): string {
-    const redListVersion = version?.trim() ?? '';
-    const details = ['IUCN Red List'];
-    if (redListVersion) details[0] += ` (${redListVersion})`;
-    if (year !== null && year !== undefined) details.push(`assessed ${year}`);
-    return details.length > 1 ? `${details[0]}, ${details.slice(1).join(', ')}` : details[0];
-  }
-
-  id = input.required<string>();
-
-  private animalService = inject(AnimalService);
-  private router = inject(Router);
-  private readonly navigationAnimal = this.router.currentNavigation()?.extras.state?.['animal'] as
-    Animal | undefined;
-  private readonly backToOrigin = inject(BackToOriginService);
-  private title = inject(Title);
-  private animalRequest?: Subscription;
-  private imagesRequest?: Subscription;
-  private deleteRequest?: Subscription;
-  private loadedId?: number;
-  private loadedKey?: string | null;
-  protected admin = inject(AdminKeyService);
-  private recentlyViewed = inject(RecentlyViewedService);
-  private favorites = inject(FavoritesService);
-  protected compare = inject(CompareService);
-  private animalCatalog = inject(AnimalCatalogService);
-  private readonly injector = inject(Injector);
-  private readonly host = inject(ElementRef<HTMLElement>);
-  readonly backLabel = computed(() => {
-    const origin = this.backToOrigin.origin();
-    if (!origin) return 'Back to home';
-
-    const segments = this.backToOrigin.pathSegments(origin);
-    if (segments.length === 0) return 'Back to home';
-    if (segments.length === 1 && segments[0] === 'animals') return 'Back to list';
-
-    if (segments[0] === 'collections') {
-      const title = COLLECTION_TITLES[segments[1] ?? ''];
-      return title ? `Back to ${title}` : 'Back';
-    }
-
-    if (segments[0] === 'quiz') return 'Back to the quiz';
-    if (segments[0] === 'compare') return 'Back to compare';
-    return 'Back';
-  });
-  private lightbox = viewChild<ImageLightbox>('lightbox');
-
-  animal = signal<Animal | null>(null);
-  statusLabel = computed(() => animalStatusLabel(this.animal()?.status));
-  canEdit = computed(() => {
-    const animal = this.animal();
-    return (
-      !!animal &&
-      (this.admin.role() === 'admin' ||
-        (this.admin.role() === 'tester' && animal.status === 'pending'))
-    );
-  });
-  canDelete = computed(() => {
-    const animal = this.animal();
-    return (
-      !!animal &&
-      (this.admin.role() === 'admin' ||
-        (this.admin.role() === 'tester' &&
-          animal.status === 'pending' &&
-          animal.submittedBy === 'tester'))
-    );
-  });
-  loading = signal(true);
-  images = signal<AnimalImage[]>([]);
-  private failedImageIds = signal<Set<number>>(new Set());
-  private fallbackImageIds = signal<Set<number>>(new Set());
-  protected readonly priorityHeroId = signal<number | null>(null);
-  protected galleryIndex = signal(0);
-  galleryImages = computed(() =>
-    this.images().filter((image) => !this.failedImageIds().has(image.id)),
-  );
-  heroImage = computed(() => this.galleryImages()[this.galleryIndex()] ?? null);
-  protected readonly lightboxImage = computed(() => {
-    const image = this.heroImage();
-    return image && this.fallbackImageIds().has(image.id) ? { ...image, media: null } : image;
-  });
-  galleryPosition = computed(() => this.galleryIndex() + 1);
-  galleryCounter = computed(() => `${this.galleryPosition()} / ${this.galleryImages().length}`);
-  galleryPositionLabel = computed(
-    () => `Photo ${this.galleryPosition()} of ${this.galleryImages().length}`,
-  );
-  heroFailed = signal(false);
-  noPhoto = computed(() => !this.imagesLoading() && (!this.heroImage() || this.heroFailed()));
-
-  private profileParts = computed(() => splitProfile(this.animal()?.profile));
-  profileText = computed(() => this.profileParts().text);
-  funFact = computed(() => this.profileParts().funFact);
-  isFavorite = computed(() => {
-    const animal = this.animal();
-    return !!animal && this.favorites.ids().has(animal.id);
-  });
-  favoriteLabel = computed(() => {
-    const name = this.animal()?.commonName ?? '';
-    return this.isFavorite() ? `Remove ${name} from favorites` : `Add ${name} to favorites`;
-  });
-  isCompared = computed(() => {
-    const animal = this.animal();
-    return !!animal && this.compare.ids().includes(animal.id);
-  });
-  compareLabel = computed(() => {
-    const name = this.animal()?.commonName ?? '';
-    return this.isCompared() ? `Remove ${name} from compare` : `Add ${name} to compare`;
-  });
-  compareHint = computed(() => {
-    if (!this.isCompared()) return null;
-    const selection = this.compare.selection();
-    if (this.compare.ready()) {
-      return {
-        ready: true,
-        text: `Compare ${selection[0].commonName} and ${selection[1].commonName}`,
-      };
-    }
-    return { ready: false, text: `Picked for comparison (${selection.length}/2).` };
-  });
-  shareLabel = computed(() => `Share ${this.animal()?.commonName ?? ''}`);
-  printLabel = computed(() => `Print ${this.animal()?.commonName ?? ''}`);
-  shareStatus = signal<'copied' | 'error' | null>(null);
-  shareMessage = computed(() => {
-    const status = this.shareStatus();
-    if (status === 'copied') return 'Link copied to clipboard';
-    if (status === 'error') return 'Could not share or copy the link';
-    return '';
-  });
-  private shareStatusTimer?: ReturnType<typeof setTimeout>;
-  imagesLoading = signal(true);
-  showDetails = signal(false);
-  confirmOpen = signal(false);
-  deleting = signal(false);
-  deleteError = signal('');
-  deleteTitle = computed(() => `Delete ${this.animal()?.commonName ?? 'this animal'}?`);
-  deleteMessage = computed(
-    () =>
-      "This removes the animal and its pictures for good, and it drops out of Top searches. This can't be undone.",
-  );
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.shareStatusTimer);
-      this.animalRequest?.unsubscribe();
-      this.imagesRequest?.unsubscribe();
-      this.deleteRequest?.unsubscribe();
-    });
-    effect(() => {
-      const id = Number(this.id());
-      const key = this.admin.key();
-      untracked(() => this.load(id, key));
-    });
   }
 
   load(id: number, key: string | null): void {
@@ -359,18 +320,6 @@ export class AnimalDetail {
     });
   }
 
-  private setAnimalData(data: Animal): void {
-    this.animal.set(data);
-    if (isPublicAnimal(data)) this.recentlyViewed.record(data.id, data.commonName);
-    this.compare.rename(data.id, data.commonName);
-    this.title.setTitle(`${data.commonName} · Unusual Animals`);
-    this.loading.set(false);
-  }
-
-  private isCurrentView(id: number, key: string | null): boolean {
-    return Object.is(Number(this.id()), id) && this.admin.key() === key;
-  }
-
   loadImages(animalId: number, key: string | null): void {
     this.lightbox()?.close();
     this.lightbox()?.resetView();
@@ -414,34 +363,6 @@ export class AnimalDetail {
       return;
     }
     this.markPhotoFailed(imageId);
-  }
-
-  protected photoSourceFor(image: AnimalImage | null): PhotoSource | null {
-    if (!image) return null;
-    const media = this.fallbackImageIds().has(image.id) ? null : image.media;
-    return photoSource(image.url, media);
-  }
-
-  private markPhotoFailed(imageId: number): void {
-    const current = this.heroImage();
-    if (!current || current.id !== imageId) {
-      const failed = new Set(this.failedImageIds());
-      failed.add(imageId);
-      this.failedImageIds.set(failed);
-      return;
-    }
-    const images = this.galleryImages();
-    if (images.length < 2) {
-      this.heroFailed.set(true);
-      this.lightbox()?.close();
-      return;
-    }
-    const failed = new Set(this.failedImageIds());
-    failed.add(imageId);
-    this.failedImageIds.set(failed);
-    this.lightbox()?.resetView();
-    if (this.galleryIndex() >= images.length - 1) this.galleryIndex.set(0);
-    if (this.galleryImages().length === 0) this.lightbox()?.close();
   }
 
   showPreviousImage(): void {
@@ -500,12 +421,6 @@ export class AnimalDetail {
     }
   }
 
-  private moveGallery(direction: -1 | 1): void {
-    const count = this.galleryImages().length;
-    if (count < 2) return;
-    this.showImage((this.galleryIndex() + direction + count) % count);
-  }
-
   openLightbox(opener: HTMLElement): void {
     this.lightbox()?.openFrom(opener);
   }
@@ -555,11 +470,44 @@ export class AnimalDetail {
     window.print();
   }
 
-  private setShareStatus(status: 'copied' | 'error' | null): void {
-    clearTimeout(this.shareStatusTimer);
-    this.shareStatus.set(status);
-    if (status) {
-      this.shareStatusTimer = setTimeout(() => this.shareStatus.set(null), SHARE_STATUS_MS);
+  rangeFactSource(animal: Animal) {
+    return animal.factSources?.find((source) => source.fact === 'range') ?? null;
+  }
+
+  rangeFactSourceLabel(source: NonNullable<Animal['factSources']>[number]): string {
+    const label = source.label?.trim();
+    if (label) return label;
+    return {
+      dataset: 'Dataset',
+      iucn: 'IUCN Red List',
+      gbif: 'GBIF',
+      wikipedia: 'Wikipedia',
+      manual: 'Manual',
+    }[source.sourceKind];
+  }
+
+  rangeFactSourceUrl(source: NonNullable<Animal['factSources']>[number]): string | null {
+    if (!source.sourceUrl) return null;
+    try {
+      const url = new URL(source.sourceUrl);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  rangeFactSourceLicence(source: NonNullable<Animal['factSources']>[number]): string | null {
+    return source.licenseName?.trim() || source.licenceName?.trim() || null;
+  }
+
+  rangeFactSourceLicenceUrl(source: NonNullable<Animal['factSources']>[number]): string | null {
+    const value = source.licenseUrl || source.licenceUrl;
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
     }
   }
 
@@ -625,5 +573,94 @@ export class AnimalDetail {
     }
 
     this.router.navigateByUrl(this.router.parseUrl(origin));
+  }
+
+  protected isScientificTitle(): boolean {
+    const animal = this.animal();
+    const scientificName = animal?.scientificName?.trim();
+    return (
+      !!animal && !!scientificName && !shouldShowScientificName(animal.commonName, scientificName)
+    );
+  }
+
+  protected thumbnailObjectPosition(image: AnimalImage): string {
+    return photoObjectPosition(image.focusX, image.focusY, '50% 50%');
+  }
+
+  protected iucnAssessmentHref(value: string | null | undefined): string | null {
+    const href = value?.trim();
+    if (!href) return null;
+
+    try {
+      const url = new URL(href);
+      return url.protocol === 'https:' && url.hostname ? href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  protected iucnAssessmentLabel(
+    version: string | null | undefined,
+    year: number | null | undefined,
+  ): string {
+    const redListVersion = version?.trim() ?? '';
+    const details = ['IUCN Red List'];
+    if (redListVersion) details[0] += ` (${redListVersion})`;
+    if (year !== null && year !== undefined) details.push(`assessed ${year}`);
+    return details.length > 1 ? `${details[0]}, ${details.slice(1).join(', ')}` : details[0];
+  }
+
+  protected photoSourceFor(image: AnimalImage | null): PhotoSource | null {
+    if (!image) return null;
+    const media = this.fallbackImageIds().has(image.id) ? null : image.media;
+    return photoSource(image.url, media);
+  }
+
+  private setAnimalData(data: Animal): void {
+    this.animal.set(data);
+    if (isPublicAnimal(data)) this.recentlyViewed.record(data.id, data.commonName);
+    this.compare.rename(data.id, data.commonName);
+    this.title.setTitle(`${data.commonName} · Unusual Animals`);
+    this.loading.set(false);
+  }
+
+  private isCurrentView(id: number, key: string | null): boolean {
+    return Object.is(Number(this.id()), id) && this.admin.key() === key;
+  }
+
+  private markPhotoFailed(imageId: number): void {
+    const current = this.heroImage();
+    if (!current || current.id !== imageId) {
+      const failed = new Set(this.failedImageIds());
+      failed.add(imageId);
+      this.failedImageIds.set(failed);
+      return;
+    }
+    const images = this.galleryImages();
+    if (images.length < 2) {
+      this.heroFailed.set(true);
+      this.lightbox()?.close();
+      return;
+    }
+    const failed = new Set(this.failedImageIds());
+    failed.add(imageId);
+    this.failedImageIds.set(failed);
+    this.lightbox()?.resetView();
+    if (this.galleryIndex() >= images.length - 1) this.galleryIndex.set(0);
+    if (this.galleryImages().length === 0) this.lightbox()?.close();
+  }
+
+  private moveGallery(direction: -1 | 1): void {
+    const count = this.galleryImages().length;
+    if (count < 2) return;
+    this.showImage((this.galleryIndex() + direction + count) % count);
+  }
+
+  private setShareStatus(status: 'copied' | 'error' | null): void {
+    clearTimeout(this.shareStatusTimer);
+    this.shareStatus.set(status);
+    if (status) {
+      this.shareStatusTimer = setTimeout(() => this.shareStatus.set(null), SHARE_STATUS_MS);
+    }
   }
 }

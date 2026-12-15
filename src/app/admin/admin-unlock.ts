@@ -13,13 +13,11 @@ import { AdminDashboard } from './admin-dashboard';
 })
 export class AdminUnlock {
   returnUrl = input<string>();
-
-  protected admin = inject(AdminKeyService);
-  private router = inject(Router);
-
   key = signal('');
   checking = signal(false);
   error = signal('');
+  protected admin = inject(AdminKeyService);
+  private router = inject(Router);
 
   unlock(): void {
     const key = this.key().trim();

@@ -1,29 +1,29 @@
 <a
-  class="collection-row"
-  [class.has-rank]="rank() !== null"
   [class.has-inline-stat]="inlineStat()"
+  [class.has-rank]="rank() !== null"
   [routerLink]="['/animals', animal().id]"
+  class="collection-row"
 >
   @if (rank() !== null) {
-    <span class="collection-rank" aria-hidden="true">{{ rank() }}</span>
+    <span aria-hidden="true" class="collection-rank">{{ rank() }}</span>
   }
   <span class="collection-thumbnail">
     @if (animal().thumbnailUrl && !imageFailed()) {
       @let source = imageSource();
       <img
-        [src]="source?.src"
-        [attr.srcset]="source?.srcset"
-        sizes="72px"
-        [attr.width]="source?.width"
+        (error)="onImageError()"
         [attr.height]="source?.height"
+        [attr.srcset]="source?.srcset"
+        [attr.width]="source?.width"
+        [src]="source?.src"
         [style.object-position]="imageObjectPosition()"
         alt=""
-        loading="lazy"
         decoding="async"
-        (error)="onImageError()"
+        loading="lazy"
+        sizes="72px"
       />
     } @else {
-      <span class="collection-placeholder" aria-hidden="true"></span>
+      <span aria-hidden="true" class="collection-placeholder"></span>
     }
   </span>
   <span class="collection-copy">
@@ -32,7 +32,7 @@
       <em class="collection-scientific">{{ scientificName }}</em>
     }
     @if (inlineStat() && stat()) {
-      <span class="collection-stat" [class.status]="statStatus()" [attr.data-status]="statStatus()">
+      <span [attr.data-status]="statStatus()" [class.status]="statStatus()" class="collection-stat">
         {{ stat() }}
       </span>
     }
@@ -41,8 +41,8 @@
     }
   </span>
   @if (stat() && !inlineStat()) {
-    <span class="collection-stat" [class.status]="statStatus()" [attr.data-status]="statStatus()">{{
-      stat()
-    }}</span>
+    <span [attr.data-status]="statStatus()" [class.status]="statStatus()" class="collection-stat">{{
+        stat()
+      }}</span>
   }
 </a>
