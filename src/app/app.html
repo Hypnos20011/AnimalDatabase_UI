@@ -24,6 +24,7 @@
         routerLinkActive="is-active"
       >Quiz</a
       >
+      <a class="nav-link" href="/extinct/">Extinct animals</a>
       <button (click)="openRandom()" class="nav-link" type="button">Random animal</button>
       <a
         [attr.aria-label]="
@@ -50,13 +51,7 @@
         >
       }
       @if (admin.unlocked()) {
-        <a
-          ariaCurrentWhenActive="page"
-          class="nav-link"
-          routerLink="/animals/new"
-          routerLinkActive="is-active"
-        >Add animal</a
-        >
+        <app-add-menu menuId="desktop-add-menu" />
       }
     </nav>
   </div>
@@ -73,6 +68,7 @@
       >Habitats</a
       >
       <a (click)="closeMobileMenu()" class="nav-link" routerLink="/quiz">Quiz</a>
+      <a (click)="closeMobileMenu()" class="nav-link" href="/extinct/">Extinct animals</a>
       <button (click)="openRandom()" class="nav-link" type="button">Random animal</button>
       <a
         (click)="closeMobileMenu()"
@@ -96,7 +92,7 @@
         </a>
       }
       @if (admin.unlocked()) {
-        <a (click)="closeMobileMenu()" class="nav-link" routerLink="/animals/new">Add animal</a>
+        <app-add-menu (chosen)="closeMobileMenu()" menuId="mobile-add-menu" />
       }
       @if (admin.role() !== 'tester') {
         <a (click)="closeMobileMenu()" class="nav-link mobile-admin-link" routerLink="/admin">

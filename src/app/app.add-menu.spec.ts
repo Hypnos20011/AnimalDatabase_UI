@@ -1,0 +1,229 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { provideRouter, Router } from '@angular/router';
+import { App } from './app';
+import { RandomAnimalService } from './shared/random-animal.service';
+import { AdminKeyService } from './admin/admin-key.service';
+
+describe('App add menu', () => {
+  const unlocked = signal(false);
+  const role = signal<'admin' | 'tester' | 'none'>('none');
+
+  beforeEach(async () => {
+    unlocked.set(false);
+    role.set('none');
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter([]),
+        { provide: RandomAnimalService, useValue: { open: vi.fn() } },
+        { provide: AdminKeyService, useValue: { unlocked, role, lock: vi.fn() } },
+      ],
+    }).compileComponents();
+  });
+
+  async function render() {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    return { fixture, element };
+  }
+
+  function desktopMenu(element: HTMLElement): HTMLElement {
+    const menu = element.querySelector<HTMLElement>('.site-nav app-add-menu');
+    if (!menu) throw new Error('desktop add menu was not rendered');
+    return menu;
+  }
+
+  function toggle(menu: HTMLElement): HTMLButtonElement {
+    const button = menu.querySelector<HTMLButtonElement>('.add-menu-toggle');
+    if (!button) throw new Error('add menu toggle was not rendered');
+    return button;
+  }
+
+  function options(menu: HTMLElement): HTMLAnchorElement[] {
+    return Array.from(menu.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]'));
+  }
+
+  function press(target: HTMLElement, key: string, shiftKey = false): void {
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, shiftKey }),
+    );
+  }
+
+  async function unlock(nextRole: 'admin' | 'tester' = 'admin') {
+    role.set(nextRole);
+    unlocked.set(true);
+    return render();
+  }
+
+  it('hides Add while locked and still links to Extinct animals', async () => {
+    const { fixture, element } = await render();
+
+    expect(element.querySelector('app-add-menu')).toBeNull();
+    expect(element.querySelector('.site-nav [role="menu"]')).toBeNull();
+    const extinct = element.querySelector<HTMLAnchorElement>('.site-nav a[href="/extinct/"]')!;
+    expect(extinct.textContent?.trim()).toBe('Extinct animals');
+    expect(extinct.hasAttribute('routerlink')).toBe(false);
+
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('#mobile-navigation app-add-menu')).toBeNull();
+    expect(
+      element.querySelector('#mobile-navigation a[href="/extinct/"]')?.textContent?.trim(),
+    ).toBe('Extinct animals');
+  });
+
+  it.each(['admin', 'tester'] as const)(
+    'opens and closes Add for an unlocked %s',
+    async (nextRole) => {
+      const { fixture, element } = await unlock(nextRole);
+      const menu = desktopMenu(element);
+      const button = toggle(menu);
+
+      expect(button.textContent?.trim()).toBe('Add');
+      expect(button.getAttribute('aria-haspopup')).toBe('menu');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(button.querySelector('svg.add-menu-chevron')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+      expect(options(menu)).toHaveLength(0);
+
+      button.click();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(options(menu).map((option) => option.textContent?.trim())).toEqual([
+        'Animal',
+        'Extinct animal',
+      ]);
+
+      button.click();
+      fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(options(menu)).toHaveLength(0);
+    },
+  );
+
+  it('closes on Escape and returns focus to Add', async () => {
+    const { fixture, element } = await unlock();
+    const menu = desktopMenu(element);
+    const button = toggle(menu);
+    button.click();
+    fixture.detectChanges();
+    options(menu)[0].focus();
+
+    press(options(menu)[0], 'Escape');
+    fixture.detectChanges();
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(options(menu)).toHaveLength(0);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('closes when a click lands outside the menu', async () => {
+    const { fixture, element } = await unlock();
+    const menu = desktopMenu(element);
+    const button = toggle(menu);
+    button.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    element.querySelector('h1')!.click();
+    fixture.detectChanges();
+
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(options(menu)).toHaveLength(0);
+  });
+
+  it('offers Animal as an in-app route and Extinct animal as a full-page link', async () => {
+    const { fixture, element } = await unlock();
+    const router = TestBed.inject(Router);
+    const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const menu = desktopMenu(element);
+    toggle(menu).click();
+    fixture.detectChanges();
+    const [animal, extinct] = options(menu);
+
+    expect(animal.getAttribute('href')).toBe('/animals/new');
+    expect(animal.textContent?.trim()).toBe('Animal');
+    animal.click();
+    fixture.detectChanges();
+    expect(navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(options(menu)).toHaveLength(0);
+
+    toggle(menu).click();
+    fixture.detectChanges();
+    const reopened = options(menu)[1];
+    expect(reopened.getAttribute('href')).toBe('/extinct/new');
+    expect(reopened.textContent?.trim()).toBe('Extinct animal');
+    reopened.addEventListener('click', (event) => event.preventDefault());
+    reopened.click();
+    fixture.detectChanges();
+    expect(navigateByUrl).toHaveBeenCalledTimes(1);
+    expect(options(menu)).toHaveLength(0);
+  });
+
+  it('moves focus with Arrow keys and Tab, then closes when Tab leaves', async () => {
+    const { fixture, element } = await unlock();
+    const menu = desktopMenu(element);
+    const button = toggle(menu);
+    button.focus();
+    press(button, 'ArrowDown');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const [animal, extinct] = options(menu);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(animal);
+
+    press(animal, 'ArrowDown');
+    expect(document.activeElement).toBe(extinct);
+    press(extinct, 'ArrowUp');
+    expect(document.activeElement).toBe(animal);
+
+    press(animal, 'Tab', true);
+    expect(document.activeElement).toBe(button);
+    press(button, 'Tab');
+    expect(document.activeElement).toBe(animal);
+    press(animal, 'Tab');
+    expect(document.activeElement).toBe(extinct);
+    press(extinct, 'Tab');
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(options(menu)).toHaveLength(0);
+  });
+
+  it('works inside the mobile menu and closes that menu after a choice', async () => {
+    const { fixture, element } = await unlock();
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+    const sheet = element.querySelector<HTMLElement>('#mobile-navigation')!;
+    const menu = sheet.querySelector<HTMLElement>('app-add-menu')!;
+    const button = toggle(menu);
+
+    expect(sheet.querySelector('a[href="/extinct/"]')?.textContent?.trim()).toBe('Extinct animals');
+    button.click();
+    fixture.detectChanges();
+    expect(options(menu).map((option) => option.getAttribute('href'))).toEqual([
+      '/animals/new',
+      '/extinct/new',
+    ]);
+
+    press(button, 'Escape');
+    fixture.detectChanges();
+    expect(element.querySelector('#mobile-navigation')).not.toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    fixture.detectChanges();
+    const extinct = options(menu)[1];
+    extinct.addEventListener('click', (event) => event.preventDefault());
+    extinct.click();
+    fixture.detectChanges();
+    expect(element.querySelector('#mobile-navigation')).toBeNull();
+  });
+});
