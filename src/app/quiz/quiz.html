@@ -16,6 +16,7 @@
             #optionsButton
             (click)="toggleOptions()"
             [attr.aria-expanded]="optionsExpanded()"
+            [class.is-active]="optionsExpanded()"
             aria-controls="quiz-options-panel"
             class="quiz-options pill pill-sm"
             type="button"
@@ -311,25 +312,12 @@
               />
             </button>
           </figure>
+        } @else if (photoRevealed) {
+          <div class="quiz-photo-empty">No photo known yet</div>
         } @else {
-          <div aria-hidden="true" class="quiz-photo-placeholder">
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              height="48"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-width="2.5"
-              viewBox="0 0 64 64"
-              width="48"
-            >
-              <circle cx="17" cy="22" r="4"/>
-              <circle cx="29" cy="16" r="4"/>
-              <circle cx="42" cy="18" r="4"/>
-              <circle cx="51" cy="28" r="4"/>
-              <path d="M17 45c0-8 7-15 15-15s15 7 15 15c0 5-4 8-8 6l-7-3-7 3c-4 2-8-1-8-6z"/>
-            </svg>
+          <div class="quiz-photo-placeholder">
+            <span aria-hidden="true" class="quiz-photo-placeholder-mark">?</span>
+            <span class="quiz-photo-placeholder-text">Answer to reveal the photo</span>
           </div>
         }
       </div>
