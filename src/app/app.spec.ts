@@ -74,12 +74,14 @@ describe('App', () => {
       'Kinds',
       'Habitats',
       'Quiz',
+      'Extinct animals',
       'Random animal',
       'Favorites',
     ]);
     expect(links[0].getAttribute('href')).toBe('/#kinds');
     expect(links[1].getAttribute('href')).toBe('/#habitats');
-    links[3].click();
+    expect(links[3].getAttribute('href')).toBe('/extinct/');
+    links[4].click();
     expect(open).toHaveBeenCalledTimes(1);
   });
 
@@ -116,7 +118,7 @@ describe('App', () => {
     expect(element.querySelector('#mobile-navigation .mobile-admin-link')).toBeNull();
   });
 
-  it('adds Add animal to the top bar once unlocked', async () => {
+  it('adds Add to the top bar once unlocked', async () => {
     role.set('admin');
     unlocked.set(true);
     const { navLinks } = await render();
@@ -126,19 +128,23 @@ describe('App', () => {
       'Kinds',
       'Habitats',
       'Quiz',
+      'Extinct animals',
       'Random animal',
       'Favorites',
-      'Add animal',
+      'Add',
     ]);
-    expect(links[5].getAttribute('href')).toBe('/animals/new');
+    expect(links[3].getAttribute('href')).toBe('/extinct/');
+    expect(links[6].tagName).toBe('BUTTON');
+    expect(links[6].getAttribute('aria-haspopup')).toBe('menu');
+    expect(links[6].getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('adds Add animal to the top bar for testers', async () => {
+  it('adds Add to the top bar for testers', async () => {
     role.set('tester');
     unlocked.set(true);
     const { navLinks } = await render();
 
-    expect(navLinks().map((link) => link.textContent!.trim())).toContain('Add animal');
+    expect(navLinks().map((link) => link.textContent!.trim())).toContain('Add');
   });
 
   it('links Favorites to the filtered list and announces a saved count', async () => {

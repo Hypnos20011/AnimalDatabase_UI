@@ -1,0 +1,44 @@
+<button
+  #toggleButton
+  (click)="toggleMenu($event)"
+  [attr.aria-controls]="open() ? menuId() : null"
+  [attr.aria-expanded]="open()"
+  [id]="menuId() + '-button'"
+  aria-haspopup="menu"
+  class="nav-link add-menu-toggle"
+  type="button"
+>
+  Add
+  <svg aria-hidden="true" class="add-menu-chevron" viewBox="0 0 12 12">
+    <path
+      d="M2.5 4.5 6 8l3.5-3.5"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="1.6"
+    />
+  </svg>
+</button>
+@if (open()) {
+  <div
+    #panel
+    [attr.aria-labelledby]="menuId() + '-button'"
+    [id]="menuId()"
+    class="add-menu-panel"
+    role="menu"
+  >
+    <a
+      (click)="chooseOption()"
+      ariaCurrentWhenActive="page"
+      class="nav-link"
+      role="menuitem"
+      routerLink="/animals/new"
+      routerLinkActive="is-active"
+      >Animal</a
+    >
+    <a (click)="chooseOption()" class="nav-link" href="/extinct/new" role="menuitem"
+      >Extinct animal</a
+    >
+  </div>
+}

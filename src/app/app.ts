@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AddMenu } from './add-menu/add-menu';
 import { RandomAnimalService } from './shared/random-animal.service';
 import { BackToOriginService } from './shared/back-to-origin.service';
 import { AdminKeyService } from './admin/admin-key.service';
@@ -9,7 +10,7 @@ import { AnimalService } from './shared/animal.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AddMenu],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
