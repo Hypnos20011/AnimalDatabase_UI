@@ -23,6 +23,7 @@ import {
   QUIZ_RANDOM,
   QUIZ_ROUND_LENGTH,
   quizDateKey,
+  quizScoreTitle,
   readBestStreak,
   readDailyBest,
   readMissedIds,
@@ -719,6 +720,22 @@ describe('daily challenge helpers', () => {
     expect(readDailyBest(today)).toBeNull();
   });
 });
+describe('quiz score title', () => {
+  it('uses the agreed score bands', () => {
+    expect([0, 3, 4, 5, 6, 7, 8, 9, 10].map(quizScoreTitle)).toEqual([
+      'Keep exploring!',
+      'Keep exploring!',
+      'Not bad!',
+      'Not bad!',
+      'Well done!',
+      'Well done!',
+      'Amazing!',
+      'Amazing!',
+      'Perfect! You know your animals',
+    ]);
+  });
+});
+
 describe('Quiz', () => {
   beforeAll(() => {
     const prototype = HTMLDialogElement.prototype;
@@ -782,6 +799,7 @@ describe('Quiz', () => {
     expect(getComputedStyle(element.querySelector('.quiz-score')!).flexWrap).toBe('wrap');
     expect(element.querySelector('h2')!.textContent).toBe('Fact quiz');
     expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which fact matches Okapi?');
+    expect(element.querySelector('.quiz-kicker')!.textContent!.trim()).toBe('Fact question');
     expect(element.querySelector('button.show-solution')!.textContent!.trim()).toBe(
       'Show solution',
     );
@@ -809,14 +827,24 @@ describe('Quiz', () => {
       '3',
       '4',
     ]);
+    expect(choices().map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ]);
     expect(stat('score')).toBe('0/0');
     expect(stat('streak')).toBe('0');
     expect(stat('best')).toBe('0');
-    const progress = element.querySelector<HTMLProgressElement>('.quiz-progress')!;
     expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
-      `Question 1 of ${progress.max}`,
+      'Question 1 of 5',
     );
-    expect(progress.value).toBe(0);
+    const progressDots = Array.from(element.querySelectorAll<HTMLElement>('.quiz-progress-dot'));
+    expect(progressDots).toHaveLength(5);
+    expect(progressDots[0].getAttribute('aria-label')).toBe('Question 1 of 5');
+    expect(progressDots[0].getAttribute('aria-current')).toBe('step');
+    expect(progressDots[0].classList).toContain('quiz-progress-dot--current');
+    expect(progressDots[1].classList).not.toContain('quiz-progress-dot--correct');
     expect(element.querySelector('.result')).toBeNull();
   });
 
@@ -877,6 +905,9 @@ describe('Quiz', () => {
     );
     expect(element.querySelector('.data-reveal')).toBeNull();
     expect(element.querySelector('.fun-fact')).toBeNull();
+    expect(element.querySelector('.quiz-kicker')!.textContent!.trim()).toBe('Fact question');
+    expect(element.querySelector('.quiz-photo-slot .quiz-photo-placeholder')).not.toBeNull();
+    expect(element.querySelector('.quiz-photo-slot img')).toBeNull();
 
     choice(answerName()).click();
     await refresh();
@@ -893,6 +924,10 @@ describe('Quiz', () => {
       ),
     ).toEqual(expected.others.map((other) => `${other.name}: ${other.value}`));
     expect(element.querySelector('.fun-fact')).toBeNull();
+    expect(element.querySelector('.quiz-question-layout.result-card')).toBeNull();
+    expect(element.querySelector('button.choice.is-correct .choice-mark--correct')).not.toBeNull();
+    expect(element.querySelector('a.learn-more')!.textContent!.trim()).toBe('Read more');
+    expect(element.querySelector('button.next')!.textContent!.trim()).toBe('Next question');
   });
 
   it('excludes pending and rejected animals from the quiz pool', async () => {
@@ -913,6 +948,7 @@ describe('Quiz', () => {
   it('reveals the photo and counts a right answer', async () => {
     const { element, choice, choices, stat, photo, refresh, answerName } = await setup();
     const photoSlot = element.querySelector<HTMLElement>('.quiz-photo-slot')!;
+    const questionLayout = element.querySelector('.quiz-question-layout');
     const slotHeight = photoSlot.getBoundingClientRect().height;
 
     choice(answerName()).click();
@@ -922,6 +958,7 @@ describe('Quiz', () => {
       '.quiz-photo-slot .quiz-photo img',
     )!;
     expect(element.querySelector('.quiz-photo-slot')).toBe(photoSlot);
+    expect(element.querySelector('.quiz-question-layout')).toBe(questionLayout);
     expect(photoSlot.classList).not.toContain('quiz-photo-slot--pending');
     expect(photoSlot.getBoundingClientRect().height).toBe(slotHeight);
     expect(getComputedStyle(photoSlot).aspectRatio).toBe('3 / 2');
@@ -940,6 +977,9 @@ describe('Quiz', () => {
     expect(element.querySelector('button.show-solution')).toBeNull();
     expect(element.querySelector('.result')!.textContent!.trim()).toBe('Correct! It is the Okapi.');
     expect(choice('Okapi').classList).toContain('is-correct');
+    expect(choice('Okapi').querySelector('.choice-mark--correct')).not.toBeNull();
+    expect(element.querySelector('.quiz-streak-flame')).not.toBeNull();
+    expect(element.querySelector('.quiz-streak-flame')!.classList).toContain('is-popping');
     expect(choices().every((b) => b.disabled)).toBe(true);
     expect(
       getComputedStyle(choices().find((button) => !button.classList.contains('is-correct'))!)
@@ -949,6 +989,8 @@ describe('Quiz', () => {
     expect(stat('streak')).toBe('1');
     expect(stat('best')).toBe('1');
     expect(element.querySelector('a.learn-more')!.getAttribute('href')).toBe('/animals/1');
+    expect(element.querySelector('a.learn-more')!.textContent!.trim()).toBe('Read more');
+    expect(element.querySelector('button.next')!.textContent!.trim()).toBe('Next question');
     expect(document.activeElement).toBe(element.querySelector('button.next'));
   });
 
@@ -1033,7 +1075,12 @@ describe('Quiz', () => {
     await refresh();
 
     expect(wrong.classList).toContain('is-wrong');
+    expect(wrong.querySelector('.choice-mark--wrong')).not.toBeNull();
     expect(choice(expected).classList).toContain('is-correct');
+    expect(choice(expected).querySelector('.choice-mark--correct')).not.toBeNull();
+    const progressDots = element.querySelectorAll('.quiz-progress-dot');
+    expect(progressDots[0].classList).toContain('quiz-progress-dot--correct');
+    expect(progressDots[1].classList).toContain('quiz-progress-dot--wrong');
     expect(element.querySelector('.result')!.textContent).toContain(
       `Not quite. It is the ${expected}.`,
     );
@@ -1059,6 +1106,7 @@ describe('Quiz', () => {
     await refresh();
 
     expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which animal is this?');
+    expect(element.querySelector('.quiz-kicker')!.textContent!.trim()).toBe('Guess the animal');
     expect(element.querySelector<HTMLImageElement>('.quiz-photo img')!.alt).toBe(
       'Photo shown with this question',
     );
@@ -1117,28 +1165,36 @@ describe('Quiz', () => {
     );
     const quiz = fixture.componentInstance;
     const previous = new Set(quiz.plan()!.map((item) => item.answer.id));
-    const progress = () => element.querySelector<HTMLProgressElement>('.quiz-progress')!;
+    const progressDots = () =>
+      Array.from(element.querySelectorAll<HTMLElement>('.quiz-progress-dot'));
 
     for (let i = 0; i < QUIZ_ROUND_LENGTH; i++) {
       expect(element.querySelector('[data-round="progress"]')!.textContent).toContain(
         `Question ${i + 1} of 10`,
       );
-      expect(progress().max).toBe(10);
-      expect(progress().value).toBe(i);
+      expect(progressDots()).toHaveLength(10);
+      expect(progressDots()[i].getAttribute('aria-current')).toBe('step');
       quiz.choose(quiz.round()!.answer);
       await refresh();
-      expect(progress().value).toBe(i + 1);
+      expect(progressDots()[i].classList).toContain('quiz-progress-dot--correct');
+      expect(progressDots()[i].getAttribute('aria-label')).toBe(
+        `Question ${i + 1} of 10, answered correctly`,
+      );
       if (i === 9)
         expect(element.querySelector('button.next')!.textContent).toContain('See results');
       quiz.next();
       await refresh();
     }
 
-    expect(element.querySelector('.round-summary')!.textContent).toContain(
-      'You got 10 of 10 right.',
+    expect(element.querySelector('.round-summary')!.textContent).toContain('10 of 10');
+    expect(element.querySelector('#round-summary-title')!.textContent).toBe(
+      'Perfect! You know your animals',
     );
     expect(element.querySelector('.round-summary')!.textContent).toContain(
       'Perfect round! Every answer was right.',
+    );
+    expect(element.querySelector<HTMLButtonElement>('.round-again')!.textContent!.trim()).toBe(
+      'Play again',
     );
     expect(document.activeElement).toBe(element.querySelector('.quiz-round-done'));
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
@@ -1175,9 +1231,7 @@ describe('Quiz', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       missed.map((a) => `/animals/${a.id}`),
     );
-    expect(element.querySelector('.round-summary')!.textContent).toContain(
-      'You got 8 of 10 right.',
-    );
+    expect(element.querySelector('.round-summary')!.textContent).toContain('8 of 10');
   });
 
   it('shows English progress, finish and perfect summary', async () => {
@@ -1195,7 +1249,7 @@ describe('Quiz', () => {
       quiz.next();
       await refresh();
     }
-    expect(element.querySelector('.round-summary')!.textContent).toContain('Round complete!');
+    expect(element.querySelector('.round-summary')!.textContent).toContain('Not bad!');
     expect(element.querySelector('.round-summary')!.textContent).toContain(
       'Perfect round! Every answer was right.',
     );
@@ -1301,28 +1355,23 @@ describe('Quiz', () => {
     expect(element.querySelector('.quiz-prompt')!.textContent).toMatch(/^Which fact/);
   });
 
-  it('answers with the number keys', async () => {
+  it('answers with all four number keys', async () => {
     const { element, choices, stat, refresh } = await setup();
-    const second = choices()[1];
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));
-    await refresh();
+    for (let key = 1; key <= 4; key++) {
+      const selected = choices()[key - 1];
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: String(key) }));
+      await refresh();
 
-    expect(second.classList.contains('is-correct') || second.classList.contains('is-wrong')).toBe(
-      true,
-    );
-    expect(stat('score')).toMatch(/\/1$/);
-
-    element.querySelector<HTMLButtonElement>('button.next')!.click();
-    await refresh();
-    expect(element.querySelector('.quiz-prompt')!.textContent).toBe('Which animal is this?');
-    const third = choices()[2];
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));
-    await refresh();
-    expect(third.classList.contains('is-correct') || third.classList.contains('is-wrong')).toBe(
-      true,
-    );
-    expect(stat('score')).toMatch(/\/2$/);
+      expect(selected.classList.contains('is-correct') || selected.classList.contains('is-wrong')).toBe(
+        true,
+      );
+      expect(stat('score')).toMatch(new RegExp(`/${key}$`));
+      if (key < 4) {
+        element.querySelector<HTMLButtonElement>('button.next')!.click();
+        await refresh();
+      }
+    }
   });
 
   it('keeps the fact when the photo does not load', async () => {
@@ -1370,6 +1419,7 @@ describe('Quiz', () => {
     expect(stat('score')).toBe('0/1');
     expect(stat('streak')).toBe('0');
     expect(element.querySelector('button.choice.is-correct')!.textContent).toContain('Okapi');
+    expect(element.querySelector('.quiz-progress-dot--wrong')).not.toBeNull();
   });
 
   it('starts over with a clean score', async () => {
@@ -1381,9 +1431,11 @@ describe('Quiz', () => {
     choice(answerName()).click();
     await refresh();
 
+    expect(element.querySelector('.quiz-streak-flame.is-popping')).not.toBeNull();
     element.querySelector<HTMLButtonElement>('button.restart')!.click();
     await refresh();
 
+    expect(element.querySelector('.quiz-streak-flame.is-popping')).toBeNull();
     expect(stat('score')).toBe('0/0');
     expect(stat('streak')).toBe('0');
     expect(stat('best')).toBe('2');
@@ -1646,8 +1698,10 @@ describe('Quiz', () => {
       expect(element.querySelector('[data-daily="progress"]')!.textContent).toContain(
         'Question 1 of 10',
       );
-      expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.max).toBe(10);
-      expect(element.querySelector<HTMLProgressElement>('.quiz-progress')!.value).toBe(0);
+      expect(element.querySelectorAll('.quiz-progress-dot')).toHaveLength(10);
+      expect(element.querySelector('.quiz-progress-dot--current')?.getAttribute('aria-label')).toBe(
+        'Question 1 of 10',
+      );
       expect(element.querySelector('select.filter-class')).toBeNull();
       expect(element.querySelector('button.practice-missed')).toBeNull();
       expect(element.querySelector('button.quiz-options')).toBeNull();
@@ -1698,15 +1752,16 @@ describe('Quiz', () => {
       expect(element.querySelector('[data-daily="best"]')!.textContent).toContain(
         "Today's best: 10/10",
       );
-      expect(element.querySelector('.round-summary')!.textContent).toContain(
-        'You got 10 of 10 right.',
+      expect(element.querySelector('.round-summary')!.textContent).toContain('10 of 10');
+      expect(element.querySelector('#round-summary-title')!.textContent).toBe(
+        'Perfect! You know your animals',
       );
       expect(element.querySelector('[data-daily="done"]')!.classList).toContain('visually-hidden');
       expect(element.querySelector('.round-summary')!.textContent).not.toContain(
         'Daily challenge complete',
       );
       expect(element.querySelector('[data-daily="progress"]')).toBeNull();
-      expect(element.querySelector('.quiz-progress')).toBeNull();
+      expect(element.querySelector('.quiz-progress-dots')).toBeNull();
       expect(element.querySelector('[data-share="score"]')!.textContent).toContain('10/10');
 
       element.querySelector<HTMLButtonElement>('button.daily-exit')!.click();
