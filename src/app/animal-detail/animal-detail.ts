@@ -555,6 +555,47 @@ export class AnimalDetail {
     window.print();
   }
 
+  rangeFactSource(animal: Animal) {
+    return animal.factSources?.find((source) => source.fact === 'range') ?? null;
+  }
+
+  rangeFactSourceLabel(source: NonNullable<Animal['factSources']>[number]): string {
+    const label = source.label?.trim();
+    if (label) return label;
+    return {
+      dataset: 'Dataset',
+      iucn: 'IUCN Red List',
+      gbif: 'GBIF',
+      wikipedia: 'Wikipedia',
+      manual: 'Manual',
+    }[source.sourceKind];
+  }
+
+  rangeFactSourceUrl(source: NonNullable<Animal['factSources']>[number]): string | null {
+    if (!source.sourceUrl) return null;
+    try {
+      const url = new URL(source.sourceUrl);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  rangeFactSourceLicence(source: NonNullable<Animal['factSources']>[number]): string | null {
+    return source.licenseName?.trim() || source.licenceName?.trim() || null;
+  }
+
+  rangeFactSourceLicenceUrl(source: NonNullable<Animal['factSources']>[number]): string | null {
+    const value = source.licenseUrl || source.licenceUrl;
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   private setShareStatus(status: 'copied' | 'error' | null): void {
     clearTimeout(this.shareStatusTimer);
     this.shareStatus.set(status);

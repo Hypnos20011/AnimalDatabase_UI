@@ -12,7 +12,7 @@
         stroke-width="2"
         focusable="false"
       >
-        <path d="m5 12 4 4L19 6" />
+        <path d="m5 12 4 4L19 6"/>
       </svg>
     </span>
     <h2>Thanks, your animal was submitted</h2>
@@ -145,7 +145,7 @@
 
           <label>
             Family
-            <input type="text" formControlName="family" />
+            <input type="text" formControlName="family"/>
           </label>
 
           <label>
@@ -322,67 +322,6 @@
         @if (formSectionOpen('game')) {
           <div id="game-facts-content" class="form-section-content">
             <p class="hint">For the game only. Not shown on the site.</p>
-            @if (editing() && selectedRangeAreas().length === 0) {
-              <p class="hint">No game range yet.</p>
-            }
-            <fieldset
-              id="game-range-areas"
-              class="range-area-picker"
-              tabindex="-1"
-              [attr.aria-invalid]="rangeAreasRequiredError() ? 'true' : null"
-              [attr.aria-describedby]="
-                rangeAreasRequiredError() ? 'game-range-hint game-range-error' : 'game-range-hint'
-              "
-            >
-              <legend>Range areas{{ isGameRangeRequired() ? ' *' : '' }}</legend>
-              <p id="game-range-hint" class="hint">
-                Choose one or more continents or oceans, or Worldwide. Up to
-                {{ rangeAreaLimit() }} areas.
-              </p>
-              @for (group of rangeAreaGroups(); track group.label) {
-                <fieldset class="range-area-group">
-                  <legend>{{ group.label }}</legend>
-                  <div class="range-area-options">
-                    @for (area of group.areas; track area.id) {
-                      <label
-                        class="habitat-type-option"
-                        [class.is-selected]="isRangeAreaSelected(area.id)"
-                      >
-                        <input
-                          type="checkbox"
-                          [checked]="isRangeAreaSelected(area.id)"
-                          [disabled]="isRangeAreaDisabled(area.id)"
-                          (change)="toggleRangeArea(area.id)"
-                        />
-                        <span>{{ area.name }}</span>
-                      </label>
-                    }
-                  </div>
-                </fieldset>
-              }
-              @if (selectedRangeAreas().length > 0) {
-                <ul class="selected-range-areas" aria-label="Selected game range areas">
-                  @for (id of selectedRangeAreas(); track id) {
-                    <li>
-                      <span>{{ rangeAreaName(id) }}</span>
-                      <button
-                        type="button"
-                        class="chip-remove"
-                        [attr.aria-label]="'Remove ' + rangeAreaName(id)"
-                        (click)="removeRangeArea(id)"
-                      >
-                        ×
-                      </button>
-                    </li>
-                  }
-                </ul>
-              }
-              @if (rangeAreasRequiredError()) {
-                <p id="game-range-error" class="field-error" role="alert">
-                  Choose at least one continent or ocean, or Worldwide.
-                </p>
-              }
-            </fieldset>
             <div class="game-fact-fields">
               <label>
                 Danger
@@ -572,6 +511,215 @@
               <strong>{{ warning.question }}</strong> {{ warning.detail }}
             </p>
           }
+          @if (canUseRangeSuggestions()) {
+            @if (isAdmin() && editing() && selectedRangeAreas().length === 0) {
+              <p class="hint">No game range yet.</p>
+            }
+            <fieldset
+              id="game-range-areas"
+              class="range-area-picker"
+              tabindex="-1"
+              [attr.aria-invalid]="rangeAreasRequiredError() ? 'true' : null"
+              [attr.aria-describedby]="
+                rangeAreasRequiredError() ? 'game-range-hint game-range-error' : 'game-range-hint'
+              "
+            >
+              <legend>Range areas{{ isGameRangeRequired() ? ' *' : '' }}</legend>
+              <p id="game-range-hint" class="hint">
+                For the game only. Choose one or more continents or oceans, or Worldwide. Up to
+                {{ rangeAreaLimit() }} areas.
+              </p>
+              @for (group of rangeAreaGroups(); track group.label) {
+                <fieldset class="range-area-group">
+                  <legend>{{ group.label }}</legend>
+                  <div class="range-area-options">
+                    @for (area of group.areas; track area.id) {
+                      <label
+                        class="habitat-type-option"
+                        [class.is-selected]="isRangeAreaSelected(area.id)"
+                      >
+                        <input
+                          type="checkbox"
+                          [checked]="isRangeAreaSelected(area.id)"
+                          [disabled]="isRangeAreaDisabled(area.id)"
+                          (change)="toggleRangeArea(area.id)"
+                        />
+                        <span>{{ area.name }}</span>
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+              }
+              @if (selectedRangeAreas().length > 0) {
+                <ul class="selected-range-areas" aria-label="Selected game range areas">
+                  @for (id of selectedRangeAreas(); track id) {
+                    <li>
+                      <span>{{ rangeAreaName(id) }}</span>
+                      <button
+                        type="button"
+                        class="chip-remove"
+                        [attr.aria-label]="'Remove ' + rangeAreaName(id)"
+                        (click)="removeRangeArea(id)"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (rangeAreasRequiredError()) {
+                <p id="game-range-error" class="field-error" role="alert">
+                  Choose at least one continent or ocean, or Worldwide.
+                </p>
+              }
+            </fieldset>
+          }
+          @if (canUseRangeSuggestions() && rangeSuggestion(); as suggestion) {
+            @if (!rangeSuggestionDismissed()) {
+              <section class="range-suggestion-panel" aria-labelledby="range-suggestion-title">
+                <div class="range-suggestion-heading">
+                  <h3 id="range-suggestion-title">
+                    Range suggestion
+                    <span class="range-suggestion-country-count">
+                      {{ suggestion.countryCount }} {{ suggestion.countryCount === 1 ? 'country' : 'countries' }}
+                    </span>
+                  </h3>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    (click)="dismissRangeSuggestion()"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <p class="range-suggestion-source">
+                  @if (rangeSuggestionSourceUrl(suggestion.sourceUrl); as sourceUrl) {
+                    <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">
+                      {{ rangeSuggestionSourceLabel(suggestion) }}
+                    </a>
+                  } @else {
+                    {{ rangeSuggestionSourceLabel(suggestion) }}
+                  }
+                  @if (suggestion.detail) {
+                    <span class="range-suggestion-detail">{{ suggestion.detail }}</span>
+                  }
+                </p>
+                <p class="range-suggestion-kind">
+                  <strong>Suggested kind:</strong>
+                  {{ suggestion.suggestedRangeKind === 'endemicTo' ? 'Endemic to' : 'Found in' }}
+                </p>
+                @if (suggestion.suggestedRangeRegion !== null) {
+                  <p class="range-suggestion-text">
+                    <strong>Suggested text:</strong> {{ suggestion.suggestedRangeRegion }}
+                  </p>
+                }
+                @if (suggestion.countries.length > 0) {
+                  <ul class="range-suggestion-countries" aria-label="Suggested countries">
+                    @for (country of rangeSuggestionCountries(suggestion); track country) {
+                      <li>{{ country }}</li>
+                    }
+                  </ul>
+                  @if (suggestion.countries.length > 12) {
+                    <button
+                      type="button"
+                      class="range-suggestion-country-toggle"
+                      (click)="toggleRangeSuggestionCountries()"
+                    >
+                      {{
+                        rangeSuggestionShowAllCountries()
+                          ? 'Show fewer'
+                          : 'Show all ' + suggestion.countryCount + ' countries'
+                      }}
+                    </button>
+                  }
+                }
+                @if (suggestion.countryCount > 8) {
+                  <p class="hint range-suggestion-many-countries">
+                    This range spans more than eight countries. Review the source carefully before
+                    applying it.
+                  </p>
+                }
+                @if (suggestion.areas.length > 0) {
+                  <p class="range-suggestion-areas">
+                    <strong>Suggested areas:</strong>
+                    {{ rangeSuggestionAreaNames(suggestion).join(', ') }}
+                  </p>
+                }
+                @for (warning of suggestion.warnings; track $index) {
+                  <p class="hint range-suggestion-warning">{{ warning }}</p>
+                }
+                @if (suggestion.attribution; as attribution) {
+                  <p class="range-suggestion-attribution">
+                    <strong>Attribution:</strong>
+                    @if (attribution.licenceName) {
+                      @if (rangeSuggestionSourceUrl(attribution.licenceUrl); as licenceUrl) {
+                        <a [href]="licenceUrl" target="_blank" rel="noopener noreferrer">
+                          {{ attribution.licenceName }}
+                        </a>
+                      } @else {
+                        {{ attribution.licenceName }}
+                      }
+                    }
+                    @if (attribution.citation) {
+                      <span>{{ attribution.citation }}</span>
+                    }
+                    @for (source of attribution.supplementalSources; track $index) {
+                      <span>
+                        {{ source.label }}
+                        @if (source.licenceName) {
+                          ({{ source.licenceName }})
+                        }
+                        @if (rangeSuggestionSourceUrl(source.sourceUrl); as sourceUrl) {
+                          <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">Source</a>
+                        }
+                        @if (rangeSuggestionSourceUrl(source.licenceUrl); as supplementalLicenceUrl) {
+                          <a [href]="supplementalLicenceUrl" target="_blank" rel="noopener noreferrer">Licence</a>
+                        }
+                        @if (source.citation) {
+                          {{ source.citation }}
+                        }
+                      </span>
+                    }
+                  </p>
+                  @if (attribution.nonCommercialOnly) {
+                    <p class="hint range-suggestion-warning" role="note">
+                      This source is available for non-commercial use only.
+                    </p>
+                  }
+                }
+                @if (rangeSourcesTriedText()) {
+                  <p class="range-suggestion-tried">
+                    <strong>Tried:</strong> {{ rangeSourcesTriedText() }}
+                  </p>
+                }
+                @if (rangeSuggestionNeedsManualRegion()) {
+                  <p class="hint range-suggestion-manual-region">
+                    This range has {{ suggestion.countryCount }} countries, so write the range text
+                    yourself.
+                  </p>
+                }
+                @if (rangeSuggestionMessage(); as message) {
+                  <p class="range-suggestion-status" role="status" aria-live="polite">{{ message }}</p>
+                }
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  (click)="requestUseRangeSuggestion(suggestion)"
+                >
+                  Use suggestion
+                </button>
+              </section>
+              <app-confirm-dialog
+                [open]="rangeSuggestionConfirmOpen()"
+                title="Replace the current range?"
+                message="The range kind, range text and areas you entered will be replaced by the suggestion."
+                confirmLabel="Replace"
+                busyLabel="Replacing..."
+                (confirmed)="confirmRangeSuggestion()"
+                (cancelled)="cancelRangeSuggestion()"
+              />
+            }
+          }
         </div>
       }
     </fieldset>
@@ -737,7 +885,7 @@
               <p class="hint image-lookup-hint">
                 You can paste a Wikimedia file link or an
                 <a href="https://openverse.org" target="_blank" rel="noopener noreferrer"
-                  >Openverse</a
+                >Openverse</a
                 >
                 image link.
               </p>
@@ -796,7 +944,7 @@
                 @if (row.get('licenseUrl')?.value; as licenseUrl) {
                   <p class="hint">
                     <a [href]="licenseUrl" target="_blank" rel="noopener noreferrer"
-                      >Licence details</a
+                    >Licence details</a
                     >
                   </p>
                 }
@@ -875,8 +1023,8 @@
                       aria-hidden="true"
                       focusable="false"
                     >
-                      <circle cx="10.8" cy="10.8" r="6.3" />
-                      <path d="m16 16 4 4" />
+                      <circle cx="10.8" cy="10.8" r="6.3"/>
+                      <path d="m16 16 4 4"/>
                     </svg>
                   </button>
                 }
@@ -907,7 +1055,7 @@
                       @if (lookup.licenseUrl) {
                         ·
                         <a [href]="lookup.licenseUrl" target="_blank" rel="noopener noreferrer"
-                          >Licence details</a
+                        >Licence details</a
                         >
                       }
                     </p>
@@ -920,7 +1068,7 @@
                   @if (lookup.sourcePageUrl) {
                     <p>
                       <a [href]="lookup.sourcePageUrl" target="_blank" rel="noopener noreferrer"
-                        >Photo source</a
+                      >Photo source</a
                       >
                     </p>
                   }
@@ -939,7 +1087,7 @@
                   Add a photo URL to set a focus point.
                 } @else if (isNewPhoto(row)) {
                   Required for new photos. Click the preview or use arrow keys; hold Shift for 1%
-                  steps.
+                    steps.
                 } @else {
                   No focus point yet: cards use the default crop.
                 }
@@ -990,18 +1138,14 @@
                   </label>
                 </div>
               }
-              @if (
-                photoFocusError(i) ||
-                imageFocusPairInvalid(row) ||
-                isImageControlInvalid(row, 'focusX') ||
-                isImageControlInvalid(row, 'focusY')
-              ) {
+              @if (photoFocusError(i) ||
+              imageFocusPairInvalid(row) ||
+              isImageControlInvalid(row, 'focusX') ||
+              isImageControlInvalid(row, 'focusY')) {
                 <p [id]="'photo-focus-error-' + i" class="field-error" role="alert">
                   @if (imageFocusPairInvalid(row)) {
                     Enter both valid focus coordinates, or clear both.
-                  } @else if (
-                    isImageControlInvalid(row, 'focusX') || isImageControlInvalid(row, 'focusY')
-                  ) {
+                  } @else if (isImageControlInvalid(row, 'focusX') || isImageControlInvalid(row, 'focusY')) {
                     Focus coordinates must be whole numbers from 0 to 100.
                   } @else {
                     Tap the photo to set its focus point.
@@ -1160,7 +1304,7 @@
         {{ saving() ? 'Saving...' : 'Save' }}
       </button>
       <a class="btn btn-secondary" [routerLink]="editing() ? ['/animals', id()] : ['/animals']"
-        >Cancel</a
+      >Cancel</a
       >
       <p class="sticky-save-bar__photo-count" aria-live="polite">
         @if (currentPhotoCount() >= maxImages()) {

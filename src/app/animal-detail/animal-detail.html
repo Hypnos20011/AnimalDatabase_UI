@@ -478,6 +478,8 @@
     </div>
 
     @if (showDetails()) {
+      @let detailAnimal = animal()!;
+      @let rangeSourceEntry = rangeFactSource(detailAnimal);
       <section id="animal-more-details" class="more-details" aria-label="More animal details">
         <dl class="facts extra">
           @if (animal()!.family) {
@@ -498,16 +500,48 @@
               <dd>{{ animal()!.updatedAt | date: 'longDate' : undefined : 'en' }}</dd>
             </div>
           }
-          @if (animal()!.rangeRegion) {
+          @if (detailAnimal.rangeRegion || rangeSourceEntry) {
             <div class="fact extra-detail extra-wide">
               <dt
                 [class.visually-hidden]="
-                  animal()!.rangeKind === 'foundIn' || animal()!.rangeKind === 'endemicTo'
+                  detailAnimal.rangeKind === 'foundIn' || detailAnimal.rangeKind === 'endemicTo'
                 "
               >
                 Range
               </dt>
-              <dd>{{ rangeSentence(animal()!) }}</dd>
+              <dd>
+                @if (detailAnimal.rangeRegion) {
+                  {{ rangeSentence(detailAnimal) }}
+                }
+                @if (rangeSourceEntry; as rangeSource) {
+                  <small class="fact-source">
+                    Source:
+                    @if (rangeFactSourceUrl(rangeSource); as sourceUrl) {
+                      <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">
+                        {{ rangeFactSourceLabel(rangeSource) }}
+                      </a>
+                    } @else {
+                      <span>{{ rangeFactSourceLabel(rangeSource) }}</span>
+                    }
+                    @if (rangeSource.sourceKind === 'dataset') {
+                      @if (rangeFactSourceLicence(rangeSource); as licence) {
+                        @if (rangeFactSourceLicenceUrl(rangeSource); as licenceUrl) {
+                          <a
+                            class="range-source-licence"
+                            [href]="licenceUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            ({{ licence }})
+                          </a>
+                        } @else {
+                          <span class="range-source-licence">({{ licence }})</span>
+                        }
+                      }
+                    }
+                  </small>
+                }
+              </dd>
             </div>
           }
         </dl>

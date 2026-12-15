@@ -29,6 +29,23 @@ export type ActivityPattern = (typeof ACTIVITY_PATTERN_OPTIONS)[number]['value']
 export type Skittishness = (typeof SKITTISHNESS_OPTIONS)[number]['value'];
 export type RangeKind = (typeof RANGE_KIND_OPTIONS)[number]['value'];
 
+export type AnimalFact = 'range' | 'length' | 'height' | 'weight' | 'lifespan' | 'wingspan' | 'leg_span';
+export type AnimalFactSourceKind = 'dataset' | 'iucn' | 'gbif' | 'wikipedia' | 'manual';
+export type AnimalDatasetKey = 'mdd' | 'fishbase_range' | 'sealifebase_range';
+
+export interface AnimalFactSource {
+  fact: AnimalFact;
+  sourceKind: AnimalFactSourceKind;
+  datasetKey?: AnimalDatasetKey | null;
+  label?: string | null;
+  sourceUrl?: string | null;
+  detail?: string | null;
+  licenceName?: string | null;
+  licenceUrl?: string | null;
+  licenseName?: string | null;
+  licenseUrl?: string | null;
+}
+
 export interface Animal {
   id: number;
   commonName: string;
@@ -63,6 +80,7 @@ export interface Animal {
   skittishness: Skittishness | null;
   handlingOk: boolean | null;
   rangeKind: RangeKind | null;
+  factSources?: AnimalFactSource[];
   isEndemic?: true | null;
   endemicTo?: string | null;
   profile: string | null;
