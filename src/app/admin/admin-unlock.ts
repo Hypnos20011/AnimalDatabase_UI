@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AdminKeyService } from './admin-key.service';
 import { isRateLimited, rateLimitMessage } from '../shared/rate-limit';
 import { AdminDashboard } from './admin-dashboard';
+import { ProtectedSection, SectionAccessCookieService } from './section-access-cookie.service';
 
 @Component({
   selector: 'app-admin-unlock',
@@ -18,6 +19,7 @@ export class AdminUnlock {
   error = signal('');
   protected admin = inject(AdminKeyService);
   private router = inject(Router);
+  private readonly sectionCookies = inject(SectionAccessCookieService);
 
   unlock(): void {
     const key = this.key().trim();
@@ -33,7 +35,10 @@ export class AdminUnlock {
         }
         this.admin.set(key, valid);
         this.key.set('');
-        this.router.navigateByUrl(this.safeReturnUrl());
+        const returnUrl = this.safeReturnUrl();
+        const section = valid === 'admin' ? this.sectionForPath(returnUrl) : null;
+        if (section) this.sectionCookies.open(section, returnUrl);
+        else this.router.navigateByUrl(returnUrl);
       },
       error: (err: unknown) => {
         this.checking.set(false);
@@ -48,8 +53,21 @@ export class AdminUnlock {
 
   private safeReturnUrl(): string {
     const url = this.returnUrl();
-    return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/admin')
-      ? url
-      : '/';
+    if (
+      !url ||
+      !url.startsWith('/') ||
+      url.startsWith('//') ||
+      url.startsWith('/\\') ||
+      url.includes('\\') ||
+      url.startsWith('/admin')
+    )
+      return '/';
+    return url;
+  }
+
+  private sectionForPath(url: string): ProtectedSection | null {
+    if (/^\/extinct(?:\/|[?#]|$)/.test(url)) return 'extinct';
+    if (/^\/game(?:\/|[?#]|$)/.test(url)) return 'game';
+    return null;
   }
 }

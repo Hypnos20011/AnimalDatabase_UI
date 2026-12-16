@@ -25,7 +25,14 @@
       >Quiz</a
       >
       @if (extinctAccess.allowed()) {
-        <a class="nav-link" href="/extinct/">Extinct animals</a>
+        <a (click)="openSection($event, 'extinct', '/extinct/')" class="nav-link" href="/extinct/"
+          >Extinct animals</a
+        >
+      }
+      @if (gameAccess.visible()) {
+        <a (click)="openSection($event, 'game', '/game/')" class="nav-link" href="/game/"
+          >Expeditions</a
+        >
       }
       <button (click)="openRandom()" class="nav-link" type="button">Random animal</button>
       <a
@@ -71,7 +78,20 @@
       >
       <a (click)="closeMobileMenu()" class="nav-link" routerLink="/quiz">Quiz</a>
       @if (extinctAccess.allowed()) {
-        <a (click)="closeMobileMenu()" class="nav-link" href="/extinct/">Extinct animals</a>
+        <a
+          (click)="closeMobileMenu(); openSection($event, 'extinct', '/extinct/')"
+          class="nav-link"
+          href="/extinct/"
+          >Extinct animals</a
+        >
+      }
+      @if (gameAccess.visible()) {
+        <a
+          (click)="closeMobileMenu(); openSection($event, 'game', '/game/')"
+          class="nav-link"
+          href="/game/"
+          >Expeditions</a
+        >
       }
       <button (click)="openRandom()" class="nav-link" type="button">Random animal</button>
       <a

@@ -70,6 +70,22 @@ describe('adminKeyInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/admin'], { queryParams: {} });
   });
 
+  it.each(['game-access', 'extinct-access'])(
+    'keeps the key and avoids a redirect when a %s cookie grant returns 401',
+    (section) => {
+      admin.set('fake-admin-key', 'admin');
+      client.post(`${environment.apiUrl}/${section}`, null).subscribe({ error: () => undefined });
+
+      const request = http.expectOne(`${environment.apiUrl}/${section}`);
+      expect(request.request.headers.get('X-Admin-Key')).toBe('fake-admin-key');
+      request.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+      expect(admin.role()).toBe('admin');
+      expect(admin.key()).toBe('fake-admin-key');
+      expect(navigate).not.toHaveBeenCalled();
+    },
+  );
+
   it('leaves the key alone on other errors', () => {
     admin.set('secret', 'admin');
     client.delete(`${environment.apiUrl}/animals/2`).subscribe({ error: () => undefined });

@@ -5,17 +5,26 @@ import { App } from './app';
 import { RandomAnimalService } from './shared/random-animal.service';
 import { AdminKeyService } from './admin/admin-key.service';
 import { ExtinctAccessService } from './admin/extinct-access.service';
+import { GameAccessService } from './admin/game-access.service';
+import { SectionAccessCookieService } from './admin/section-access-cookie.service';
 
 describe('App add menu', () => {
   const unlocked = signal(false);
   const role = signal<'admin' | 'tester' | 'none'>('none');
   const serverAllowed = signal(true);
   const extinctAllowed = computed(() => serverAllowed() || role() === 'admin');
+  const gameAccess = signal<{ adminOnly: boolean; allowed: boolean } | null>(null);
+  const gameVisible = computed(
+    () => role() === 'admin' || (gameAccess()?.adminOnly === false && gameAccess()?.allowed === true),
+  );
+  const openSection = vi.fn();
 
   beforeEach(async () => {
     unlocked.set(false);
     role.set('none');
     serverAllowed.set(true);
+    gameAccess.set(null);
+    openSection.mockReset();
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
@@ -23,7 +32,15 @@ describe('App add menu', () => {
         provideRouter([]),
         { provide: RandomAnimalService, useValue: { open: vi.fn() } },
         { provide: AdminKeyService, useValue: { unlocked, role, lock: vi.fn() } },
-        { provide: ExtinctAccessService, useValue: { allowed: extinctAllowed } },
+        {
+          provide: ExtinctAccessService,
+          useValue: {
+            allowed: extinctAllowed,
+            access: computed(() => ({ adminOnly: !serverAllowed(), allowed: serverAllowed() })),
+          },
+        },
+        { provide: GameAccessService, useValue: { visible: gameVisible, access: gameAccess } },
+        { provide: SectionAccessCookieService, useValue: { open: openSection } },
       ],
     }).compileComponents();
   });
@@ -72,11 +89,13 @@ describe('App add menu', () => {
     expect(element.querySelector('app-add-menu')).toBeNull();
     expect(element.querySelector('.site-nav [role="menu"]')).toBeNull();
     expect(element.querySelector('.site-nav a[href="/extinct/"]')).toBeNull();
+    expect(element.querySelector('.site-nav a[href="/game/"]')).toBeNull();
 
     element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
     fixture.detectChanges();
     expect(element.querySelector('#mobile-navigation app-add-menu')).toBeNull();
     expect(element.querySelector('#mobile-navigation a[href="/extinct/"]')).toBeNull();
+    expect(element.querySelector('#mobile-navigation a[href="/game/"]')).toBeNull();
   });
 
   it('keeps extinct links and the Add entry available to admins while the server lock is on', async () => {
@@ -85,6 +104,9 @@ describe('App add menu', () => {
 
     expect(element.querySelector('.site-nav a[href="/extinct/"]')?.textContent?.trim()).toBe(
       'Extinct animals',
+    );
+    expect(element.querySelector('.site-nav a[href="/game/"]')?.textContent?.trim()).toBe(
+      'Expeditions',
     );
     const menu = desktopMenu(element);
     toggle(menu).click();
@@ -102,9 +124,11 @@ describe('App add menu', () => {
     const button = toggle(menu);
 
     expect(element.querySelector('.site-nav a[href="/extinct/"]')).toBeNull();
+    expect(element.querySelector('.site-nav a[href="/game/"]')).toBeNull();
     element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
     fixture.detectChanges();
     expect(element.querySelector('#mobile-navigation a[href="/extinct/"]')).toBeNull();
+    expect(element.querySelector('#mobile-navigation a[href="/game/"]')).toBeNull();
     button.focus();
     press(button, 'ArrowDown');
     fixture.detectChanges();
@@ -124,16 +148,52 @@ describe('App add menu', () => {
 
   it('shows extinct links for everyone when the server reports that the lock is off', async () => {
     serverAllowed.set(true);
+    gameAccess.set({ adminOnly: false, allowed: true });
     const { fixture, element } = await render();
 
     expect(element.querySelector('.site-nav a[href="/extinct/"]')?.textContent?.trim()).toBe(
       'Extinct animals',
+    );
+    expect(element.querySelector('.site-nav a[href="/game/"]')?.textContent?.trim()).toBe(
+      'Expeditions',
     );
     element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
     fixture.detectChanges();
     expect(
       element.querySelector('#mobile-navigation a[href="/extinct/"]')?.textContent?.trim(),
     ).toBe('Extinct animals');
+    expect(element.querySelector('#mobile-navigation a[href="/game/"]')?.textContent?.trim()).toBe(
+      'Expeditions',
+    );
+  });
+
+  it('shows the game to an unlocked tester when the server reports that the lock is off', async () => {
+    gameAccess.set({ adminOnly: false, allowed: true });
+    const { element } = await unlock('tester');
+
+    expect(element.querySelector('.site-nav a[href="/game/"]')?.textContent?.trim()).toBe(
+      'Expeditions',
+    );
+  });
+
+  it('grants access before following game and extinct links', async () => {
+    serverAllowed.set(false);
+    const { fixture, element } = await unlock('admin');
+
+    const game = element.querySelector<HTMLAnchorElement>('.site-nav a[href="/game/"]')!;
+    game.click();
+    expect(openSection).toHaveBeenLastCalledWith('game', '/game/', false);
+
+    const extinct = element.querySelector<HTMLAnchorElement>('.site-nav a[href="/extinct/"]')!;
+    extinct.click();
+    expect(openSection).toHaveBeenLastCalledWith('extinct', '/extinct/', false);
+
+    const menu = desktopMenu(element);
+    toggle(menu).click();
+    fixture.detectChanges();
+    element.querySelector<HTMLAnchorElement>('.site-nav [role="menuitem"][href="/extinct/new"]')!
+      .click();
+    expect(openSection).toHaveBeenLastCalledWith('extinct', '/extinct/new', false);
   });
 
   it.each(['admin', 'tester'] as const)(

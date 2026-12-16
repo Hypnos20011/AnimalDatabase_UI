@@ -5,6 +5,8 @@ import { App } from './app';
 import { RandomAnimalService } from './shared/random-animal.service';
 import { AdminKeyService } from './admin/admin-key.service';
 import { ExtinctAccessService } from './admin/extinct-access.service';
+import { GameAccessService } from './admin/game-access.service';
+import { SectionAccessCookieService } from './admin/section-access-cookie.service';
 import { COMPARE_STORAGE, CompareService } from './compare/compare.service';
 
 describe('App compare link', () => {
@@ -20,6 +22,8 @@ describe('App compare link', () => {
           useValue: { unlocked: signal(false), role: signal('none'), clear: vi.fn() },
         },
         { provide: ExtinctAccessService, useValue: { allowed: signal(true) } },
+        { provide: GameAccessService, useValue: { visible: signal(false) } },
+        { provide: SectionAccessCookieService, useValue: { open: vi.fn() } },
       ],
     }).compileComponents();
   });
