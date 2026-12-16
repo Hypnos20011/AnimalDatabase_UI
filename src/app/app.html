@@ -24,7 +24,9 @@
         routerLinkActive="is-active"
       >Quiz</a
       >
-      <a class="nav-link" href="/extinct/">Extinct animals</a>
+      @if (extinctAccess.allowed()) {
+        <a class="nav-link" href="/extinct/">Extinct animals</a>
+      }
       <button (click)="openRandom()" class="nav-link" type="button">Random animal</button>
       <a
         [attr.aria-label]="
@@ -68,7 +70,9 @@
       >Habitats</a
       >
       <a (click)="closeMobileMenu()" class="nav-link" routerLink="/quiz">Quiz</a>
-      <a (click)="closeMobileMenu()" class="nav-link" href="/extinct/">Extinct animals</a>
+      @if (extinctAccess.allowed()) {
+        <a (click)="closeMobileMenu()" class="nav-link" href="/extinct/">Extinct animals</a>
+      }
       <button (click)="openRandom()" class="nav-link" type="button">Random animal</button>
       <a
         (click)="closeMobileMenu()"

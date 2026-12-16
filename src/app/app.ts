@@ -4,6 +4,7 @@ import { AddMenu } from './add-menu/add-menu';
 import { RandomAnimalService } from './shared/random-animal.service';
 import { BackToOriginService } from './shared/back-to-origin.service';
 import { AdminKeyService } from './admin/admin-key.service';
+import { ExtinctAccessService } from './admin/extinct-access.service';
 import { CompareService } from './compare/compare.service';
 import { FavoritesService } from './animals-list/favorites.service';
 import { AnimalService } from './shared/animal.service';
@@ -18,6 +19,7 @@ export class App {
   private random = inject(RandomAnimalService);
   private readonly backToOrigin = inject(BackToOriginService);
   protected admin = inject(AdminKeyService);
+  protected extinctAccess = inject(ExtinctAccessService);
   protected compare = inject(CompareService);
   protected favorites = inject(FavoritesService);
   private readonly animalService = inject(AnimalService);

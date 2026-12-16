@@ -37,8 +37,10 @@
       routerLinkActive="is-active"
       >Animal</a
     >
-    <a (click)="chooseOption()" class="nav-link" href="/extinct/new" role="menuitem"
-      >Extinct animal</a
-    >
+    @if (extinctAccess.allowed()) {
+      <a (click)="chooseOption()" class="nav-link" href="/extinct/new" role="menuitem"
+        >Extinct animal</a
+      >
+    }
   </div>
 }
