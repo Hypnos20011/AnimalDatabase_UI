@@ -512,7 +512,7 @@
             >
               <legend>Range areas{{ isGameRangeRequired() ? ' *' : '' }}</legend>
               <p id="game-range-hint" class="hint">
-                For the game only. Choose one or more continents or oceans, or Worldwide. Up to
+                For the game only. Choose one or more regions or oceans, or Worldwide. Up to
                 {{ rangeAreaLimit() }} areas.
               </p>
               @for (group of rangeAreaGroups(); track group.label) {
@@ -526,6 +526,7 @@
                       >
                         <input
                           type="checkbox"
+                          [attr.data-range-area-id]="area.id"
                           [checked]="isRangeAreaSelected(area.id)"
                           [disabled]="isRangeAreaDisabled(area.id)"
                           (change)="toggleRangeArea(area.id)"
@@ -552,6 +553,12 @@
                     </li>
                   }
                 </ul>
+              }
+              @if (selectedRangeAreas().includes('oceania')) {
+                <p class="hint range-area-legacy-hint">
+                  Oceania was replaced by Australia, New Zealand, New Guinea and Pacific Islands.
+                  Remove it and choose the right regions.
+                </p>
               }
               @if (rangeAreasRequiredError()) {
                 <p id="game-range-error" class="field-error" role="alert">

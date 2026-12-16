@@ -28,6 +28,13 @@ export const routes: Routes = [
     data: { keyHolderOnly: true },
   },
   {
+    path: 'admin/range-areas',
+    loadComponent: () => import('./admin/range-areas/range-areas').then((m) => m.RangeAreas),
+    canActivate: [adminOnlyGuard],
+    title: 'Range areas · Unusual Animals',
+    data: { keyHolderOnly: true },
+  },
+  {
     path: 'collections/:theme',
     loadComponent: () => import('./collections/collection-page').then((m) => m.CollectionPage),
     canActivate: [collectionThemeGuard],

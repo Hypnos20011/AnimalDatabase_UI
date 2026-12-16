@@ -1,0 +1,109 @@
+<section class="range-areas-review" aria-labelledby="range-areas-title">
+  <header class="page-head">
+    <h2 id="range-areas-title">Range areas</h2>
+    <a class="btn btn-secondary btn-sm" routerLink="/admin">Admin</a>
+  </header>
+
+  @if (loading()) {
+    <p class="state-message" role="status">Loading range area review...</p>
+  } @else if (loadError()) {
+    <div class="load-error" role="alert">
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-secondary" (click)="load()">Retry</button>
+    </div>
+  } @else {
+    <section class="review-section" aria-labelledby="legacy-oceania-title">
+      <header class="section-heading">
+        <h3 id="legacy-oceania-title">Oceania (legacy)</h3>
+        <span class="section-count" aria-label="Legacy Oceania animal count">{{
+          legacyCount()
+        }}</span>
+      </header>
+      <p class="section-note">
+        Re-tag these animals with Australia, New Zealand, New Guinea or Pacific Islands.
+      </p>
+      @if (legacyOceania().length === 0) {
+        <p class="state-message">All animals are re-tagged.</p>
+      } @else {
+        <ul class="review-list">
+          @for (animal of legacyOceania(); track animal.id) {
+            <li class="review-card" [attr.data-animal-id]="animal.id">
+              <header class="animal-heading">
+                <div>
+                  <h4>
+                    <a [routerLink]="['/animals', animal.id, 'edit']">{{ animal.commonName }}</a>
+                  </h4>
+                  <p class="animal-id">ID {{ animal.id }}</p>
+                </div>
+                <span class="animal-status">{{ animal.status }}</span>
+              </header>
+              @if (animal.scientificName) {
+                <p class="scientific-name">{{ animal.scientificName }}</p>
+              }
+              <div class="range-detail">
+                <strong>Current range areas</strong>
+                <ul class="area-list">
+                  @for (area of animal.rangeAreas; track $index) {
+                    <li>{{ rangeAreaName(area) }}</li>
+                  }
+                </ul>
+              </div>
+              <p class="range-text">
+                <strong>{{ rangeKindLabel(animal.rangeKind) }}:</strong>
+                {{ animal.rangeRegion || 'No range text.' }}
+              </p>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="review-section" aria-labelledby="asia-review-title">
+      <header class="section-heading">
+        <h3 id="asia-review-title">Asia review</h3>
+        <span class="section-count" aria-label="Asia animal count">{{ asiaCount() }}</span>
+      </header>
+      <p class="section-note">
+        Asia now means the rest of Asia. Animals living in Southeast Asia may need Southeast Asia
+        added or Asia replaced.
+      </p>
+      @if (asiaReview().length === 0) {
+        <p class="state-message">No Asia animals to review.</p>
+      } @else {
+        <ul class="review-list">
+          @for (animal of asiaReview(); track animal.id) {
+            <li class="review-card" [attr.data-animal-id]="animal.id">
+              <header class="animal-heading">
+                <div>
+                  <h4>
+                    <a [routerLink]="['/animals', animal.id, 'edit']">{{ animal.commonName }}</a>
+                  </h4>
+                  <p class="animal-id">ID {{ animal.id }}</p>
+                </div>
+                <span class="animal-status">{{ animal.status }}</span>
+              </header>
+              @if (animal.scientificName) {
+                <p class="scientific-name">{{ animal.scientificName }}</p>
+              }
+              @if (animal.mentionsSoutheastAsia) {
+                <p class="southeast-asia-hint">Mentions Southeast Asia</p>
+              }
+              <div class="range-detail">
+                <strong>Current range areas</strong>
+                <ul class="area-list">
+                  @for (area of animal.rangeAreas; track $index) {
+                    <li>{{ rangeAreaName(area) }}</li>
+                  }
+                </ul>
+              </div>
+              <p class="range-text">
+                <strong>{{ rangeKindLabel(animal.rangeKind) }}:</strong>
+                {{ animal.rangeRegion || 'No range text.' }}
+              </p>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</section>
