@@ -1,17 +1,21 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { RandomAnimalService } from './shared/random-animal.service';
 import { AdminKeyService } from './admin/admin-key.service';
+import { ExtinctAccessService } from './admin/extinct-access.service';
 
 describe('App add menu', () => {
   const unlocked = signal(false);
   const role = signal<'admin' | 'tester' | 'none'>('none');
+  const serverAllowed = signal(true);
+  const extinctAllowed = computed(() => serverAllowed() || role() === 'admin');
 
   beforeEach(async () => {
     unlocked.set(false);
     role.set('none');
+    serverAllowed.set(true);
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
@@ -19,6 +23,7 @@ describe('App add menu', () => {
         provideRouter([]),
         { provide: RandomAnimalService, useValue: { open: vi.fn() } },
         { provide: AdminKeyService, useValue: { unlocked, role, lock: vi.fn() } },
+        { provide: ExtinctAccessService, useValue: { allowed: extinctAllowed } },
       ],
     }).compileComponents();
   });
@@ -60,18 +65,72 @@ describe('App add menu', () => {
     return render();
   }
 
-  it('hides Add while locked and still links to Extinct animals', async () => {
+  it('hides extinct links for a visitor while the server lock is on', async () => {
+    serverAllowed.set(false);
     const { fixture, element } = await render();
 
     expect(element.querySelector('app-add-menu')).toBeNull();
     expect(element.querySelector('.site-nav [role="menu"]')).toBeNull();
-    const extinct = element.querySelector<HTMLAnchorElement>('.site-nav a[href="/extinct/"]')!;
-    expect(extinct.textContent?.trim()).toBe('Extinct animals');
-    expect(extinct.hasAttribute('routerlink')).toBe(false);
+    expect(element.querySelector('.site-nav a[href="/extinct/"]')).toBeNull();
 
     element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
     fixture.detectChanges();
     expect(element.querySelector('#mobile-navigation app-add-menu')).toBeNull();
+    expect(element.querySelector('#mobile-navigation a[href="/extinct/"]')).toBeNull();
+  });
+
+  it('keeps extinct links and the Add entry available to admins while the server lock is on', async () => {
+    serverAllowed.set(false);
+    const { fixture, element } = await unlock('admin');
+
+    expect(element.querySelector('.site-nav a[href="/extinct/"]')?.textContent?.trim()).toBe(
+      'Extinct animals',
+    );
+    const menu = desktopMenu(element);
+    toggle(menu).click();
+    fixture.detectChanges();
+    expect(options(menu).map((option) => option.textContent?.trim())).toEqual([
+      'Animal',
+      'Extinct animal',
+    ]);
+  });
+
+  it('hides the extinct entry for testers and keeps keyboard navigation on one item', async () => {
+    serverAllowed.set(false);
+    const { fixture, element } = await unlock('tester');
+    const menu = desktopMenu(element);
+    const button = toggle(menu);
+
+    expect(element.querySelector('.site-nav a[href="/extinct/"]')).toBeNull();
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('#mobile-navigation a[href="/extinct/"]')).toBeNull();
+    button.focus();
+    press(button, 'ArrowDown');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const [animal] = options(menu);
+    expect(options(menu).map((option) => option.textContent?.trim())).toEqual(['Animal']);
+    expect(document.activeElement).toBe(animal);
+    press(animal, 'ArrowDown');
+    expect(document.activeElement).toBe(animal);
+    press(animal, 'ArrowUp');
+    expect(document.activeElement).toBe(animal);
+    press(animal, 'Tab');
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows extinct links for everyone when the server reports that the lock is off', async () => {
+    serverAllowed.set(true);
+    const { fixture, element } = await render();
+
+    expect(element.querySelector('.site-nav a[href="/extinct/"]')?.textContent?.trim()).toBe(
+      'Extinct animals',
+    );
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
     expect(
       element.querySelector('#mobile-navigation a[href="/extinct/"]')?.textContent?.trim(),
     ).toBe('Extinct animals');

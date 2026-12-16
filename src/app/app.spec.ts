@@ -6,6 +6,7 @@ import { App } from './app';
 import { RandomAnimalService } from './shared/random-animal.service';
 import { AnimalService } from './shared/animal.service';
 import { AdminKeyService } from './admin/admin-key.service';
+import { ExtinctAccessService } from './admin/extinct-access.service';
 import { FavoritesService } from './animals-list/favorites.service';
 
 function activateSummaryWithKeyboard(summary: HTMLElement, key: 'Enter' | ' '): void {
@@ -25,6 +26,7 @@ describe('App', () => {
   );
   const unlocked = signal(false);
   const role = signal<'admin' | 'tester' | 'none'>('none');
+  const extinctAllowed = signal(true);
 
   beforeEach(async () => {
     open.mockReset();
@@ -41,6 +43,7 @@ describe('App', () => {
         { provide: RandomAnimalService, useValue: { open } },
         { provide: AnimalService, useValue: { getIucnCitation } },
         { provide: AdminKeyService, useValue: { unlocked, role, lock } },
+        { provide: ExtinctAccessService, useValue: { allowed: extinctAllowed } },
       ],
     }).compileComponents();
   });
@@ -66,7 +69,7 @@ describe('App', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Unusual Animals');
   });
 
-  it('shows Kinds, Habitats, Quiz, Random animal and Favorites while locked', async () => {
+  it('shows Kinds, Habitats, Quiz, Extinct animals, Random animal and Favorites', async () => {
     const { navLinks } = await render();
     const links = navLinks();
 

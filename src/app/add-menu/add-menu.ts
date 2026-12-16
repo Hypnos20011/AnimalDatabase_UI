@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ExtinctAccessService } from '../admin/extinct-access.service';
 
 @Component({
   selector: 'app-add-menu',
@@ -24,6 +25,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 export class AddMenu {
   readonly menuId = input.required<string>();
   readonly chosen = output<void>();
+  protected readonly extinctAccess = inject(ExtinctAccessService);
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly renderer = inject(Renderer2);
