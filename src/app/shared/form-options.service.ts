@@ -21,7 +21,7 @@ export interface FormLicense {
 export interface FormRangeArea {
   id: string;
   name: string;
-  kind: 'worldwide' | 'continent' | 'ocean';
+  kind: 'worldwide' | 'continent' | 'region' | 'ocean';
 }
 
 @Injectable({ providedIn: 'root' })

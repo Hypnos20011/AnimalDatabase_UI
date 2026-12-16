@@ -61,6 +61,11 @@
   color: var(--color-accent);
 }
 
+.card-range-areas .card-count {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+
 .card-text {
   color: var(--color-muted);
   font-size: 0.9rem;

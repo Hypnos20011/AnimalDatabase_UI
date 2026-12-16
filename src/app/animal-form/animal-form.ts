@@ -935,13 +935,21 @@ export class AnimalForm {
   rangeAreaGroups(): { label: string; areas: FormRangeArea[] }[] {
     const areas = this.formOptions()?.rangeAreas ?? [];
     return [
-      { label: 'Continents', areas: areas.filter((area) => area.kind === 'continent') },
+      {
+        label: 'Continents',
+        areas: areas.filter((area) => area.kind === 'continent' || area.id === 'southeast asia'),
+      },
+      {
+        label: 'Oceania regions',
+        areas: areas.filter((area) => area.kind === 'region' && area.id !== 'southeast asia'),
+      },
       { label: 'Oceans', areas: areas.filter((area) => area.kind === 'ocean') },
       { label: 'Worldwide', areas: areas.filter((area) => area.kind === 'worldwide') },
     ].filter((group) => group.areas.length > 0);
   }
 
   rangeAreaName(id: string): string {
+    if (id === 'oceania') return 'Oceania (legacy)';
     return this.formOptions()?.rangeAreas.find((area) => area.id === id)?.name ?? id;
   }
 

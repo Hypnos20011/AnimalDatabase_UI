@@ -1,0 +1,143 @@
+:host {
+  display: block;
+}
+
+.range-areas-review {
+  width: min(100%, 56rem);
+  min-width: 0;
+}
+
+.review-section {
+  min-width: 0;
+  margin-top: 1.5rem;
+}
+
+.section-heading,
+.animal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.section-heading h3,
+.animal-heading h4,
+.animal-heading p,
+.review-card p {
+  margin: 0;
+}
+
+.section-heading h3 {
+  font-size: 1.2rem;
+}
+
+.section-count {
+  flex: 0 0 auto;
+  color: var(--color-accent);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.section-note,
+.state-message,
+.scientific-name,
+.animal-id {
+  color: var(--color-muted);
+}
+
+.section-note {
+  max-width: 46rem;
+  margin: 0.4rem 0 0.9rem;
+  line-height: 1.5;
+}
+
+.review-list {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-card {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.animal-heading h4 {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+}
+
+.animal-heading a {
+  color: var(--color-text);
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 0.2em;
+}
+
+.animal-id,
+.scientific-name {
+  margin-top: 0.2rem !important;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.animal-status,
+.southeast-asia-hint,
+.area-list li {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.southeast-asia-hint {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.range-detail,
+.range-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.area-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.load-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.load-error p {
+  margin: 0;
+  color: var(--color-danger, #ff8b8b);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .review-card {
+    padding: 0.75rem;
+  }
+}

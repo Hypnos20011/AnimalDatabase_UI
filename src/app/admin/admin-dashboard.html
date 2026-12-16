@@ -22,5 +22,17 @@
       <span class="card-text">Add suggested habitat types to animal records</span>
       <span aria-hidden="true" class="card-arrow">↗</span>
     </a>
+    @if (admin.role() === 'admin') {
+      <a
+        [attr.aria-label]="rangeAreaCountLabel()"
+        class="card card-range-areas"
+        routerLink="/admin/range-areas"
+      >
+        <span class="card-label">Range areas</span>
+        <span class="card-count">{{ rangeAreaCountText() }}</span>
+        <span class="card-text">Review Oceania and Asia range areas</span>
+        <span aria-hidden="true" class="card-arrow">↗</span>
+      </a>
+    }
   </div>
 </section>
