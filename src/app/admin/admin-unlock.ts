@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AdminKeyService } from './admin-key.service';
@@ -18,8 +18,20 @@ export class AdminUnlock {
   checking = signal(false);
   error = signal('');
   protected admin = inject(AdminKeyService);
+  protected openingSection = signal<string | null>(null);
   private router = inject(Router);
-  private readonly sectionCookies = inject(SectionAccessCookieService);
+  protected readonly sectionCookies = inject(SectionAccessCookieService);
+  private attemptedSectionReturn = false;
+
+  constructor() {
+    effect(() => {
+      if (this.admin.role() !== 'admin') return;
+      const returnUrl = this.safeReturnUrl();
+      const section = this.sectionForPath(returnUrl);
+      if (!section) return;
+      this.openSection(section, returnUrl);
+    });
+  }
 
   unlock(): void {
     const key = this.key().trim();
@@ -37,7 +49,7 @@ export class AdminUnlock {
         this.key.set('');
         const returnUrl = this.safeReturnUrl();
         const section = valid === 'admin' ? this.sectionForPath(returnUrl) : null;
-        if (section) this.sectionCookies.open(section, returnUrl);
+        if (section) this.openSection(section, returnUrl);
         else this.router.navigateByUrl(returnUrl);
       },
       error: (err: unknown) => {
@@ -69,5 +81,12 @@ export class AdminUnlock {
     if (/^\/extinct(?:\/|[?#]|$)/.test(url)) return 'extinct';
     if (/^\/game(?:\/|[?#]|$)/.test(url)) return 'game';
     return null;
+  }
+
+  private openSection(section: ProtectedSection, returnUrl: string): void {
+    if (this.attemptedSectionReturn) return;
+    this.attemptedSectionReturn = true;
+    this.openingSection.set(section === 'extinct' ? 'extinct animals' : 'Expeditions');
+    this.sectionCookies.open(section, returnUrl);
   }
 }

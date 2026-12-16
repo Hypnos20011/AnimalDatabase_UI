@@ -26,7 +26,7 @@ export class App {
   protected admin = inject(AdminKeyService);
   protected extinctAccess = inject(ExtinctAccessService);
   protected gameAccess = inject(GameAccessService);
-  private readonly sectionCookies = inject(SectionAccessCookieService);
+  protected readonly sectionCookies = inject(SectionAccessCookieService);
   protected compare = inject(CompareService);
   protected favorites = inject(FavoritesService);
   private readonly animalService = inject(AnimalService);

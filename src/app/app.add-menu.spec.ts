@@ -18,6 +18,7 @@ describe('App add menu', () => {
     () => role() === 'admin' || (gameAccess()?.adminOnly === false && gameAccess()?.allowed === true),
   );
   const openSection = vi.fn();
+  const sectionError = signal('');
 
   beforeEach(async () => {
     unlocked.set(false);
@@ -25,6 +26,7 @@ describe('App add menu', () => {
     serverAllowed.set(true);
     gameAccess.set(null);
     openSection.mockReset();
+    sectionError.set('');
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
@@ -40,7 +42,10 @@ describe('App add menu', () => {
           },
         },
         { provide: GameAccessService, useValue: { visible: gameVisible, access: gameAccess } },
-        { provide: SectionAccessCookieService, useValue: { open: openSection } },
+        {
+          provide: SectionAccessCookieService,
+          useValue: { open: openSection, error: sectionError },
+        },
       ],
     }).compileComponents();
   });
@@ -194,6 +199,46 @@ describe('App add menu', () => {
     element.querySelector<HTMLAnchorElement>('.site-nav [role="menuitem"][href="/extinct/new"]')!
       .click();
     expect(openSection).toHaveBeenLastCalledWith('extinct', '/extinct/new', false);
+  });
+
+  it('shows section grant errors from navigation and the Add menu', async () => {
+    serverAllowed.set(false);
+    const { fixture, element } = await unlock('admin');
+    const navigateByUrl = vi
+      .spyOn(TestBed.inject(Router), 'navigateByUrl')
+      .mockResolvedValue(true);
+
+    openSection.mockImplementationOnce((section: string) => {
+      sectionError.set(
+        section === 'game'
+          ? 'Could not open the game section. Try again.'
+          : 'Could not open the extinct animals section. Try again.',
+      );
+    });
+    element.querySelector<HTMLAnchorElement>('.site-nav a[href="/game/"]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.section-access-error')?.textContent).toContain(
+      'Could not open the game section',
+    );
+
+    sectionError.set('');
+    const menu = desktopMenu(element);
+    toggle(menu).click();
+    fixture.detectChanges();
+    openSection.mockImplementationOnce((section: string) => {
+      sectionError.set(
+        section === 'game'
+          ? 'Could not open the game section. Try again.'
+          : 'Could not open the extinct animals section. Try again.',
+      );
+    });
+    element.querySelector<HTMLAnchorElement>('.site-nav [role="menuitem"][href="/extinct/new"]')!
+      .click();
+    fixture.detectChanges();
+    expect(element.querySelector('.section-access-error')?.textContent).toContain(
+      'Could not open the extinct animals section',
+    );
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it.each(['admin', 'tester'] as const)(

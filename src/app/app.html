@@ -126,6 +126,9 @@
     </nav>
   }
 </header>
+@if (sectionCookies.error()) {
+  <p class="container field-error section-access-error" role="alert">{{ sectionCookies.error() }}</p>
+}
 <main class="container site-main">
   <router-outlet/>
 </main>

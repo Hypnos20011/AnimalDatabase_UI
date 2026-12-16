@@ -23,7 +23,10 @@ describe('App compare link', () => {
         },
         { provide: ExtinctAccessService, useValue: { allowed: signal(true) } },
         { provide: GameAccessService, useValue: { visible: signal(false) } },
-        { provide: SectionAccessCookieService, useValue: { open: vi.fn() } },
+        {
+          provide: SectionAccessCookieService,
+          useValue: { open: vi.fn(), error: signal('') },
+        },
       ],
     }).compileComponents();
   });

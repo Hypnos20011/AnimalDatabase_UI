@@ -56,17 +56,25 @@ describe('SectionAccessCookieService', () => {
       .flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
 
     expect(navigate).toHaveBeenCalledWith('/extinct/');
+    expect(service.error()).toBe('');
   });
 
-  it('keeps the user on the current page when a locked section grant fails', () => {
-    const service = TestBed.inject(SectionAccessCookieService);
-    service.open('game', '/game/');
-    http
-      .expectOne(`${environment.apiUrl}/game-access`)
-      .flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+  it.each([
+    ['game', '/game/', 'game', 'Could not open the game section. Try again.'],
+    ['extinct', '/extinct/', 'extinct', 'Could not open the extinct animals section. Try again.'],
+  ] as const)(
+    'shows an error and stays on the current page when a locked %s grant fails',
+    (section, path, endpoint, message) => {
+      const service = TestBed.inject(SectionAccessCookieService);
+      service.open(section, path);
+      http
+        .expectOne(`${environment.apiUrl}/${endpoint}-access`)
+        .flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-    expect(navigate).not.toHaveBeenCalled();
-  });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(service.error()).toBe(message);
+    },
+  );
 
   it('clears access cookies without surfacing DELETE failures', () => {
     const service = TestBed.inject(SectionAccessCookieService);

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, InjectionToken } from '@angular/core';
+import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { EMPTY, Observable, catchError, concatMap, finalize, of, shareReplay } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -15,6 +15,7 @@ export class SectionAccessCookieService {
   private readonly http = inject(HttpClient);
   private readonly navigate = inject(SECTION_NAVIGATOR);
   private readonly pendingGrants = new Map<ProtectedSection, Observable<void>>();
+  readonly error = signal('');
 
   grant(section: ProtectedSection): Observable<void> {
     const pending = this.pendingGrants.get(section);
@@ -47,10 +48,17 @@ export class SectionAccessCookieService {
   }
 
   open(section: ProtectedSection, path: string, openForEveryoneOnFailure = false): void {
+    this.error.set('');
     this.grant(section).subscribe({
       next: () => this.navigate(path),
       error: () => {
         if (openForEveryoneOnFailure) this.navigate(path);
+        else
+          this.error.set(
+            section === 'extinct'
+              ? 'Could not open the extinct animals section. Try again.'
+              : 'Could not open the game section. Try again.',
+          );
       },
     });
   }

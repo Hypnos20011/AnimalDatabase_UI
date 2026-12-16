@@ -31,6 +31,7 @@ describe('App', () => {
   const extinctAllowed = signal(true);
   const gameVisible = signal(false);
   const openSection = vi.fn();
+  const sectionError = signal('');
 
   beforeEach(async () => {
     open.mockReset();
@@ -41,6 +42,7 @@ describe('App', () => {
     role.set('none');
     gameVisible.set(false);
     openSection.mockReset();
+    sectionError.set('');
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
@@ -51,7 +53,10 @@ describe('App', () => {
         { provide: AdminKeyService, useValue: { unlocked, role, lock } },
         { provide: ExtinctAccessService, useValue: { allowed: extinctAllowed } },
         { provide: GameAccessService, useValue: { visible: gameVisible } },
-        { provide: SectionAccessCookieService, useValue: { open: openSection } },
+        {
+          provide: SectionAccessCookieService,
+          useValue: { open: openSection, error: sectionError },
+        },
       ],
     }).compileComponents();
   });
