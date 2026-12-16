@@ -5,6 +5,11 @@ import { RandomAnimalService } from './shared/random-animal.service';
 import { BackToOriginService } from './shared/back-to-origin.service';
 import { AdminKeyService } from './admin/admin-key.service';
 import { ExtinctAccessService } from './admin/extinct-access.service';
+import { GameAccessService } from './admin/game-access.service';
+import {
+  ProtectedSection,
+  SectionAccessCookieService,
+} from './admin/section-access-cookie.service';
 import { CompareService } from './compare/compare.service';
 import { FavoritesService } from './animals-list/favorites.service';
 import { AnimalService } from './shared/animal.service';
@@ -20,6 +25,8 @@ export class App {
   private readonly backToOrigin = inject(BackToOriginService);
   protected admin = inject(AdminKeyService);
   protected extinctAccess = inject(ExtinctAccessService);
+  protected gameAccess = inject(GameAccessService);
+  protected readonly sectionCookies = inject(SectionAccessCookieService);
   protected compare = inject(CompareService);
   protected favorites = inject(FavoritesService);
   private readonly animalService = inject(AnimalService);
@@ -44,6 +51,13 @@ export class App {
   closeMobileMenu(returnFocus = false): void {
     this.mobileMenuOpen.set(false);
     if (returnFocus) this.mobileMenuToggle()?.nativeElement.focus();
+  }
+
+  protected openSection(event: MouseEvent, section: ProtectedSection, path: string): void {
+    event.preventDefault();
+    const access = section === 'game' ? this.gameAccess.access() : this.extinctAccess.access();
+    const openForEveryone = access?.adminOnly === false && access.allowed;
+    this.sectionCookies.open(section, path, openForEveryone);
   }
 
   @HostListener('document:keydown', ['$event'])

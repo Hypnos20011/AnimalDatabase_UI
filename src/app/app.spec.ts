@@ -7,6 +7,8 @@ import { RandomAnimalService } from './shared/random-animal.service';
 import { AnimalService } from './shared/animal.service';
 import { AdminKeyService } from './admin/admin-key.service';
 import { ExtinctAccessService } from './admin/extinct-access.service';
+import { GameAccessService } from './admin/game-access.service';
+import { SectionAccessCookieService } from './admin/section-access-cookie.service';
 import { FavoritesService } from './animals-list/favorites.service';
 
 function activateSummaryWithKeyboard(summary: HTMLElement, key: 'Enter' | ' '): void {
@@ -27,6 +29,9 @@ describe('App', () => {
   const unlocked = signal(false);
   const role = signal<'admin' | 'tester' | 'none'>('none');
   const extinctAllowed = signal(true);
+  const gameVisible = signal(false);
+  const openSection = vi.fn();
+  const sectionError = signal('');
 
   beforeEach(async () => {
     open.mockReset();
@@ -35,6 +40,9 @@ describe('App', () => {
     getIucnCitation.mockReturnValue(of({ redListVersion: null, citation: null }));
     unlocked.set(false);
     role.set('none');
+    gameVisible.set(false);
+    openSection.mockReset();
+    sectionError.set('');
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
@@ -44,6 +52,11 @@ describe('App', () => {
         { provide: AnimalService, useValue: { getIucnCitation } },
         { provide: AdminKeyService, useValue: { unlocked, role, lock } },
         { provide: ExtinctAccessService, useValue: { allowed: extinctAllowed } },
+        { provide: GameAccessService, useValue: { visible: gameVisible } },
+        {
+          provide: SectionAccessCookieService,
+          useValue: { open: openSection, error: sectionError },
+        },
       ],
     }).compileComponents();
   });

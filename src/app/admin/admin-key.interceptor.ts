@@ -13,6 +13,9 @@ export const adminKeyInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const key = admin.key();
   const isCheck = req.url === admin.checkUrl;
+  const isSectionCookieMutation =
+    (req.method === 'POST' || req.method === 'DELETE') &&
+    [`${environment.apiUrl}/game-access`, `${environment.apiUrl}/extinct-access`].includes(req.url);
   const request =
     key && !req.headers.has(ADMIN_KEY_HEADER)
       ? req.clone({ setHeaders: { [ADMIN_KEY_HEADER]: key } })
@@ -20,7 +23,12 @@ export const adminKeyInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(request).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401 && !isCheck) {
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 401 &&
+        !isCheck &&
+        !isSectionCookieMutation
+      ) {
         admin.clear();
         const returnUrl = router.url;
         router.navigate(['/admin'], {

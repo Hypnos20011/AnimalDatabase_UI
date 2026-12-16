@@ -1,5 +1,11 @@
 <section class="admin">
   @if (admin.role() === 'admin') {
+    @if (openingSection() && !sectionCookies.error()) {
+      <p class="hint" role="status">Opening {{ openingSection() }}...</p>
+    }
+    @if (sectionCookies.error()) {
+      <p class="field-error" role="alert">{{ sectionCookies.error() }}</p>
+    }
     <app-admin-dashboard />
   } @else if (!admin.unlocked()) {
     <div class="unlock-card">

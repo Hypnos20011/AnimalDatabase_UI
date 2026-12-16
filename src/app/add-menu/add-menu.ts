@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ExtinctAccessService } from '../admin/extinct-access.service';
+import { SectionAccessCookieService } from '../admin/section-access-cookie.service';
 
 @Component({
   selector: 'app-add-menu',
@@ -26,6 +27,7 @@ export class AddMenu {
   readonly menuId = input.required<string>();
   readonly chosen = output<void>();
   protected readonly extinctAccess = inject(ExtinctAccessService);
+  private readonly sectionCookies = inject(SectionAccessCookieService);
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly renderer = inject(Renderer2);
@@ -66,6 +68,17 @@ export class AddMenu {
     this.open.set(false);
     this.pendingFocus = null;
     this.chosen.emit();
+  }
+
+  protected openExtinct(event: MouseEvent): void {
+    event.preventDefault();
+    this.chooseOption();
+    const access = this.extinctAccess.access();
+    this.sectionCookies.open(
+      'extinct',
+      '/extinct/new',
+      access?.adminOnly === false && access.allowed,
+    );
   }
 
   @HostListener('keydown', ['$event'])
