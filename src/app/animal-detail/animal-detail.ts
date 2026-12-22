@@ -15,7 +15,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Title } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
@@ -43,6 +43,8 @@ import { photoObjectPosition } from '../shared/photo-focus';
 import { shouldShowScientificName } from '../shared/scientific-name';
 import { rangeSentence } from '../shared/range-sentence';
 import { NoPhotoPlaceholder } from '../shared/no-photo-placeholder/no-photo-placeholder';
+import { animalPageMeta, applyPageMeta, resetPageMeta } from '../shared/page-meta';
+import { rangeAreaLabel } from '../shared/range-areas';
 
 export const SHARE_STATUS_MS = 3000;
 
@@ -110,6 +112,7 @@ export class AnimalDetail {
   protected readonly shouldShowScientificName = shouldShowScientificName;
   protected readonly heightMeasurementLabel = heightMeasurementLabel;
   protected readonly rangeSentence = rangeSentence;
+  protected readonly rangeAreaLabel = rangeAreaLabel;
   protected admin = inject(AdminKeyService);
   canEdit = computed(() => {
     const animal = this.animal();
@@ -172,6 +175,7 @@ export class AnimalDetail {
     return 'Back';
   });
   private title = inject(Title);
+  private meta = inject(Meta);
   private animalRequest?: Subscription;
   private imagesRequest?: Subscription;
   private deleteRequest?: Subscription;
@@ -207,6 +211,7 @@ export class AnimalDetail {
       this.animalRequest?.unsubscribe();
       this.imagesRequest?.unsubscribe();
       this.deleteRequest?.unsubscribe();
+      resetPageMeta(this.title, this.meta);
     });
     effect(() => {
       const id = Number(this.id());
@@ -236,6 +241,7 @@ export class AnimalDetail {
       this.hasMeasurement(animal.weightGramsMin, animal.weightGramsMax, 'weight') ||
       this.hasMeasurement(animal.lifespanMonthsMin, animal.lifespanMonthsMax, 'lifespan') ||
       !!animal.habitatTypes?.length ||
+      !!animal.rangeAreas?.length ||
       !!animal.unknownFacts?.length
     );
   }
@@ -297,7 +303,7 @@ export class AnimalDetail {
       this.images.set([]);
       this.showDetails.set(false);
       this.setShareStatus(null);
-      this.title.setTitle('Unusual Animals');
+      resetPageMeta(this.title, this.meta);
       this.loadImages(id, key);
     }
     this.animalRequest?.unsubscribe();
@@ -313,7 +319,7 @@ export class AnimalDetail {
       error: (error: unknown) => {
         if (!this.isCurrentView(id, key)) return;
         this.animal.set(null);
-        this.title.setTitle('Unusual Animals');
+        resetPageMeta(this.title, this.meta);
         this.loading.set(false);
         if (keyChangedForSameAnimal && error instanceof HttpErrorResponse && error.status === 404) {
           this.router.navigate(['/animals'], { replaceUrl: true });
@@ -568,13 +574,7 @@ export class AnimalDetail {
       return;
     }
 
-    const segments = this.backToOrigin.pathSegments(origin);
-    if (segments.length === 1 && segments[0] === 'animals') {
-      this.router.navigate(['/animals']);
-      return;
-    }
-
-    this.router.navigateByUrl(this.router.parseUrl(origin));
+    void this.router.navigateByUrl(this.router.parseUrl(origin));
   }
 
   protected isScientificTitle(): boolean {
@@ -622,7 +622,17 @@ export class AnimalDetail {
     this.animal.set(data);
     if (isPublicAnimal(data)) this.recentlyViewed.record(data.id, data.commonName);
     this.compare.rename(data.id, data.commonName);
-    this.title.setTitle(`${data.commonName} · Unusual Animals`);
+    applyPageMeta(
+      this.title,
+      this.meta,
+      animalPageMeta({
+        commonName: data.commonName,
+        scientificName: data.scientificName,
+        profile: data.profile,
+        image: data.thumbnail?.src || data.thumbnailUrl,
+        path: `/animals/${data.id}`,
+      }),
+    );
     this.loading.set(false);
   }
 

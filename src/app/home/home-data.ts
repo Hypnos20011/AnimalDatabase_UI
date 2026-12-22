@@ -30,6 +30,13 @@ export function habitatCounts(animals: readonly Animal[]): HomeCount[] {
   return counts.sort((left, right) => left.value.localeCompare(right.value, 'en'));
 }
 
+export function rangeAreaCounts(animals: readonly Animal[]): HomeCount[] {
+  const counts = countValues(animals, (animal) => [
+    ...new Set((animal.rangeAreas ?? []).map((area) => area.trim().toLowerCase()).filter(Boolean)),
+  ]);
+  return counts.sort((left, right) => left.value.localeCompare(right.value, 'en'));
+}
+
 export function mapTopSearchCards(
   searches: readonly TopSearch[],
   catalog: readonly Animal[],

@@ -16,7 +16,13 @@ describe('AnimalsList query params', () => {
       providers: [
         provideLockedAdmin(),
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(params)) } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: of(convertToParamMap(params)),
+            snapshot: { queryParamMap: convertToParamMap(params) },
+          },
+        },
         { provide: AnimalService, useValue: { getAll: vi.fn(() => of([])) } },
         {
           provide: SearchService,
@@ -44,15 +50,18 @@ describe('AnimalsList query params', () => {
     return { fixture, state, navigate, element: fixture.nativeElement as HTMLElement };
   }
 
-  it('clears prior filters, applies recognized values, resets scroll and scrubs the URL', async () => {
+  it('clears prior filters, applies recognized values, resets scroll and keeps them in the URL', async () => {
     const { state, navigate } = await setup(
       {
         q: 'frog',
         class: 'bird,unknown',
         habitat: 'desert',
+        range: 'africa,unknown',
         status: 'critically endangered,endangered',
         favorites: '1',
         sort: 'length-asc',
+        lengthFrom: '10',
+        weightTo: '2',
       },
       true,
     );
@@ -60,13 +69,27 @@ describe('AnimalsList query params', () => {
     expect(state.query()).toBe('frog');
     expect(state.selectedClasses()).toEqual(new Set(['bird']));
     expect(state.selectedHabitats()).toEqual(new Set(['desert']));
+    expect(state.selectedRangeAreas()).toEqual(new Set(['africa']));
     expect(state.selectedStatuses()).toEqual(new Set(['critically endangered', 'endangered']));
     expect(state.favoritesOnly()).toBe(true);
     expect(state.sortBy()).toBe('length-asc');
-    expect(state.lengthFrom()).toBeNull();
-    expect(state.weightTo()).toBeNull();
+    expect(state.lengthFrom()).toBe(10);
+    expect(state.weightTo()).toBe(2);
     expect(state.scrollY()).toBe(0);
-    expect(navigate).toHaveBeenCalledWith([], { queryParams: {}, replaceUrl: true });
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: {
+        q: 'frog',
+        class: 'bird',
+        habitat: 'desert',
+        status: 'critically endangered,endangered',
+        range: 'africa',
+        favorites: '1',
+        sort: 'length-asc',
+        lengthFrom: '10',
+        weightTo: '2',
+      },
+      replaceUrl: true,
+    });
   });
 
   it('leaves list state untouched when the URL has no recognized parameters', async () => {
@@ -80,7 +103,18 @@ describe('AnimalsList query params', () => {
     expect(state.weightTo()).toBe(2);
     expect(state.sortBy()).toBe('weight-desc');
     expect(state.scrollY()).toBe(450);
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: {
+        q: 'old query',
+        class: 'mammal',
+        habitat: 'forest',
+        status: 'least concern',
+        sort: 'weight-desc',
+        lengthFrom: '10',
+        weightTo: '2',
+      },
+      replaceUrl: true,
+    });
   });
 
   it('shows the favorites empty message for a favorites-only deep link with no saved favorites', async () => {

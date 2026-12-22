@@ -13,6 +13,7 @@ import {
 import { AnimalListState } from './animal-list-state';
 import { displayLabel } from '../shared/display-labels';
 import { formatCount } from '../shared/plural';
+import { rangeAreaLabel } from '../shared/range-areas';
 
 @Component({
   selector: 'app-list-filters-dialog',
@@ -23,13 +24,16 @@ export class ListFiltersDialog {
   readonly classes = input.required<string[]>();
   readonly statuses = input.required<string[]>();
   readonly habitats = input.required<string[]>();
+  readonly rangeAreas = input.required<string[]>();
   readonly statusCounts = input.required<ReadonlyMap<string, number>>();
   readonly habitatCounts = input.required<ReadonlyMap<string, number>>();
+  readonly rangeAreaCounts = input.required<ReadonlyMap<string, number>>();
   readonly resultCount = input.required<number>();
   readonly close = output<void>();
   readonly clearAll = output<void>();
   protected readonly state = inject(AnimalListState);
   protected readonly displayLabel = displayLabel;
+  protected readonly rangeAreaLabel = rangeAreaLabel;
   protected readonly showAnimalsLabel = computed(
     () => `Show ${formatCount(this.resultCount(), { one: 'animal', other: 'animals' })}`,
   );
@@ -89,6 +93,14 @@ export class ListFiltersDialog {
     this.state.selectedHabitats.update((selected) => toggle(selected, value));
   }
 
+  protected isRangeAreaActive(value: string): boolean {
+    return this.state.selectedRangeAreas().has(value);
+  }
+
+  protected toggleRangeArea(value: string): void {
+    this.state.selectedRangeAreas.update((selected) => toggle(selected, value));
+  }
+
   protected toNumber(value: string): number | null {
     const parsed = parseFloat(value);
     return Number.isNaN(parsed) ? null : parsed;
@@ -100,6 +112,10 @@ export class ListFiltersDialog {
 
   protected habitatCount(value: string): number {
     return this.habitatCounts().get(value) ?? 0;
+  }
+
+  protected rangeAreaCount(value: string): number {
+    return this.rangeAreaCounts().get(value) ?? 0;
   }
 }
 

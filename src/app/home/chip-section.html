@@ -2,12 +2,8 @@
   <h2 [id]="sectionId() + '-heading'" tabindex="-1">{{ title() }}</h2>
   <div class="chips">
     @for (item of counts(); track item.value) {
-      <a
-        class="pill"
-        [routerLink]="['/animals']"
-        [queryParams]="group() === 'class' ? { class: item.value } : { habitat: item.value }"
-      >
-        <span>{{ displayLabel(group(), item.value) }}</span>
+      <a class="pill" [routerLink]="['/animals']" [queryParams]="chipQuery(item.value)">
+        <span>{{ chipLabel(item.value) }}</span>
         <span class="chip-count" aria-hidden="true">{{ item.count }}</span>
       </a>
     }

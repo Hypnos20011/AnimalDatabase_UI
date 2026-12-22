@@ -1,3 +1,4 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" routerLink="/">
@@ -15,14 +16,22 @@
       <span aria-hidden="true">{{ mobileMenuOpen() ? '×' : '☰' }}</span>
     </button>
     <nav aria-label="Quick actions" class="site-nav">
+      <a
+        ariaCurrentWhenActive="page"
+        class="nav-link"
+        routerLink="/animals"
+        routerLinkActive="is-active"
+        >Animals</a
+      >
       <a class="nav-link" fragment="kinds" routerLink="/">Kinds</a>
       <a class="nav-link" fragment="habitats" routerLink="/">Habitats</a>
+      <a class="nav-link" fragment="regions" routerLink="/">Regions</a>
       <a
         ariaCurrentWhenActive="page"
         class="nav-link"
         routerLink="/quiz"
         routerLinkActive="is-active"
-      >Quiz</a
+        >Quiz</a
       >
       @if (extinctAccess.allowed()) {
         <a (click)="openSection($event, 'extinct', '/extinct/')" class="nav-link" href="/extinct/"
@@ -56,7 +65,7 @@
           class="nav-link"
           routerLink="/compare"
           routerLinkActive="is-active"
-        >Compare ({{ compare.count() }}/2)</a
+          >Compare ({{ compare.count() }}/2)</a
         >
       }
       @if (admin.unlocked()) {
@@ -72,10 +81,12 @@
       type="button"
     ></button>
     <nav aria-label="Quick actions" class="mobile-menu-sheet" id="mobile-navigation">
+      <a (click)="closeMobileMenu()" class="nav-link" routerLink="/animals">Animals</a>
       <a (click)="closeMobileMenu()" class="nav-link" fragment="kinds" routerLink="/">Kinds</a>
       <a (click)="closeMobileMenu()" class="nav-link" fragment="habitats" routerLink="/"
-      >Habitats</a
+        >Habitats</a
       >
+      <a (click)="closeMobileMenu()" class="nav-link" fragment="regions" routerLink="/">Regions</a>
       <a (click)="closeMobileMenu()" class="nav-link" routerLink="/quiz">Quiz</a>
       @if (extinctAccess.allowed()) {
         <a
@@ -127,10 +138,12 @@
   }
 </header>
 @if (sectionCookies.error()) {
-  <p class="container field-error section-access-error" role="alert">{{ sectionCookies.error() }}</p>
+  <p class="container field-error section-access-error" role="alert">
+    {{ sectionCookies.error() }}
+  </p>
 }
-<main class="container site-main">
-  <router-outlet/>
+<main class="container site-main" id="main-content" tabindex="-1">
+  <router-outlet />
 </main>
 <footer class="site-footer">
   <div class="container footer-inner">
@@ -176,10 +189,10 @@
           <p class="site-credits">
             Data and photos from
             <a href="https://www.wikipedia.org" rel="noopener noreferrer" target="_blank"
-            >Wikipedia</a
+              >Wikipedia</a
             >,
             <a href="https://commons.wikimedia.org" rel="noopener noreferrer" target="_blank"
-            >Wikimedia Commons</a
+              >Wikimedia Commons</a
             >,
             <a href="https://www.inaturalist.org" target="_blank" rel="noopener noreferrer"
               >iNaturalist</a
@@ -188,12 +201,12 @@
               href="https://genomics.senescence.info/species/"
               rel="noopener noreferrer"
               target="_blank"
-            >AnAge</a
+              >AnAge</a
             >,
             <a href="https://www.fishbase.se" rel="noopener noreferrer" target="_blank">FishBase</a>
             and
             <a href="https://www.sealifebase.se" rel="noopener noreferrer" target="_blank"
-            >SeaLifeBase</a
+              >SeaLifeBase</a
             >.
           </p>
           <p class="site-credits footer-citation">
@@ -221,7 +234,7 @@
           class="footer-link stats"
           routerLink="/stats"
           routerLinkActive="is-active"
-        >Stats</a
+          >Stats</a
         >
         <span class="footer-note">Editing unlocked</span>
         <button (click)="lock()" class="footer-link lock" type="button">Lock</button>

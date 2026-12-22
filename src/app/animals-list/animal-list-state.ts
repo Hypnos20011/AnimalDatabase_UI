@@ -17,6 +17,7 @@ export class AnimalListState {
   selectedClasses = signal<Set<string>>(new Set());
   selectedStatuses = signal<Set<string>>(new Set());
   selectedHabitats = signal<Set<string>>(new Set());
+  selectedRangeAreas = signal<Set<string>>(new Set());
   lengthFrom = signal<number | null>(null);
   lengthTo = signal<number | null>(null);
   weightFrom = signal<number | null>(null);

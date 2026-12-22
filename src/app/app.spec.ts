@@ -82,23 +82,38 @@ describe('App', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Unusual Animals');
   });
 
-  it('shows Kinds, Habitats, Quiz, Extinct animals, Random animal and Favorites', async () => {
+  it('shows Animals, Kinds, Habitats, Regions, Quiz, Extinct animals, Random animal and Favorites', async () => {
     const { navLinks } = await render();
     const links = navLinks();
 
     expect(links.map((link) => link.textContent!.trim())).toEqual([
+      'Animals',
       'Kinds',
       'Habitats',
+      'Regions',
       'Quiz',
       'Extinct animals',
       'Random animal',
       'Favorites',
     ]);
-    expect(links[0].getAttribute('href')).toBe('/#kinds');
-    expect(links[1].getAttribute('href')).toBe('/#habitats');
-    expect(links[3].getAttribute('href')).toBe('/extinct/');
-    links[4].click();
+    expect(links[0].getAttribute('href')).toBe('/animals');
+    expect(links[1].getAttribute('href')).toBe('/#kinds');
+    expect(links[2].getAttribute('href')).toBe('/#habitats');
+    expect(links[3].getAttribute('href')).toBe('/#regions');
+    expect(links[5].getAttribute('href')).toBe('/extinct/');
+    links[6].click();
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers a skip link to the main content', async () => {
+    const { element } = await render();
+    const skip = element.querySelector<HTMLAnchorElement>('.skip-link')!;
+    const main = element.querySelector('main')!;
+
+    expect(skip.textContent?.trim()).toBe('Skip to content');
+    expect(skip.getAttribute('href')).toBe('#main-content');
+    expect(main.id).toBe('main-content');
+    expect(main.getAttribute('tabindex')).toBe('-1');
   });
 
   it('opens the mobile action menu, closes on Escape, and returns focus to its toggle', async () => {
@@ -110,7 +125,7 @@ describe('App', () => {
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(element.querySelector('#mobile-navigation .nav-link')?.textContent?.trim()).toBe(
-      'Kinds',
+      'Animals',
     );
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -141,18 +156,20 @@ describe('App', () => {
     const links = navLinks();
 
     expect(links.map((link) => link.textContent!.trim())).toEqual([
+      'Animals',
       'Kinds',
       'Habitats',
+      'Regions',
       'Quiz',
       'Extinct animals',
       'Random animal',
       'Favorites',
       'Add',
     ]);
-    expect(links[3].getAttribute('href')).toBe('/extinct/');
-    expect(links[6].tagName).toBe('BUTTON');
-    expect(links[6].getAttribute('aria-haspopup')).toBe('menu');
-    expect(links[6].getAttribute('aria-expanded')).toBe('false');
+    expect(links[5].getAttribute('href')).toBe('/extinct/');
+    expect(links[8].tagName).toBe('BUTTON');
+    expect(links[8].getAttribute('aria-haspopup')).toBe('menu');
+    expect(links[8].getAttribute('aria-expanded')).toBe('false');
   });
 
   it('adds Add to the top bar for testers', async () => {

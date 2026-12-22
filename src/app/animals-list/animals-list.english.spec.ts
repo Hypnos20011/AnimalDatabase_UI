@@ -77,7 +77,7 @@ describe('AnimalsList English UI', () => {
     const { text, search, element } = await render();
     expect(text('.list-heading h2')).toBe('Animals');
     expect(search().getAttribute('aria-label')).toBe('Search animals');
-    expect(search().placeholder).toBe('Search name, habitat or range...');
+    expect(search().placeholder).toBe('Search name, family, habitat or range...');
     expect(text('.filter-toggle')).toContain('Filters');
     expect(element.querySelector('.sort .visually-hidden')!.textContent!.trim()).toBe('Sort by');
   });
@@ -88,7 +88,14 @@ describe('AnimalsList English UI', () => {
     const labels = Array.from(element.querySelectorAll('.modal .chip-label')).map((label) =>
       label.textContent!.trim(),
     );
-    expect(labels).toEqual(['Class:', 'Status:', 'Habitat:', 'Length (cm):', 'Weight (kg):']);
+    expect(labels).toEqual([
+      'Class:',
+      'Status:',
+      'Habitat:',
+      'Region:',
+      'Length (cm):',
+      'Weight (kg):',
+    ]);
     expect(text('#filters-title')).toBe('Filters');
     expect(element.querySelector('.modal .close')!.getAttribute('aria-label')).toBe('Close');
     const placeholders = Array.from(
@@ -133,7 +140,11 @@ describe('AnimalsList English UI', () => {
   });
 
   it('shows English class, status and habitat labels in filters', async () => {
-    const okapi = { ...animal(1, 'Okapi'), iucnStatus: 'endangered' } as Animal;
+    const okapi = {
+      ...animal(1, 'Okapi'),
+      iucnStatus: 'endangered',
+      rangeAreas: ['africa'],
+    } as Animal;
     const { element, openFilters } = await render([okapi]);
     openFilters();
     const chips = Array.from(element.querySelectorAll('.modal button.pill')).map((chip) =>
@@ -142,6 +153,7 @@ describe('AnimalsList English UI', () => {
     expect(chips).toContain('Mammal');
     expect(chips).toContain('Endangered · 1');
     expect(chips).toContain('Forest · 1');
+    expect(chips).toContain('Africa · 1');
     expect(chips).not.toContain('Wild only');
   });
 

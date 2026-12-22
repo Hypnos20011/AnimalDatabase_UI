@@ -90,14 +90,16 @@ describe('AnimalDetail list navigation', () => {
     expect(back).not.toHaveBeenCalled();
   });
 
-  it('returns to the animals list without query params', async () => {
-    const { navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
-    backToOrigin.origin.set('/animals');
+  it('returns to the animals list and keeps its query params', async () => {
+    const { router, navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
+    backToOrigin.origin.set('/animals?class=bird');
 
     detail.onClose();
 
-    expect(navigate).toHaveBeenCalledWith(['/animals']);
-    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe(
+      '/animals?class=bird',
+    );
     expect(detail.backLabel()).toBe('Back to list');
     expect(back).not.toHaveBeenCalled();
   });

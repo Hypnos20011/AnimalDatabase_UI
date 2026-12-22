@@ -35,13 +35,18 @@ import { RandomAnimalService } from '../shared/random-animal.service';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { convertUnit } from '../shared/unit-conversion';
-import { parseListQueryParams } from './list-query-params';
+import {
+  listQueryParamsEqual,
+  parseListQueryParams,
+  serializeListQueryParams,
+} from './list-query-params';
 import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
 import { AnimalCard } from '../shared/animal-card/animal-card';
 import { ListFiltersDialog } from './list-filters-dialog';
 import { ListCompareTray } from './list-compare-tray';
 import { displayLabel } from '../shared/display-labels';
 import { formatCount } from '../shared/plural';
+import { rangeAreaLabel } from '../shared/range-areas';
 
 const PAGE_SIZE = 36;
 const resultSignatures = new WeakMap<AnimalListState, string>();
@@ -59,19 +64,13 @@ interface ActiveFilter {
   id: string;
   name: string;
   text: string;
-  type: 'class' | 'status' | 'habitat' | 'length' | 'weight';
+  type: 'class' | 'status' | 'habitat' | 'range' | 'length' | 'weight';
   value?: string;
 }
 
 @Component({
   selector: 'app-animals-list',
-  imports: [
-    CommonModule,
-    AnimalSearchBox,
-    AnimalCard,
-    ListFiltersDialog,
-    ListCompareTray,
-  ],
+  imports: [CommonModule, AnimalSearchBox, AnimalCard, ListFiltersDialog, ListCompareTray],
   templateUrl: './animals-list.html',
   styleUrls: ['./animals-list.css', './animals-list-layout.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +109,7 @@ export class AnimalsList {
   selectedClasses = this.state.selectedClasses;
   selectedStatuses = this.state.selectedStatuses;
   selectedHabitats = this.state.selectedHabitats;
+  selectedRangeAreas = this.state.selectedRangeAreas;
   lengthFrom = this.state.lengthFrom;
   lengthTo = this.state.lengthTo;
   weightFrom = this.state.weightFrom;
@@ -141,6 +141,7 @@ export class AnimalsList {
   private animalsRequest?: Subscription;
   private restoredScroll = false;
   private skipNextScrollCapture = false;
+  private writingQueryParams = false;
   readonly skeletons = Array.from({ length: 8 }, (_, index) => index);
 
   statusCounts = computed(() => {
@@ -164,6 +165,17 @@ export class AnimalsList {
     return counts;
   });
 
+  rangeAreaCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const animal of this.animals()) {
+      for (const area of animal.rangeAreas ?? []) {
+        const id = area.trim().toLowerCase();
+        if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+    }
+    return counts;
+  });
+
   activeFilterCount = computed(
     () =>
       this.selectedClasses().size +
@@ -171,6 +183,7 @@ export class AnimalsList {
       (this.lengthFrom() !== null || this.lengthTo() !== null ? 1 : 0) +
       (this.weightFrom() !== null || this.weightTo() !== null ? 1 : 0) +
       this.selectedHabitats().size +
+      this.selectedRangeAreas().size +
       (this.favoritesOnly() ? 1 : 0),
   );
 
@@ -213,6 +226,17 @@ export class AnimalsList {
     return Array.from(set).sort();
   });
 
+  availableRangeAreas = computed(() => {
+    const set = new Set<string>();
+    for (const animal of this.animals()) {
+      for (const area of animal.rangeAreas ?? []) {
+        const id = area.trim().toLowerCase();
+        if (id) set.add(id);
+      }
+    }
+    return Array.from(set).sort();
+  });
+
   filteredAnimals = computed(() => {
     const hasQuery = normalizeText(this.query()).length > 0;
     const matches = this.searchMatches();
@@ -223,6 +247,7 @@ export class AnimalsList {
         .map((status) => status.trim().toLowerCase()),
     );
     const habitats = this.selectedHabitats();
+    const rangeAreas = this.selectedRangeAreas();
     const toMillimeters = (value: number | null) => convertUnit(value, 'length', 'cm', 'mm');
     const toGrams = (value: number | null) => convertUnit(value, 'weight', 'kg', 'g');
     const lengthFrom = toMillimeters(this.lengthFrom());
@@ -243,6 +268,13 @@ export class AnimalsList {
       if (
         habitats.size > 0 &&
         !(animal.habitatTypes ?? []).some((habitat) => habitats.has(habitat))
+      ) {
+        return false;
+      }
+
+      if (
+        rangeAreas.size > 0 &&
+        !(animal.rangeAreas ?? []).some((area) => rangeAreas.has(area.trim().toLowerCase()))
       ) {
         return false;
       }
@@ -346,6 +378,10 @@ export class AnimalsList {
       const text = displayLabel('habitat', value);
       filters.push({ id: `habitat:${value}`, name: text, text, type: 'habitat', value });
     }
+    for (const value of this.selectedRangeAreas()) {
+      const text = rangeAreaLabel(value);
+      filters.push({ id: `range:${value}`, name: text, text, type: 'range', value });
+    }
     const length = this.rangeFilter('length', 'Length', this.lengthFrom(), this.lengthTo(), 'cm');
     const weight = this.rangeFilter('weight', 'Weight', this.weightFrom(), this.weightTo(), 'kg');
     if (length) filters.push(length);
@@ -364,8 +400,29 @@ export class AnimalsList {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (this.writingQueryParams) return;
       const filters = parseListQueryParams(params);
       if (!filters) return;
+      if (
+        listQueryParamsEqual(
+          serializeListQueryParams({
+            query: this.query(),
+            classes: this.selectedClasses(),
+            habitats: this.selectedHabitats(),
+            statuses: this.selectedStatuses(),
+            ranges: this.selectedRangeAreas(),
+            favoritesOnly: this.favoritesOnly(),
+            sortBy: this.sortBy(),
+            lengthFrom: this.lengthFrom(),
+            lengthTo: this.lengthTo(),
+            weightFrom: this.weightFrom(),
+            weightTo: this.weightTo(),
+          }),
+          params,
+        )
+      ) {
+        return;
+      }
 
       this.state.visibleCount.set(PAGE_SIZE);
       this.query.set('');
@@ -374,6 +431,7 @@ export class AnimalsList {
       if (filters.query !== undefined) this.query.set(filters.query);
       if (filters.classes) this.selectedClasses.set(new Set(filters.classes));
       if (filters.habitats) this.selectedHabitats.set(new Set(filters.habitats));
+      if (filters.ranges) this.selectedRangeAreas.set(new Set(filters.ranges));
       if (filters.statuses) {
         this.selectedStatuses.set(
           new Set(
@@ -383,12 +441,41 @@ export class AnimalsList {
       }
       if (filters.favoritesOnly) this.favoritesOnly.set(true);
       if (filters.sortBy) this.sortBy.set(filters.sortBy);
+      if (filters.lengthFrom !== undefined) this.lengthFrom.set(filters.lengthFrom);
+      if (filters.lengthTo !== undefined) this.lengthTo.set(filters.lengthTo);
+      if (filters.weightFrom !== undefined) this.weightFrom.set(filters.weightFrom);
+      if (filters.weightTo !== undefined) this.weightTo.set(filters.weightTo);
       this.state.scrollY.set(0);
-      this.skipNextScrollCapture = true;
-      void this.router.navigate([], { queryParams: {}, replaceUrl: true }).then(
-        () => (this.skipNextScrollCapture = false),
-        () => (this.skipNextScrollCapture = false),
-      );
+    });
+    effect(() => {
+      const queryParams = serializeListQueryParams({
+        query: this.query(),
+        classes: this.selectedClasses(),
+        habitats: this.selectedHabitats(),
+        statuses: this.selectedStatuses(),
+        ranges: this.selectedRangeAreas(),
+        favoritesOnly: this.favoritesOnly(),
+        sortBy: this.sortBy(),
+        lengthFrom: this.lengthFrom(),
+        lengthTo: this.lengthTo(),
+        weightFrom: this.weightFrom(),
+        weightTo: this.weightTo(),
+      });
+      untracked(() => {
+        if (listQueryParamsEqual(queryParams, this.route.snapshot.queryParamMap)) return;
+        this.writingQueryParams = true;
+        this.skipNextScrollCapture = true;
+        void this.router.navigate([], { queryParams, replaceUrl: true }).then(
+          () => {
+            this.writingQueryParams = false;
+            this.skipNextScrollCapture = false;
+          },
+          () => {
+            this.writingQueryParams = false;
+            this.skipNextScrollCapture = false;
+          },
+        );
+      });
     });
     this.router.events
       .pipe(
@@ -413,6 +500,7 @@ export class AnimalsList {
         [...this.selectedClasses()].sort(),
         [...this.selectedStatuses()].sort(),
         [...this.selectedHabitats()].sort(),
+        [...this.selectedRangeAreas()].sort(),
         this.lengthFrom(),
         this.lengthTo(),
         this.weightFrom(),
@@ -505,6 +593,9 @@ export class AnimalsList {
       case 'habitat':
         this.selectedHabitats.update((values) => without(values, filter.value));
         break;
+      case 'range':
+        this.selectedRangeAreas.update((values) => without(values, filter.value));
+        break;
       case 'length':
         this.lengthFrom.set(null);
         this.lengthTo.set(null);
@@ -583,6 +674,7 @@ export class AnimalsList {
     this.selectedClasses.set(new Set());
     this.selectedStatuses.set(new Set());
     this.selectedHabitats.set(new Set());
+    this.selectedRangeAreas.set(new Set());
     this.lengthFrom.set(null);
     this.lengthTo.set(null);
     this.weightFrom.set(null);

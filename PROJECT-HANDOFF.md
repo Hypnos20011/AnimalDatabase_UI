@@ -158,7 +158,7 @@ Prettier (`printWidth` 100, single quotes). File names have no `.component` suff
 src/
   index.html, main.ts, styles.css
   app/
-    app.ts / app.html / app.css     header, footer, skip-less shell, section links
+    app.ts / app.html / app.css     header, footer, skip link, section links
     app.routes.ts                   routes, see below
     home/                           landing page
     animals-list/                   catalog, search, filters, favorites
@@ -319,27 +319,32 @@ Do not change schema or live data without asking Leo.
 - Top searches with 7 days / 30 days / All time
 - Recently viewed and favorites rows when those lists are non-empty
 - Collections: Most at risk, Tiny ones, Living the longest
-- Kinds and Habitats chips, which open the filtered list
+- Kinds, Habitats and Regions chips, which open the filtered list
 - Browse all animals
 
 ### List (`/animals`)
 
 - Card grid, 36 animals at a time, Show more
-- Search matches common name, scientific name, habitat labels, range text and profile
-- Suggestions from 2 characters, name matches only
-- Filters: class, IUCN status, habitat, length (cm), weight (kg), favorites only
+- Search matches common name, scientific name, family, habitat labels, range text, range areas
+  and profile. Names and family tolerate a small typo
+- Suggestions from 2 characters, name or family matches only
+- Filters: class, IUCN status, habitat, region, length (cm), weight (kg), favorites only
 - Sort: best match, name, length, weight, newest
-- Incoming query params (`q`, `class`, `habitat`, `status`, `favorites`, `sort`) are applied,
-  then the address bar is cleared. Length, weight and other later filters are not in the URL.
-  List state survives in-app navigation, not a full reload
+- Search, filters, sort, length and weight stay in the URL (`q`, `class`, `habitat`, `status`,
+  `range`, `favorites`, `sort`, `lengthFrom`, `lengthTo`, `weightFrom`, `weightTo`), so a
+  filtered list can be bookmarked, shared and reloaded. Incoming recognized params replace the
+  current list state. An empty `/animals` URL keeps in-app list state, then writes that state
+  back into the address bar
 - Opening an animal from a card or suggestion records a search. Top searches and Random animal do not
 - Keyboard: `/` focuses search, `R` opens a random animal from the current results
 
 ### Detail (`/animals/:id`)
 
 - Photo gallery, lightbox, credits and licences
-- Facts: IUCN, measurements, habitat chips
+- Facts: IUCN, measurements, habitat chips, region chips
 - More details: family, class, last updated, range sentence and source
+- The browser tab and Open Graph tags use the animal name, profile snippet and photo. The API
+  injects the same tags into `index.html` for `/animals/{id}` so shared links preview correctly
 - Profile, plus **Did you know?** when the profile contains `Fun fact:`
 - Similar animals, compare, share, source, favorite, print
 - Edit / delete only when the current role is allowed to change that record
@@ -428,14 +433,6 @@ The form lookup and photo picker fill a usable URL automatically.
 
 Known issues:
 
-- List query params are applied and then stripped, so a filtered list cannot be bookmarked or
-  shared, and a reload loses the view
-- Length and weight filters are not represented in the URL at all
-- Range areas are stored and reviewed, but visitors cannot browse or filter by them
-- Search is substring-only, so a typo misses, and family names are ignored
-- Shared animal links still use the generic site title and Open Graph image
-- The header has no Animals / catalog link
-- There is no skip-to-content link
 - `GET /api/animals` returns full profiles for every animal
 - `deploy/schema.sql` lags the live schema
 - `PROJECT-HANDOFF.md` and `README.md` in the UI repo needed this rewrite; keep them current
@@ -443,7 +440,9 @@ Known issues:
 - PUT replaces all images, so image ids change on save
 - The admin key is a shared secret, not user accounts
 - `/extinct/` and `/game/` are still admin-only by default
-- Game facts and, on the form, range areas are described as game-only
+- On the form, range areas are described as game-only, while the public site can browse and
+  filter by them
+- Game facts are stored but not shown on the public animal page
 
 Ideas (ask Leo before building, except where he already asked):
 

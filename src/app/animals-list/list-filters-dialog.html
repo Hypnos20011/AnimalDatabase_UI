@@ -62,6 +62,20 @@
         }
       </div>
 
+      <div class="filter-chips">
+        <span class="chip-label">Region:</span>
+        @for (area of rangeAreas(); track area) {
+          <button
+            type="button"
+            class="pill pill-sm"
+            [attr.aria-pressed]="isRangeAreaActive(area)"
+            (click)="toggleRangeArea(area)"
+          >
+            {{ rangeAreaLabel(area) }} · {{ rangeAreaCount(area) }}
+          </button>
+        }
+      </div>
+
       <div class="filter-ranges">
         <span class="chip-label">Length (cm):</span>
         <input

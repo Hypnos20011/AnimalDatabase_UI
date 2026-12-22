@@ -146,10 +146,7 @@
       } @else {
         <div class="hero">
           <div class="hero-frame">
-            <app-no-photo-placeholder
-              [taxonomicClass]="animal()!.taxonomicClass"
-              size="large"
-            />
+            <app-no-photo-placeholder [taxonomicClass]="animal()!.taxonomicClass" size="large" />
           </div>
         </div>
       }
@@ -203,6 +200,7 @@
           @let lifespan =
             measurement(detailAnimal.lifespanMonthsMin, detailAnimal.lifespanMonthsMax, 'lifespan');
           @let habitatTypes = detailAnimal.habitatTypes ?? [];
+          @let rangeAreas = detailAnimal.rangeAreas ?? [];
           @if (admin.unlocked() || hasAnyStats(detailAnimal)) {
             <dl class="facts stats-grid">
               @if (admin.unlocked() || iucnStatus) {
@@ -344,6 +342,25 @@
                             [routerLink]="['/animals']"
                             [queryParams]="{ habitat: type }"
                             >{{ displayLabel('habitat', type) }}</a
+                          >
+                        </li>
+                      }
+                    </ul>
+                  </dd>
+                </div>
+              }
+              @if (rangeAreas.length) {
+                <div class="fact stat stat-regions">
+                  <dt>Region</dt>
+                  <dd>
+                    <ul class="habitat-chips">
+                      @for (area of rangeAreas; track area) {
+                        <li>
+                          <a
+                            class="habitat-chip pill pill-sm"
+                            [routerLink]="['/animals']"
+                            [queryParams]="{ range: area }"
+                            >{{ rangeAreaLabel(area) }}</a
                           >
                         </li>
                       }

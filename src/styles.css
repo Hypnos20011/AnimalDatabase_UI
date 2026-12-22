@@ -664,12 +664,33 @@ app-animal-detail .image-credit a {
   color: inherit;
 }
 
+app-root .skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-tile);
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+app-root .skip-link:focus {
+  top: 0.75rem;
+}
+
 app-root .site-header {
   position: sticky;
   top: 0;
   z-index: 50;
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
+}
+
+app-root .site-main:focus {
+  outline: none;
 }
 
 app-root .site-main {
@@ -843,6 +864,7 @@ app-root .footer-link.is-active {
     min-height: 0;
   }
 
+  app-root .skip-link,
   app-root .site-header,
   app-root .site-footer {
     display: none;

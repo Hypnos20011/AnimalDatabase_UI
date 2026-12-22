@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { displayLabel } from '../shared/display-labels';
+import { rangeAreaLabel } from '../shared/range-areas';
 import { HomeCount } from './home-data';
 
 @Component({
@@ -11,9 +12,19 @@ import { HomeCount } from './home-data';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeChipSection {
-  readonly sectionId = input.required<'kinds' | 'habitats'>();
+  readonly sectionId = input.required<'kinds' | 'habitats' | 'regions'>();
   readonly title = input.required<string>();
-  readonly group = input.required<'class' | 'habitat'>();
+  readonly group = input.required<'class' | 'habitat' | 'range'>();
   readonly counts = input<HomeCount[]>([]);
-  protected readonly displayLabel = displayLabel;
+
+  protected chipLabel(value: string): string {
+    const group = this.group();
+    return group === 'range' ? rangeAreaLabel(value) : displayLabel(group, value);
+  }
+
+  protected chipQuery(value: string): Record<string, string> {
+    if (this.group() === 'class') return { class: value };
+    if (this.group() === 'habitat') return { habitat: value };
+    return { range: value };
+  }
 }
