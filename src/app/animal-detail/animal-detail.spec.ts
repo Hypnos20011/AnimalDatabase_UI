@@ -1699,10 +1699,14 @@ describe('AnimalDetail facts', () => {
     );
     expect(meta.getTag('property="og:title"')?.content).toBe('Okapi · Unusual Animals');
     expect(meta.getTag('property="og:url"')?.content).toContain('/animals/2');
+    expect(meta.getTag('property="og:image:width"')).toBeNull();
+    expect(meta.getTag('property="og:image:height"')).toBeNull();
 
     fixture.destroy();
     expect(document.title).toBe('Unusual Animals');
     expect(meta.getTag('property="og:title"')?.content).toBe('Unusual Animals');
+    expect(meta.getTag('property="og:image:width"')?.content).toBe('1200');
+    expect(meta.getTag('property="og:image:height"')?.content).toBe('630');
   });
 });
 

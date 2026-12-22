@@ -6,6 +6,8 @@ export const SITE_DESCRIPTION =
 export const SITE_IMAGE_PATH = '/og-image.png';
 export const SITE_IMAGE_ALT =
   'Unusual Animals: a browsable index of the weirdest and most wonderful animals on Earth';
+export const SITE_IMAGE_WIDTH = 1200;
+export const SITE_IMAGE_HEIGHT = 630;
 
 export interface PageMeta {
   title: string;
@@ -13,6 +15,12 @@ export interface PageMeta {
   url: string;
   image: string;
   imageAlt: string;
+  imageWidth: number | null;
+  imageHeight: number | null;
+}
+
+function removeTags(meta: Meta, selector: string): void {
+  for (const tag of meta.getTags(selector)) meta.removeTagElement(tag);
 }
 
 export function absoluteUrl(pathOrUrl: string, origin = window.location.origin): string {
@@ -28,6 +36,13 @@ export function applyPageMeta(title: Title, meta: Meta, page: PageMeta): void {
   meta.updateTag({ property: 'og:url', content: page.url });
   meta.updateTag({ property: 'og:image', content: page.image });
   meta.updateTag({ property: 'og:image:alt', content: page.imageAlt });
+  if (page.imageWidth && page.imageHeight) {
+    meta.updateTag({ property: 'og:image:width', content: String(page.imageWidth) });
+    meta.updateTag({ property: 'og:image:height', content: String(page.imageHeight) });
+  } else {
+    removeTags(meta, 'property="og:image:width"');
+    removeTags(meta, 'property="og:image:height"');
+  }
   meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
 }
 
@@ -38,6 +53,8 @@ export function resetPageMeta(title: Title, meta: Meta, origin = window.location
     url: absoluteUrl('/', origin),
     image: absoluteUrl(SITE_IMAGE_PATH, origin),
     imageAlt: SITE_IMAGE_ALT,
+    imageWidth: SITE_IMAGE_WIDTH,
+    imageHeight: SITE_IMAGE_HEIGHT,
   });
 }
 
@@ -57,8 +74,9 @@ export function animalPageMeta(options: {
   const description =
     snippet ||
     (scientific ? `${name} (${scientific}) on Unusual Animals.` : `${name} on Unusual Animals.`);
-  const image = options.image?.trim()
-    ? absoluteUrl(options.image.trim(), origin)
+  const customImage = options.image?.trim();
+  const image = customImage
+    ? absoluteUrl(customImage, origin)
     : absoluteUrl(SITE_IMAGE_PATH, origin);
   return {
     title: `${name} · ${SITE_TITLE}`,
@@ -66,5 +84,7 @@ export function animalPageMeta(options: {
     url: absoluteUrl(options.path, origin),
     image,
     imageAlt: scientific ? `${name} (${scientific})` : name,
+    imageWidth: customImage ? null : SITE_IMAGE_WIDTH,
+    imageHeight: customImage ? null : SITE_IMAGE_HEIGHT,
   };
 }
