@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -24,7 +25,7 @@ import { formatCount } from '../shared/plural';
 import { profileCardLine } from '../shared/profile';
 import { isPublicAnimal } from '../shared/animal-status';
 import { featuredForDate } from './featured-rotation';
-import { classCounts, habitatCounts } from './home-data';
+import { classCounts, habitatCounts, rangeAreaCounts } from './home-data';
 import { THEME_REGISTRY } from './themes';
 import { HomeHero } from './home-hero';
 import { HomeTopSearches } from './top-searches';
@@ -60,13 +61,18 @@ export class Home {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly favorites = inject(FavoritesService);
   private readonly recentlyViewed = inject(RecentlyViewedService);
   private readonly searchService = inject(SearchService);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
   private readonly kindsSection = viewChild<ElementRef<HTMLElement>>('kindsSection');
   private readonly habitatsSection = viewChild<ElementRef<HTMLElement>>('habitatsSection');
+  private readonly regionsSection = viewChild<ElementRef<HTMLElement>>('regionsSection');
   private lastScheduledFragment: string | null = null;
+  private fragmentToReveal: string | null = null;
+  private revealTimer: ReturnType<typeof setTimeout> | null = null;
+  private revealFrame: number | null = null;
   private readonly day = viennaDateKey(new Date());
 
   protected readonly featured = computed(() => featuredForDate(this.animals(), this.day));
@@ -89,6 +95,7 @@ export class Home {
   );
   protected readonly kinds = computed(() => classCounts(this.animals()));
   protected readonly habitats = computed(() => habitatCounts(this.animals()));
+  protected readonly regions = computed(() => rangeAreaCounts(this.animals()));
   protected readonly recentItems = computed(() =>
     this.matchStored(this.recentlyViewed.recent(), (item) => item.id),
   );
@@ -131,6 +138,8 @@ export class Home {
       this.lastScheduledFragment = fragment;
       afterNextRender(() => this.scrollToFragment(fragment), { injector: this.injector });
     });
+
+    this.destroyRef.onDestroy(() => this.cancelReveal());
   }
 
   protected retry(): void {
@@ -194,21 +203,62 @@ export class Home {
         ? this.kindsSection()?.nativeElement
         : fragment === 'habitats'
           ? this.habitatsSection()?.nativeElement
-          : undefined;
+          : fragment === 'regions'
+            ? this.regionsSection()?.nativeElement
+            : undefined;
     const section = sectionHost?.querySelector<HTMLElement>('.chip-section');
     const heading = section?.querySelector<HTMLElement>('h2');
     const target = section && heading ? { section, heading } : null;
     if (!target?.section || !target.heading) return;
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    target.section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    target.heading.focus({ preventScroll: true });
+    this.fragmentToReveal = fragment;
     untracked(
       () =>
-        void this.router.navigate([], {
-          relativeTo: this.route,
-          fragment: undefined,
-          replaceUrl: true,
-        }),
+        void this.router
+          .navigate([], {
+            relativeTo: this.route,
+            fragment: undefined,
+            replaceUrl: true,
+          })
+          .then(() => this.scheduleReveal(fragment)),
     );
+  }
+
+  private scheduleReveal(fragment: string): void {
+    this.cancelReveal();
+    this.revealTimer = setTimeout(() => {
+      this.revealFrame = requestAnimationFrame(() => {
+        this.revealTimer = setTimeout(() => {
+          this.revealTimer = null;
+          this.revealFrame = null;
+          if (this.fragmentToReveal !== fragment) return;
+          this.fragmentToReveal = null;
+          this.revealFragment(fragment);
+        });
+      });
+    });
+  }
+
+  private cancelReveal(): void {
+    if (this.revealTimer !== null) clearTimeout(this.revealTimer);
+    if (this.revealFrame !== null) cancelAnimationFrame(this.revealFrame);
+    this.revealTimer = null;
+    this.revealFrame = null;
+  }
+
+  private revealFragment(fragment: string): void {
+    const sectionHost =
+      fragment === 'kinds'
+        ? this.kindsSection()?.nativeElement
+        : fragment === 'habitats'
+          ? this.habitatsSection()?.nativeElement
+          : fragment === 'regions'
+            ? this.regionsSection()?.nativeElement
+            : undefined;
+    const section = sectionHost?.querySelector<HTMLElement>('.chip-section');
+    const heading = section?.querySelector<HTMLElement>('h2');
+    if (!section || !heading) return;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    heading.focus({ preventScroll: true });
   }
 }

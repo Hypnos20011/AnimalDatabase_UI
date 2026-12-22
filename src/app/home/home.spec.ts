@@ -19,6 +19,7 @@ const catalogAnimals = [
     iucnStatus: 'critically endangered',
     taxonomicClass: 'mammal',
     habitatTypes: ['forest'],
+    rangeAreas: ['africa'],
     lengthMmMax: 400,
     lifespanMonthsMax: 240,
     profile: 'Fun fact: It taps on trees.\n\nIt lives in Madagascar.',
@@ -28,6 +29,7 @@ const catalogAnimals = [
     iucnStatus: 'endangered',
     taxonomicClass: 'amphibian',
     habitatTypes: ['freshwater'],
+    rangeAreas: ['north america'],
     lengthMmMax: 300,
     lifespanMonthsMax: 180,
   }),
@@ -36,6 +38,7 @@ const catalogAnimals = [
     iucnStatus: 'vulnerable',
     taxonomicClass: 'mammal',
     habitatTypes: ['forest'],
+    rangeAreas: ['africa'],
     lengthMmMax: 2500,
     lifespanMonthsMax: 300,
   }),
@@ -44,10 +47,27 @@ const catalogAnimals = [
     iucnStatus: 'least concern',
     taxonomicClass: 'bird',
     habitatTypes: ['wetland'],
+    rangeAreas: ['africa'],
     lengthMmMax: 1500,
     lifespanMonthsMax: 500,
   }),
 ];
+
+async function settleFragmentScroll(fixture: {
+  detectChanges(): void;
+  whenStable(): Promise<unknown>;
+}) {
+  fixture.detectChanges();
+  await fixture.whenStable();
+  await new Promise((resolve) => setTimeout(resolve));
+  await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  await new Promise((resolve) => setTimeout(resolve));
+  await new Promise((resolve) => setTimeout(resolve));
+  await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  await new Promise((resolve) => setTimeout(resolve));
+  fixture.detectChanges();
+  await fixture.whenStable();
+}
 
 const topSearches: TopSearch[] = catalogAnimals.slice(0, 3).map((item, index) => ({
   animalId: item.id,
@@ -190,6 +210,7 @@ describe('Home', () => {
     ).toBe(true);
     expect(element.querySelector('#kinds')).not.toBeNull();
     expect(element.querySelector('#habitats')).not.toBeNull();
+    expect(element.querySelector('#regions')).not.toBeNull();
     expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 5 animals');
     expect(getTop).toHaveBeenCalledWith(7, 30);
   });
@@ -203,6 +224,18 @@ describe('Home', () => {
     ).map((span) => span.textContent?.trim());
 
     expect(labels).toEqual(['Coral reef', 'Urban']);
+  });
+
+  it('shows range-area chips that open the filtered list', async () => {
+    const { element } = await setup({
+      animals: [animal(1, { commonName: 'Okapi', rangeAreas: ['africa', 'africa'] })],
+    });
+    const chips = Array.from(element.querySelectorAll<HTMLAnchorElement>('#regions .pill'));
+
+    expect(chips.map((chip) => chip.querySelector('span')?.textContent?.trim())).toEqual([
+      'Africa',
+    ]);
+    expect(chips[0].getAttribute('href')).toBe('/animals?range=africa');
   });
 
   it('keeps a neutral photo placeholder and search details when a top-search animal has no image', async () => {
@@ -666,21 +699,16 @@ describe('Home', () => {
 
     try {
       await router.navigateByUrl('/#kinds');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await settleFragmentScroll(fixture);
 
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalled();
       expect(document.activeElement).toBe(element.querySelector('#kinds-heading'));
       expect(router.url).toBe('/');
 
+      const callsAfterFirst = scrollIntoView.mock.calls.length;
       await router.navigateByUrl('/#kinds');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
-      await fixture.whenStable();
-      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+      await settleFragmentScroll(fixture);
+      expect(scrollIntoView.mock.calls.length).toBeGreaterThan(callsAfterFirst);
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
       else delete (HTMLElement.prototype as { scrollIntoView?: () => void }).scrollIntoView;

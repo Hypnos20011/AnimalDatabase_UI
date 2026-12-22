@@ -31,17 +31,13 @@ export class BackToOriginService {
     const tree = this.router.parseUrl(url);
     const segments = this.primarySegments(tree);
     if (isAnimalDetail(segments) || isAnimalForm(segments)) return false;
-    this.origin.set(isAnimalsList(segments) ? '/animals' : this.router.serializeUrl(tree));
+    this.origin.set(this.router.serializeUrl(tree));
     return true;
   }
 
   private primarySegments(tree: UrlTree): string[] {
     return tree.root.children[PRIMARY_OUTLET]?.segments.map((segment) => segment.path) ?? [];
   }
-}
-
-function isAnimalsList(segments: string[]): boolean {
-  return segments.length === 1 && segments[0] === 'animals';
 }
 
 function isAnimalDetail(segments: string[]): boolean {

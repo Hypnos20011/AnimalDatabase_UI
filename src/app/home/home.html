@@ -103,6 +103,14 @@
         [counts]="habitats()"
       />
     </div>
+    <div #regionsSection>
+      <app-home-chip-section
+        sectionId="regions"
+        title="Regions"
+        group="range"
+        [counts]="regions()"
+      />
+    </div>
     <a class="browse-all btn btn-secondary" [routerLink]="browseUrl()">{{ browseText() }}</a>
   }
 </div>

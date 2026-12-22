@@ -1,6 +1,12 @@
 import { Animal } from '../animal-model/animal.model';
 import { TopSearch } from '../animal-model/top-search.model';
-import { classCounts, habitatCounts, mapTopSearchCards, riskBadge } from './home-data';
+import {
+  classCounts,
+  habitatCounts,
+  mapTopSearchCards,
+  rangeAreaCounts,
+  riskBadge,
+} from './home-data';
 import {
   longestLivedAnimals,
   mostAtRisk,
@@ -148,6 +154,19 @@ describe('home data selectors', () => {
       { value: 'forest', count: 2 },
       { value: 'ocean', count: 1 },
       { value: 'urban', count: 1 },
+    ]);
+  });
+
+  it('counts unique range areas across public animals', () => {
+    const animals = [
+      animal(1, { rangeAreas: ['africa', 'africa', 'indian ocean'] }),
+      animal(2, { rangeAreas: ['AFRICA'] }),
+      animal(3, { rangeAreas: ['asia'], status: 'rejected' }),
+    ];
+
+    expect(rangeAreaCounts(animals)).toEqual([
+      { value: 'africa', count: 2 },
+      { value: 'indian ocean', count: 1 },
     ]);
   });
 

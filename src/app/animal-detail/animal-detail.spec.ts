@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { Meta } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import { AnimalDetail } from './animal-detail';
 import { AnimalService } from '../shared/animal.service';
@@ -1669,6 +1670,43 @@ describe('AnimalDetail facts', () => {
     expect(labels('.facts.extra')).not.toContain('Body length');
     expect(labels('.facts.extra')).not.toContain('Wingspan');
     expect(labels('.facts.extra')).not.toContain('Shoulder height');
+  });
+
+  it('links range-area chips to the filtered list', async () => {
+    const { element } = await setup({ ...okapi, rangeAreas: ['africa', 'indian ocean'] });
+    const chips = Array.from(
+      element.querySelectorAll<HTMLAnchorElement>('.stat-regions .habitat-chip'),
+    );
+
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['Africa', 'Indian Ocean']);
+    expect(chips.map((chip) => chip.getAttribute('href'))).toEqual([
+      '/animals?range=africa',
+      '/animals?range=indian%20ocean',
+    ]);
+  });
+
+  it('sets the animal share title, description and Open Graph tags', async () => {
+    const { fixture } = await setup({
+      ...okapi,
+      profile: 'A forest giraffe with zebra stripes on its legs.',
+      thumbnailUrl: 'https://upload.wikimedia.org/okapi.jpg',
+    });
+    const meta = TestBed.inject(Meta);
+
+    expect(document.title).toBe('Okapi · Unusual Animals');
+    expect(meta.getTag('name="description"')?.content).toBe(
+      'A forest giraffe with zebra stripes on its legs.',
+    );
+    expect(meta.getTag('property="og:title"')?.content).toBe('Okapi · Unusual Animals');
+    expect(meta.getTag('property="og:url"')?.content).toContain('/animals/2');
+    expect(meta.getTag('property="og:image:width"')).toBeNull();
+    expect(meta.getTag('property="og:image:height"')).toBeNull();
+
+    fixture.destroy();
+    expect(document.title).toBe('Unusual Animals');
+    expect(meta.getTag('property="og:title"')?.content).toBe('Unusual Animals');
+    expect(meta.getTag('property="og:image:width"')?.content).toBe('1200');
+    expect(meta.getTag('property="og:image:height"')?.content).toBe('630');
   });
 });
 

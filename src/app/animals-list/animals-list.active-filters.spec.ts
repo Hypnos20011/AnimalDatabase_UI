@@ -24,6 +24,7 @@ const animal = {
   habitat: 'savanna',
   habitatTypes: ['savanna'],
   rangeRegion: null,
+  rangeAreas: ['africa'],
   dangerLevel: null,
   activityPattern: null,
   skittishness: null,
@@ -72,6 +73,7 @@ describe('AnimalsList active filter chips', () => {
     state.selectedClasses.set(new Set(['mammal']));
     state.selectedStatuses.set(new Set(['endangered']));
     state.selectedHabitats.set(new Set(['savanna']));
+    state.selectedRangeAreas.set(new Set(['africa']));
     state.lengthFrom.set(10);
     state.lengthTo.set(20);
     state.weightFrom.set(2);
@@ -83,11 +85,12 @@ describe('AnimalsList active filter chips', () => {
     const chips = Array.from(active.querySelectorAll<HTMLButtonElement>('button:not(.clear)'));
     expect(
       element.querySelector<HTMLButtonElement>('.filter-toggle')?.getAttribute('aria-label'),
-    ).toBe('Filters, 6 active');
+    ).toBe('Filters, 7 active');
     expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
       'Remove filter Mammal',
       'Remove filter Endangered',
       'Remove filter Savanna',
+      'Remove filter Africa',
       'Remove filter Length',
       'Remove filter Weight',
     ]);
@@ -95,6 +98,7 @@ describe('AnimalsList active filter chips', () => {
       'Mammal ×',
       'Endangered ×',
       'Savanna ×',
+      'Africa ×',
       'Length 10–20 cm ×',
       'Weight 2–5 kg ×',
     ]);
@@ -104,6 +108,7 @@ describe('AnimalsList active filter chips', () => {
       'Remove filter Mammal',
       'Remove filter Endangered',
       'Remove filter Savanna',
+      'Remove filter Africa',
       'Remove filter Length',
       'Remove filter Weight',
     ]) {
@@ -114,6 +119,7 @@ describe('AnimalsList active filter chips', () => {
     expect(state.selectedClasses()).toEqual(new Set());
     expect(state.selectedStatuses()).toEqual(new Set());
     expect(state.selectedHabitats()).toEqual(new Set());
+    expect(state.selectedRangeAreas()).toEqual(new Set());
     expect(state.lengthFrom()).toBeNull();
     expect(state.lengthTo()).toBeNull();
     expect(state.weightFrom()).toBeNull();

@@ -10,24 +10,30 @@ import {
 const okapi: SearchableAnimal = {
   commonName: 'Okapi',
   scientificName: 'Okapia johnstoni',
+  family: 'Giraffidae',
   habitatTypes: ['forest'],
   rangeRegion: 'Congo basin, Africa',
+  rangeAreas: ['africa'],
   profile: 'A forest giraffe with zebra stripes.',
 };
 
 const tiger: SearchableAnimal = {
   commonName: 'Tiger',
   scientificName: 'Panthera tigris',
+  family: 'Felidae',
   habitatTypes: ['tropical rainforest', 'grassland', 'savanna'],
   rangeRegion: 'Asia (India, Nepal, Russia / Siberia)',
+  rangeAreas: ['asia'],
   profile: null,
 };
 
 const pangolin: SearchableAnimal = {
   commonName: 'Indian pangolin',
   scientificName: 'Manis crassicaudata',
+  family: 'Manidae',
   habitatTypes: ['grassland', 'forest'],
   rangeRegion: 'Sri Lanka, Nilgiri mountains',
+  rangeAreas: ['asia'],
   profile: null,
 };
 
@@ -56,6 +62,20 @@ describe('matchAnimal', () => {
     expect(matchAnimal(tiger, 'panthera')?.name).toBe(true);
   });
 
+  it('matches the family as a name match', () => {
+    expect(matchAnimal(okapi, 'giraffidae')?.name).toBe(true);
+  });
+
+  it('matches a one-letter typo in a name of four or more letters', () => {
+    expect(matchAnimal(okapi, 'okpai')?.name).toBe(true);
+    expect(matchAnimal(tiger, 'tigre')?.name).toBe(true);
+  });
+
+  it('does not fuzzy-match habitat or profile text', () => {
+    expect(matchAnimal(okapi, 'forset')).toBeNull();
+    expect(matchAnimal(okapi, 'zebrra')).toBeNull();
+  });
+
   it('matches a habitat type by its display label', () => {
     expect(
       matchAnimal({ ...okapi, habitatTypes: ['coral reef'], profile: null }, 'coral reef'),
@@ -74,6 +94,11 @@ describe('matchAnimal', () => {
       range: true,
       description: false,
     });
+  });
+
+  it('matches a range area by id or display label', () => {
+    expect(matchAnimal(okapi, 'africa')?.range).toBe(true);
+    expect(matchAnimal({ ...okapi, rangeRegion: null }, 'Africa')?.range).toBe(true);
   });
 
   it('still matches the profile text', () => {
@@ -101,8 +126,10 @@ describe('matchAnimal', () => {
     const bare: SearchableAnimal = {
       commonName: 'Blobfish',
       scientificName: null,
+      family: null,
       habitatTypes: [],
       rangeRegion: null,
+      rangeAreas: [],
       profile: null,
     };
     expect(matchAnimal(bare, 'deep')).toBeNull();
@@ -173,6 +200,8 @@ describe('suggestAnimals', () => {
   it('matches common and scientific names with normalized case and spaces', () => {
     expect(suggestAnimals([okapi, tiger], '  OKAPI  ')).toEqual([okapi]);
     expect(suggestAnimals([okapi, tiger], 'panthera')).toEqual([tiger]);
+    expect(suggestAnimals([okapi, tiger], 'giraffidae')).toEqual([okapi]);
+    expect(suggestAnimals([okapi, tiger], 'okpai')).toEqual([okapi]);
   });
 
   it('excludes habitat-only, range-only and description-only matches', () => {

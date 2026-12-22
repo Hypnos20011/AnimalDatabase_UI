@@ -39,6 +39,13 @@ export class App {
   private readonly mobileMenuToggle = viewChild<ElementRef<HTMLButtonElement>>('mobileMenuToggle');
   private iucnCitationFetched = false;
 
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    const main = document.getElementById('main-content');
+    main?.focus();
+    if (typeof main?.scrollIntoView === 'function') main.scrollIntoView({ block: 'start' });
+  }
+
   openRandom(): void {
     this.closeMobileMenu();
     this.random.open();

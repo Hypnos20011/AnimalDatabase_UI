@@ -39,7 +39,7 @@ describe('BackToOriginService', () => {
     expect(service.origin()).toBe('/#kinds');
 
     navigate('/animals?class=bird&sort=length');
-    expect(service.origin()).toBe('/animals');
+    expect(service.origin()).toBe('/animals?class=bird&sort=length');
 
     navigate('/collections/tiny');
     expect(service.origin()).toBe('/collections/tiny');
@@ -70,7 +70,7 @@ describe('BackToOriginService', () => {
     navigate('/animals/73');
     navigate('/animals/85');
 
-    expect(service.origin()).toBe('/animals');
+    expect(service.origin()).toBe('/animals?favorites=1');
   });
 
   it('seeds the origin from the most recent eligible navigation in the history chain', () => {
