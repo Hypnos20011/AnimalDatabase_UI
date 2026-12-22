@@ -142,6 +142,7 @@ export class AnimalsList {
   private restoredScroll = false;
   private skipNextScrollCapture = false;
   private writingQueryParams = false;
+  private queryWriteId = 0;
   readonly skeletons = Array.from({ length: 8 }, (_, index) => index);
 
   statusCounts = computed(() => {
@@ -463,17 +464,12 @@ export class AnimalsList {
       });
       untracked(() => {
         if (listQueryParamsEqual(queryParams, this.route.snapshot.queryParamMap)) return;
+        const writeId = ++this.queryWriteId;
         this.writingQueryParams = true;
         this.skipNextScrollCapture = true;
         void this.router.navigate([], { queryParams, replaceUrl: true }).then(
-          () => {
-            this.writingQueryParams = false;
-            this.skipNextScrollCapture = false;
-          },
-          () => {
-            this.writingQueryParams = false;
-            this.skipNextScrollCapture = false;
-          },
+          () => this.finishQueryWrite(writeId),
+          () => this.finishQueryWrite(writeId),
         );
       });
     });
@@ -693,6 +689,12 @@ export class AnimalsList {
   selectAnimal(animal: Animal): void {
     this.recordOpen(animal);
     this.router.navigate(['/animals', animal.id]);
+  }
+
+  private finishQueryWrite(writeId: number): void {
+    if (writeId !== this.queryWriteId) return;
+    this.writingQueryParams = false;
+    this.skipNextScrollCapture = false;
   }
 }
 

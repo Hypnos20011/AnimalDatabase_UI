@@ -114,6 +114,9 @@ describe('App', () => {
     expect(skip.getAttribute('href')).toBe('#main-content');
     expect(main.id).toBe('main-content');
     expect(main.getAttribute('tabindex')).toBe('-1');
+
+    skip.click();
+    expect(document.activeElement).toBe(main);
   });
 
   it('opens the mobile action menu, closes on Escape, and returns focus to its toggle', async () => {

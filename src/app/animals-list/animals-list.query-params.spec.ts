@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  ParamMap,
+  provideRouter,
+  Router,
+} from '@angular/router';
+import { of, Subject } from 'rxjs';
 import { AnimalService } from '../shared/animal.service';
 import { SearchService } from './search.service';
 import { AnimalListState } from './animal-list-state';
@@ -123,5 +129,68 @@ describe('AnimalsList query params', () => {
     expect(state.favoritesOnly()).toBe(true);
     expect(element.querySelector('.list-empty p')?.textContent).toContain('No favorites yet.');
     expect(element.querySelector('.list-empty p')?.textContent).not.toContain('No animals found.');
+  });
+
+  it('keeps the latest search when an earlier URL write finishes late', async () => {
+    const params = new Subject<ParamMap>();
+    let snapshot = convertToParamMap({});
+    const pending: Array<(written: boolean) => void> = [];
+    TestBed.configureTestingModule({
+      imports: [AnimalsList],
+      providers: [
+        provideLockedAdmin(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: params.asObservable(),
+            snapshot: {
+              get queryParamMap() {
+                return snapshot;
+              },
+            },
+          },
+        },
+        { provide: AnimalService, useValue: { getAll: vi.fn(() => of([])) } },
+        {
+          provide: SearchService,
+          useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
+        },
+      ],
+    });
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+    const state = TestBed.inject(AnimalListState);
+    const fixture = TestBed.createComponent(AnimalsList);
+    fixture.detectChanges();
+    params.next(snapshot);
+    await fixture.whenStable();
+
+    state.query.set('o');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    state.query.set('ok');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(pending).toHaveLength(2);
+
+    snapshot = convertToParamMap({ q: 'o' });
+    pending[0](true);
+    params.next(snapshot);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(state.query()).toBe('ok');
+
+    snapshot = convertToParamMap({ q: 'ok' });
+    pending[1](true);
+    params.next(snapshot);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(state.query()).toBe('ok');
   });
 });
