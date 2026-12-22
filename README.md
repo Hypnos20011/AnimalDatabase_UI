@@ -30,6 +30,7 @@ Tests use Vitest with jsdom, so no browser is needed. The production build goes 
 
 | Folder                  | What it holds                                                  |
 | ----------------------- | -------------------------------------------------------------- |
+| `src/app/browse`        | Kinds and habitats index pages                                 |
 | `src/app/animals-list`  | Catalog: search, filters, sorting; list state lives in the URL |
 | `src/app/animal-detail` | Detail page for one animal                                     |
 | `src/app/animal-form`   | Admin form with Wikipedia lookup                               |

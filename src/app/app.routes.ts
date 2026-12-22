@@ -6,6 +6,18 @@ import { collectionThemeGuard } from './collections/collection.guard';
 export const routes: Routes = [
   { path: '', component: Home, title: 'Unusual Animals' },
   {
+    path: 'kinds',
+    loadComponent: () => import('./browse/browse-page').then((m) => m.BrowsePage),
+    title: 'Kinds · Unusual Animals',
+    data: { browse: 'kinds' },
+  },
+  {
+    path: 'habitats',
+    loadComponent: () => import('./browse/browse-page').then((m) => m.BrowsePage),
+    title: 'Habitats · Unusual Animals',
+    data: { browse: 'habitats' },
+  },
+  {
     path: 'admin',
     loadComponent: () => import('./admin/admin-unlock').then((m) => m.AdminUnlock),
     canActivate: [adminPageGuard],

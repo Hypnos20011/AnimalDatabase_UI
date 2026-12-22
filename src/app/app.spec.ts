@@ -97,8 +97,8 @@ describe('App', () => {
       'Favorites',
     ]);
     expect(links[0].getAttribute('href')).toBe('/animals');
-    expect(links[1].getAttribute('href')).toBe('/#kinds');
-    expect(links[2].getAttribute('href')).toBe('/#habitats');
+    expect(links[1].getAttribute('href')).toBe('/kinds');
+    expect(links[2].getAttribute('href')).toBe('/habitats');
     expect(links[3].getAttribute('href')).toBe('/#regions');
     expect(links[5].getAttribute('href')).toBe('/extinct/');
     links[6].click();

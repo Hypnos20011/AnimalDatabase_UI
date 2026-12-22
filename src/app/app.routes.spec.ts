@@ -6,6 +6,7 @@ import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './ad
 import { AnimalDetail } from './animal-detail/animal-detail';
 import { AnimalForm } from './animal-form/animal-form';
 import { Home } from './home/home';
+import { BrowsePage } from './browse/browse-page';
 import { Stats } from './animal-stats/stats';
 import { Compare } from './compare/compare';
 import { Quiz } from './quiz/quiz';
@@ -19,6 +20,8 @@ describe('routes', () => {
   it('shows Home first and keeps the existing paths, titles, and guards', () => {
     expect(routes.map((entry) => entry.path)).toEqual([
       '',
+      'kinds',
+      'habitats',
       'admin',
       'admin/review',
       'admin/habitat-review',
@@ -35,6 +38,12 @@ describe('routes', () => {
     ]);
     expect(route('').component).toBe(Home);
     expect(route('').title).toBe('Unusual Animals');
+    expect(route('kinds').loadComponent).toBeDefined();
+    expect(route('kinds').title).toBe('Kinds · Unusual Animals');
+    expect(route('kinds').data).toEqual({ browse: 'kinds' });
+    expect(route('habitats').loadComponent).toBeDefined();
+    expect(route('habitats').title).toBe('Habitats · Unusual Animals');
+    expect(route('habitats').data).toEqual({ browse: 'habitats' });
     expect(route('animals').loadComponent).toBeDefined();
     expect(route('animals').pathMatch).toBe('full');
     expect(route('animals').title).toBe('Animals · Unusual Animals');
@@ -70,6 +79,8 @@ describe('routes', () => {
   });
 
   it('loads each secondary page on demand', async () => {
+    await expect(route('kinds').loadComponent!()).resolves.toBe(BrowsePage);
+    await expect(route('habitats').loadComponent!()).resolves.toBe(BrowsePage);
     await expect(route('admin').loadComponent!()).resolves.toBe(AdminUnlock);
     await expect(route('admin/review').loadComponent!()).resolves.toBe(Review);
     await expect(route('admin/habitat-review').loadComponent!()).resolves.toBe(HabitatReview);

@@ -16,6 +16,7 @@ export class HomeChipSection {
   readonly title = input.required<string>();
   readonly group = input.required<'class' | 'habitat' | 'range'>();
   readonly counts = input<HomeCount[]>([]);
+  readonly showHeading = input(true);
 
   protected chipLabel(value: string): string {
     const group = this.group();

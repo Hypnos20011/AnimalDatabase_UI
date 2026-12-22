@@ -1,0 +1,47 @@
+.browse-header {
+  margin-bottom: 1.5rem;
+}
+
+.browse-header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.browse-header p,
+.browse-count,
+.browse-state,
+.browse-empty {
+  color: var(--color-muted);
+}
+
+.browse-header p {
+  max-width: 42rem;
+  margin: 0.65rem 0 0;
+  line-height: 1.6;
+}
+
+.browse-count {
+  margin: 0 0 0.75rem;
+}
+
+.browse-state,
+.browse-empty {
+  padding-block: 1.5rem;
+}
+
+.browse-state p {
+  margin: 0 0 0.75rem;
+}
+
+.browse-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2rem;
+}
+
+.browse-links a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text);
+}

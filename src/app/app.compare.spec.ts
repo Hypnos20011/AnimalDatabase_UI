@@ -52,8 +52,8 @@ describe('App compare link', () => {
 
     expect(navLinks()).toEqual([
       { text: 'Animals', href: '/animals' },
-      { text: 'Kinds', href: '/#kinds' },
-      { text: 'Habitats', href: '/#habitats' },
+      { text: 'Kinds', href: '/kinds' },
+      { text: 'Habitats', href: '/habitats' },
       { text: 'Regions', href: '/#regions' },
       { text: 'Quiz', href: '/quiz' },
       { text: 'Extinct animals', href: '/extinct/' },
