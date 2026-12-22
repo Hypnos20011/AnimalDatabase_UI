@@ -9,6 +9,12 @@ describe('page meta', () => {
     );
   });
 
+  it('keeps an already absolute image URL', () => {
+    expect(
+      absoluteUrl('https://upload.wikimedia.org/okapi.jpg', 'https://unusualanimals.duckdns.org'),
+    ).toBe('https://upload.wikimedia.org/okapi.jpg');
+  });
+
   it('uses the animal name, profile snippet and photo for a share preview', () => {
     expect(
       animalPageMeta({
@@ -28,6 +34,38 @@ describe('page meta', () => {
       imageWidth: null,
       imageHeight: null,
     });
+  });
+
+  it('falls back to a name description and truncates a long profile', () => {
+    expect(
+      animalPageMeta({
+        commonName: '  ',
+        scientificName: 'Okapia johnstoni',
+        path: '/animals/12',
+        origin: 'https://unusualanimals.duckdns.org',
+      }),
+    ).toMatchObject({
+      title: 'Unusual Animals · Unusual Animals',
+      description: 'Unusual Animals (Okapia johnstoni) on Unusual Animals.',
+    });
+    expect(
+      animalPageMeta({
+        commonName: 'Okapi',
+        path: '/animals/12',
+        origin: 'https://unusualanimals.duckdns.org',
+      }).description,
+    ).toBe('Okapi on Unusual Animals.');
+
+    const profile = `${'A forest giraffe with zebra stripes. '.repeat(6)}More text.`;
+    const description = animalPageMeta({
+      commonName: 'Okapi',
+      profile: `  ${profile.replace(/ /g, '  ')}  `,
+      path: '/animals/12',
+      origin: 'https://unusualanimals.duckdns.org',
+    }).description;
+    expect(description.endsWith('...')).toBe(true);
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(description).not.toContain('  ');
   });
 
   it('keeps the site image size when an animal has no photo', () => {

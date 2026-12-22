@@ -71,9 +71,32 @@ describe('matchAnimal', () => {
     expect(matchAnimal(tiger, 'tigre')?.name).toBe(true);
   });
 
-  it('does not fuzzy-match habitat or profile text', () => {
+  it('does not fuzzy-match queries shorter than four letters', () => {
+    expect(matchAnimal(okapi, 'okp')).toBeNull();
+    expect(matchAnimal({ ...okapi, commonName: 'Emu' }, 'emo')).toBeNull();
+  });
+
+  it('allows one edit for short names and two edits only from seven letters', () => {
+    const pangolinName: SearchableAnimal = { ...pangolin, commonName: 'Pangolin' };
+    expect(matchAnimal(okapi, 'okapx')?.name).toBe(true);
+    expect(matchAnimal(okapi, 'okaxx')).toBeNull();
+    expect(matchAnimal(pangolinName, 'pangoxxn')?.name).toBe(true);
+    expect(matchAnimal(pangolinName, 'pangoxxx')).toBeNull();
+  });
+
+  it('treats a swapped pair of letters as one edit', () => {
+    expect(matchAnimal({ ...pangolin, commonName: 'Pangolin' }, 'pangloin')?.name).toBe(true);
+  });
+
+  it('fuzzy-matches a token inside a multi-word scientific name or family', () => {
+    expect(matchAnimal(okapi, 'johnstonx')?.name).toBe(true);
+    expect(matchAnimal(okapi, 'giraffidx')?.name).toBe(true);
+  });
+
+  it('does not fuzzy-match habitat, range or profile text', () => {
     expect(matchAnimal(okapi, 'forset')).toBeNull();
     expect(matchAnimal(okapi, 'zebrra')).toBeNull();
+    expect(matchAnimal(okapi, 'afrcia')).toBeNull();
   });
 
   it('matches a habitat type by its display label', () => {

@@ -17,8 +17,17 @@ describe('parseListQueryParams', () => {
     expect(parseListQueryParams(convertToParamMap({ range: 'africa,north america' }))).toEqual({
       ranges: ['africa', 'north america'],
     });
-    expect(parseListQueryParams(convertToParamMap({ lengthFrom: '10', weightTo: '2.5' }))).toEqual({
+    expect(parseListQueryParams(convertToParamMap({ range: 'OCEANIA' }))).toEqual({
+      ranges: ['oceania'],
+    });
+    expect(
+      parseListQueryParams(
+        convertToParamMap({ lengthFrom: '10', lengthTo: '40', weightFrom: '1', weightTo: '2.5' }),
+      ),
+    ).toEqual({
       lengthFrom: 10,
+      lengthTo: 40,
+      weightFrom: 1,
       weightTo: 2.5,
     });
     expect(
@@ -49,12 +58,20 @@ describe('parseListQueryParams', () => {
           habitat: 'unknown',
           range: 'unknown',
           lengthFrom: 'nope',
+          lengthTo: 'Infinity',
+          weightFrom: 'NaN',
           status: 'unknown',
           favorites: 'true',
           sort: 'made-up',
         }),
       ),
     ).toBeNull();
+  });
+
+  it('keeps recognized range values and drops unknown ones from the same list', () => {
+    expect(
+      parseListQueryParams(convertToParamMap({ range: ' Africa,unknown,africa,indian ocean ' })),
+    ).toEqual({ ranges: ['africa', 'indian ocean'] });
   });
 
   it('returns null when there are no query parameters', () => {
@@ -70,12 +87,12 @@ describe('serializeListQueryParams', () => {
         classes: ['bird'],
         habitats: ['desert'],
         statuses: ['endangered'],
-        ranges: ['africa'],
+        ranges: ['north america', 'africa'],
         favoritesOnly: true,
         sortBy: 'length-asc',
         lengthFrom: 10,
-        lengthTo: null,
-        weightFrom: null,
+        lengthTo: 40,
+        weightFrom: 1,
         weightTo: 2,
       }),
     ).toEqual({
@@ -83,10 +100,12 @@ describe('serializeListQueryParams', () => {
       class: 'bird',
       habitat: 'desert',
       status: 'endangered',
-      range: 'africa',
+      range: 'africa,north america',
       favorites: '1',
       sort: 'length-asc',
       lengthFrom: '10',
+      lengthTo: '40',
+      weightFrom: '1',
       weightTo: '2',
     });
     expect(
@@ -111,5 +130,9 @@ describe('serializeListQueryParams', () => {
       true,
     );
     expect(listQueryParamsEqual({ class: 'bird' }, convertToParamMap({}))).toBe(false);
+    expect(listQueryParamsEqual({ class: ['bird', 'mammal'] }, { class: 'bird,mammal' })).toBe(
+      true,
+    );
+    expect(listQueryParamsEqual({ q: '' }, convertToParamMap({}))).toBe(true);
   });
 });
