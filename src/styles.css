@@ -697,6 +697,7 @@ app-root .site-main {
   flex: 1;
   padding-top: 2rem;
   padding-bottom: 2rem;
+  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 app-root .site-footer {
