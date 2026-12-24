@@ -130,6 +130,20 @@ describe('App', () => {
     expect(element.querySelector('#mobile-navigation .nav-link')?.textContent?.trim()).toBe(
       'Animals',
     );
+    expect(
+      Array.from(element.querySelectorAll<HTMLAnchorElement>('#mobile-navigation a.nav-link')).map(
+        (link) => [link.textContent?.trim(), link.getAttribute('href')],
+      ),
+    ).toEqual([
+      ['Animals', '/animals'],
+      ['Kinds', '/kinds'],
+      ['Habitats', '/habitats'],
+      ['Regions', '/#regions'],
+      ['Quiz', '/quiz'],
+      ['Extinct animals', '/extinct/'],
+      ['Favorites', '/animals?favorites=1'],
+      ['Admin', '/admin'],
+    ]);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();

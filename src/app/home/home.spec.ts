@@ -721,4 +721,35 @@ describe('Home', () => {
     await fixture.whenStable();
     expect(router.url).toBe('/habitats');
   });
+
+  it('redirects old kinds and habitats links while the catalog is still loading', async () => {
+    const request = new Subject<Animal[]>();
+    const { fixture, router } = await setup({
+      catalogRequest: request,
+      routes: [
+        { path: '', component: Home },
+        { path: 'kinds', component: Home },
+        { path: 'habitats', component: Home },
+      ],
+    });
+
+    await router.navigateByUrl('/#kinds');
+    await fixture.whenStable();
+    expect(router.url).toBe('/kinds');
+  });
+
+  it('redirects old kinds and habitats links after a catalog error', async () => {
+    const { fixture, router } = await setup({
+      catalogRequest: throwError(() => new Error('offline')),
+      routes: [
+        { path: '', component: Home },
+        { path: 'kinds', component: Home },
+        { path: 'habitats', component: Home },
+      ],
+    });
+
+    await router.navigateByUrl('/#habitats');
+    await fixture.whenStable();
+    expect(router.url).toBe('/habitats');
+  });
 });
