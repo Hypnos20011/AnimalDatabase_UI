@@ -173,6 +173,15 @@ describe('FavoritesService', () => {
     expect(service().favorites()).toEqual([]);
   });
 
+  it('starts empty when stored favorites cannot be read', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+    expect(service().favorites()).toEqual([]);
+    getItem.mockRestore();
+  });
+
   it('keeps favorites separate from recently viewed', () => {
     service().add(1, 'Axolotl');
     expect(localStorage.getItem('animaldb.recentlyViewed')).toBeNull();

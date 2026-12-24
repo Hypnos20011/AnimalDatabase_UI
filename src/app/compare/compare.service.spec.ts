@@ -142,6 +142,27 @@ describe('CompareService', () => {
     expect(service().ids()).toEqual([3, 4]);
   });
 
+  it('drops stored entries whose name is not a string', () => {
+    localStorage.setItem(
+      COMPARE_STORAGE,
+      JSON.stringify([
+        { id: 1, commonName: 12 },
+        { id: 2, commonName: 'Axolotl' },
+      ]),
+    );
+
+    expect(service().selection()).toEqual([{ id: 2, commonName: 'Axolotl' }]);
+  });
+
+  it('starts empty when stored compare data cannot be read', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+    expect(service().selection()).toEqual([]);
+    getItem.mockRestore();
+  });
+
   it('ignores invalid stored JSON', () => {
     localStorage.setItem(COMPARE_STORAGE, '{not-json');
     expect(service().selection()).toEqual([]);

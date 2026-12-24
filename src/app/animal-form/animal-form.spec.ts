@@ -3108,6 +3108,85 @@ describe('AnimalForm image reordering', () => {
     expect(row.get('focusY')?.value).toBe(images[0].focusY);
   });
 
+  it('restores saved credits when the original photo URL returns with tracking parameters', () => {
+    const { form, update } = setup(images, '1');
+    const row = form.imageRows.at(0);
+    const originalUrl = images[0].url;
+    const replacement = 'https://upload.wikimedia.org/wikipedia/commons/new-image.jpg';
+
+    row.get('url')?.setValue(replacement);
+    expect(form.isNewPhoto(row)).toBe(true);
+    expect(row.get('licenseName')?.value).toBe('');
+
+    row.get('url')?.setValue(`${originalUrl}?utm_source=share&utm_medium=link`);
+    expect(form.isNewPhoto(row)).toBe(false);
+    expect(row.get('attribution')?.value).toBe(images[0].attribution);
+    expect(row.get('sourcePageUrl')?.value).toBe(images[0].sourcePageUrl);
+    expect(row.get('licenseName')?.value).toBe(images[0].licenseName);
+    expect(row.get('licenseUrl')?.value).toBe(images[0].licenseUrl);
+    expect(row.get('focusX')?.value).toBe(images[0].focusX);
+    expect(row.get('focusY')?.value).toBe(images[0].focusY);
+
+    makeFormValid(form);
+    form.submit();
+
+    const savedImages = (update.mock.calls[0][1] as { images: Array<Record<string, unknown>> })
+      .images;
+    expect(savedImages[0]).toEqual(
+      expect.objectContaining({
+        url: `${originalUrl}?utm_source=share&utm_medium=link`,
+        licenseName: images[0].licenseName,
+        licenseUrl: images[0].licenseUrl,
+        focusX: images[0].focusX,
+        focusY: images[0].focusY,
+      }),
+    );
+  });
+
+  it('restores saved credits when a loaded Wikimedia thumbnail returns at another width', () => {
+    const thumbnail =
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Okapi.jpg/320px-Okapi.jpg';
+    const loaded = [
+      {
+        ...images[0],
+        url: thumbnail,
+      },
+    ];
+    const { form, update } = setup(loaded, '1');
+    const row = form.imageRows.at(0);
+    const replacement = 'https://upload.wikimedia.org/wikipedia/commons/new-image.jpg';
+    const enlarged =
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Okapi.jpg/1280px-Okapi.jpg';
+
+    row.get('url')?.setValue(replacement);
+    expect(form.isNewPhoto(row)).toBe(true);
+    expect(row.get('licenseName')?.value).toBe('');
+
+    row.get('url')?.setValue(enlarged);
+    expect(form.isNewPhoto(row)).toBe(false);
+    expect(row.get('attribution')?.value).toBe(images[0].attribution);
+    expect(row.get('sourcePageUrl')?.value).toBe(images[0].sourcePageUrl);
+    expect(row.get('licenseName')?.value).toBe(images[0].licenseName);
+    expect(row.get('licenseUrl')?.value).toBe(images[0].licenseUrl);
+    expect(row.get('focusX')?.value).toBe(images[0].focusX);
+    expect(row.get('focusY')?.value).toBe(images[0].focusY);
+
+    makeFormValid(form);
+    form.submit();
+
+    const savedImages = (update.mock.calls[0][1] as { images: Array<Record<string, unknown>> })
+      .images;
+    expect(savedImages[0]).toEqual(
+      expect.objectContaining({
+        url: enlarged,
+        licenseName: images[0].licenseName,
+        licenseUrl: images[0].licenseUrl,
+        focusX: images[0].focusX,
+        focusY: images[0].focusY,
+      }),
+    );
+  });
+
   it('saves a replaced photo without the previous licence fields', () => {
     const { form, update } = setup(images, '1');
     const row = form.imageRows.at(0);
@@ -3697,6 +3776,50 @@ describe('AnimalForm image credit lookup', () => {
     expect(lookupImagesCredit).toHaveBeenCalledWith(commonsPage);
     expect(row.get('attribution')?.value).toBe('Saved author');
     expect(row.get('sourcePageUrl')?.value).toBe(lookupResult.sourcePageUrl);
+  });
+
+  it('keeps typed credits when a lookup is rate limited', () => {
+    const { fixture, form, element } = setup(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 429,
+            error: 'Too many requests.',
+          }),
+      ),
+    );
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    row.get('attribution')?.setValue('Typed author');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(form.imageCreditLookupMessage(0)).not.toBe('');
+    expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      form.imageCreditLookupMessage(0),
+    );
+    expect(row.get('url')?.value).toBe(openversePage);
+    expect(row.get('attribution')?.value).toBe('Typed author');
+    expect(row.get('licenseName')?.value).toBe('');
+  });
+
+  it('ignores a lookup result that has no resolved photo URL', () => {
+    const { fixture, form, element } = setup(of({ ...lookupResult, url: '   ' }));
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    row.get('attribution')?.setValue('Typed author');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(row.get('url')?.value).toBe(openversePage);
+    expect(row.get('attribution')?.value).toBe('Typed author');
+    expect(row.get('sourcePageUrl')?.value).toBe('');
+    expect(row.get('licenseName')?.value).toBe('');
+    expect(form.imageLookupResult(0)).toBeNull();
   });
 });
 
