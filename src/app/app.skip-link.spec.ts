@@ -29,7 +29,9 @@ describe('App skip link', () => {
         provideRouter([
           { path: '', component: BlankPage },
           { path: 'kinds', component: BlankPage },
+          { path: 'habitats', component: BlankPage },
           { path: 'animals', component: BlankPage },
+          { path: 'animals/:id', component: BlankPage },
         ]),
         { provide: RandomAnimalService, useValue: { open: vi.fn() } },
         { provide: AnimalService, useValue: { getIucnCitation: vi.fn() } },
@@ -49,7 +51,7 @@ describe('App skip link', () => {
 
   afterEach(() => localStorage.clear());
 
-  it.each(['/kinds', '/animals'] as const)(
+  it.each(['/kinds', '/habitats', '/animals', '/animals/2'] as const)(
     'keeps %s in place and focuses the main content',
     async (url) => {
       const fixture = TestBed.createComponent(App);

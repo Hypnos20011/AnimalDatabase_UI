@@ -157,6 +157,17 @@ describe('home data selectors', () => {
     ]);
   });
 
+  it('trims class and habitat values and drops blanks from public counts', () => {
+    const animals = [
+      animal(1, { taxonomicClass: '  bird  ', habitatTypes: ['  forest  ', ''] }),
+      animal(2, { taxonomicClass: '   ', habitatTypes: ['   '] }),
+      animal(3, { taxonomicClass: 'bird', habitatTypes: ['forest'] }),
+    ];
+
+    expect(classCounts(animals)).toEqual([{ value: 'bird', count: 2 }]);
+    expect(habitatCounts(animals)).toEqual([{ value: 'forest', count: 2 }]);
+  });
+
   it('counts unique range areas across public animals', () => {
     const animals = [
       animal(1, { rangeAreas: ['africa', 'africa', 'indian ocean'] }),
