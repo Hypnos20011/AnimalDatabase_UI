@@ -132,4 +132,29 @@ describe('AnimalsList URL writes', () => {
     expect(list.query()).toBe('kiwi');
     expect(list.filteredAnimals().map((entry) => entry.commonName)).toEqual(['Kiwi']);
   });
+
+  it('writes habitat, range, status, favorites and measurement filters back to the URL', async () => {
+    const { fixture, navigate, state } = await setup();
+
+    state.selectedHabitats.set(new Set(['wetland']));
+    state.selectedRangeAreas.set(new Set(['africa']));
+    state.selectedStatuses.set(new Set(['endangered']));
+    state.favoritesOnly.set(true);
+    state.lengthFrom.set(10);
+    state.weightTo.set(2);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: {
+        habitat: 'wetland',
+        status: 'endangered',
+        range: 'africa',
+        favorites: '1',
+        lengthFrom: '10',
+        weightTo: '2',
+      },
+      replaceUrl: true,
+    });
+  });
 });

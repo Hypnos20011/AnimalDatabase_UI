@@ -155,6 +155,23 @@ describe('AnimalsList URL filters', () => {
     expect(names(list)).not.toContain('Mystery');
   });
 
+  it('shows every matching habitat from a multi-value shared link', async () => {
+    const list = await setup({ habitat: 'forest,wetland' });
+
+    expect(list.selectedHabitats()).toEqual(new Set(['forest', 'wetland']));
+    expect(names(list)).toEqual(['Okapi', 'Shoebill', 'Kiwi']);
+    expect(names(list)).not.toContain('Mystery');
+  });
+
+  it('shows every matching status from a multi-value shared link', async () => {
+    const list = await setup({ status: 'endangered,vulnerable' });
+
+    expect(list.selectedStatuses()).toEqual(new Set(['endangered', 'vulnerable']));
+    expect(names(list)).toEqual(['Okapi', 'Shoebill']);
+    expect(names(list)).not.toContain('Kiwi');
+    expect(names(list)).not.toContain('Mystery');
+  });
+
   it('hides animals with unknown measurements from a shared length link', async () => {
     const list = await setup({ lengthFrom: '10' });
 
