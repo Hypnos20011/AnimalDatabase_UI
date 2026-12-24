@@ -180,6 +180,35 @@ describe('adminKeyInterceptor', () => {
     });
   });
 
+  it('remembers the current page when an API read returns 401', async () => {
+    TestBed.resetTestingModule();
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'animals/:id', component: InterceptorRouteStub }]),
+        provideHttpClient(withInterceptors([adminKeyInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    client = TestBed.inject(HttpClient);
+    admin = TestBed.inject(AdminKeyService);
+    const router = TestBed.inject(Router);
+    navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true) as never;
+    await router.navigateByUrl('/animals/2');
+
+    admin.set('stale', 'admin');
+    client.get(`${environment.apiUrl}/animals/2`).subscribe({ error: () => undefined });
+    http
+      .expectOne(`${environment.apiUrl}/animals/2`)
+      .flush('A valid admin key is required.', { status: 401, statusText: 'Unauthorized' });
+
+    expect(admin.unlocked()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/admin'], {
+      queryParams: { returnUrl: '/animals/2' },
+    });
+  });
+
   it('leaves the key alone on other errors', () => {
     admin.set('secret', 'admin');
     client.delete(`${environment.apiUrl}/animals/2`).subscribe({ error: () => undefined });

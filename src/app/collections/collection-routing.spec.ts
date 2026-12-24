@@ -46,6 +46,14 @@ describe('collection routes', () => {
     expect(TestBed.inject(Router).url).toBe('/animals');
   });
 
+  it('redirects a collection slug that only differs by case', async () => {
+    const routerHarness = await harness();
+    const component = await routerHarness.navigateByUrl('/collections/Tiny', AnimalsLanding);
+
+    expect(component).toBeInstanceOf(AnimalsLanding);
+    expect(TestBed.inject(Router).url).toBe('/animals');
+  });
+
   it.each(['constructor', 'toString', '__proto__'])(
     'redirects the inherited collection slug %s to the animal list',
     async (slug) => {

@@ -1967,6 +1967,41 @@ describe('AnimalDetail IUCN source credit', () => {
     expect(link.getAttribute('aria-label')).toBe('IUCN Red List page');
   });
 
+  it.each([
+    'javascript:alert(1)',
+    'http://www.iucnredlist.org/species/22697583',
+    'not-a-url',
+    '   ',
+  ])('ignores an unsafe assessment URL %s and falls back to the taxon page', async (url) => {
+    const { element } = await setup({
+      ...okapi,
+      iucnTaxonId: 22697583,
+      iucnStatusSource: 'iucn-red-list',
+      iucnAssessmentYear: 2022,
+      iucnRedListVersion: '2026-2',
+      iucnAssessmentUrl: url,
+    });
+    const statusLink = element.querySelector<HTMLAnchorElement>('.facts .fact .status')!;
+    const source = element.querySelector<HTMLElement>('.fact-source')!;
+
+    expect(statusLink.getAttribute('href')).toBe('https://www.iucnredlist.org/species/22697583');
+    expect(source.querySelector('a')).toBeNull();
+    expect(source.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Source: IUCN Red List (2026-2), assessed 2022',
+    );
+  });
+
+  it('keeps the status as plain text when an unsafe assessment URL has no taxon page', async () => {
+    const { element } = await setup({
+      ...okapi,
+      iucnTaxonId: null,
+      iucnAssessmentUrl: 'javascript:alert(1)',
+    });
+
+    expect(element.querySelector('.facts .fact .status')?.tagName).toBe('SPAN');
+    expect(element.querySelector('.facts .fact a')).toBeNull();
+  });
+
   it('shows a range source and dataset licence below the range sentence', async () => {
     const sourceUrl = 'https://www.mammaldiversity.org/explore.html';
     const { element, fixture } = await setup({
@@ -2021,6 +2056,32 @@ describe('AnimalDetail IUCN source credit', () => {
     expect(source.textContent).toContain('IUCN Red List');
     expect(source.querySelector('a')).toBeNull();
     expect(source.textContent).not.toContain('Licence');
+  });
+
+  it('keeps a dataset licence name without linking an unsafe licence URL', async () => {
+    const { element, fixture } = await setup({
+      ...okapi,
+      rangeRegion: 'Tanzania',
+      rangeKind: 'foundIn',
+      factSources: [
+        {
+          fact: 'range',
+          sourceKind: 'dataset',
+          datasetKey: 'mdd',
+          label: 'Mammal Diversity Database',
+          sourceUrl: 'https://www.mammaldiversity.org/explore.html',
+          licenceName: 'CC BY 4.0',
+          licenceUrl: 'javascript:alert(1)',
+        },
+      ],
+    });
+    element.querySelector<HTMLButtonElement>('.more')?.click();
+    fixture.detectChanges();
+
+    const source = element.querySelector<HTMLElement>('.more-details .fact-source')!;
+    expect(source.textContent).toContain('CC BY 4.0');
+    expect(source.querySelector('.range-source-licence')?.tagName).toBe('SPAN');
+    expect(source.querySelector('a.range-source-licence')).toBeNull();
   });
 
   it('does not show a range source line when no range source is present', async () => {

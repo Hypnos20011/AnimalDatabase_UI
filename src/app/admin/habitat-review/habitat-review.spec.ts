@@ -77,6 +77,18 @@ describe('HabitatReview', () => {
     expect(service.addSelectedTypes).not.toHaveBeenCalled();
   });
 
+  it('does not submit when every suggested habitat type is deselected', () => {
+    const { fixture, component, element, service } = setup();
+    component.toggleType(firstAnimal.id, 'coast');
+    component.toggleType(firstAnimal.id, 'coral reef');
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('[data-animal-id="8"] .btn-primary')!.click();
+    fixture.detectChanges();
+
+    expect(service.addSelectedTypes).not.toHaveBeenCalled();
+    expect(element.querySelector('[data-animal-id="8"]')).not.toBeNull();
+  });
+
   it('adds only selected chips and removes the animal after success', () => {
     const { fixture, component, element, service } = setup();
     component.toggleType(firstAnimal.id, 'coral reef');

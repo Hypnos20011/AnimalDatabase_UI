@@ -116,6 +116,17 @@ describe('CompareService', () => {
     expect(compare.ids()).toEqual([5, 6]);
   });
 
+  it('drops non-integer ids when replacing the selection', () => {
+    const compare = service();
+
+    compare.set([
+      { id: 1.5, commonName: 'Half' },
+      { id: 7, commonName: 'Okapi' },
+    ]);
+
+    expect(compare.selection()).toEqual([{ id: 7, commonName: 'Okapi' }]);
+  });
+
   it('restores a valid stored selection', () => {
     localStorage.setItem(
       COMPARE_STORAGE,

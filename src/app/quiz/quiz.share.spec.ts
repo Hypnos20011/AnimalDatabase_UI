@@ -80,6 +80,11 @@ describe('quiz share helpers', () => {
     expect(shareClipboardText('https://animals.example/quiz', 'https://animals.example/quiz')).toBe(
       'https://animals.example/quiz',
     );
+    expect(shareClipboardText('  Score 4/10  ', '   ')).toBe('Score 4/10');
+  });
+
+  it('builds the public quiz share URL from the current origin', () => {
+    expect(quizShareUrl('https://animals.example')).toBe('https://animals.example/quiz');
   });
 
   it('shares a generated image when the platform accepts files', async () => {
@@ -146,6 +151,34 @@ describe('quiz share helpers', () => {
 
     await expect(shareQuizCard(cardFixture(), null)).resolves.toBe('cancelled');
 
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('does not copy after the user cancels a file share', async () => {
+    const file = new File(['png'], 'unusual-animals-daily.png', { type: 'image/png' });
+    const share = vi.fn(() => Promise.reject(new DOMException('Share canceled', 'AbortError')));
+    const writeText = vi.fn(() => Promise.resolve());
+    mockNavigator({ share, canShare: vi.fn(() => true), clipboard: { writeText } });
+
+    await expect(shareQuizCard(cardFixture(), file)).resolves.toBe('cancelled');
+
+    expect(share).toHaveBeenCalledOnce();
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('shares a generated image when the platform has no canShare check', async () => {
+    const file = new File(['png'], 'unusual-animals-daily.png', { type: 'image/png' });
+    const share = vi.fn(() => Promise.resolve());
+    const writeText = vi.fn(() => Promise.resolve());
+    mockNavigator({ share, clipboard: { writeText } });
+
+    await expect(shareQuizCard(cardFixture(), file)).resolves.toBe('shared');
+
+    expect(share).toHaveBeenCalledWith({
+      title: 'Unusual Animals · Daily challenge',
+      text: 'Unusual Animals daily challenge on November 5, 2026: 4/10. Streak 3.\nhttps://animals.example/quiz',
+      files: [file],
+    });
     expect(writeText).not.toHaveBeenCalled();
   });
 
