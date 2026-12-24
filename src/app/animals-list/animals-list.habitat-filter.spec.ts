@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideLockedAdmin } from './animals-list-test-support';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AnimalsList } from './animals-list';
 import { AnimalService } from '../shared/animal.service';
@@ -49,12 +49,19 @@ const animals = [
 ];
 
 describe('AnimalsList habitat filter', () => {
-  async function setup(data: Animal[] = animals) {
+  async function setup(data: Animal[] = animals, params: Record<string, string> = {}) {
     TestBed.configureTestingModule({
       imports: [AnimalsList],
       providers: [
         provideLockedAdmin(),
         provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: of(convertToParamMap(params)),
+            snapshot: { queryParamMap: convertToParamMap(params) },
+          },
+        },
         { provide: AnimalService, useValue: { getAll: vi.fn(() => of(data)) } },
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
       ],
@@ -227,5 +234,17 @@ describe('AnimalsList habitat filter', () => {
     component.clearAll();
     expect(component.selectedHabitats().size).toBe(0);
     expect(component.filteredAnimals().length).toBe(7);
+  });
+
+  it('applies a habitats-page link, including multi-word values, and ignores unknown habitats', async () => {
+    const fixture = await setup(animals, { habitat: 'CORAL REEF,unknown' });
+
+    expect(fixture.componentInstance.selectedHabitats()).toEqual(new Set(['coral reef']));
+    expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
+      'City fox',
+    ]);
+    expect(
+      fixture.componentInstance.filteredAnimals().some((entry) => entry.commonName === 'Mystery'),
+    ).toBe(false);
   });
 });

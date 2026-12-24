@@ -148,6 +148,28 @@ describe('BrowsePage', () => {
     ).toEqual(['Bird']);
   });
 
+  it('omits pending and rejected animals from public habitat counts', async () => {
+    const { element } = await setup(
+      'habitats',
+      of([
+        animal(1, { habitatTypes: ['forest'] }),
+        animal(2, { habitatTypes: ['urban'], status: 'pending' }),
+        animal(3, { habitatTypes: ['ocean'], status: 'rejected' }),
+      ]),
+    );
+
+    expect(element.querySelector('h1')?.textContent).toBe('Habitats');
+    expect(element.querySelector('.browse-count')?.textContent?.trim()).toBe('1 habitat');
+    expect(
+      Array.from(element.querySelectorAll('.pill span:first-child')).map((span) =>
+        span.textContent?.trim(),
+      ),
+    ).toEqual(['Forest']);
+    expect(element.querySelector<HTMLAnchorElement>('.pill')?.getAttribute('href')).toBe(
+      '/animals?habitat=forest',
+    );
+  });
+
   it('retries after a catalog error', async () => {
     const publicAnimals = vi
       .fn()
