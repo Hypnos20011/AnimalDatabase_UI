@@ -93,6 +93,35 @@ describe('featuredForDate', () => {
     );
   });
 
+  it('falls back to the full public catalog when too few animals existed before the week', () => {
+    const animals = [
+      ...Array.from({ length: 6 }, (_, index) =>
+        animal(index + 1, '2026-11-30T12:00:00'),
+      ),
+      animal(7, '2026-12-01T12:00:00', 'pending'),
+      animal(8, '2026-12-01T13:00:00', 'rejected'),
+    ];
+
+    expect(featuredForDate(animals, FEATURED_EPOCH).map((item) => item.id)).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
+  });
+
+  it('includes animals created during the week when the eligible pool is smaller than a day', () => {
+    const animals = [
+      animal(1, '2026-11-20T12:00:00'),
+      animal(2, '2026-11-21T12:00:00'),
+      animal(3, '2026-11-30T08:00:00'),
+      animal(4, '2026-11-30T09:00:00'),
+      animal(5, '2026-11-30T10:00:00'),
+      animal(6, '2026-11-30T11:00:00'),
+    ];
+
+    expect(featuredForDate(animals, FEATURED_EPOCH).map((item) => item.id)).toEqual([
+      6, 5, 4, 3, 2,
+    ]);
+  });
+
   it.each(['tomorrow', '2026-13-01', '2026-02-31', '2026-11-30T00:00:00'])(
     'returns no featured animals for the invalid date key %s',
     (dateKey) => {
