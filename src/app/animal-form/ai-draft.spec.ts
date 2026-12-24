@@ -21,6 +21,22 @@ describe('titleFromWikipediaLinkOrName', () => {
     expect(titleFromWikipediaLinkOrName('https://en.wikipedia.org/wiki/')).toBeNull();
     expect(titleFromWikipediaLinkOrName('https://en.wikipedia.org/wiki/%E0%A4%A')).toBeNull();
   });
+
+  it.each([
+    'https://wikipedia.org/wiki/Okapi',
+    'https://en.m.wikipedia.org/wiki/Okapi',
+  ])('accepts the Wikipedia host in %s', (value) => {
+    expect(titleFromWikipediaLinkOrName(value)).toBe('Okapi');
+  });
+
+  it.each([
+    'https://evilwikipedia.org/wiki/Okapi',
+    'https://en.wikipedia.org.evil.com/wiki/Okapi',
+    'https://notwikipedia.org/wiki/Okapi',
+    'wikipedia.org/wiki/Okapi',
+  ])('rejects a lookalike or malformed Wikipedia value %s', (value) => {
+    expect(titleFromWikipediaLinkOrName(value)).toBeNull();
+  });
 });
 
 describe('buildAiTextDraftRequest', () => {
@@ -44,6 +60,14 @@ describe('buildAiTextDraftRequest', () => {
     expect(
       buildAiTextDraftRequest('https://en.wikipedia.org/wiki/Blue-footed_Booby#Range', {}),
     ).toEqual({ name: 'Blue-footed Booby' });
+  });
+
+  it('omits the name when the lookup value is a lookalike Wikipedia URL', () => {
+    expect(
+      buildAiTextDraftRequest('https://en.wikipedia.org.evil.com/wiki/Okapi', {
+        commonName: 'Okapi',
+      }),
+    ).toEqual({ commonName: 'Okapi' });
   });
 });
 

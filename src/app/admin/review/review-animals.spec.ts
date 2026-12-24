@@ -296,4 +296,21 @@ describe('ReviewAnimals', () => {
     );
     expect(invalidate).not.toHaveBeenCalled();
   });
+
+  it('shows a retryable error when reject fails with 500 and keeps the note', () => {
+    const { fixture, component, element, api, invalidate } = setup();
+    component.rejecting.set(1);
+    component.setNote(1, 'Keep this');
+    api.reject.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    component.reject(1);
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not save the review. Try again.',
+    );
+    expect(component.rows()).toEqual([animal]);
+    expect(component.notes()[1]).toBe('Keep this');
+    expect(component.rejecting()).toBe(1);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
 });

@@ -84,6 +84,18 @@ describe('photoKeys', () => {
       photoKeys('https://example.com/photo.jpg?size=large'),
     );
   });
+
+  it('ignores lookalike hosts and non-https photo URLs', () => {
+    expect(photoKeys('https://en.wikipedia.org.evil.com/wiki/File:Okapi.jpg')).toEqual(
+      new Set(['url:https://en.wikipedia.org.evil.com/wiki/File:Okapi.jpg']),
+    );
+    expect(
+      photoKeys('https://upload.wikimedia.org.evil.com/wikipedia/commons/a/ab/Okapi.jpg'),
+    ).toEqual(new Set(['url:https://upload.wikimedia.org.evil.com/wikipedia/commons/a/ab/Okapi.jpg']));
+    expect(photoKeys('http://static.inaturalist.org/photos/456/large.jpg')).toEqual(
+      new Set(['url:http://static.inaturalist.org/photos/456/large.jpg']),
+    );
+  });
 });
 
 describe('LOW_RESOLUTION_WIDTH', () => {
