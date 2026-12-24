@@ -262,6 +262,19 @@ describe('ReviewAnimals', () => {
     expect(element.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Keep this');
   });
 
+  it('shows a retryable error when approve fails with 500', () => {
+    const { fixture, component, element, api, invalidate } = setup();
+    api.approve.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    component.approve(1);
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not save the review. Try again.',
+    );
+    expect(component.rows()).toEqual([animal]);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
   it('shows the API error for a bad request', () => {
     const { fixture, component, element, api, invalidate } = setup();
     api.approve.mockReturnValue(

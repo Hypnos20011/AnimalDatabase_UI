@@ -98,4 +98,15 @@ describe('RecentlyViewedService', () => {
       })),
     );
   });
+
+  it('keeps the in-memory recent list when persistence fails', () => {
+    const viewed = service();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+
+    expect(() => viewed.record(2, 'Okapi')).not.toThrow();
+    expect(viewed.recent()).toEqual([{ id: 2, commonName: 'Okapi' }]);
+    setItem.mockRestore();
+  });
 });

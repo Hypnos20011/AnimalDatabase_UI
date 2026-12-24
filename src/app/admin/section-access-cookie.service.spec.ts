@@ -83,6 +83,17 @@ describe('SectionAccessCookieService', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('still clears a section cookie after an in-flight grant fails', () => {
+    const service = TestBed.inject(SectionAccessCookieService);
+    service.grantQuietly('game');
+    service.clear('game');
+
+    const grant = http.expectOne({ method: 'POST', url: `${environment.apiUrl}/game-access` });
+    http.expectNone({ method: 'DELETE', url: `${environment.apiUrl}/game-access` });
+    grant.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+    http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/game-access` }).flush(null);
+  });
+
   it('waits for an in-flight grant before clearing that section cookie', () => {
     const service = TestBed.inject(SectionAccessCookieService);
     service.grantQuietly('game');

@@ -164,16 +164,21 @@ describe('AdminUnlock', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it.each(['https://example.com/', '//example.com/', '/\\example.com', '/a\\b', 'javascript:'])(
-    'rejects unsafe return URL %s',
-    async (path) => {
-      const { navigate, openSection, submit } = await setup(() => of('admin'), path);
-      await submit('right');
+  it.each([
+    'https://example.com/',
+    '//example.com/',
+    '/\\example.com',
+    '/a\\b',
+    'javascript:',
+    '/admin',
+    '/admin/review',
+  ])('rejects unsafe return URL %s', async (path) => {
+    const { navigate, openSection, submit } = await setup(() => of('admin'), path);
+    await submit('right');
 
-      expect(navigate).toHaveBeenCalledWith('/');
-      expect(openSection).not.toHaveBeenCalled();
-    },
-  );
+    expect(navigate).toHaveBeenCalledWith('/');
+    expect(openSection).not.toHaveBeenCalled();
+  });
 
   it('keeps tester return URLs in Angular routing without granting section access', async () => {
     const { navigate, openSection, submit } = await setup(() => of('tester'), '/game/');

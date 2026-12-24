@@ -69,6 +69,31 @@ describe('adminKeyInterceptor', () => {
     request.flush({});
   });
 
+  it('never sends the key to same-origin URLs outside the API', () => {
+    admin.set('secret', 'admin');
+    client.get('/og-image.png').subscribe();
+    const request = http.expectOne('/og-image.png');
+    expect(request.request.headers.has('X-Admin-Key')).toBe(false);
+    request.flush(null);
+  });
+
+  it('clears the key and goes to the unlock page when an API read returns 401', () => {
+    admin.set('stale', 'admin');
+    let failed = false;
+    client.get(`${environment.apiUrl}/admin/review/animals`).subscribe({
+      error: () => (failed = true),
+    });
+
+    http
+      .expectOne(`${environment.apiUrl}/admin/review/animals`)
+      .flush('A valid admin key is required.', { status: 401, statusText: 'Unauthorized' });
+
+    expect(failed).toBe(true);
+    expect(admin.unlocked()).toBe(false);
+    expect(sessionStorage.getItem(ADMIN_KEY_STORAGE)).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/admin'], { queryParams: {} });
+  });
+
   it('clears the key and goes to the unlock page when a write returns 401', () => {
     admin.set('stale', 'admin');
     let failed = false;

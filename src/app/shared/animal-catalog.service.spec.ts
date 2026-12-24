@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from './animal.service';
 import { AnimalCatalogService } from './animal-catalog.service';
@@ -56,6 +56,24 @@ describe('AnimalCatalogService', () => {
     catalog.invalidate();
     catalog.publicAnimals().subscribe();
 
+    expect(getAll).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a newer cache when an older request fails after invalidation', () => {
+    const first = new Subject<Animal[]>();
+    const second = new Subject<Animal[]>();
+    const getAll = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const catalog = setup(getAll);
+    let loaded: Animal[] = [];
+
+    catalog.publicAnimals().subscribe({ error: () => {} });
+    catalog.invalidate();
+    catalog.publicAnimals().subscribe((animals) => (loaded = animals));
+    first.error(new Error('offline'));
+    second.next([publicAnimal]);
+    catalog.publicAnimals().subscribe();
+
+    expect(loaded).toEqual([publicAnimal]);
     expect(getAll).toHaveBeenCalledTimes(2);
   });
 });
