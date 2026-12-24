@@ -123,6 +123,74 @@ describe('AnimalsList query params', () => {
     });
   });
 
+  it('writes class, search, sort and cleared filters back to the URL', async () => {
+    const params = new Subject<ParamMap>();
+    let snapshot = convertToParamMap({});
+    TestBed.configureTestingModule({
+      imports: [AnimalsList],
+      providers: [
+        provideLockedAdmin(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: params.asObservable(),
+            snapshot: {
+              get queryParamMap() {
+                return snapshot;
+              },
+            },
+          },
+        },
+        { provide: AnimalService, useValue: { getAll: vi.fn(() => of([])) } },
+        {
+          provide: SearchService,
+          useValue: { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) },
+        },
+      ],
+    });
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockImplementation((_commands, extras) => {
+      snapshot = convertToParamMap((extras?.queryParams ?? {}) as Record<string, string>);
+      params.next(snapshot);
+      return Promise.resolve(true);
+    });
+    const state = TestBed.inject(AnimalListState);
+    const fixture = TestBed.createComponent(AnimalsList);
+    params.next(snapshot);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    state.selectedClasses.set(new Set(['bird']));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { class: 'bird' },
+      replaceUrl: true,
+    });
+
+    state.query.set('kiwi');
+    state.sortBy.set('newest');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { q: 'kiwi', class: 'bird', sort: 'newest' },
+      replaceUrl: true,
+    });
+
+    state.query.set('');
+    state.sortBy.set('relevance');
+    fixture.componentInstance.clearAll();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: {},
+      replaceUrl: true,
+    });
+    expect(state.selectedClasses().size).toBe(0);
+    expect(state.query()).toBe('');
+  });
+
   it('shows the favorites empty message for a favorites-only deep link with no saved favorites', async () => {
     const { element, state } = await setup({ favorites: '1' });
 

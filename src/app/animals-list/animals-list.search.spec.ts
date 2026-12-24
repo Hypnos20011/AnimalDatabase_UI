@@ -53,6 +53,7 @@ const animals = [
     taxonomicClass: 'bird',
     habitatTypes: ['wetland'],
     rangeAreas: ['africa'],
+    profile: 'It swallows prey with a shoe-shaped bill.',
   }),
   animal(3, 'Tiger', {
     family: 'Felidae',
@@ -119,6 +120,17 @@ describe('AnimalsList search', () => {
     list.query.set('johnstoni');
     fixture.detectChanges();
     expect(names(list)).toEqual(['Okapi']);
+  });
+
+  it('filters the list by profile text', async () => {
+    const fixture = await setup();
+    const list = fixture.componentInstance;
+
+    list.query.set('shoe-shaped');
+    fixture.detectChanges();
+
+    expect(names(list)).toEqual(['Shoebill']);
+    expect(renderedNames(fixture.nativeElement as HTMLElement)).toEqual(['Shoebill']);
   });
 
   it('filters the list by habitat label and range area', async () => {
