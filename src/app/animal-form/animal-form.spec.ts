@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { AnimalForm } from './animal-form';
 import { AnimalService, type ImageCreditLookup } from '../shared/animal.service';
 import { AdminKeyService } from '../admin/admin-key.service';
@@ -3009,6 +3009,126 @@ describe('AnimalForm image credit lookup', () => {
     blurImageUrl(element);
     expect(service.lookupImagesCredit).not.toHaveBeenCalled();
   });
+
+  it('looks up credits from a Commons file page and fills empty fields', () => {
+    const commonsPage = 'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni.jpg';
+    const commonsResult: ImageCreditLookup = {
+      url: 'https://upload.wikimedia.org/wikipedia/commons/9/9f/Okapia_johnstoni.jpg',
+      attribution: 'Commons photographer',
+      sourcePageUrl: commonsPage,
+      licenseName: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    };
+    const { fixture, form, element, service } = setup(of(commonsResult));
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(commonsPage);
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(service.lookupImagesCredit).toHaveBeenCalledWith(commonsPage);
+    expect(row.get('url')?.value).toBe(commonsResult.url);
+    expect(row.get('attribution')?.value).toBe(commonsResult.attribution);
+    expect(row.get('sourcePageUrl')?.value).toBe(commonsResult.sourcePageUrl);
+    expect(row.get('licenseName')?.value).toBe(commonsResult.licenseName);
+    expect(row.get('licenseUrl')?.value).toBe(commonsResult.licenseUrl);
+  });
+
+  it('shows a generic lookup error without changing typed credits', () => {
+    const { fixture, form, element } = setup(
+      throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' })),
+    );
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    row.get('attribution')?.setValue('Typed author');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(form.imageCreditLookupMessage(0)).toBe('Could not look up image credit.');
+    expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      'Could not look up image credit.',
+    );
+    expect(row.get('url')?.value).toBe(openversePage);
+    expect(row.get('attribution')?.value).toBe('Typed author');
+  });
+
+  it('ignores a lookup that finishes after the photo URL has changed', () => {
+    const pending = new Subject<ImageCreditLookup>();
+    const { fixture, form, element } = setup(pending);
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    fixture.detectChanges();
+    blurImageUrl(element);
+
+    row.get('url')?.setValue('https://example.com/other-photo.jpg');
+    fixture.detectChanges();
+    pending.next(lookupResult);
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(row.get('url')?.value).toBe('https://example.com/other-photo.jpg');
+    expect(row.get('attribution')?.value).toBe('');
+    expect(row.get('licenseName')?.value).toBe('');
+    expect(form.imageLookupResult(0)).toBeNull();
+    expect(form.imageCreditLookupMessage(0)).toBe('');
+  });
+});
+
+describe('AnimalForm edit loading', () => {
+  const loaded = {
+    id: 12,
+    commonName: 'Okapi',
+    scientificName: 'Okapia johnstoni',
+    iucnStatus: 'endangered',
+    habitatTypes: ['forest'],
+    rangeRegion: 'DR Congo',
+  } as unknown as Animal;
+
+  function setup(
+    getById: () => Observable<Animal>,
+    getImages: () => Observable<unknown[]> = () => of([]),
+  ) {
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideFormOptions(),
+        provideRouter(testRoutes),
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(getById),
+            getImages: vi.fn(getImages),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.componentRef.setInput('id', '12');
+    fixture.detectChanges();
+    return {
+      fixture,
+      form: fixture.componentInstance,
+      element: fixture.nativeElement as HTMLElement,
+    };
+  }
+
+  it.each([
+    ['the animal', () => throwError(() => new HttpErrorResponse({ status: 500 })), () => of([])],
+    ['the photos', () => of(loaded), () => throwError(() => new HttpErrorResponse({ status: 500 }))],
+  ] as const)('shows an error when loading %s fails', (_label, getById, getImages) => {
+    const { form, element } = setup(getById, getImages);
+
+    expect(form.loadingAnimal()).toBe(false);
+    expect(form.error()).toBe('Could not load this animal.');
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not load this animal.',
+    );
+    expect(form.form.controls.commonName.value).toBe('');
+  });
 });
 
 const iucnSourceAnimal = (id: number, overrides: Partial<Animal> = {}): Animal =>
@@ -3238,6 +3358,23 @@ describe('AnimalForm form options', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       "Couldn't load the form lists. Reload the page.",
     );
+    expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+
+    makeFormValid(form);
+    form.submit();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(form.error()).toBe("Couldn't load the form lists. Reload the page.");
+  });
+
+  it('blocks saving while the form lists are still loading', () => {
+    const options = new Subject<unknown>();
+    const { fixture, form, create } = setup(() => options);
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(form.formOptionsLoading()).toBe(true);
+    expect(element.textContent).toContain('Loading form options...');
     expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
 
     makeFormValid(form);

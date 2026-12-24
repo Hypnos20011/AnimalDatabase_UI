@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Compare, parseIds } from './compare';
 import { COMPARE_STORAGE, CompareService } from './compare.service';
 import { AnimalService } from '../shared/animal.service';
@@ -435,6 +435,41 @@ describe('Compare', () => {
     harness.detectChanges();
     expect(frames()[0].querySelector('img')).toBeNull();
     expect(frames()[0].querySelector('app-no-photo-placeholder')).not.toBeNull();
+  });
+
+  it('ignores a stale pair that finishes after the selection changes', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const requests: { id: number; subject: Subject<Animal> }[] = [];
+    const getById = vi.fn((id: number) => {
+      const subject = new Subject<Animal>();
+      requests.push({ id, subject });
+      return subject;
+    });
+    const { heads, compare, refresh } = await setup('/compare', getById);
+
+    expect(requests.map((request) => request.id)).toEqual([1, 2]);
+    compare.set([
+      { id: 2, commonName: 'Axolotl' },
+      { id: 3, commonName: 'Tapir' },
+    ]);
+    await refresh();
+    expect(requests.map((request) => request.id)).toEqual([1, 2, 2, 3]);
+
+    requests[0].subject.next(okapi);
+    requests[0].subject.complete();
+    requests[1].subject.next(axolotl);
+    requests[1].subject.complete();
+    await refresh();
+
+    expect(heads()).toEqual([]);
+
+    requests[2].subject.next(axolotl);
+    requests[2].subject.complete();
+    requests[3].subject.next(byId.get(3)!);
+    requests[3].subject.complete();
+    await refresh();
+
+    expect(heads()).toEqual(['Axolotl', 'Tapir']);
   });
 
   it('reloads on key changes and removes an animal that becomes unavailable', async () => {

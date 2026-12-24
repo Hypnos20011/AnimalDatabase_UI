@@ -462,4 +462,27 @@ describe('Quiz share card', () => {
     expect(writeText).not.toHaveBeenCalled();
     expect(ctx.bestStatus().textContent!.trim()).toBe('');
   });
+
+  it('ignores a second daily share while the first share is still open', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const share = vi.fn(() => gate);
+    mockNavigator({ share, canShare: vi.fn(() => true), clipboard: { writeText: vi.fn() } });
+    const ctx = await setup();
+    await finishDaily(ctx);
+
+    const first = ctx.component.shareDaily();
+    await Promise.resolve();
+    const second = ctx.component.shareDaily();
+    await Promise.resolve();
+
+    expect(share).toHaveBeenCalledOnce();
+
+    release();
+    await first;
+    await second;
+    expect(share).toHaveBeenCalledOnce();
+  });
 });

@@ -363,6 +363,33 @@ describe('AnimalDetail hero', () => {
     expect(thumbnails()[0].getAttribute('aria-label')).toBe('Photo 1 of 2');
   });
 
+  it('falls back from a failed self-hosted gallery thumbnail before dropping the photo', async () => {
+    const media = {
+      src: '/media/8a/okapi-forest-960.webp',
+      srcset: '/media/8a/okapi-forest-480.webp 480w, /media/8a/okapi-forest-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const { element, settle } = await setup([photo, { ...secondPhoto, media }]);
+    const thumbnails = () => element.querySelectorAll<HTMLImageElement>('.gallery-thumbnail img');
+
+    expect(thumbnails()).toHaveLength(2);
+    expect(thumbnails()[1].getAttribute('src')).toBe(media.src);
+
+    thumbnails()[1].dispatchEvent(new Event('error'));
+    await settle();
+
+    expect(thumbnails()).toHaveLength(2);
+    expect(thumbnails()[1].getAttribute('src')).toBe(secondPhoto.url);
+    expect(element.querySelector('.hero-image')?.getAttribute('src')).toBe(photo.url);
+
+    thumbnails()[1].dispatchEvent(new Event('error'));
+    await settle();
+
+    expect(element.querySelector('.thumbnail-strip')).toBeNull();
+    expect(element.querySelector('.hero-image')?.getAttribute('src')).toBe(photo.url);
+  });
+
   it('navigates through photos in API order, wraps both ways and updates caption and credit', async () => {
     const images = [
       { ...photo, caption: null, attribution: null, sourcePageUrl: null },
