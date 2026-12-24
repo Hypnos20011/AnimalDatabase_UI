@@ -368,6 +368,49 @@ describe('buildFactRound', () => {
     ).toBeNull();
   });
 
+  it('matches a genus-only fact to a species in that genus', () => {
+    const kiwi = {
+      ...animal(8, 'Brown kiwi'),
+      scientificName: 'Apteryx australis',
+    } as Animal;
+    const fact = {
+      scientificName: 'Apteryx',
+      commonName: 'Kiwi',
+      question: 'Which bird has its nostrils at the tip of a long bill?',
+      fact: 'Relative to its body, it lays one of the largest eggs of any bird.',
+    };
+
+    expect(matchFactAnimal(fact, [kiwi])?.id).toBe(kiwi.id);
+    expect(
+      matchFactAnimal(fact, [{ ...kiwi, scientificName: 'Apteryxoides kiwi' } as Animal]),
+    ).toBeNull();
+  });
+
+  it('does not treat a two-part scientific name as a genus prefix', () => {
+    const fact = {
+      ...testFacts[0],
+      scientificName: 'Okapia johnstoni',
+      commonName: 'Okapi',
+    };
+    const longer = {
+      ...zoo[0],
+      scientificName: 'Okapia johnstoni extra',
+      commonName: 'Something else',
+    } as Animal;
+
+    expect(matchFactAnimal(fact, [longer])).toBeNull();
+  });
+
+  it('falls back to the common name when scientific names do not match', () => {
+    const renamed = {
+      ...zoo[0],
+      scientificName: 'Other name',
+      commonName: 'Okapi',
+    } as Animal;
+
+    expect(matchFactAnimal(testFacts[0], [renamed])?.id).toBe(renamed.id);
+  });
+
   it('never uses the same name twice', () => {
     const twins = [
       animal(1, 'Okapi', 'x'),

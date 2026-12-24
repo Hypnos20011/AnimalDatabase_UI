@@ -1140,6 +1140,9 @@ describe('AnimalForm status fields', () => {
     expect(sourceLink.href).toBe('https://www.mammaldiversity.org/');
     expect(sourceLink.target).toBe('_blank');
     expect(sourceLink.rel).toBe('noopener noreferrer');
+    expect(
+      element.querySelector<HTMLAnchorElement>('.range-suggestion-attribution a')?.href,
+    ).toBe('https://creativecommons.org/licenses/by/4.0/');
     expect(element.querySelector('.range-suggestion-areas')?.textContent).toContain('Africa');
     expect(element.querySelector('.range-suggestion-warning')?.textContent).toContain(
       'Check this suggestion against the source map.',
@@ -1162,6 +1165,68 @@ describe('AnimalForm status fields', () => {
     expect(form.selectedRangeAreas()).toEqual(['africa']);
     expect(element.querySelector('.range-suggestion-panel')).not.toBeNull();
     expect(element.textContent).toContain('Suggestion used. Edit the range if you like.');
+  });
+
+  it('keeps range suggestion labels visible without linking unsafe source or licence URLs', () => {
+    const rangeSuggestion = makeRangeSuggestion({
+      sourceUrl: 'javascript:alert(1)',
+      attribution: {
+        licenceName: 'CC BY 4.0',
+        licenceUrl: 'javascript:alert(1)',
+        citation: 'MDD range data',
+        nonCommercialOnly: false,
+        supplementalSources: [
+          {
+            label: 'WoRMS',
+            sourceUrl: 'not-a-url',
+            licenceName: 'CC0',
+            licenceUrl: 'javascript:alert(1)',
+            citation: 'WoRMS taxonomy check',
+          },
+        ],
+      },
+    });
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({ rangeSuggestion }),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    const panel = element.querySelector('.range-suggestion-panel')!;
+    expect(panel.textContent).toContain('Mammal Diversity Database');
+    expect(panel.textContent).toContain('CC BY 4.0');
+    expect(panel.textContent).toContain('WoRMS');
+    expect(panel.querySelector('.range-suggestion-source a')).toBeNull();
+    expect(panel.querySelector('.range-suggestion-attribution a')).toBeNull();
+    expect(Array.from(panel.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toEqual(
+      [],
+    );
+  });
+
+  it('still links an http range suggestion source', () => {
+    const rangeSuggestion = makeRangeSuggestion({
+      sourceUrl: 'http://www.mammaldiversity.org/',
+    });
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({ rangeSuggestion }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        '.range-suggestion-source a',
+      )?.href,
+    ).toBe('http://www.mammaldiversity.org/');
   });
 
   it('does not show the panel when the import has no range suggestion', () => {
@@ -3093,6 +3158,43 @@ describe('AnimalForm image credit lookup', () => {
     expect(row.get('sourcePageUrl')?.value).toBe(commonsResult.sourcePageUrl);
     expect(row.get('licenseName')?.value).toBe(commonsResult.licenseName);
     expect(row.get('licenseUrl')?.value).toBe(commonsResult.licenseUrl);
+  });
+
+  it.each([
+    'https://www.commons.wikimedia.org/wiki/File:Okapia_johnstoni.jpg',
+    'https://commons.wikimedia.org/w/index.php?title=File:Okapia_johnstoni.jpg',
+    'https://www.openverse.org/image/7f6d2fb2-1234-4a56-9876-123456789abc',
+    'https://openverse.org/en/image/7f6d2fb2-1234-4a56-9876-123456789abc',
+  ])('looks up credits from the supported source page %s', (url) => {
+    const { fixture, form, element, service } = setup(of(lookupResult));
+    form.imageRows.at(0).get('url')?.setValue(url);
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+
+    expect(service.lookupImagesCredit).toHaveBeenCalledOnce();
+    expect(service.lookupImagesCredit).toHaveBeenCalledWith(url);
+  });
+
+  it.each([
+    'http://commons.wikimedia.org/wiki/File:Okapia_johnstoni.jpg',
+    'https://commons.wikimedia.org/wiki/Okapi',
+    'https://commons.wikimedia.org.evil.com/wiki/File:Okapia_johnstoni.jpg',
+    'https://openverse.org.evil.com/image/7f6d2fb2-1234-4a56-9876-123456789abc',
+    'https://openverse.org/gallery',
+    'https://openverse.org/?id=',
+    'https://images.openverse.org/example.jpg',
+  ])('does not look up credits for the unsupported URL %s', (url) => {
+    const { fixture, form, element, service } = setup(of(lookupResult));
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(url);
+    row.get('attribution')?.setValue('Typed author');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+
+    expect(service.lookupImagesCredit).not.toHaveBeenCalled();
+    expect(row.get('attribution')?.value).toBe('Typed author');
   });
 
   it('shows a generic lookup error without changing typed credits', () => {
