@@ -147,6 +147,34 @@ describe('ReviewAnimals', () => {
     expect(invalidate).toHaveBeenCalledOnce();
   });
 
+  it('rejects with a 500-character note and ignores a longer note', () => {
+    const { component, api } = setup();
+    const allowed = 'x'.repeat(500);
+    component.setNote(1, allowed);
+    component.reject(1);
+    expect(api.reject).toHaveBeenCalledWith(1, allowed);
+
+    api.reject.mockClear();
+    component.rows.set([animal]);
+    component.setNote(1, 'x'.repeat(501));
+    component.reject(1);
+    expect(api.reject).not.toHaveBeenCalled();
+    expect(component.rows()).toEqual([animal]);
+  });
+
+  it.each([
+    [404, 'That animal no longer exists.'],
+    [409, 'That animal was already reviewed.'],
+  ] as const)('reloads after approve fails with %s', (status, message) => {
+    const { fixture, component, element, api, invalidate } = setup();
+    api.approve.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+    component.approve(1);
+    fixture.detectChanges();
+    expect(api.pendingReview).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(message);
+    expect(invalidate).toHaveBeenCalledOnce();
+  });
+
   it.each([
     [404, 'That animal no longer exists.'],
     [409, 'That animal was already reviewed.'],

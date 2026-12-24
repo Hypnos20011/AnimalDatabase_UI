@@ -98,6 +98,31 @@ describe('AnimalsList query params', () => {
     });
   });
 
+  it('keeps the current list state when the URL already matches it', async () => {
+    const { state, navigate } = await setup(
+      {
+        q: 'old query',
+        class: 'mammal',
+        habitat: 'forest',
+        status: 'least concern',
+        sort: 'weight-desc',
+        lengthFrom: '10',
+        weightTo: '2',
+      },
+      true,
+    );
+
+    expect(state.query()).toBe('old query');
+    expect(state.selectedClasses()).toEqual(new Set(['mammal']));
+    expect(state.selectedHabitats()).toEqual(new Set(['forest']));
+    expect(state.selectedStatuses()).toEqual(new Set(['least concern']));
+    expect(state.sortBy()).toBe('weight-desc');
+    expect(state.lengthFrom()).toBe(10);
+    expect(state.weightTo()).toBe(2);
+    expect(state.scrollY()).toBe(450);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('leaves list state untouched when the URL has no recognized parameters', async () => {
     const { state, navigate } = await setup({ class: 'unknown', sort: 'invalid' }, true);
 

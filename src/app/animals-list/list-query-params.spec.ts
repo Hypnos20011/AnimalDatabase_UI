@@ -59,6 +59,14 @@ describe('parseListQueryParams', () => {
     ).toEqual({ classes: ['bird'], habitats: ['desert', 'ocean'] });
   });
 
+  it('keeps multi-word habitat values in a comma list', () => {
+    expect(
+      parseListQueryParams(
+        convertToParamMap({ habitat: 'forest, Tropical Rainforest,deep sea,unknown,coral reef' }),
+      ),
+    ).toEqual({ habitats: ['forest', 'tropical rainforest', 'deep sea', 'coral reef'] });
+  });
+
   it('ignores unknown or invalid values', () => {
     expect(
       parseListQueryParams(
@@ -153,6 +161,21 @@ describe('serializeListQueryParams', () => {
       weightFrom: '0',
       weightTo: '0',
     });
+    expect(
+      serializeListQueryParams({
+        query: '',
+        classes: [],
+        habitats: ['deep sea', 'coral reef', 'tropical rainforest'],
+        statuses: [],
+        ranges: [],
+        favoritesOnly: false,
+        sortBy: 'relevance',
+        lengthFrom: null,
+        lengthTo: null,
+        weightFrom: null,
+        weightTo: null,
+      }),
+    ).toEqual({ habitat: 'coral reef,deep sea,tropical rainforest' });
   });
 
   it('compares serialized params with the current URL', () => {
@@ -164,5 +187,20 @@ describe('serializeListQueryParams', () => {
       true,
     );
     expect(listQueryParamsEqual({ q: '' }, convertToParamMap({}))).toBe(true);
+    expect(
+      listQueryParamsEqual(
+        { status: ['endangered', 'vulnerable'] },
+        convertToParamMap({ status: 'endangered,vulnerable' }),
+      ),
+    ).toBe(true);
+    expect(
+      listQueryParamsEqual(
+        { lengthFrom: '10' },
+        convertToParamMap({ lengthFrom: '10', lengthTo: '' }),
+      ),
+    ).toBe(true);
+    expect(listQueryParamsEqual({ class: 'bird', utm_campaign: 'share' }, { class: 'bird' })).toBe(
+      false,
+    );
   });
 });

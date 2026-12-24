@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -198,6 +199,58 @@ describe('AnimalDetail moderation', () => {
     expect(detail.animal()).toBeNull();
     expect(detail.images()).toEqual([]);
     expect(detail.loading()).toBe(false);
+  });
+
+  it('returns to the animal list when a key change makes the current animal return 404', async () => {
+    const { detail, key, service, navigate, settle } = await setup(animal('rejected'));
+    service.getById.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
+    key.set(null);
+    await settle();
+    expect(detail.animal()).toBeNull();
+    expect(detail.loading()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/animals'], { replaceUrl: true });
+  });
+
+  it('stays on the page when a key change fails with a non-404 error', async () => {
+    const { detail, key, service, navigate, settle } = await setup(animal('rejected'));
+    service.getById.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    key.set(null);
+    await settle();
+    expect(detail.animal()).toBeNull();
+    expect(detail.loading()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('does not leave the page when the first load returns 404', async () => {
+    const service = {
+      getById: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
+      getImages: vi.fn(() => of([] as AnimalImage[])),
+      delete: vi.fn((): Observable<void> => of(undefined)),
+    };
+    TestBed.configureTestingModule({
+      imports: [AnimalDetail],
+      providers: [
+        provideRouter([]),
+        { provide: AnimalService, useValue: service },
+        {
+          provide: AdminKeyService,
+          useValue: {
+            key: signal(null),
+            role: signal<AdminRoleState>('none'),
+            unlocked: signal(false),
+          },
+        },
+      ],
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(AnimalDetail);
+    fixture.componentRef.setInput('id', '1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.animal()).toBeNull();
+    expect(fixture.componentInstance.loading()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('finishes loading when an invalid ID fails', async () => {

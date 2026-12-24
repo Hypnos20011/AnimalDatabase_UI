@@ -43,6 +43,19 @@ describe('photoKeys', () => {
     );
   });
 
+  it('matches Commons and Wikipedia index.php file pages to the same upload', () => {
+    const commonsIndex =
+      'https://commons.wikimedia.org/w/index.php?title=File:Okapi.jpg&action=history';
+    const englishIndex = 'https://en.wikipedia.org/w/index.php?title=File:File_name.jpg';
+
+    expect(photoKeys(commonsIndex)).toEqual(
+      photoKeys('https://upload.wikimedia.org/wikipedia/commons/a/ab/Okapi.jpg'),
+    );
+    expect(photoKeys(englishIndex)).toEqual(
+      photoKeys('https://upload.wikimedia.org/wikipedia/en/a/ab/File_name.jpg'),
+    );
+  });
+
   it('uses a known Openverse id for references and resolved image URLs', () => {
     const id = '7f6d2fb2-1234-4a56-9876-123456789abc';
 
