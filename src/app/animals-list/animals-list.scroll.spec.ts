@@ -96,6 +96,21 @@ describe('AnimalsList scroll position', () => {
     expect(TestBed.inject(AnimalListState).scrollY()).toBe(640);
   });
 
+  it('does not overwrite the saved scroll position when the list writes query params', async () => {
+    configure();
+    const fixture = await render();
+    const state = TestBed.inject(AnimalListState);
+    setScrollY(640);
+
+    fixture.componentInstance.query.set('okapi');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(state.scrollY()).toBe(0);
+    await TestBed.inject(Router).navigateByUrl('/animals/1');
+    expect(state.scrollY()).toBe(640);
+  });
+
   it('scrolls back to the saved position after the animals are rendered', async () => {
     configure();
     TestBed.inject(AnimalListState).scrollY.set(800);

@@ -51,7 +51,7 @@ describe('App skip link', () => {
 
   afterEach(() => localStorage.clear());
 
-  it.each(['/kinds', '/habitats', '/animals', '/animals/2'] as const)(
+  it.each(['/', '/kinds', '/habitats', '/animals', '/animals/2'] as const)(
     'keeps %s in place and focuses the main content',
     async (url) => {
       const fixture = TestBed.createComponent(App);
