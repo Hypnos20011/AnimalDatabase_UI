@@ -35,8 +35,14 @@ describe('BackToOriginService', () => {
   it('records non-detail routes and preserves home fragments and compare query params', () => {
     const { service, navigate } = setup();
 
-    navigate('/#kinds');
-    expect(service.origin()).toBe('/#kinds');
+    navigate('/#regions');
+    expect(service.origin()).toBe('/#regions');
+
+    navigate('/kinds');
+    expect(service.origin()).toBe('/kinds');
+
+    navigate('/habitats');
+    expect(service.origin()).toBe('/habitats');
 
     navigate('/animals?class=bird&sort=length');
     expect(service.origin()).toBe('/animals?class=bird&sort=length');
