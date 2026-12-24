@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideLockedAdmin } from './animals-list-test-support';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AnimalsList } from './animals-list';
 import { AnimalService } from '../shared/animal.service';
@@ -101,5 +101,31 @@ describe('AnimalsList search log', () => {
     fixture.detectChanges();
     expect(navigate).toHaveBeenCalledTimes(callCount);
     expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('records a search when a list tile is opened after a query', async () => {
+    const searchService = { getTop: vi.fn(() => of([])), record: vi.fn(() => of(undefined)) };
+    TestBed.configureTestingModule({
+      imports: [AnimalsList],
+      providers: [
+        provideLockedAdmin(),
+        provideRouter([]),
+        { provide: AnimalService, useValue: { getAll: vi.fn(() => of(suggestionAnimals)) } },
+        { provide: SearchService, useValue: searchService },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalsList);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.query.set('lion');
+    fixture.detectChanges();
+
+    const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '.list-tile app-animal-card',
+    );
+    expect(card).not.toBeNull();
+    card!.click();
+
+    expect(searchService.record).toHaveBeenCalledWith('lion', 1);
   });
 });

@@ -77,6 +77,15 @@ describe('RecentlyViewedService', () => {
     expect(service().recent()).toEqual([]);
   });
 
+  it('starts empty when stored recently viewed data cannot be read', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+    expect(service().recent()).toEqual([]);
+    getItem.mockRestore();
+  });
+
   it('drops invalid stored entries and keeps at most eight restored animals', () => {
     localStorage.setItem(
       RECENTLY_VIEWED_STORAGE,
