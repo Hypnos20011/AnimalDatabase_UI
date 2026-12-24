@@ -80,13 +80,24 @@ describe('AnimalDetail list navigation', () => {
 
   it('preserves a home fragment when returning to its origin', async () => {
     const { router, navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
-    backToOrigin.origin.set('/#habitats');
+    backToOrigin.origin.set('/#regions');
 
     detail.onClose();
 
     expect(navigate).not.toHaveBeenCalled();
-    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe('/#habitats');
+    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe('/#regions');
     expect(detail.backLabel()).toBe('Back to home');
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it.each(['/kinds', '/habitats'] as const)('returns to the %s browse page', async (origin) => {
+    const { router, navigate, navigateByUrl, back, backToOrigin, detail } = await setup();
+    backToOrigin.origin.set(origin);
+
+    detail.onClose();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(router.serializeUrl(navigateByUrl.mock.calls[0][0] as UrlTree)).toBe(origin);
     expect(back).not.toHaveBeenCalled();
   });
 
