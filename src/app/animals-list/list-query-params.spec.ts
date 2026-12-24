@@ -43,6 +43,12 @@ describe('parseListQueryParams', () => {
       lengthFrom: 0,
       weightTo: 0,
     });
+    expect(
+      parseListQueryParams(convertToParamMap({ lengthFrom: ' 10 ', weightTo: ' 2.5 ' })),
+    ).toEqual({
+      lengthFrom: 10,
+      weightTo: 2.5,
+    });
   });
 
   it('parses comma lists in canonical case without duplicates', () => {
