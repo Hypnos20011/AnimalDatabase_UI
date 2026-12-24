@@ -76,4 +76,25 @@ describe('AnimalCatalogService', () => {
     expect(loaded).toEqual([publicAnimal]);
     expect(getAll).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps a newer cache when an older request succeeds after invalidation', () => {
+    const first = new Subject<Animal[]>();
+    const second = new Subject<Animal[]>();
+    const staleAnimal = { id: 99, status: 'approved' } as unknown as Animal;
+    const getAll = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const catalog = setup(getAll);
+    let stale: Animal[] = [];
+    let loaded: Animal[] = [];
+
+    catalog.publicAnimals().subscribe((animals) => (stale = animals));
+    catalog.invalidate();
+    catalog.publicAnimals().subscribe((animals) => (loaded = animals));
+    first.next([staleAnimal]);
+    second.next([publicAnimal]);
+    catalog.publicAnimals().subscribe();
+
+    expect(stale).toEqual([staleAnimal]);
+    expect(loaded).toEqual([publicAnimal]);
+    expect(getAll).toHaveBeenCalledTimes(2);
+  });
 });

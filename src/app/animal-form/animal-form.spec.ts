@@ -2870,6 +2870,66 @@ describe('AnimalForm image reordering', () => {
 
     expect(form.imageRows.length).toBe(1);
   });
+
+  it('clears credits for a replaced photo and restores them when the original URL returns', () => {
+    const { form } = setup(images, '1');
+    const row = form.imageRows.at(0);
+    const originalUrl = images[0].url;
+    const replacement = 'https://upload.wikimedia.org/wikipedia/commons/new-image.jpg';
+
+    expect(row.get('attribution')?.value).toBe(images[0].attribution);
+    expect(row.get('licenseName')?.value).toBe(images[0].licenseName);
+
+    row.get('url')?.setValue(replacement);
+    expect(form.isNewPhoto(row)).toBe(true);
+    expect(row.get('attribution')?.value).toBe('');
+    expect(row.get('sourcePageUrl')?.value).toBe('');
+    expect(row.get('licenseName')?.value).toBe('');
+    expect(row.get('licenseUrl')?.value).toBe('');
+    expect(row.get('focusX')?.value).toBeNull();
+    expect(row.get('focusY')?.value).toBeNull();
+
+    row.get('url')?.setValue(originalUrl);
+    expect(form.isNewPhoto(row)).toBe(false);
+    expect(row.get('attribution')?.value).toBe(images[0].attribution);
+    expect(row.get('sourcePageUrl')?.value).toBe(images[0].sourcePageUrl);
+    expect(row.get('licenseName')?.value).toBe(images[0].licenseName);
+    expect(row.get('licenseUrl')?.value).toBe(images[0].licenseUrl);
+    expect(row.get('focusX')?.value).toBe(images[0].focusX);
+    expect(row.get('focusY')?.value).toBe(images[0].focusY);
+  });
+
+  it('saves a replaced photo without the previous licence fields', () => {
+    const { form, update } = setup(images, '1');
+    const row = form.imageRows.at(0);
+    const replacement = 'https://upload.wikimedia.org/wikipedia/commons/new-image.jpg';
+
+    row.get('url')?.setValue(replacement);
+    makeFormValid(form);
+    form.submit();
+
+    expect(update).toHaveBeenCalledOnce();
+    const savedImages = (update.mock.calls[0][1] as { images: Array<Record<string, unknown>> })
+      .images;
+    expect(savedImages[0]).toEqual({
+      kind: 'unspecified',
+      url: replacement,
+      caption: null,
+      attribution: null,
+      sourcePageUrl: null,
+      licenseName: null,
+      licenseUrl: null,
+      focusX: 50,
+      focusY: 50,
+    });
+    expect(savedImages[1]).toEqual(
+      expect.objectContaining({
+        url: images[1].url,
+        licenseName: images[1].licenseName,
+        licenseUrl: images[1].licenseUrl,
+      }),
+    );
+  });
 });
 
 describe('AnimalForm image credit lookup', () => {

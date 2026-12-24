@@ -193,6 +193,19 @@ describe('App add menu', () => {
     expect(openSection).toHaveBeenLastCalledWith('game', '/game/', true);
   });
 
+  it('lets a public extinct Add-menu entry stay reachable when the cookie grant fails', async () => {
+    serverAllowed.set(true);
+    const { fixture, element } = await unlock('admin');
+    const menu = desktopMenu(element);
+    toggle(menu).click();
+    fixture.detectChanges();
+    const extinct = options(menu)[1];
+    extinct.addEventListener('click', (event) => event.preventDefault());
+    extinct.click();
+
+    expect(openSection).toHaveBeenLastCalledWith('extinct', '/extinct/new', true);
+  });
+
   it('grants access before following game and extinct links', async () => {
     serverAllowed.set(false);
     const { fixture, element } = await unlock('admin');

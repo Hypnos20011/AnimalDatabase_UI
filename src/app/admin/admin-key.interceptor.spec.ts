@@ -77,6 +77,14 @@ describe('adminKeyInterceptor', () => {
     request.flush(null);
   });
 
+  it.each(['/apiary', '/api-docs'])('never sends the key to the lookalike path %s', (url) => {
+    admin.set('secret', 'admin');
+    client.get(url).subscribe();
+    const request = http.expectOne(url);
+    expect(request.request.headers.has('X-Admin-Key')).toBe(false);
+    request.flush(null);
+  });
+
   it('clears the key and goes to the unlock page when an API read returns 401', () => {
     admin.set('stale', 'admin');
     let failed = false;

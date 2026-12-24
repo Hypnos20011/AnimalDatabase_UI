@@ -171,4 +171,16 @@ describe('AnimalsList compare', () => {
     expect(compare.ids()).toEqual([2]);
     expect(links()).toEqual([{ text: 'Axolotl', href: '/animals/2' }]);
   });
+
+  it('hides Compare now when a stored selection is missing from the catalog', async () => {
+    const { tray, links, compare } = await setup([
+      { id: 1, commonName: 'Okapi' },
+      { id: 99, commonName: 'Deleted animal' },
+    ]);
+
+    expect(compare.ids()).toEqual([1, 99]);
+    expect(links()).toEqual([{ text: 'Okapi', href: '/animals/1' }]);
+    expect(tray()!.querySelector('a.btn-primary')).toBeNull();
+    expect(tray()!.textContent).not.toContain('Deleted animal');
+  });
 });
