@@ -25,7 +25,7 @@ import { formatCount } from '../shared/plural';
 import { profileCardLine } from '../shared/profile';
 import { isPublicAnimal } from '../shared/animal-status';
 import { featuredForDate } from './featured-rotation';
-import { classCounts, habitatCounts, rangeAreaCounts } from './home-data';
+import { rangeAreaCounts } from './home-data';
 import { THEME_REGISTRY } from './themes';
 import { HomeHero } from './home-hero';
 import { HomeTopSearches } from './top-searches';
@@ -66,8 +66,6 @@ export class Home {
   private readonly recentlyViewed = inject(RecentlyViewedService);
   private readonly searchService = inject(SearchService);
   private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
-  private readonly kindsSection = viewChild<ElementRef<HTMLElement>>('kindsSection');
-  private readonly habitatsSection = viewChild<ElementRef<HTMLElement>>('habitatsSection');
   private readonly regionsSection = viewChild<ElementRef<HTMLElement>>('regionsSection');
   private lastScheduledFragment: string | null = null;
   private fragmentToReveal: string | null = null;
@@ -93,8 +91,6 @@ export class Home {
       .selector(this.animals())
       .map((animal) => this.card(animal, THEME_REGISTRY.longest.formatMetric(animal))),
   );
-  protected readonly kinds = computed(() => classCounts(this.animals()));
-  protected readonly habitats = computed(() => habitatCounts(this.animals()));
   protected readonly regions = computed(() => rangeAreaCounts(this.animals()));
   protected readonly recentItems = computed(() =>
     this.matchStored(this.recentlyViewed.recent(), (item) => item.id),
@@ -132,6 +128,10 @@ export class Home {
       const fragment = this.fragment();
       if (!fragment) {
         this.lastScheduledFragment = null;
+        return;
+      }
+      if (fragment === 'kinds' || fragment === 'habitats') {
+        void this.router.navigate(['/' + fragment], { replaceUrl: true });
         return;
       }
       if (this.loading() || this.failed() || fragment === this.lastScheduledFragment) return;
@@ -198,14 +198,7 @@ export class Home {
   }
 
   private scrollToFragment(fragment: string): void {
-    const sectionHost =
-      fragment === 'kinds'
-        ? this.kindsSection()?.nativeElement
-        : fragment === 'habitats'
-          ? this.habitatsSection()?.nativeElement
-          : fragment === 'regions'
-            ? this.regionsSection()?.nativeElement
-            : undefined;
+    const sectionHost = fragment === 'regions' ? this.regionsSection()?.nativeElement : undefined;
     const section = sectionHost?.querySelector<HTMLElement>('.chip-section');
     const heading = section?.querySelector<HTMLElement>('h2');
     const target = section && heading ? { section, heading } : null;
@@ -246,14 +239,7 @@ export class Home {
   }
 
   private revealFragment(fragment: string): void {
-    const sectionHost =
-      fragment === 'kinds'
-        ? this.kindsSection()?.nativeElement
-        : fragment === 'habitats'
-          ? this.habitatsSection()?.nativeElement
-          : fragment === 'regions'
-            ? this.regionsSection()?.nativeElement
-            : undefined;
+    const sectionHost = fragment === 'regions' ? this.regionsSection()?.nativeElement : undefined;
     const section = sectionHost?.querySelector<HTMLElement>('.chip-section');
     const heading = section?.querySelector<HTMLElement>('h2');
     if (!section || !heading) return;

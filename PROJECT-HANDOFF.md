@@ -161,6 +161,7 @@ src/
     app.ts / app.html / app.css     header, footer, skip link, section links
     app.routes.ts                   routes, see below
     home/                           landing page
+    browse/                         kinds and habitats indexes
     animals-list/                   catalog, search, filters, favorites
     animal-detail/                  gallery, facts, similar animals
     animal-form/                    add / edit
@@ -179,6 +180,8 @@ Routes (`app.routes.ts`):
 | Path | Component | Access |
 | --- | --- | --- |
 | `''` | `Home` | public |
+| `kinds` | `BrowsePage` | public |
+| `habitats` | `BrowsePage` | public |
 | `animals` | `AnimalsList` | public |
 | `animals/:id` | `AnimalDetail` | public |
 | `collections/:theme` | `CollectionPage` | public; `at-risk`, `tiny`, `longest` |
@@ -319,8 +322,14 @@ Do not change schema or live data without asking Leo.
 - Top searches with 7 days / 30 days / All time
 - Recently viewed and favorites rows when those lists are non-empty
 - Collections: Most at risk, Tiny ones, Living the longest
-- Kinds, Habitats and Regions chips, which open the filtered list
+- Regions chips, which open the filtered list
 - Browse all animals
+- Header Kinds and Habitats open `/kinds` and `/habitats`. Older `/#kinds` and `/#habitats`
+  links redirect there
+
+### Kinds and habitats (`/kinds`, `/habitats`)
+
+- Chips with public animal counts. Each chip opens `/animals` filtered by that class or habitat
 
 ### List (`/animals`)
 

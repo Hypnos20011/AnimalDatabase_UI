@@ -1,0 +1,35 @@
+<div class="browse-page">
+  <header class="browse-header">
+    <h1>{{ title() }}</h1>
+    <p>{{ intro() }}</p>
+  </header>
+
+  @if (loading()) {
+    <p class="browse-state" aria-busy="true" aria-live="polite">Loading...</p>
+  } @else if (failed()) {
+    <div class="browse-state" role="alert">
+      <p>Could not load the animals. Please try again later.</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <p class="browse-count" aria-live="polite">{{ countText() }}</p>
+    @if (counts().length === 0) {
+      <p class="browse-empty">
+        No {{ browse() === 'kinds' ? 'kinds' : 'habitats' }} are listed right now.
+      </p>
+    } @else {
+      <app-home-chip-section
+        [sectionId]="browse()"
+        [title]="title()"
+        [group]="group()"
+        [counts]="counts()"
+        [showHeading]="false"
+      />
+    }
+  }
+
+  <nav class="browse-links" aria-label="Browse navigation">
+    <a class="btn btn-secondary btn-sm" routerLink="/">Back to home</a>
+    <a class="btn btn-secondary btn-sm" routerLink="/animals">{{ browseText() }}</a>
+  </nav>
+</div>

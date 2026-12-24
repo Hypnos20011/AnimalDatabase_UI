@@ -23,8 +23,20 @@
         routerLinkActive="is-active"
         >Animals</a
       >
-      <a class="nav-link" fragment="kinds" routerLink="/">Kinds</a>
-      <a class="nav-link" fragment="habitats" routerLink="/">Habitats</a>
+      <a
+        ariaCurrentWhenActive="page"
+        class="nav-link"
+        routerLink="/kinds"
+        routerLinkActive="is-active"
+        >Kinds</a
+      >
+      <a
+        ariaCurrentWhenActive="page"
+        class="nav-link"
+        routerLink="/habitats"
+        routerLinkActive="is-active"
+        >Habitats</a
+      >
       <a class="nav-link" fragment="regions" routerLink="/">Regions</a>
       <a
         ariaCurrentWhenActive="page"
@@ -82,10 +94,8 @@
     ></button>
     <nav aria-label="Quick actions" class="mobile-menu-sheet" id="mobile-navigation">
       <a (click)="closeMobileMenu()" class="nav-link" routerLink="/animals">Animals</a>
-      <a (click)="closeMobileMenu()" class="nav-link" fragment="kinds" routerLink="/">Kinds</a>
-      <a (click)="closeMobileMenu()" class="nav-link" fragment="habitats" routerLink="/"
-        >Habitats</a
-      >
+      <a (click)="closeMobileMenu()" class="nav-link" routerLink="/kinds">Kinds</a>
+      <a (click)="closeMobileMenu()" class="nav-link" routerLink="/habitats">Habitats</a>
       <a (click)="closeMobileMenu()" class="nav-link" fragment="regions" routerLink="/">Regions</a>
       <a (click)="closeMobileMenu()" class="nav-link" routerLink="/quiz">Quiz</a>
       @if (extinctAccess.allowed()) {

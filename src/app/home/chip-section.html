@@ -1,5 +1,13 @@
-<section class="chip-section" [id]="sectionId()" [attr.aria-labelledby]="sectionId() + '-heading'">
-  <h2 [id]="sectionId() + '-heading'" tabindex="-1">{{ title() }}</h2>
+<section
+  class="chip-section"
+  [class.chip-section-plain]="!showHeading()"
+  [id]="sectionId()"
+  [attr.aria-labelledby]="showHeading() ? sectionId() + '-heading' : null"
+  [attr.aria-label]="showHeading() ? null : title()"
+>
+  @if (showHeading()) {
+    <h2 [id]="sectionId() + '-heading'" tabindex="-1">{{ title() }}</h2>
+  }
   <div class="chips">
     @for (item of counts(); track item.value) {
       <a class="pill" [routerLink]="['/animals']" [queryParams]="chipQuery(item.value)">

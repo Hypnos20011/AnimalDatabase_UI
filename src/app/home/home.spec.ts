@@ -208,22 +208,11 @@ describe('Home', () => {
         .querySelector('.top-searches [role="tabpanel"] .card-row')
         ?.hasAttribute('appHorizontalWheel'),
     ).toBe(true);
-    expect(element.querySelector('#kinds')).not.toBeNull();
-    expect(element.querySelector('#habitats')).not.toBeNull();
+    expect(element.querySelector('#kinds')).toBeNull();
+    expect(element.querySelector('#habitats')).toBeNull();
     expect(element.querySelector('#regions')).not.toBeNull();
     expect(element.querySelector('.browse-all')?.textContent).toContain('Browse all 5 animals');
     expect(getTop).toHaveBeenCalledWith(7, 30);
-  });
-
-  it('shows the new habitat types with display labels in the Habitats chips', async () => {
-    const { element } = await setup({
-      animals: [animal(1, { commonName: 'City fox', habitatTypes: ['urban', 'coral reef'] })],
-    });
-    const labels = Array.from(
-      element.querySelectorAll<HTMLElement>('#habitats .pill span:first-child'),
-    ).map((span) => span.textContent?.trim());
-
-    expect(labels).toEqual(['Coral reef', 'Urban']);
   });
 
   it('shows range-area chips that open the filtered list', async () => {
@@ -698,20 +687,38 @@ describe('Home', () => {
     });
 
     try {
-      await router.navigateByUrl('/#kinds');
+      await router.navigateByUrl('/#regions');
       await settleFragmentScroll(fixture);
 
       expect(scrollIntoView).toHaveBeenCalled();
-      expect(document.activeElement).toBe(element.querySelector('#kinds-heading'));
+      expect(document.activeElement).toBe(element.querySelector('#regions-heading'));
       expect(router.url).toBe('/');
 
       const callsAfterFirst = scrollIntoView.mock.calls.length;
-      await router.navigateByUrl('/#kinds');
+      await router.navigateByUrl('/#regions');
       await settleFragmentScroll(fixture);
       expect(scrollIntoView.mock.calls.length).toBeGreaterThan(callsAfterFirst);
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
       else delete (HTMLElement.prototype as { scrollIntoView?: () => void }).scrollIntoView;
     }
+  });
+
+  it('sends old kinds and habitats home links to the browse pages', async () => {
+    const { fixture, router } = await setup({
+      routes: [
+        { path: '', component: Home },
+        { path: 'kinds', component: Home },
+        { path: 'habitats', component: Home },
+      ],
+    });
+
+    await router.navigateByUrl('/#kinds');
+    await fixture.whenStable();
+    expect(router.url).toBe('/kinds');
+
+    await router.navigateByUrl('/#habitats');
+    await fixture.whenStable();
+    expect(router.url).toBe('/habitats');
   });
 });

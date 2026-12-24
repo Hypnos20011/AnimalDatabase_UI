@@ -3,6 +3,10 @@
   scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
+.chip-section-plain {
+  margin-block: 0 1.5rem;
+}
+
 .chip-section h2 {
   margin-block: 0 1rem;
   font-size: 1.65rem;
