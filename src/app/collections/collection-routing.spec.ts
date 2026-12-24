@@ -46,6 +46,17 @@ describe('collection routes', () => {
     expect(TestBed.inject(Router).url).toBe('/animals');
   });
 
+  it.each(['constructor', 'toString', '__proto__'])(
+    'redirects the inherited collection slug %s to the animal list',
+    async (slug) => {
+      const routerHarness = await harness();
+      const component = await routerHarness.navigateByUrl(`/collections/${slug}`, AnimalsLanding);
+
+      expect(component).toBeInstanceOf(AnimalsLanding);
+      expect(TestBed.inject(Router).url).toBe('/animals');
+    },
+  );
+
   it('defaults to body length when the measure query is omitted or explicit', async () => {
     const routerHarness = await harness();
 

@@ -172,6 +172,24 @@ describe('HabitatReview', () => {
     expect(element.textContent).toContain('Could not load habitat review items. Try again.');
   });
 
+  it.each([
+    [403, 'You do not have permission to perform this action.'],
+    [500, 'Could not add habitat types. Try again.'],
+  ] as const)('shows a clear %i add error and keeps the item for review', (status, expected) => {
+    const { fixture, element, service } = setup({
+      add: () =>
+        throwError(
+          () => new HttpErrorResponse({ status, statusText: 'Request failed', error: null }),
+        ),
+    });
+    element.querySelector<HTMLButtonElement>('[data-animal-id="8"] .btn-primary')!.click();
+    fixture.detectChanges();
+
+    expect(service.addSelectedTypes).toHaveBeenCalledOnce();
+    expect(element.textContent).toContain(expected);
+    expect(element.querySelector('[data-animal-id="8"]')).not.toBeNull();
+  });
+
   it('asks the admin to unlock again when adding habitat types returns 401', () => {
     const { fixture, element } = setup({
       add: () =>

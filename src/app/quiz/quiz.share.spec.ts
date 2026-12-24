@@ -98,6 +98,26 @@ describe('quiz share helpers', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
+  it('falls back to text share when canShare throws', async () => {
+    const file = new File(['png'], 'unusual-animals-daily.png', { type: 'image/png' });
+    const share = vi.fn(() => Promise.resolve());
+    const writeText = vi.fn(() => Promise.resolve());
+    mockNavigator({
+      share,
+      canShare: vi.fn(() => {
+        throw new Error('unsupported');
+      }),
+      clipboard: { writeText },
+    });
+
+    await expect(shareQuizCard(cardFixture(), file)).resolves.toBe('copied');
+
+    expect(share).not.toHaveBeenCalled();
+    expect(writeText).toHaveBeenCalledWith(
+      'Unusual Animals daily challenge on November 5, 2026: 4/10. Streak 3.\nhttps://animals.example/quiz',
+    );
+  });
+
   it('shares text when the platform rejects a file', async () => {
     const file = new File(['png'], 'unusual-animals-daily.png', { type: 'image/png' });
     const share = vi.fn(() => Promise.resolve());

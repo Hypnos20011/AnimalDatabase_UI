@@ -169,4 +169,16 @@ describe('FavoritesService', () => {
     service().add(1, 'Axolotl');
     expect(localStorage.getItem('animaldb.recentlyViewed')).toBeNull();
   });
+
+  it('keeps the in-memory favorites when persistence fails', () => {
+    const favorites = service();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+
+    expect(() => favorites.add(1, 'Axolotl')).not.toThrow();
+    expect(favorites.isFavorite(1)).toBe(true);
+    expect(favorites.favorites()[0]?.commonName).toBe('Axolotl');
+    setItem.mockRestore();
+  });
 });
