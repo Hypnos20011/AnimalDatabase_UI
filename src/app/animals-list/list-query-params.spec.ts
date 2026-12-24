@@ -39,6 +39,10 @@ describe('parseListQueryParams', () => {
     expect(parseListQueryParams(convertToParamMap({ sort: 'length-asc' }))).toEqual({
       sortBy: 'length-asc',
     });
+    expect(parseListQueryParams(convertToParamMap({ lengthFrom: '0', weightTo: '0' }))).toEqual({
+      lengthFrom: 0,
+      weightTo: 0,
+    });
   });
 
   it('parses comma lists in canonical case without duplicates', () => {
@@ -123,6 +127,26 @@ describe('serializeListQueryParams', () => {
         weightTo: null,
       }),
     ).toEqual({});
+    expect(
+      serializeListQueryParams({
+        query: '',
+        classes: [],
+        habitats: [],
+        statuses: [],
+        ranges: [],
+        favoritesOnly: false,
+        sortBy: 'relevance',
+        lengthFrom: 0,
+        lengthTo: 0,
+        weightFrom: 0,
+        weightTo: 0,
+      }),
+    ).toEqual({
+      lengthFrom: '0',
+      lengthTo: '0',
+      weightFrom: '0',
+      weightTo: '0',
+    });
   });
 
   it('compares serialized params with the current URL', () => {
