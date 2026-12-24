@@ -2036,6 +2036,33 @@ describe('AnimalDetail IUCN source credit', () => {
     );
   });
 
+  it('links a range licence from the American licenseUrl field', async () => {
+    const { element, fixture } = await setup({
+      ...okapi,
+      rangeRegion: 'Tanzania',
+      rangeKind: 'foundIn',
+      factSources: [
+        {
+          fact: 'range',
+          sourceKind: 'dataset',
+          datasetKey: 'mdd',
+          label: 'Mammal Diversity Database',
+          sourceUrl: 'https://www.mammaldiversity.org/explore.html',
+          licenseName: 'CC BY 4.0',
+          licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        },
+      ],
+    });
+    element.querySelector<HTMLButtonElement>('.more')?.click();
+    fixture.detectChanges();
+
+    const source = element.querySelector<HTMLElement>('.more-details .fact-source')!;
+    expect(source.textContent).toContain('CC BY 4.0');
+    expect(source.querySelector<HTMLAnchorElement>('.range-source-licence')?.href).toBe(
+      'https://creativecommons.org/licenses/by/4.0/',
+    );
+  });
+
   it('still links an http range source and licence URL', async () => {
     const { element, fixture } = await setup({
       ...okapi,
