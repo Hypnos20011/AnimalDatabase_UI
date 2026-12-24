@@ -7,6 +7,7 @@ import { AnimalDetail } from './animal-detail';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { AnimalService } from '../shared/animal.service';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { AdminKeyService, AdminRoleState } from '../admin/admin-key.service';
 import { RecentlyViewedService } from '../animals-list/recently-viewed.service';
 import { animalStatusLabel } from '../shared/animal-status';
@@ -71,6 +72,7 @@ describe('AnimalDetail moderation', () => {
     });
     const recent = vi.spyOn(TestBed.inject(RecentlyViewedService), 'record');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const invalidate = vi.spyOn(TestBed.inject(AnimalCatalogService), 'invalidate');
     const fixture = TestBed.createComponent(AnimalDetail);
     fixture.componentRef.setInput('id', '1');
     const settle = async () => {
@@ -88,6 +90,7 @@ describe('AnimalDetail moderation', () => {
       service,
       recent,
       navigate,
+      invalidate,
       settle,
     };
   }
@@ -281,7 +284,9 @@ describe('AnimalDetail moderation', () => {
   });
 
   it('does not navigate or show errors from an old delete after the key changes', async () => {
-    const { detail, key, service, navigate, fixture, settle } = await setup(animal('pending'));
+    const { detail, key, service, navigate, invalidate, fixture, settle } = await setup(
+      animal('pending'),
+    );
     const deleting = new Subject<void>();
     service.delete.mockReturnValueOnce(deleting);
     detail.onDelete();
@@ -289,6 +294,7 @@ describe('AnimalDetail moderation', () => {
     key.set('second');
     await settle();
     deleting.next();
+    expect(invalidate).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     expect(detail.confirmOpen()).toBe(false);
     expect(detail.deleting()).toBe(false);

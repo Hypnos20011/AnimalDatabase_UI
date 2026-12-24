@@ -139,6 +139,46 @@ describe('AnimalsList URL writes', () => {
     expect(list.filteredAnimals().map((entry) => entry.commonName)).toEqual(['Kiwi']);
   });
 
+  it('keeps the latest filters after overlapping URL writes finish out of order', async () => {
+    const snapshot = { current: convertToParamMap({}) };
+    const pending: Array<(ok: boolean) => void> = [];
+    const { fixture, list, navigate } = await setup({
+      snapshot,
+      navigate: (_commands, extras) =>
+        new Promise<boolean>((resolve) => {
+          pending.push((ok) => {
+            snapshot.current = convertToParamMap(
+              (extras?.queryParams ?? {}) as Record<string, string>,
+            );
+            resolve(ok);
+          });
+        }),
+    });
+    while (pending.length > 0) pending.shift()!(true);
+    await fixture.whenStable();
+    navigate.mockClear();
+    pending.length = 0;
+
+    list.query.set('okapi');
+    fixture.detectChanges();
+    list.query.set('kiwi');
+    fixture.detectChanges();
+
+    expect(pending).toHaveLength(2);
+    pending[0](true);
+    await fixture.whenStable();
+    pending[1](true);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(list.query()).toBe('kiwi');
+    expect(list.filteredAnimals().map((entry) => entry.commonName)).toEqual(['Kiwi']);
+    expect(navigate).toHaveBeenLastCalledWith([], {
+      queryParams: { q: 'kiwi' },
+      replaceUrl: true,
+    });
+  });
+
   it('writes habitat, range, status and measurement filters into the URL', async () => {
     const { fixture, list, navigate } = await setup();
     navigate.mockClear();

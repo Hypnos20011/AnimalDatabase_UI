@@ -6,6 +6,7 @@ import { AnimalForm } from './animal-form';
 import { Animal } from '../animal-model/animal.model';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import { AnimalService } from '../shared/animal.service';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { provideFormOptions } from './animal-form-test-support';
 
 describe('AnimalForm pending submission', () => {
@@ -74,6 +75,7 @@ describe('AnimalForm pending submission', () => {
       ],
     });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const invalidate = vi.spyOn(TestBed.inject(AnimalCatalogService), 'invalidate');
     const fixture = TestBed.createComponent(AnimalForm);
     if (id) fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
@@ -89,6 +91,7 @@ describe('AnimalForm pending submission', () => {
       element: fixture.nativeElement as HTMLElement,
       service,
       navigate,
+      invalidate,
     };
   }
 
@@ -311,6 +314,41 @@ describe('AnimalForm pending submission', () => {
     form.submit();
     expect(form.error()).toBe('Bad request');
     expect(form.saving()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('invalidates the public catalog after a pending create', () => {
+    const { form, invalidate } = setup();
+    form.form.controls.commonName.setValue('Okapi');
+    form.submit();
+
+    expect(invalidate).toHaveBeenCalledOnce();
+  });
+
+  it('invalidates the public catalog after an approved create', () => {
+    const { form, invalidate } = setup(of(approved));
+    form.form.controls.commonName.setValue('Okapi');
+    form.submit();
+
+    expect(invalidate).toHaveBeenCalledOnce();
+  });
+
+  it('invalidates the public catalog after an edit', () => {
+    const { form, service, invalidate } = setup(of(pending), '1');
+    form.submit();
+
+    expect(service.update).toHaveBeenCalledOnce();
+    expect(invalidate).toHaveBeenCalledOnce();
+  });
+
+  it('does not invalidate the public catalog when a save fails', () => {
+    const { form, invalidate, navigate } = setup(
+      throwError(() => new HttpErrorResponse({ status: 400, error: 'Bad request' })),
+    );
+    form.form.controls.commonName.setValue('Okapi');
+    form.submit();
+
+    expect(invalidate).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
   });
 });
