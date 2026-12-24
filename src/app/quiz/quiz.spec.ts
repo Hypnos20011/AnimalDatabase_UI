@@ -802,6 +802,13 @@ describe('daily challenge helpers', () => {
       JSON.stringify({ date: today, score: 4, streak: -1, total: QUIZ_DAILY_ROUNDS }),
     );
     expect(readDailyBest(today)).toBeNull();
+    localStorage.setItem(
+      QUIZ_DAILY_STORAGE,
+      JSON.stringify({ date: today, score: 4, total: QUIZ_DAILY_ROUNDS }),
+    );
+    expect(readDailyBest(today)).toBeNull();
+    localStorage.setItem(QUIZ_DAILY_STORAGE, '{');
+    expect(readDailyBest(today)).toBeNull();
   });
 });
 describe('quiz score title', () => {

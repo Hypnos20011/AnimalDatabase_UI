@@ -15,6 +15,40 @@ describe('apiErrorMessage', () => {
     expect(apiErrorMessage(error, 'Failed')).toBe('Weight: too big. Bad link.');
   });
 
+  it('shows a scalar validation message from the API', () => {
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: { errors: { WeightGramsMin: "Weight: the minimum can't be larger than the maximum." } },
+    });
+    expect(apiErrorMessage(error, 'Failed')).toBe(
+      "Weight: the minimum can't be larger than the maximum.",
+    );
+  });
+
+  it('skips non-string validation values and falls back to problem details', () => {
+    expect(
+      apiErrorMessage(
+        new HttpErrorResponse({
+          status: 400,
+          error: { errors: { WeightGramsMin: [3, null], Url: { text: 'Bad link.' } } },
+        }),
+        'Failed',
+      ),
+    ).toBe('Failed');
+    expect(
+      apiErrorMessage(
+        new HttpErrorResponse({
+          status: 400,
+          error: {
+            errors: { WeightGramsMin: [3] },
+            detail: 'Tap the photo to set its focus point.',
+          },
+        }),
+        'Failed',
+      ),
+    ).toBe('Tap the photo to set its focus point.');
+  });
+
   it('shows problem details when there are no field errors', () => {
     const error = new HttpErrorResponse({
       status: 400,

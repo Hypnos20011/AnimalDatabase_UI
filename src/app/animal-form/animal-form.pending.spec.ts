@@ -229,6 +229,23 @@ describe('AnimalForm pending submission', () => {
     expect(form.importMessage()).toBe('');
   });
 
+  it('ignores a Wikipedia lookup still in flight when adding another animal', () => {
+    const { fixture, form, service } = setup();
+    const lookup = new Subject<WikipediaImport>();
+    service.importFromWikipedia.mockReturnValue(lookup);
+    form.wikiUrl.set('Okapi');
+    form.importFromWikipedia();
+    form.addAnother();
+    lookup.next(importData);
+    fixture.detectChanges();
+
+    expect(form.form.controls.commonName.value).toBe('');
+    expect(form.imageRows.at(0).get('url')?.value).toBe('');
+    expect(form.importing()).toBe(false);
+    expect(form.importMessage()).toBe('');
+    expect(form.wikiUrl()).toBe('');
+  });
+
   it('navigates with the animal returned by an approved create', () => {
     const returnedAnimal = {
       ...approved,
