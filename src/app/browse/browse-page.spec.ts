@@ -170,11 +170,14 @@ describe('BrowsePage', () => {
     );
   });
 
-  it('retries after a catalog error', async () => {
+  it.each([
+    ['kinds', { taxonomicClass: 'fish' } as Partial<Animal>, '/animals?class=fish'],
+    ['habitats', { habitatTypes: ['wetland'] } as Partial<Animal>, '/animals?habitat=wetland'],
+  ] as const)('retries the %s page after a catalog error', async (browse, patch, href) => {
     const publicAnimals = vi
       .fn()
       .mockReturnValueOnce(throwError(() => new Error('offline')))
-      .mockReturnValueOnce(of([animal(1, { taxonomicClass: 'fish' })]));
+      .mockReturnValueOnce(of([animal(1, patch)]));
     TestBed.configureTestingModule({
       imports: [BrowsePage],
       providers: [
@@ -183,7 +186,7 @@ describe('BrowsePage', () => {
       ],
     });
     const fixture = TestBed.createComponent(BrowsePage);
-    fixture.componentRef.setInput('browse', 'kinds');
+    fixture.componentRef.setInput('browse', browse);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -198,6 +201,6 @@ describe('BrowsePage', () => {
     fixture.detectChanges();
 
     expect(publicAnimals).toHaveBeenCalledTimes(2);
-    expect(element.querySelector('.pill')?.getAttribute('href')).toBe('/animals?class=fish');
+    expect(element.querySelector('.pill')?.getAttribute('href')).toBe(href);
   });
 });
