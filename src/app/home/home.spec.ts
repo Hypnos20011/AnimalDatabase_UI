@@ -757,4 +757,24 @@ describe('Home', () => {
     await fixture.whenStable();
     expect(router.url).toBe('/habitats');
   });
+
+  it.each(['kinds', 'habitats'] as const)(
+    'replaces the old /#%s home link so Back does not return to the fragment',
+    async (fragment) => {
+      const { fixture, router } = await setup({
+        routes: [
+          { path: '', component: Home },
+          { path: 'kinds', component: Home },
+          { path: 'habitats', component: Home },
+        ],
+      });
+      const navigate = vi.spyOn(router, 'navigate');
+
+      await router.navigateByUrl(`/#${fragment}`);
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledWith([`/${fragment}`], { replaceUrl: true });
+      expect(router.url).toBe(`/${fragment}`);
+    },
+  );
 });

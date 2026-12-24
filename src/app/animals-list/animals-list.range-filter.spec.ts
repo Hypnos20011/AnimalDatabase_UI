@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideLockedAdmin } from './animals-list-test-support';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AnimalsList } from './animals-list';
 import { AnimalService } from '../shared/animal.service';
@@ -50,12 +50,19 @@ const animals = [
 ];
 
 describe('AnimalsList range filter', () => {
-  async function setup(data: Animal[] = animals) {
+  async function setup(data: Animal[] = animals, params: Record<string, string> = {}) {
     TestBed.configureTestingModule({
       imports: [AnimalsList],
       providers: [
         provideLockedAdmin(),
         provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: of(convertToParamMap(params)),
+            snapshot: { queryParamMap: convertToParamMap(params) },
+          },
+        },
         { provide: AnimalService, useValue: { getAll: vi.fn(() => of(data)) } },
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
       ],
@@ -187,5 +194,18 @@ describe('AnimalsList range filter', () => {
     component.clearAll();
     expect(component.selectedRangeAreas().size).toBe(0);
     expect(component.filteredAnimals().length).toBe(7);
+  });
+
+  it('applies a regions chip link and matches mixed-case stored range areas', async () => {
+    const fixture = await setup(animals, { range: 'AFRICA,unknown' });
+
+    expect(fixture.componentInstance.selectedRangeAreas()).toEqual(new Set(['africa']));
+    expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
+      'Okapi',
+      'Aye-aye',
+    ]);
+    expect(
+      fixture.componentInstance.filteredAnimals().some((entry) => entry.commonName === 'Mystery'),
+    ).toBe(false);
   });
 });
