@@ -7,6 +7,7 @@ import { AnimalCatalogService } from './animal-catalog.service';
 describe('AnimalCatalogService', () => {
   const publicAnimal = { id: 1, status: 'approved' } as unknown as Animal;
   const pendingAnimal = { id: 2, status: 'pending' } as unknown as Animal;
+  const rejectedAnimal = { id: 3, status: 'rejected' } as unknown as Animal;
 
   function setup(getAll: () => Observable<Animal[]>) {
     TestBed.configureTestingModule({
@@ -16,7 +17,7 @@ describe('AnimalCatalogService', () => {
   }
 
   it('shares one public-animal request and filters non-public entries', () => {
-    const getAll = vi.fn(() => of([publicAnimal, pendingAnimal]));
+    const getAll = vi.fn(() => of([publicAnimal, pendingAnimal, rejectedAnimal]));
     const catalog = setup(getAll);
     let first: Animal[] = [];
     let second: Animal[] = [];

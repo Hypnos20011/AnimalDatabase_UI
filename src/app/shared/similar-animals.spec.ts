@@ -59,6 +59,14 @@ describe('similarAnimals', () => {
     expect(similarAnimals(current, [pending, rejected, classMatch])).toEqual([classMatch]);
   });
 
+  it('matches shared habitats after trimming and lowercasing', () => {
+    const spaced = animal(1, 'Current', { habitatTypes: [' Forest ', ' Grassland '] });
+    const match = animal(2, 'Normalized match', { habitatTypes: ['forest', 'grassland'] });
+    const unrelated = animal(3, 'Unrelated', { habitatTypes: ['desert'] });
+
+    expect(similarAnimals(spaced, [match, unrelated])).toEqual([match]);
+  });
+
   it('excludes the current animal and respects zero and default limits', () => {
     const candidates = Array.from({ length: 10 }, (_, index) =>
       animal(index + 2, `Animal ${index}`, { taxonomicClass: 'mammal' }),

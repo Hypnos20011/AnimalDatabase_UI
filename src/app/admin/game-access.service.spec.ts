@@ -104,6 +104,20 @@ describe('GameAccessService', () => {
     expect(service.visible()).toBe(true);
   });
 
+  it('keeps the game hidden when the lock is on even if the server marks the visitor allowed', () => {
+    const { service } = create();
+    http.expectOne(`${environment.apiUrl}/game-access`).flush({ adminOnly: true, allowed: true });
+
+    expect(service.visible()).toBe(false);
+  });
+
+  it('keeps the game hidden when the lock is off but the visitor is not allowed', () => {
+    const { service } = create();
+    http.expectOne(`${environment.apiUrl}/game-access`).flush({ adminOnly: false, allowed: false });
+
+    expect(service.visible()).toBe(false);
+  });
+
   it('grants both section cookies after restoring an admin key', async () => {
     sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-admin-key');
     const { admin, service } = create();
@@ -131,9 +145,7 @@ describe('GameAccessService', () => {
     const { admin, service } = create();
     await Promise.resolve();
 
-    http
-      .expectOne(admin.checkUrl)
-      .flush('expired', { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(admin.checkUrl).flush('expired', { status: 401, statusText: 'Unauthorized' });
     TestBed.tick();
 
     const access = http.expectOne(
@@ -183,7 +195,8 @@ describe('GameAccessService', () => {
     TestBed.tick();
     http
       .expectOne(
-        (request) => request.method === 'GET' && request.url === `${environment.apiUrl}/game-access`,
+        (request) =>
+          request.method === 'GET' && request.url === `${environment.apiUrl}/game-access`,
       )
       .flush({ adminOnly: true, allowed: true });
     http.expectOne({ method: 'POST', url: `${environment.apiUrl}/game-access` }).flush(null);

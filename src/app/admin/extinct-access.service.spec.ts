@@ -75,6 +75,16 @@ describe('ExtinctAccessService', () => {
     expect(service.allowed()).toBe(true);
   });
 
+  it('allows a visitor when the server marks them allowed even if the lock is on', () => {
+    const { service } = create();
+    http.expectOne(`${environment.apiUrl}/extinct-access`).flush({
+      adminOnly: true,
+      allowed: true,
+    });
+
+    expect(service.allowed()).toBe(true);
+  });
+
   it('fails closed for visitors when the access payload is incomplete', () => {
     const { service } = create();
     http.expectOne(`${environment.apiUrl}/extinct-access`).flush({ adminOnly: true });

@@ -92,4 +92,15 @@ describe('featuredForDate', () => {
       featuredForDate(animals, FEATURED_EPOCH).map((item) => item.id),
     );
   });
+
+  it.each(['tomorrow', '2026-13-01', '2026-02-31', '2026-11-30T00:00:00'])(
+    'returns no featured animals for the invalid date key %s',
+    (dateKey) => {
+      const animals = Array.from({ length: 5 }, (_, index) =>
+        animal(index + 1, '2026-11-20T12:00:00'),
+      );
+
+      expect(featuredForDate(animals, dateKey)).toEqual([]);
+    },
+  );
 });
