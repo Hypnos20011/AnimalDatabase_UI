@@ -624,6 +624,14 @@ describe('Home', () => {
     fixture.detectChanges();
     expect(days()).toBe(0);
     expect(document.activeElement).toBe(tab(0));
+    tab(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    fixture.detectChanges();
+    expect(days()).toBe(30);
+    expect(document.activeElement).toBe(tab(30));
+    tab(30).dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    fixture.detectChanges();
+    expect(days()).toBe(7);
+    expect(document.activeElement).toBe(tab(7));
   });
 
   it('keeps the later top-search window when an earlier request finishes late', async () => {
