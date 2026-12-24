@@ -1708,6 +1708,35 @@ describe('AnimalDetail facts', () => {
     expect(meta.getTag('property="og:image:width"')?.content).toBe('1200');
     expect(meta.getTag('property="og:image:height"')?.content).toBe('630');
   });
+
+  it('restores the site share tags when the animal cannot be loaded', async () => {
+    const service = {
+      getById: vi.fn(() => throwError(() => new Error('not found'))),
+      getImages: vi.fn(() => of([])),
+    };
+    TestBed.configureTestingModule({
+      imports: [AnimalDetail],
+      providers: [
+        provideRouter([]),
+        { provide: AnimalService, useValue: service },
+        {
+          provide: AdminKeyService,
+          useValue: { key: signal(null), unlocked: signal(false), role: signal('none') },
+        },
+      ],
+    });
+    const meta = TestBed.inject(Meta);
+    meta.updateTag({ property: 'og:title', content: 'Okapi · Unusual Animals' });
+    const fixture = TestBed.createComponent(AnimalDetail);
+    fixture.componentRef.setInput('id', '2');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(document.title).toBe('Unusual Animals');
+    expect(meta.getTag('property="og:title"')?.content).toBe('Unusual Animals');
+    expect(meta.getTag('property="og:image:width"')?.content).toBe('1200');
+  });
 });
 
 describe('AnimalDetail habitat', () => {

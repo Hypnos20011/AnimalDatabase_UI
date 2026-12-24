@@ -698,6 +698,11 @@ describe('Home', () => {
       await router.navigateByUrl('/#regions');
       await settleFragmentScroll(fixture);
       expect(scrollIntoView.mock.calls.length).toBeGreaterThan(callsAfterFirst);
+
+      await router.navigateByUrl('/#regions');
+      await settleFragmentScroll(fixture);
+      expect(document.activeElement).toBe(element.querySelector('#regions-heading'));
+      expect(router.url).toBe('/');
     } finally {
       if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
       else delete (HTMLElement.prototype as { scrollIntoView?: () => void }).scrollIntoView;
