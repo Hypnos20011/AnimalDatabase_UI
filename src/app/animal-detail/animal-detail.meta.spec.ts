@@ -92,6 +92,22 @@ describe('AnimalDetail share meta', () => {
     expect(meta.getTag('property="og:image:width"')).toBeNull();
   });
 
+  it('uses the original thumbnail URL when no stored thumbnail image exists', async () => {
+    const { meta } = await setup(() =>
+      of(
+        animal(2, 'Okapi', {
+          thumbnailUrl: 'https://upload.wikimedia.org/okapi.jpg',
+          thumbnail: null,
+        }),
+      ),
+    );
+
+    expect(meta.getTag('property="og:image"')?.content).toContain(
+      'https://upload.wikimedia.org/okapi.jpg',
+    );
+    expect(meta.getTag('property="og:image:width"')).toBeNull();
+  });
+
   it('updates share tags when the animal id changes', async () => {
     const { fixture, settle, meta } = await setup((id) =>
       of(

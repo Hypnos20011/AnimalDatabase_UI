@@ -96,4 +96,30 @@ describe('SectionAccessCookieService', () => {
     grant.flush(null);
     http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/game-access` }).flush(null);
   });
+
+  it('shares one in-flight grant across concurrent callers for the same section', () => {
+    const service = TestBed.inject(SectionAccessCookieService);
+    const first = vi.fn();
+    const second = vi.fn();
+
+    service.grant('game').subscribe({ next: first });
+    service.grant('game').subscribe({ next: second });
+
+    const request = http.expectOne({ method: 'POST', url: `${environment.apiUrl}/game-access` });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+    request.flush(null);
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('posts a new grant after the previous grant for that section has finished', () => {
+    const service = TestBed.inject(SectionAccessCookieService);
+    service.grant('extinct').subscribe();
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/extinct-access` }).flush(null);
+
+    service.grant('extinct').subscribe();
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/extinct-access` }).flush(null);
+  });
 });

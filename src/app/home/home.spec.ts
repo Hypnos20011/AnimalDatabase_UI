@@ -626,6 +626,66 @@ describe('Home', () => {
     expect(document.activeElement).toBe(tab(0));
   });
 
+  it('keeps the later top-search window when an earlier request finishes late', async () => {
+    const requests = new Map<number, Subject<TopSearch[]>>();
+    const getTop = vi.fn((_limit: number, days: number) => {
+      const request = new Subject<TopSearch[]>();
+      requests.set(days, request);
+      return request.asObservable();
+    });
+    TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AnimalCatalogService,
+          useValue: { publicAnimals: vi.fn(() => of(catalogAnimals)) },
+        },
+        { provide: SearchService, useValue: { getTop, record: vi.fn(() => of(undefined)) } },
+        { provide: AnimalListState, useValue: { topSearchDays: signal<TopSearchDays>(30) } },
+        { provide: FavoritesService, useValue: favoriteItems },
+        { provide: RecentlyViewedService, useValue: recent },
+      ],
+    });
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[role="tab"][data-days="7"]')!.click();
+    fixture.detectChanges();
+    requests.get(7)!.next(
+      catalogAnimals.slice(1, 4).map((item, index) => ({
+        animalId: item.id,
+        commonName: item.commonName,
+        thumbnailUrl: item.thumbnailUrl,
+        thumbnail: item.thumbnail,
+        searchCount: 4 - index,
+      })),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(
+      Array.from(element.querySelectorAll('.top-searches .card-name')).map((name) =>
+        name.textContent?.trim(),
+      ),
+    ).toEqual(['Axolotl', 'Okapi', 'Shoebill']);
+
+    requests.get(30)!.next(topSearches);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(
+      Array.from(element.querySelectorAll('.top-searches .card-name')).map((name) =>
+        name.textContent?.trim(),
+      ),
+    ).toEqual(['Axolotl', 'Okapi', 'Shoebill']);
+  });
+
   it('shows the low-search state and hides the section after a top-search error', async () => {
     const { fixture, element, getTop, days } = await setup({ topSearches: [] });
     expect(element.textContent).toContain('Not enough searches in this period yet.');
