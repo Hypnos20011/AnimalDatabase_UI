@@ -97,6 +97,20 @@ describe('AdminDashboard', () => {
     );
   });
 
+  it('shows an em dash when the range-area counts fail to load', () => {
+    const { element, getRangeAreaReview } = setup(
+      () => of([]),
+      () => throwError(() => new Error('unavailable')),
+    );
+
+    expect(getRangeAreaReview).toHaveBeenCalledOnce();
+    expect(element.querySelector('.card-range-areas')?.textContent).toContain('—');
+    expect(element.querySelector('.card-range-areas')?.getAttribute('aria-label')).toBe(
+      'Range area counts are unavailable',
+    );
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('does not request or show range review to testers', () => {
     const getRangeAreaReview = vi.fn(() => of({ legacyOceania: [], asiaReview: [] }));
     const { element } = setup(() => of([]), getRangeAreaReview, 'tester');

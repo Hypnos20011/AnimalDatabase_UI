@@ -1418,6 +1418,51 @@ describe('AnimalForm status fields', () => {
     expect(update.mock.calls[0]?.[1]).not.toHaveProperty('factSources');
   });
 
+  it('omits factSources when a dataset suggestion has no dataset key', () => {
+    const { form, create } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          datasetKey: null,
+          suggestedRangeKind: 'foundIn',
+          suggestedRangeRegion: 'Central Africa',
+        }),
+      }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+    makeFormValid(form);
+    form.submit();
+    for (let attempt = 0; form.review() && attempt < 10; attempt++) form.answerYes();
+
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls[0]?.[0]).not.toHaveProperty('factSources');
+    expect(create.mock.calls[0]?.[0].rangeAreas).toEqual(['africa']);
+  });
+
+  it('keeps only known range-area ids from a Wikipedia suggestion', () => {
+    const { form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          areas: ['africa', 'not-a-real-area', 'africa', 'oceania'],
+          suggestedRangeKind: 'foundIn',
+          suggestedRangeRegion: 'Central Africa',
+        }),
+      }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+
+    expect(form.selectedRangeAreas()).toEqual(['africa']);
+  });
+
   it('does not include a domestication value in the create payload', () => {
     const { form, create } = setup();
     form.form.patchValue({

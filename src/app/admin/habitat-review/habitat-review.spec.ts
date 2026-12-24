@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { HabitatReview } from './habitat-review';
 import { HabitatTypeReviewItem, HabitatTypeReviewService } from './habitat-type-review.service';
 
@@ -149,4 +149,69 @@ describe('HabitatReview', () => {
 
     expect(element.textContent).toContain('Admin access is required to load habitat suggestions.');
   });
+
+  it('asks the admin to unlock again when the review list session has expired', () => {
+    const { element } = setup({
+      load: () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({ status: 401, statusText: 'Unauthorized', error: 'Unauthorized' }),
+        ),
+    });
+
+    expect(element.textContent).toContain(
+      'Your admin session has expired. Unlock again to load habitat suggestions.',
+    );
+  });
+
+  it('shows a generic load error when habitat suggestions cannot be fetched', () => {
+    const { element } = setup({
+      load: () => throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' })),
+    });
+
+    expect(element.textContent).toContain('Could not load habitat review items. Try again.');
+  });
+
+  it('asks the admin to unlock again when adding habitat types returns 401', () => {
+    const { fixture, element } = setup({
+      add: () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({ status: 401, statusText: 'Unauthorized', error: 'Unauthorized' }),
+        ),
+    });
+    element.querySelector<HTMLButtonElement>('[data-animal-id="8"] .btn-primary')!.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Your admin session has expired. Unlock again to continue.');
+    expect(element.querySelector('[data-animal-id="8"]')).not.toBeNull();
+  });
+
+  it('ignores a second add while the first habitat write is still in flight', () => {
+    const pending = new Subject<{ id: number; habitatTypes: string[] }>();
+    const { fixture, component, element, service } = setup({ add: () => pending });
+
+    element.querySelector<HTMLButtonElement>('[data-animal-id="8"] .btn-primary')!.click();
+    fixture.detectChanges();
+    component.addSelected(secondAnimal);
+    element.querySelector<HTMLButtonElement>('[data-animal-id="9"] .btn-primary')!.click();
+    fixture.detectChanges();
+
+    expect(service.addSelectedTypes).toHaveBeenCalledOnce();
+    expect(service.addSelectedTypes).toHaveBeenCalledWith(firstAnimal.id, ['coast', 'coral reef']);
+    expect(element.querySelector('[data-animal-id="8"] .btn-primary')?.textContent).toContain(
+      'Adding...',
+    );
+    expect(
+      element.querySelector<HTMLButtonElement>('[data-animal-id="9"] .btn-primary')?.disabled,
+    ).toBe(true);
+
+    pending.next({ id: firstAnimal.id, habitatTypes: ['ocean', 'coast', 'coral reef'] });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[data-animal-id="8"]')).toBeNull();
+    expect(element.querySelector('[data-animal-id="9"]')).not.toBeNull();
+  });
 });
+

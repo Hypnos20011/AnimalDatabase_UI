@@ -61,7 +61,7 @@ describe('AnimalForm range areas', () => {
       getById: vi.fn(() => of(animal)),
       getImages: vi.fn(() => of([])),
       update: vi.fn((_id: number, request: NewAnimal) => of({ ...animal, ...request } as Animal)),
-      create: vi.fn(() => of(animal)),
+      create: vi.fn((_request: NewAnimal) => of(animal)),
     };
     TestBed.configureTestingModule({
       imports: [AnimalForm],
@@ -159,4 +159,39 @@ describe('AnimalForm range areas', () => {
 
     expect(service.update.mock.calls[0]?.[1].rangeAreas).toEqual(['oceania', 'old-range-area']);
   });
+
+  it('omits rangeAreas from a tester edit until a range area is changed', () => {
+    const { form, service } = setup({ role: 'tester', id: '185', rangeAreas: ['africa'] });
+
+    form.form.controls.profile.setValue('Updated profile text.');
+    save(form);
+
+    expect(service.update).toHaveBeenCalledOnce();
+    expect(service.update.mock.calls[0]?.[1]).not.toHaveProperty('rangeAreas');
+  });
+
+  it('includes rangeAreas after a tester changes them on edit', () => {
+    const { form, service } = setup({ role: 'tester', id: '185', rangeAreas: ['africa'] });
+
+    form.toggleRangeArea('asia');
+    save(form);
+
+    expect(service.update.mock.calls[0]?.[1].rangeAreas).toEqual(['africa', 'asia']);
+  });
+
+  it('includes rangeAreas when a tester selects them on create', () => {
+    const { form, service } = setup({ role: 'tester' });
+    form.form.patchValue({
+      commonName: 'Great spotted kiwi',
+      iucnStatus: 'least concern',
+      habitatTypes: ['forest'],
+      rangeRegion: 'New Zealand',
+    });
+    form.toggleRangeArea('new zealand');
+    save(form);
+
+    expect(service.create).toHaveBeenCalledOnce();
+    expect(service.create.mock.calls[0]?.[0]).toMatchObject({ rangeAreas: ['new zealand'] });
+  });
 });
+

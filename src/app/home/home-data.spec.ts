@@ -301,6 +301,80 @@ describe('home data selectors', () => {
     ]);
   });
 
+  it('uses the search thumbnail object and catalog focus when the catalog photo is missing', () => {
+    const searchThumbnail = {
+      src: '/media/search-960.webp',
+      srcset: '/media/search-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const catalogThumbnail = {
+      src: '/media/catalog-960.webp',
+      srcset: '/media/catalog-960.webp 960w',
+      width: 960,
+      height: 640,
+    };
+    const searches: TopSearch[] = [
+      {
+        animalId: 1,
+        commonName: 'Search name',
+        thumbnailUrl: '/search.jpg',
+        thumbnail: searchThumbnail,
+        searchCount: 4,
+      },
+      {
+        animalId: 2,
+        commonName: 'Catalog photo',
+        thumbnailUrl: '/search-two.jpg',
+        thumbnail: searchThumbnail,
+        searchCount: 3,
+      },
+    ];
+    const catalog = [
+      animal(1, {
+        commonName: 'Catalog one',
+        thumbnailUrl: null,
+        thumbnail: null,
+        thumbnailFocusX: 20,
+        thumbnailFocusY: 80,
+      }),
+      animal(2, {
+        commonName: 'Catalog two',
+        thumbnailUrl: '/catalog.jpg',
+        thumbnail: catalogThumbnail,
+        thumbnailFocusX: 40,
+        thumbnailFocusY: 60,
+      }),
+    ];
+
+    expect(mapTopSearchCards(searches, catalog)).toEqual([
+      {
+        animal: {
+          id: 1,
+          commonName: 'Catalog one',
+          thumbnailUrl: '/search.jpg',
+          thumbnail: searchThumbnail,
+          thumbnailFocusX: 20,
+          thumbnailFocusY: 80,
+        },
+        searchCount: 4,
+        rank: 1,
+      },
+      {
+        animal: {
+          id: 2,
+          commonName: 'Catalog two',
+          thumbnailUrl: '/catalog.jpg',
+          thumbnail: catalogThumbnail,
+          thumbnailFocusX: 40,
+          thumbnailFocusY: 60,
+        },
+        searchCount: 3,
+        rank: 2,
+      },
+    ]);
+  });
+
   it('keeps the first top-search rank when the same animal is listed twice', () => {
     const searches: TopSearch[] = [
       { animalId: 1, commonName: 'One', thumbnailUrl: null, thumbnail: null, searchCount: 5 },
