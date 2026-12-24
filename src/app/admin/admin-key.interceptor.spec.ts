@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -5,6 +6,9 @@ import { Router, provideRouter } from '@angular/router';
 import { adminKeyInterceptor } from './admin-key.interceptor';
 import { ADMIN_KEY_STORAGE, AdminKeyService } from './admin-key.service';
 import { environment } from '../../environments/environment';
+
+@Component({ standalone: true, template: '' })
+class InterceptorRouteStub {}
 
 describe('adminKeyInterceptor', () => {
   let http: HttpTestingController;
@@ -85,6 +89,53 @@ describe('adminKeyInterceptor', () => {
       expect(navigate).not.toHaveBeenCalled();
     },
   );
+
+  it.each(['game-access', 'extinct-access'])(
+    'keeps the key and avoids a redirect when a %s cookie clear returns 401',
+    (section) => {
+      admin.set('fake-admin-key', 'admin');
+      client.delete(`${environment.apiUrl}/${section}`).subscribe({ error: () => undefined });
+
+      const request = http.expectOne(`${environment.apiUrl}/${section}`);
+      expect(request.request.method).toBe('DELETE');
+      expect(request.request.headers.get('X-Admin-Key')).toBe('fake-admin-key');
+      request.flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+      expect(admin.role()).toBe('admin');
+      expect(admin.key()).toBe('fake-admin-key');
+      expect(sessionStorage.getItem(ADMIN_KEY_STORAGE)).toBe('fake-admin-key');
+      expect(navigate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('remembers the current page when a write returns 401', async () => {
+    TestBed.resetTestingModule();
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'animals/:id/edit', component: InterceptorRouteStub }]),
+        provideHttpClient(withInterceptors([adminKeyInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    client = TestBed.inject(HttpClient);
+    admin = TestBed.inject(AdminKeyService);
+    const router = TestBed.inject(Router);
+    navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true) as never;
+    await router.navigateByUrl('/animals/2/edit');
+
+    admin.set('stale', 'admin');
+    client.put(`${environment.apiUrl}/animals/2`, {}).subscribe({ error: () => undefined });
+    http
+      .expectOne(`${environment.apiUrl}/animals/2`)
+      .flush('A valid admin key is required.', { status: 401, statusText: 'Unauthorized' });
+
+    expect(admin.unlocked()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/admin'], {
+      queryParams: { returnUrl: '/animals/2/edit' },
+    });
+  });
 
   it('leaves the key alone on other errors', () => {
     admin.set('secret', 'admin');

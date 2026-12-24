@@ -4,10 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { adminKeyInterceptor } from './admin-key.interceptor';
 import { AdminKeyService } from './admin-key.service';
-import {
-  SECTION_NAVIGATOR,
-  SectionAccessCookieService,
-} from './section-access-cookie.service';
+import { SECTION_NAVIGATOR, SectionAccessCookieService } from './section-access-cookie.service';
 import { environment } from '../../environments/environment';
 
 describe('SectionAccessCookieService', () => {
@@ -121,5 +118,41 @@ describe('SectionAccessCookieService', () => {
 
     service.grant('extinct').subscribe();
     http.expectOne({ method: 'POST', url: `${environment.apiUrl}/extinct-access` }).flush(null);
+  });
+
+  it('grants game and extinct independently', () => {
+    const service = TestBed.inject(SectionAccessCookieService);
+    service.grant('game').subscribe();
+    service.grant('extinct').subscribe();
+
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/game-access` }).flush(null);
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/extinct-access` }).flush(null);
+  });
+
+  it('swallows a quiet grant failure', () => {
+    const service = TestBed.inject(SectionAccessCookieService);
+    service.grantQuietly('game');
+    http
+      .expectOne({ method: 'POST', url: `${environment.apiUrl}/game-access` })
+      .flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(service.error()).toBe('');
+  });
+
+  it('clears a previous grant error when opening a section again', () => {
+    const service = TestBed.inject(SectionAccessCookieService);
+    service.open('game', '/game/');
+    http
+      .expectOne(`${environment.apiUrl}/game-access`)
+      .flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
+    expect(service.error()).toBe('Could not open the game section. Try again.');
+
+    service.open('game', '/game/');
+    expect(service.error()).toBe('');
+    http.expectOne(`${environment.apiUrl}/game-access`).flush(null);
+
+    expect(navigate).toHaveBeenCalledWith('/game/');
+    expect(service.error()).toBe('');
   });
 });

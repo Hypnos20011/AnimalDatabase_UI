@@ -70,7 +70,8 @@ describe('AdminKeyService', () => {
   });
 
   it.each(['/admin', '/admin/review', '/admin/missing', '/animals/new', '/animals/5/edit'])(
-    'redirects to the list when locking from %s', (_path) => {
+    'redirects to the list when locking from %s',
+    (_path) => {
       const admin = create(true);
       admin.set('secret', 'admin');
 
@@ -140,6 +141,24 @@ describe('AdminKeyService', () => {
     expect(admin.key()).toBeNull();
     expect(admin.role()).toBe('none');
     expect(sessionStorage.getItem(ADMIN_KEY_STORAGE)).toBeNull();
+  });
+
+  it('keeps a stored key locked when startup verification cannot reach the server', async () => {
+    sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-key');
+    const admin = create();
+    let checked = false;
+    admin.waitForInitialCheck().subscribe(() => (checked = true));
+
+    await Promise.resolve();
+    http
+      .expectOne(`${environment.apiUrl}/admin/check`)
+      .flush('down', { status: 503, statusText: 'Service Unavailable' });
+
+    expect(checked).toBe(true);
+    expect(admin.key()).toBe('stored-key');
+    expect(admin.role()).toBe('none');
+    expect(admin.unlocked()).toBe(false);
+    expect(sessionStorage.getItem(ADMIN_KEY_STORAGE)).toBe('stored-key');
   });
 
   it('passes other failures on as errors', () => {

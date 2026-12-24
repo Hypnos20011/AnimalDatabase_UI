@@ -275,6 +275,32 @@ describe('home data selectors', () => {
     ]);
   });
 
+  it('falls back to the search name and photo when the catalog values are blank', () => {
+    const searches: TopSearch[] = [
+      {
+        animalId: 1,
+        commonName: 'Search name',
+        thumbnailUrl: '/search.jpg',
+        thumbnail: null,
+        searchCount: 4,
+      },
+    ];
+    const catalog = [animal(1, { commonName: '   ', thumbnailUrl: null })];
+
+    expect(mapTopSearchCards(searches, catalog)).toEqual([
+      {
+        animal: {
+          id: 1,
+          commonName: 'Search name',
+          thumbnailUrl: '/search.jpg',
+          thumbnail: null,
+        },
+        searchCount: 4,
+        rank: 1,
+      },
+    ]);
+  });
+
   it('keeps the first top-search rank when the same animal is listed twice', () => {
     const searches: TopSearch[] = [
       { animalId: 1, commonName: 'One', thumbnailUrl: null, thumbnail: null, searchCount: 5 },
@@ -282,9 +308,9 @@ describe('home data selectors', () => {
       { animalId: 2, commonName: 'Two', thumbnailUrl: null, thumbnail: null, searchCount: 3 },
     ];
 
-    expect(mapTopSearchCards(searches, [animal(1), animal(2)]).map((card) => card.animal.id)).toEqual(
-      [1, 2],
-    );
+    expect(
+      mapTopSearchCards(searches, [animal(1), animal(2)]).map((card) => card.animal.id),
+    ).toEqual([1, 2]);
     expect(mapTopSearchCards(searches, [animal(1), animal(2)]).map((card) => card.rank)).toEqual([
       1, 2,
     ]);

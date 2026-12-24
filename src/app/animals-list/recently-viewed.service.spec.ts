@@ -71,4 +71,31 @@ describe('RecentlyViewedService', () => {
     localStorage.setItem(RECENTLY_VIEWED_STORAGE, '{not-json');
     expect(service().recent()).toEqual([]);
   });
+
+  it('ignores stored JSON that is not an array', () => {
+    localStorage.setItem(RECENTLY_VIEWED_STORAGE, JSON.stringify({ id: 1, commonName: 'Okapi' }));
+    expect(service().recent()).toEqual([]);
+  });
+
+  it('drops invalid stored entries and keeps at most eight restored animals', () => {
+    localStorage.setItem(
+      RECENTLY_VIEWED_STORAGE,
+      JSON.stringify([
+        null,
+        { id: '2', commonName: 'Skip string id' },
+        { id: 3 },
+        ...Array.from({ length: 10 }, (_, index) => ({
+          id: index + 10,
+          commonName: `Animal ${index + 10}`,
+        })),
+      ]),
+    );
+
+    expect(service().recent()).toEqual(
+      Array.from({ length: RECENTLY_VIEWED_LIMIT }, (_, index) => ({
+        id: index + 10,
+        commonName: `Animal ${index + 10}`,
+      })),
+    );
+  });
 });
