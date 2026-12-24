@@ -431,6 +431,40 @@ describe('CommonsPhotoPicker', () => {
     expect(fixture.nativeElement.textContent).toContain('Try again');
   });
 
+  it('keeps a 401 photo search silent so the admin interceptor can redirect', () => {
+    const { fixture, component } = setup(
+      [throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' }))],
+      { isOpen: true },
+    );
+
+    expect(component.requestError()).toBe('');
+    expect(component.loading()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.commons-photo-picker__error')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Try again');
+  });
+
+  it('drops extra ticks when the remaining photo slots shrink', () => {
+    const { fixture, component } = setup([of(candidatesPage())], {
+      isOpen: true,
+      maxImages: 10,
+      existingPhotoCount: 8,
+    });
+    checkbox(fixture, 0).click();
+    checkbox(fixture, 1).click();
+    fixture.detectChanges();
+
+    expect(component.selectedCount()).toBe(2);
+
+    fixture.componentRef.setInput('existingPhotoCount', 9);
+    fixture.detectChanges();
+
+    expect(component.freeSlots()).toBe(1);
+    expect(component.selectedCount()).toBe(1);
+    expect(checkbox(fixture, 0).checked).toBe(true);
+    expect(checkbox(fixture, 1).checked).toBe(false);
+    expect(checkbox(fixture, 1).disabled).toBe(true);
+  });
+
   it('keeps existing ticks after a paging error and retries the same cursor', () => {
     const { fixture, component, getCandidates } = setup(
       [

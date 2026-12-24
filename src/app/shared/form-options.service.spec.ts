@@ -60,4 +60,17 @@ describe('FormOptionsService', () => {
     service.getEndemicPlaces().subscribe();
     http.expectOne(`${environment.apiUrl}/form-options/endemic-places`).flush(places);
   });
+
+  it('propagates an endemic-places request failure', () => {
+    const service = TestBed.inject(FormOptionsService);
+    const error = vi.fn();
+    service.getEndemicPlaces().subscribe({ error });
+
+    http.expectOne(`${environment.apiUrl}/form-options/endemic-places`).flush('Unavailable', {
+      status: 500,
+      statusText: 'Server Error',
+    });
+
+    expect(error).toHaveBeenCalledOnce();
+  });
 });
