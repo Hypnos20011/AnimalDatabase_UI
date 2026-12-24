@@ -161,12 +161,18 @@ describe('AnimalsList URL navigation', () => {
     expect(names(list)).toEqual(['Kiwi']);
   });
 
-  it('clears leftover search, sort and length bounds when a later shared link omits them', async () => {
-    const { list, go } = await setup({ q: 'okapi', sort: 'newest', lengthFrom: '10' });
+  it('clears leftover search, sort and measurement bounds when a later shared link omits them', async () => {
+    const { list, go } = await setup({
+      q: 'okapi',
+      sort: 'newest',
+      lengthFrom: '10',
+      weightFrom: '0.5',
+    });
 
     expect(list.query()).toBe('okapi');
     expect(list.sortBy()).toBe('newest');
     expect(list.lengthFrom()).toBe(10);
+    expect(list.weightFrom()).toBe(0.5);
     expect(names(list)).toEqual(['Okapi']);
 
     await go({ class: 'bird' });
@@ -174,8 +180,20 @@ describe('AnimalsList URL navigation', () => {
     expect(list.query()).toBe('');
     expect(list.sortBy()).toBe('relevance');
     expect(list.lengthFrom()).toBeNull();
+    expect(list.weightFrom()).toBeNull();
     expect(list.selectedClasses()).toEqual(new Set(['bird']));
     expect(names(list)).toEqual(['Shoebill', 'Kiwi']);
     expect(list.sortedAnimals().map((entry) => entry.commonName)).toEqual(['Kiwi', 'Shoebill']);
+  });
+
+  it('resets the visible page when a later shared link changes the filters', async () => {
+    const { list, go } = await setup({ class: 'bird' });
+
+    list.visibleCount.set(72);
+    await go({ habitat: 'forest' });
+
+    expect(list.visibleCount()).toBe(36);
+    expect(list.selectedHabitats()).toEqual(new Set(['forest']));
+    expect(names(list)).toEqual(['Okapi', 'Kiwi']);
   });
 });

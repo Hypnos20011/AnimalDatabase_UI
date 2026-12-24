@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
@@ -132,5 +132,25 @@ describe('AnimalDetail share meta', () => {
     expect(meta.getTag('property="og:title"')?.content).toBe('Shoebill · Unusual Animals');
     expect(meta.getTag('name="description"')?.content).toBe('A wetland stork.');
     expect(meta.getTag('property="og:url"')?.content).toContain('/animals/4');
+  });
+
+  it('restores the site share tags when a later animal cannot be loaded', async () => {
+    const { fixture, settle, meta } = await setup((id) =>
+      id === 2
+        ? of(animal(2, 'Okapi', { profile: 'A forest giraffe.' }))
+        : throwError(() => new Error('not found')),
+    );
+
+    expect(document.title).toBe('Okapi · Unusual Animals');
+    expect(meta.getTag('property="og:url"')?.content).toContain('/animals/2');
+
+    fixture.componentRef.setInput('id', '99');
+    await settle();
+
+    expect(document.title).toBe('Unusual Animals');
+    expect(meta.getTag('property="og:title"')?.content).toBe('Unusual Animals');
+    expect(meta.getTag('name="description"')?.content).not.toBe('A forest giraffe.');
+    expect(meta.getTag('property="og:url"')?.content).not.toContain('/animals/2');
+    expect(meta.getTag('property="og:image:width"')?.content).toBe('1200');
   });
 });

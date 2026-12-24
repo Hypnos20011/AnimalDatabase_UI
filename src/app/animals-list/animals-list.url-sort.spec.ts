@@ -103,6 +103,27 @@ describe('AnimalsList URL sort and bounds', () => {
     expect(names(list)).toEqual(['Zero', 'Shoebill', 'Okapi', 'Kiwi']);
   });
 
+  it('reorders the list from a shared name-asc sort link', async () => {
+    const list = await setup({ sort: 'name-asc' });
+
+    expect(list.sortBy()).toBe('name-asc');
+    expect(names(list)).toEqual(['Kiwi', 'Okapi', 'Shoebill', 'Zero']);
+  });
+
+  it('reorders the list from a shared length-desc sort link', async () => {
+    const list = await setup({ sort: 'length-desc' });
+
+    expect(list.sortBy()).toBe('length-desc');
+    expect(names(list)).toEqual(['Shoebill', 'Okapi', 'Kiwi', 'Zero']);
+  });
+
+  it('reorders the list from a shared weight sort link', async () => {
+    const list = await setup({ sort: 'weight-desc' });
+
+    expect(list.sortBy()).toBe('weight-desc');
+    expect(names(list)).toEqual(['Shoebill', 'Okapi', 'Kiwi', 'Zero']);
+  });
+
   it('keeps a zero length bound from the URL and hides longer animals', async () => {
     const list = await setup({ lengthTo: '0' });
 

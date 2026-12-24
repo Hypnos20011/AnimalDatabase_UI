@@ -8,11 +8,7 @@ import { SearchService } from './search.service';
 import { Animal } from '../animal-model/animal.model';
 import { FAVORITES_STORAGE } from './favorites.service';
 
-function animal(
-  id: number,
-  commonName: string,
-  patch: Partial<Animal> = {},
-): Animal {
+function animal(id: number, commonName: string, patch: Partial<Animal> = {}): Animal {
   return {
     id,
     commonName,
@@ -145,6 +141,15 @@ describe('AnimalsList URL filters', () => {
     const list = await setup({ class: 'bird', habitat: 'forest' });
 
     expect(names(list)).toEqual(['Kiwi']);
+  });
+
+  it('combines search and habitat values from the same shared link', async () => {
+    const list = await setup({ q: 'kiwi', habitat: 'forest' });
+
+    expect(list.query()).toBe('kiwi');
+    expect(list.selectedHabitats()).toEqual(new Set(['forest']));
+    expect(names(list)).toEqual(['Kiwi']);
+    expect(names(list)).not.toContain('Okapi');
   });
 
   it('shows every matching class from a multi-value shared link', async () => {
