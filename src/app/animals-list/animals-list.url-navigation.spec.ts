@@ -1,0 +1,148 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter } from '@angular/router';
+import { of, Subject } from 'rxjs';
+import { Animal } from '../animal-model/animal.model';
+import { AnimalService } from '../shared/animal.service';
+import { provideLockedAdmin } from './animals-list-test-support';
+import { AnimalsList } from './animals-list';
+import { SearchService } from './search.service';
+
+function animal(id: number, commonName: string, patch: Partial<Animal> = {}): Animal {
+  return {
+    id,
+    commonName,
+    scientificName: null,
+    family: null,
+    taxonomicClass: 'mammal',
+    lengthMmMin: 100,
+    lengthMmMax: 100,
+    heightMmMin: null,
+    heightMmMax: null,
+    weightGramsMin: 1000,
+    weightGramsMax: 1000,
+    lifespanMonthsMin: null,
+    lifespanMonthsMax: null,
+    iucnStatus: null,
+    habitat: null,
+    habitatTypes: ['forest'],
+    rangeRegion: null,
+    dangerLevel: null,
+    activityPattern: null,
+    skittishness: null,
+    handlingOk: null,
+    rangeKind: null,
+    profile: null,
+    thumbnailUrl: null,
+    createdAt: '2026-10-08T10:00:00',
+    updatedAt: '2026-10-08T10:00:00',
+    ...patch,
+  } as unknown as Animal;
+}
+
+const animals = [
+  animal(1, 'Okapi', { taxonomicClass: 'mammal', habitatTypes: ['forest'] }),
+  animal(2, 'Shoebill', { taxonomicClass: 'bird', habitatTypes: ['wetland'] }),
+  animal(3, 'Kiwi', { taxonomicClass: 'bird', habitatTypes: ['forest'] }),
+];
+
+describe('AnimalsList URL navigation', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  async function setup(initial: Record<string, string> = {}) {
+    const params = new Subject<ParamMap>();
+    let snapshot = convertToParamMap(initial);
+    TestBed.configureTestingModule({
+      imports: [AnimalsList],
+      providers: [
+        provideLockedAdmin(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: params.asObservable(),
+            snapshot: {
+              get queryParamMap() {
+                return snapshot;
+              },
+            },
+          },
+        },
+        { provide: AnimalService, useValue: { getAll: vi.fn(() => of(animals)) } },
+        { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalsList);
+    params.next(snapshot);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return {
+      fixture,
+      list: fixture.componentInstance,
+      async go(next: Record<string, string>) {
+        snapshot = convertToParamMap(next);
+        params.next(snapshot);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      },
+    };
+  }
+
+  function names(list: AnimalsList): string[] {
+    return list.filteredAnimals().map((entry) => entry.commonName);
+  }
+
+  it('applies query params that arrive after the first render', async () => {
+    const params = new Subject<ParamMap>();
+    const snapshot = convertToParamMap({ class: 'bird' });
+    TestBed.configureTestingModule({
+      imports: [AnimalsList],
+      providers: [
+        provideLockedAdmin(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: params.asObservable(),
+            snapshot: { queryParamMap: snapshot },
+          },
+        },
+        { provide: AnimalService, useValue: { getAll: vi.fn(() => of(animals)) } },
+        { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalsList);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(names(fixture.componentInstance)).toEqual(['Okapi', 'Shoebill', 'Kiwi']);
+
+    params.next(snapshot);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.selectedClasses()).toEqual(new Set(['bird']));
+    expect(names(fixture.componentInstance)).toEqual(['Shoebill', 'Kiwi']);
+  });
+
+  it('replaces the visible animals when a later shared link changes the filters', async () => {
+    const { list, go } = await setup({ class: 'bird' });
+
+    expect(names(list)).toEqual(['Shoebill', 'Kiwi']);
+
+    await go({ habitat: 'forest' });
+    expect(list.selectedClasses().size).toBe(0);
+    expect(list.selectedHabitats()).toEqual(new Set(['forest']));
+    expect(names(list)).toEqual(['Okapi', 'Kiwi']);
+
+    await go({ q: 'kiwi', class: 'bird' });
+    expect(list.query()).toBe('kiwi');
+    expect(list.selectedHabitats().size).toBe(0);
+    expect(list.selectedClasses()).toEqual(new Set(['bird']));
+    expect(names(list)).toEqual(['Kiwi']);
+  });
+});

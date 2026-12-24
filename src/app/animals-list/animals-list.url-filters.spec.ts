@@ -147,6 +147,22 @@ describe('AnimalsList URL filters', () => {
     expect(names(list)).toEqual(['Kiwi']);
   });
 
+  it('shows every matching class from a multi-value shared link', async () => {
+    const list = await setup({ class: 'bird,mammal' });
+
+    expect(list.selectedClasses()).toEqual(new Set(['bird', 'mammal']));
+    expect(names(list)).toEqual(['Okapi', 'Shoebill', 'Kiwi']);
+    expect(names(list)).not.toContain('Mystery');
+  });
+
+  it('hides animals with unknown measurements from a shared length link', async () => {
+    const list = await setup({ lengthFrom: '10' });
+
+    expect(names(list)).toEqual(['Okapi', 'Kiwi']);
+    expect(names(list)).not.toContain('Mystery');
+    expect(names(list)).not.toContain('Shoebill');
+  });
+
   it('shows only saved favorites from a favorites deep link', async () => {
     localStorage.setItem(
       FAVORITES_STORAGE,
