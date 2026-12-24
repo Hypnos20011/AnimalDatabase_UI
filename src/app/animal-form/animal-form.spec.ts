@@ -9,6 +9,7 @@ import { AdminKeyService } from '../admin/admin-key.service';
 import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import type { RangeSuggestion } from '../animal-model/wikipedia-import.model';
 import { Animal, NewAnimal } from '../animal-model/animal.model';
+import { FormOptionsService } from '../shared/form-options.service';
 import { provideAdminRole, provideFormOptions } from './animal-form-test-support';
 import { it } from 'vitest';
 
@@ -3148,5 +3149,57 @@ describe('AnimalForm IUCN Red List source', () => {
         'images',
       ].sort(),
     );
+  });
+});
+
+describe('AnimalForm form options', () => {
+  function setup(get: () => Observable<unknown>) {
+    const create = vi.fn(() => of({ id: 1 }));
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideAdminRole('tester'),
+        provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
+        {
+          provide: FormOptionsService,
+          useValue: {
+            isConfigured: true,
+            get,
+            getEndemicPlaces: () => of([]),
+          },
+        },
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            create,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.detectChanges();
+    return { fixture, form: fixture.componentInstance, create };
+  }
+
+  it.each([
+    ['a failed request', () => throwError(() => new Error('unavailable'))],
+    ['an empty configured response', () => of(null)],
+  ] as const)('blocks saving when form options return %s', (_label, get) => {
+    const { fixture, form, create } = setup(get);
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(form.formOptionsError()).toBe(true);
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      "Couldn't load the form lists. Reload the page.",
+    );
+    expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+
+    makeFormValid(form);
+    form.submit();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(form.error()).toBe("Couldn't load the form lists. Reload the page.");
   });
 });

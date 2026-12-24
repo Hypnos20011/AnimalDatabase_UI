@@ -161,6 +161,36 @@ describe('AdminKeyService', () => {
     expect(sessionStorage.getItem(ADMIN_KEY_STORAGE)).toBe('stored-key');
   });
 
+  it('ignores a stale restore after a newer key is stored', async () => {
+    sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-key');
+    const admin = create();
+
+    await Promise.resolve();
+    const request = http.expectOne(`${environment.apiUrl}/admin/check`);
+    admin.set('new-key', 'admin');
+    request.flush({ role: 'tester' });
+
+    expect(admin.key()).toBe('new-key');
+    expect(admin.role()).toBe('admin');
+    expect(admin.unlocked()).toBe(true);
+    expect(sessionStorage.getItem(ADMIN_KEY_STORAGE)).toBe('new-key');
+  });
+
+  it('ignores a stale restore after the stored key is cleared', async () => {
+    sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-key');
+    const admin = create();
+
+    await Promise.resolve();
+    const request = http.expectOne(`${environment.apiUrl}/admin/check`);
+    admin.clear();
+    request.flush({ role: 'admin' });
+
+    expect(admin.key()).toBeNull();
+    expect(admin.role()).toBe('none');
+    expect(admin.unlocked()).toBe(false);
+    expect(sessionStorage.getItem(ADMIN_KEY_STORAGE)).toBeNull();
+  });
+
   it('passes other failures on as errors', () => {
     const admin = create();
     let failed = false;

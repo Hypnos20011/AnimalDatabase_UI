@@ -128,6 +128,21 @@ describe('FavoritesService', () => {
     ).toEqual([2, 1]);
   });
 
+  it('sorts favorites with an invalid starredAt after dated entries', () => {
+    localStorage.setItem(
+      FAVORITES_STORAGE,
+      JSON.stringify([
+        { id: 1, commonName: 'Axolotl', starredAt: 'not-a-date' },
+        { id: 2, commonName: 'Okapi', starredAt: '2026-11-03T10:00:00.000Z' },
+      ]),
+    );
+
+    expect(service().favorites()).toEqual([
+      { id: 2, commonName: 'Okapi', starredAt: '2026-11-03T10:00:00.000Z' },
+      { id: 1, commonName: 'Axolotl', starredAt: 'not-a-date' },
+    ]);
+  });
+
   it('drops invalid and duplicate stored entries', () => {
     localStorage.setItem(
       FAVORITES_STORAGE,

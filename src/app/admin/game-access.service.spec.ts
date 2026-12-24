@@ -161,6 +161,17 @@ describe('GameAccessService', () => {
     deletes.forEach((request) => request.flush(null));
   });
 
+  it('fails closed when the game access payload is not a boolean pair', () => {
+    const { service } = create();
+    http.expectOne(`${environment.apiUrl}/game-access`).flush({
+      adminOnly: 'false',
+      allowed: 'true',
+    });
+
+    expect(service.access()).toBeNull();
+    expect(service.visible()).toBe(false);
+  });
+
   it('fails closed when the game access payload is incomplete', () => {
     const { service } = create();
     http.expectOne(`${environment.apiUrl}/game-access`).flush({ allowed: true });
