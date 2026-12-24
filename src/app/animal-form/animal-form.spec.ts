@@ -10,7 +10,11 @@ import { WikipediaImport } from '../animal-model/wikipedia-import.model';
 import type { RangeSuggestion } from '../animal-model/wikipedia-import.model';
 import { Animal, NewAnimal } from '../animal-model/animal.model';
 import { FormOptionsService } from '../shared/form-options.service';
-import { provideAdminRole, provideFormOptions } from './animal-form-test-support';
+import {
+  FORM_OPTIONS_FIXTURE,
+  provideAdminRole,
+  provideFormOptions,
+} from './animal-form-test-support';
 import { it } from 'vitest';
 
 @Component({ standalone: true, template: '' })
@@ -2464,6 +2468,86 @@ describe('AnimalForm habitat types', () => {
     form.toggleHabitatType('ocean');
     form.addAnother();
     expect(form.form.controls.habitatTypes.value).toEqual([]);
+  });
+
+  it('blocks submit when more habitat types are selected than the form allows', () => {
+    const { form, create } = setup();
+    form.form.controls.habitatTypes.setValue([
+      'forest',
+      'ocean',
+      'freshwater',
+      'desert',
+      'wetland',
+      'caves',
+    ]);
+    makeFormValid(form);
+    form.submit();
+
+    expect(form.form.controls.habitatTypes.invalid).toBe(true);
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('AnimalForm habitat type limits from form options', () => {
+  function setup(maxHabitatTypes: number, importResult?: WikipediaImport) {
+    const create = vi.fn(() => of({ id: 9 }));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideRouter([{ path: 'animals/:id', redirectTo: '/' }]),
+        provideAdminRole('tester'),
+        {
+          provide: FormOptionsService,
+          useValue: {
+            isConfigured: true,
+            get: () => of({ ...FORM_OPTIONS_FIXTURE, maxHabitatTypes }),
+            getEndemicPlaces: () => of([]),
+          },
+        },
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            create,
+            importFromWikipedia: vi.fn(() => of(importResult ?? shoebill())),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.detectChanges();
+    return { fixture, form: fixture.componentInstance, create };
+  }
+
+  it('honors a lower habitat-type cap from the form options API', () => {
+    const { fixture, form, create } = setup(3);
+    for (const type of ['forest', 'ocean', 'freshwater', 'desert']) {
+      form.toggleHabitatType(type);
+    }
+    fixture.detectChanges();
+
+    expect(form.form.controls.habitatTypes.value).toEqual(['forest', 'ocean', 'freshwater']);
+    expect(form.habitatTypesFull()).toBe(true);
+
+    form.form.controls.habitatTypes.setValue(['forest', 'ocean', 'freshwater', 'desert']);
+    makeFormValid(form);
+    form.submit();
+    expect(form.form.controls.habitatTypes.invalid).toBe(true);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('stops Wikipedia habitat suggestions at the form-options cap', () => {
+    const { form } = setup(
+      3,
+      shoebill({
+        suggestedHabitatTypes: ['freshwater', 'wetland', 'forest', 'ocean'],
+      }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+
+    expect(form.form.controls.habitatTypes.value).toEqual(['freshwater', 'wetland', 'forest']);
   });
 });
 

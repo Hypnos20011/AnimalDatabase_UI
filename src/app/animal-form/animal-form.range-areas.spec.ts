@@ -5,7 +5,12 @@ import { AnimalForm } from './animal-form';
 import { Animal, NewAnimal } from '../animal-model/animal.model';
 import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { AnimalService } from '../shared/animal.service';
-import { provideAdminRole, provideFormOptions } from './animal-form-test-support';
+import { FormOptionsService } from '../shared/form-options.service';
+import {
+  FORM_OPTIONS_FIXTURE,
+  provideAdminRole,
+  provideFormOptions,
+} from './animal-form-test-support';
 
 describe('AnimalForm range areas', () => {
   beforeEach(() => TestBed.resetTestingModule());
@@ -54,7 +59,14 @@ describe('AnimalForm range areas', () => {
     };
   }
 
-  function setup(options: { role?: 'admin' | 'tester'; id?: string; rangeAreas?: string[] } = {}) {
+  function setup(
+    options: {
+      role?: 'admin' | 'tester';
+      id?: string;
+      rangeAreas?: string[];
+      maxRangeAreas?: number;
+    } = {},
+  ) {
     const animal = savedAnimal(options.rangeAreas);
     const service = {
       getAll: vi.fn(() => of([animal])),
@@ -71,6 +83,18 @@ describe('AnimalForm range areas', () => {
         provideRouter([]),
         { provide: AnimalService, useValue: service },
         { provide: AnimalCatalogService, useValue: { invalidate: vi.fn() } },
+        ...(options.maxRangeAreas === undefined
+          ? []
+          : [
+              {
+                provide: FormOptionsService,
+                useValue: {
+                  isConfigured: true,
+                  get: () => of({ ...FORM_OPTIONS_FIXTURE, maxRangeAreas: options.maxRangeAreas }),
+                  getEndemicPlaces: () => of([]),
+                },
+              },
+            ]),
       ],
     });
     const router = TestBed.inject(Router);
@@ -216,6 +240,16 @@ describe('AnimalForm range areas', () => {
     expect(form.isRangeAreaDisabled('pacific ocean')).toBe(true);
     form.toggleRangeArea('pacific ocean');
     expect(form.selectedRangeAreas()).toEqual(areas);
+  });
+
+  it('honors a lower range-area cap from the form options API', () => {
+    const { form } = setup({ role: 'admin', maxRangeAreas: 2 });
+    form.toggleRangeArea('africa');
+    form.toggleRangeArea('asia');
+    form.toggleRangeArea('europe');
+
+    expect(form.selectedRangeAreas()).toEqual(['africa', 'asia']);
+    expect(form.isRangeAreaDisabled('europe')).toBe(true);
   });
 
   it('disables every other range area while Worldwide is selected', () => {

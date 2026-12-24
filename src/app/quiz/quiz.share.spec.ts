@@ -166,6 +166,26 @@ describe('quiz share helpers', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
+  it('falls back to a URL share when a file share fails without being cancelled', async () => {
+    const file = new File(['png'], 'unusual-animals-daily.png', { type: 'image/png' });
+    const share = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException('Not allowed', 'NotAllowedError'))
+      .mockResolvedValueOnce(undefined);
+    const writeText = vi.fn(() => Promise.resolve());
+    mockNavigator({ share, canShare: vi.fn(() => true), clipboard: { writeText } });
+
+    await expect(shareQuizCard(cardFixture(), file)).resolves.toBe('shared');
+
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(share).toHaveBeenNthCalledWith(2, {
+      title: 'Unusual Animals · Daily challenge',
+      text: 'Unusual Animals daily challenge on November 5, 2026: 4/10. Streak 3.',
+      url: 'https://animals.example/quiz',
+    });
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
   it('shares a generated image when the platform has no canShare check', async () => {
     const file = new File(['png'], 'unusual-animals-daily.png', { type: 'image/png' });
     const share = vi.fn(() => Promise.resolve());
