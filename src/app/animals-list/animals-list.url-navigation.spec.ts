@@ -40,9 +40,24 @@ function animal(id: number, commonName: string, patch: Partial<Animal> = {}): An
 }
 
 const animals = [
-  animal(1, 'Okapi', { taxonomicClass: 'mammal', habitatTypes: ['forest'] }),
-  animal(2, 'Shoebill', { taxonomicClass: 'bird', habitatTypes: ['wetland'] }),
-  animal(3, 'Kiwi', { taxonomicClass: 'bird', habitatTypes: ['forest'] }),
+  animal(1, 'Okapi', {
+    taxonomicClass: 'mammal',
+    habitatTypes: ['forest'],
+    lengthMmMin: 200,
+    lengthMmMax: 200,
+  }),
+  animal(2, 'Shoebill', {
+    taxonomicClass: 'bird',
+    habitatTypes: ['wetland'],
+    lengthMmMin: 150,
+    lengthMmMax: 150,
+  }),
+  animal(3, 'Kiwi', {
+    taxonomicClass: 'bird',
+    habitatTypes: ['forest'],
+    lengthMmMin: 50,
+    lengthMmMax: 50,
+  }),
 ];
 
 describe('AnimalsList URL navigation', () => {
@@ -144,5 +159,23 @@ describe('AnimalsList URL navigation', () => {
     expect(list.selectedHabitats().size).toBe(0);
     expect(list.selectedClasses()).toEqual(new Set(['bird']));
     expect(names(list)).toEqual(['Kiwi']);
+  });
+
+  it('clears leftover search, sort and length bounds when a later shared link omits them', async () => {
+    const { list, go } = await setup({ q: 'okapi', sort: 'newest', lengthFrom: '10' });
+
+    expect(list.query()).toBe('okapi');
+    expect(list.sortBy()).toBe('newest');
+    expect(list.lengthFrom()).toBe(10);
+    expect(names(list)).toEqual(['Okapi']);
+
+    await go({ class: 'bird' });
+
+    expect(list.query()).toBe('');
+    expect(list.sortBy()).toBe('relevance');
+    expect(list.lengthFrom()).toBeNull();
+    expect(list.selectedClasses()).toEqual(new Set(['bird']));
+    expect(names(list)).toEqual(['Shoebill', 'Kiwi']);
+    expect(list.sortedAnimals().map((entry) => entry.commonName)).toEqual(['Kiwi', 'Shoebill']);
   });
 });
