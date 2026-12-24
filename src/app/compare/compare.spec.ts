@@ -501,6 +501,30 @@ describe('Compare', () => {
     );
   });
 
+  it('does not mark matching Unknown or empty values as the same', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(
+        id === 1
+          ? { ...okapi, family: null, lengthMmMin: null, lengthMmMax: null, unknownFacts: ['length'] }
+          : {
+              ...axolotl,
+              family: '  ',
+              lengthMmMin: null,
+              lengthMmMax: null,
+              unknownFacts: ['length'],
+            },
+      ),
+    );
+    const { element, row } = await setup('/compare', getById);
+
+    expect(row('family')).toEqual(['Unknown', 'Unknown']);
+    expect(row('length')).toEqual(['Unknown', 'Unknown']);
+    expect(element.querySelector('tr[data-row="family"]')!.classList).not.toContain('is-same');
+    expect(element.querySelector('tr[data-row="length"]')!.classList).not.toContain('is-same');
+    expect(element.querySelector('tr[data-row="class"]')!.classList).not.toContain('is-same');
+  });
+
   it('formats canonical measurements as English ranges', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const small = animal(1, 'Okapi', {

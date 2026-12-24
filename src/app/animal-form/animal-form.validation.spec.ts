@@ -331,6 +331,18 @@ describe('AnimalForm number checks', () => {
     expect(form.error()).toBe("Weight: the minimum can't be larger than the maximum.");
   });
 
+  it('shows a scalar API validation message for a failed save', () => {
+    const error = new HttpErrorResponse({
+      status: 400,
+      error: {
+        errors: { WeightGramsMin: "Weight: the minimum can't be larger than the maximum." },
+      },
+    });
+    const { form } = setup(vi.fn(() => throwError(() => error)));
+    form.submit();
+    expect(form.error()).toBe("Weight: the minimum can't be larger than the maximum.");
+  });
+
   it('accepts https image source pages and rejects anything else', () => {
     const { form } = setup();
     const control = form.imageRows.at(0).get('sourcePageUrl')!;

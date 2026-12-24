@@ -221,6 +221,27 @@ describe('AnimalForm IUCN status and taxon ID', () => {
     expect(form.form.controls.iucnStatus.invalid).toBe(true);
   });
 
+  it('shows a scalar API status validation message beside the field', () => {
+    const create = vi.fn((): Observable<unknown> =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { errors: { IucnStatus: 'IUCN status is required.' } },
+          }),
+      ),
+    );
+    const { fixture, form } = setup(undefined, create);
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#iucn-status-error')?.textContent,
+    ).toContain('IUCN status is required.');
+    expect(form.form.controls.iucnStatus.invalid).toBe(true);
+  });
+
   it('imports the taxon ID and clears a previous import when a later import omits it', () => {
     const importFromWikipedia = vi
       .fn()

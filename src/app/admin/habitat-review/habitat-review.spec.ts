@@ -150,6 +150,30 @@ describe('HabitatReview', () => {
     },
   );
 
+  it('keeps the saved habitat chips when a 409 response has a malformed type list', () => {
+    const { fixture, element } = setup({
+      add: () =>
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              statusText: 'Conflict',
+              error: { message: 'The saved list changed.', habitatTypes: ['urban', 3] },
+            }),
+        ),
+    });
+    element.querySelector<HTMLButtonElement>('[data-animal-id="8"] .btn-primary')!.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('The saved list changed.');
+    expect(element.querySelector('[data-animal-id="8"] .current-types')?.textContent).toContain(
+      'Ocean',
+    );
+    expect(element.querySelector('[data-animal-id="8"] .current-types')?.textContent).not.toContain(
+      'Urban',
+    );
+  });
+
   it('shows an explicit auth error when the review list requires admin access', () => {
     const { fixture, element } = setup({
       load: () =>

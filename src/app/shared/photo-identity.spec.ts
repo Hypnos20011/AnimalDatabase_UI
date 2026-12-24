@@ -130,6 +130,26 @@ describe('photoKeys', () => {
       new Set(['url:https://upload.wikimedia.org/math/a/ab/Okapi.jpg']),
     );
   });
+
+  it('keeps a Commons file key when the file name has malformed percent encoding', () => {
+    expect(photoKeys('https://commons.wikimedia.org/wiki/File:Okapi%ZZ.jpg')).toEqual(
+      new Set(['commons:okapi%ZZ.jpg']),
+    );
+  });
+
+  it('matches Wikimedia thumbnail widths when the project name is not a file key', () => {
+    const small =
+      'https://upload.wikimedia.org/wikipedia/simple/thumb/a/ab/File.jpg/500px-File.jpg';
+    const large =
+      'https://upload.wikimedia.org/wikipedia/simple/thumb/a/ab/File.jpg/800px-File.jpg';
+
+    expect(photoKeys(small)).toEqual(photoKeys(large));
+    expect(photoKeys(small)).toEqual(
+      new Set([
+        'url:https://upload.wikimedia.org/wikipedia/simple/thumb/a/ab/File.jpg/1280px-File.jpg',
+      ]),
+    );
+  });
 });
 
 describe('LOW_RESOLUTION_WIDTH', () => {
