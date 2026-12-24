@@ -1528,6 +1528,73 @@ describe('AnimalForm status fields', () => {
     expect(form.selectedRangeAreas()).toEqual(['africa']);
   });
 
+  it('keeps only Worldwide when a suggestion includes Worldwide and regional areas', () => {
+    const { form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          areas: ['africa', 'worldwide', 'asia'],
+          suggestedRangeKind: 'foundIn',
+          suggestedRangeRegion: 'Worldwide',
+        }),
+      }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+
+    expect(form.selectedRangeAreas()).toEqual(['worldwide']);
+  });
+
+  it('keeps only the first allowed number of suggested range areas', () => {
+    const { form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion({
+          areas: [
+            'africa',
+            'antarctica',
+            'asia',
+            'southeast asia',
+            'europe',
+            'north america',
+            'south america',
+            'australia',
+            'new zealand',
+            'new guinea',
+            'pacific islands',
+            'atlantic ocean',
+            'pacific ocean',
+          ],
+          suggestedRangeKind: 'foundIn',
+          suggestedRangeRegion: 'Several regions',
+        }),
+      }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    form.requestUseRangeSuggestion();
+
+    expect(form.selectedRangeAreas()).toEqual([
+      'africa',
+      'antarctica',
+      'asia',
+      'southeast asia',
+      'europe',
+      'north america',
+      'south america',
+      'australia',
+      'new zealand',
+      'new guinea',
+      'pacific islands',
+      'atlantic ocean',
+    ]);
+  });
+
   it('does not include a domestication value in the create payload', () => {
     const { form, create } = setup();
     form.form.patchValue({
@@ -3195,6 +3262,77 @@ describe('AnimalForm image credit lookup', () => {
 
     expect(service.lookupImagesCredit).not.toHaveBeenCalled();
     expect(row.get('attribution')?.value).toBe('Typed author');
+  });
+
+  it.each([
+    'https://commons.wikimedia.org/wiki/File%3AOkapia_johnstoni.jpg',
+    'https://commons.wikimedia.org/wiki/file:Okapia_johnstoni.jpg',
+  ])('looks up credits from the Commons File page %s', (url) => {
+    const { fixture, form, element, service } = setup(of(lookupResult));
+    form.imageRows.at(0).get('url')?.setValue(url);
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+
+    expect(service.lookupImagesCredit).toHaveBeenCalledOnce();
+    expect(service.lookupImagesCredit).toHaveBeenCalledWith(url);
+  });
+
+  it.each([
+    'https://en.wikipedia.org/wiki/File:Okapia_johnstoni.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/9/9f/Okapia_johnstoni.jpg',
+    'https://commons.wikimedia.org/w/index.php?title=Okapi',
+    'https://commons.wikimedia.org/w/index.php',
+  ])('does not look up credits for the unsupported URL %s', (url) => {
+    const { fixture, form, element, service } = setup(of(lookupResult));
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(url);
+    row.get('attribution')?.setValue('Typed author');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+
+    expect(service.lookupImagesCredit).not.toHaveBeenCalled();
+    expect(row.get('attribution')?.value).toBe('Typed author');
+  });
+
+  it('warns when a looked-up photo is narrower than 800 pixels', () => {
+    const { fixture, form, element } = setup(of({ ...lookupResult, width: 799 }));
+    form.imageRows.at(0).get('url')?.setValue(openversePage);
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.photo-row-size-warning')?.textContent).toContain(
+      'Only 799 px wide',
+    );
+  });
+
+  it('does not warn when a looked-up photo is 800 pixels wide', () => {
+    const { fixture, form, element } = setup(of({ ...lookupResult, width: 800 }));
+    form.imageRows.at(0).get('url')?.setValue(openversePage);
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.photo-row-size-warning')).toBeNull();
+  });
+
+  it('warns when a looked-up photo is already used on another animal', () => {
+    const { fixture, form, element } = setup(
+      of({ ...lookupResult, usedOnAnimal: { id: 99, commonName: 'Another okapi' } }),
+    );
+    form.imageRows.at(0).get('url')?.setValue(openversePage);
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    const hint = element.querySelector<HTMLAnchorElement>('.photo-row-used-hint a');
+    expect(hint?.getAttribute('href')).toBe('/animals/99');
+    expect(hint?.textContent).toContain('This photo is also used on Another okapi.');
   });
 
   it('shows a generic lookup error without changing typed credits', () => {

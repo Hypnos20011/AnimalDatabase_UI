@@ -193,5 +193,29 @@ describe('AnimalForm range areas', () => {
     expect(service.create).toHaveBeenCalledOnce();
     expect(service.create.mock.calls[0]?.[0]).toMatchObject({ rangeAreas: ['new zealand'] });
   });
+
+  it('ignores another range area after the allowed limit is reached', () => {
+    const { form } = setup({ role: 'admin' });
+    const areas = [
+      'africa',
+      'antarctica',
+      'asia',
+      'southeast asia',
+      'europe',
+      'north america',
+      'south america',
+      'australia',
+      'new zealand',
+      'new guinea',
+      'pacific islands',
+      'atlantic ocean',
+    ];
+    for (const area of areas) form.toggleRangeArea(area);
+
+    expect(form.selectedRangeAreas()).toEqual(areas);
+    expect(form.isRangeAreaDisabled('pacific ocean')).toBe(true);
+    form.toggleRangeArea('pacific ocean');
+    expect(form.selectedRangeAreas()).toEqual(areas);
+  });
 });
 

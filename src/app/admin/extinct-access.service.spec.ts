@@ -75,6 +75,16 @@ describe('ExtinctAccessService', () => {
     expect(service.allowed()).toBe(true);
   });
 
+  it('keeps extinct animals hidden when the lock is off but the visitor is not allowed', () => {
+    const { service } = create();
+    http.expectOne(`${environment.apiUrl}/extinct-access`).flush({
+      adminOnly: false,
+      allowed: false,
+    });
+
+    expect(service.allowed()).toBe(false);
+  });
+
   it('allows a visitor when the server marks them allowed even if the lock is on', () => {
     const { service } = create();
     http.expectOne(`${environment.apiUrl}/extinct-access`).flush({

@@ -411,6 +411,27 @@ describe('buildFactRound', () => {
     expect(matchFactAnimal(testFacts[0], [renamed])?.id).toBe(renamed.id);
   });
 
+  it('matches scientific and common names without regard to case or accents', () => {
+    const fact = {
+      ...testFacts[0],
+      scientificName: 'Okapia johnstoni',
+      commonName: 'Okapi',
+    };
+    const scientific = {
+      ...zoo[0],
+      commonName: 'Something else',
+      scientificName: 'OKAPIA JOHNSTONÍ',
+    } as Animal;
+    const common = {
+      ...zoo[0],
+      commonName: 'Okápi',
+      scientificName: 'Other name',
+    } as Animal;
+
+    expect(matchFactAnimal(fact, [scientific])?.id).toBe(scientific.id);
+    expect(matchFactAnimal(fact, [common])?.id).toBe(common.id);
+  });
+
   it('never uses the same name twice', () => {
     const twins = [
       animal(1, 'Okapi', 'x'),
