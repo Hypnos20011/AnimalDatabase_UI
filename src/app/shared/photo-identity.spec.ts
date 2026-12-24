@@ -90,9 +90,21 @@ describe('photoKeys', () => {
   it('recognizes the same iNaturalist photo across hosts and image sizes', () => {
     const square = 'https://inaturalist-open-data.s3.amazonaws.com/photos/456/square.jpg';
     const large = 'https://static.inaturalist.org/photos/456/large.jpg';
+    const originalPng = 'https://static.inaturalist.org/photos/456/original.png';
+    const medium = 'https://static.inaturalist.org/photos/456/medium.jpeg';
 
     expect(photoKeys(square)).toEqual(new Set(['inaturalist:456']));
     expect(photoKeys(square)).toEqual(photoKeys(large));
+    expect(photoKeys(originalPng)).toEqual(photoKeys(medium));
+    expect(photoKeys('https://static.inaturalist.org/photos/456/thumb.jpg')).toEqual(
+      new Set(['url:https://static.inaturalist.org/photos/456/thumb.jpg']),
+    );
+  });
+
+  it('matches Commons file pages regardless of the File prefix case', () => {
+    expect(photoKeys('https://commons.wikimedia.org/wiki/file:Okapi.jpg')).toEqual(
+      photoKeys('https://upload.wikimedia.org/wikipedia/commons/a/ab/Okapi.jpg'),
+    );
   });
 
   it('normalizes tracking parameters for fallback URLs', () => {

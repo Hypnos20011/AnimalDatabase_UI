@@ -10,6 +10,7 @@ import {
   buildFactRound,
   buildPhotoRound,
   buildRoundPlan,
+  hasPhoto,
   matchesFilter,
   matchFactAnimal,
   mulberry32,
@@ -500,6 +501,24 @@ describe('buildPhotoRound', () => {
     expect(allAvoided).not.toBeNull();
   });
 
+  it('ignores whitespace-only photo URLs when choosing a photographed answer', () => {
+    expect(hasPhoto({ thumbnailUrl: '   ' } as Animal)).toBe(false);
+    expect(hasPhoto({ thumbnailUrl: 'https://example.org/okapi.jpg' } as Animal)).toBe(true);
+    expect(
+      buildPhotoRound(
+        testFacts,
+        photos.slice(0, 4).map((item) => ({ ...item, thumbnailUrl: '   ' })),
+      ),
+    ).toBeNull();
+
+    const mixed = [...photos.slice(0, 3), { ...photos[3], thumbnailUrl: '   ' }];
+    for (const seed of [1, 7, 42]) {
+      const round = buildPhotoRound(testFacts, mixed, mulberry32(seed))!;
+      expect(round.answer.thumbnailUrl?.trim()).toBeTruthy();
+      expect(round.answer.id).not.toBe(photos[3].id);
+    }
+  });
+
   it('returns null when no photo candidates or fewer than four distinct names are available', () => {
     expect(
       buildPhotoRound(
@@ -605,6 +624,17 @@ describe('quiz helpers', () => {
     expect(readMissedIds()).toEqual([]);
     localStorage.setItem(QUIZ_MISSED_STORAGE, '"nope"');
     expect(readMissedIds()).toEqual([]);
+  });
+
+  it('starts from empty quiz storage when localStorage cannot be read', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+    expect(readBestStreak()).toBe(0);
+    expect(readMissedIds()).toEqual([]);
+    expect(readDailyBest('2026-12-24')).toBeNull();
+    getItem.mockRestore();
   });
 });
 

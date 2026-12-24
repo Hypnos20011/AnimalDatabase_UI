@@ -604,6 +604,15 @@ describe('Compare', () => {
     ]);
   });
 
+  it('keeps only the first two ids from a shared compare link', async () => {
+    const { heads, compare, getById } = await setup('/compare?ids=1,2,3');
+
+    expect(heads()).toEqual(['Okapi', 'Axolotl']);
+    expect(compare.ids()).toEqual([1, 2]);
+    expect(getById).toHaveBeenCalledTimes(2);
+    expect(getById).not.toHaveBeenCalledWith(3);
+  });
+
   it('drops an animal that no longer exists', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 9, commonName: 'Ghost' });
     const getById = vi.fn((id: number) =>
