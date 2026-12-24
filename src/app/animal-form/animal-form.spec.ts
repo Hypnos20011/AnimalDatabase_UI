@@ -624,6 +624,31 @@ describe('AnimalForm lookup rate limit', () => {
 
     expect(form.importError()).toBe("That isn't a Wikipedia article link.");
   });
+
+  it('shows problem details when a lookup fails without a plain-text body', () => {
+    const fixture = setup(
+      new HttpErrorResponse({
+        status: 404,
+        error: { detail: 'No Wikipedia article matched that name.' },
+      }),
+    );
+    const form = fixture.componentInstance;
+    form.wikiUrl.set('Unknown animal');
+    form.importFromWikipedia();
+
+    expect(form.importError()).toBe('No Wikipedia article matched that name.');
+    expect(form.importing()).toBe(false);
+  });
+
+  it('falls back to a generic lookup error when the API gives no reason', () => {
+    const fixture = setup(new HttpErrorResponse({ status: 500, error: { title: 'Lookup failed' } }));
+    const form = fixture.componentInstance;
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+
+    expect(form.importError()).toBe('Could not load that Wikipedia page.');
+    expect(form.importing()).toBe(false);
+  });
 });
 
 describe('AnimalForm lookup', () => {
@@ -1286,6 +1311,33 @@ describe('AnimalForm status fields', () => {
     expect(element.querySelector('.range-suggestion-panel')).not.toBeNull();
     expect(form.form.controls.rangeRegion.value).toBe('');
     expect(form.selectedRangeAreas()).toEqual([]);
+  });
+
+  it('lists every tried range source and outcome on the suggestion panel', () => {
+    const { fixture, form } = setup(
+      undefined,
+      'tester',
+      dog,
+      shoebill({
+        rangeSuggestion: makeRangeSuggestion(),
+        rangeSourcesTried: [
+          { source: 'fishbase_range', outcome: 'skipped', reason: null },
+          { source: 'sealifebase_range', outcome: 'unavailable', reason: null },
+          { source: 'gbif', outcome: 'found', reason: null },
+          { source: 'worms', outcome: 'not_applicable', reason: null },
+          { source: 'amphibiaweb', outcome: 'nothing', reason: null },
+        ],
+      }),
+    );
+    form.wikiUrl.set('Shoebill');
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.range-suggestion-tried')?.textContent,
+    ).toContain(
+      'FishBase (skipped), SeaLifeBase (not available), GBIF (found), WoRMS (not applicable), AmphibiaWeb (nothing)',
+    );
   });
 
   it('hides range suggestions from ordinary users', () => {
@@ -3589,6 +3641,62 @@ describe('AnimalForm image credit lookup', () => {
     expect(row.get('attribution')?.value).toBe('Saved author');
     expect(row.get('licenseName')?.value).toBe(lookupResult.licenseName);
     expect(row.get('licenseUrl')?.value).toBe(lookupResult.licenseUrl);
+  });
+
+  it('looks up a loaded photo again when a saved source page is missing', () => {
+    const commonsPage = 'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni.jpg';
+    const loadedAnimal = {
+      id: 12,
+      commonName: 'Okapi',
+      scientificName: 'Okapia johnstoni',
+      iucnStatus: 'endangered',
+      habitatTypes: ['forest'],
+      rangeRegion: 'DR Congo',
+    } as unknown as Animal;
+    const lookupImagesCredit = vi.fn(() => of(lookupResult));
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideFormOptions(),
+        provideRouter(testRoutes),
+        provideAdminRole('tester'),
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(loadedAnimal)),
+            getImages: vi.fn(() =>
+              of([
+                {
+                  url: commonsPage,
+                  caption: null,
+                  attribution: 'Saved author',
+                  sourcePageUrl: '',
+                  licenseName: 'CC BY 4.0',
+                  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+                  focusX: 40,
+                  focusY: 50,
+                },
+              ]),
+            ),
+            lookupImagesCredit,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.componentRef.setInput('id', '12');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const row = fixture.componentInstance.imageRows.at(0);
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(lookupImagesCredit).toHaveBeenCalledOnce();
+    expect(lookupImagesCredit).toHaveBeenCalledWith(commonsPage);
+    expect(row.get('attribution')?.value).toBe('Saved author');
+    expect(row.get('sourcePageUrl')?.value).toBe(lookupResult.sourcePageUrl);
   });
 });
 

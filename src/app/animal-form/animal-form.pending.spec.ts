@@ -246,6 +246,27 @@ describe('AnimalForm pending submission', () => {
     expect(form.wikiUrl()).toBe('');
   });
 
+  it('ignores a Wikipedia lookup still in flight when saving', () => {
+    const create = new Subject<Animal>();
+    const { fixture, form, service } = setup(create);
+    const lookup = new Subject<WikipediaImport>();
+    service.importFromWikipedia.mockReturnValue(lookup);
+    form.wikiUrl.set('Okapi');
+    form.importFromWikipedia();
+    form.submit();
+    lookup.next(importData);
+    fixture.detectChanges();
+
+    expect(service.create).toHaveBeenCalledOnce();
+    expect(form.form.controls.scientificName.value).toBe('');
+    expect(form.imageRows.at(0).get('url')?.value).toBe('');
+    expect(form.importing()).toBe(false);
+    expect(form.importMessage()).toBe('');
+    create.next(pending);
+    fixture.detectChanges();
+    expect(form.submittedPending()?.commonName).toBe('Okapi');
+  });
+
   it('navigates with the animal returned by an approved create', () => {
     const returnedAnimal = {
       ...approved,

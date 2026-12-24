@@ -122,6 +122,23 @@ describe('featuredForDate', () => {
     ]);
   });
 
+  it('reuses a mid-size catalog on the next week after every animal has been shown', () => {
+    const animals = [
+      ...Array.from({ length: 8 }, (_, index) =>
+        animal(index + 1, `2026-11-${String(20 + index).padStart(2, '0')}T12:00:00`),
+      ),
+      animal(9, '2026-11-28T12:00:00', 'pending'),
+      animal(10, '2026-11-29T12:00:00', 'rejected'),
+    ];
+
+    expect(featuredForDate(animals, FEATURED_EPOCH).map((item) => item.id)).toEqual([
+      8, 7, 6, 5, 4,
+    ]);
+    expect(featuredForDate(animals, '2026-12-07').map((item) => item.id)).toEqual([
+      8, 7, 6, 5, 4,
+    ]);
+  });
+
   it.each(['tomorrow', '2026-13-01', '2026-02-31', '2026-11-30T00:00:00'])(
     'returns no featured animals for the invalid date key %s',
     (dateKey) => {
