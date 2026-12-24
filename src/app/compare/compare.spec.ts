@@ -633,6 +633,30 @@ describe('Compare', () => {
     expect(compare.ids()).toEqual([1, 2]);
   });
 
+  it('shows an error when one compare animal fails without a 404', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      id === 2 ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(byId.get(id)!),
+    );
+    const { element, compare, heads } = await setup('/compare', getById);
+
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('Could not load');
+    expect(heads()).toEqual([]);
+    expect(compare.ids()).toEqual([1, 2]);
+  });
+
+  it('drops a missing animal even when the other compare request fails', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 9, commonName: 'Ghost' });
+    const getById = vi.fn((id: number) =>
+      id === 9
+        ? throwError(() => new HttpErrorResponse({ status: 404 }))
+        : throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+    const { compare } = await setup('/compare', getById);
+
+    expect(compare.ids()).toEqual([1]);
+  });
+
   it('uses English comparison headings and controls', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const { element, button } = await setup();

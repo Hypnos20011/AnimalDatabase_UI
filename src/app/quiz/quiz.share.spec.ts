@@ -558,4 +558,50 @@ describe('Quiz share card', () => {
     await second;
     expect(share).toHaveBeenCalledOnce();
   });
+
+  it('ignores a best-streak share while a daily share is still open', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const share = vi.fn(() => gate);
+    mockNavigator({ share, canShare: vi.fn(() => true), clipboard: { writeText: vi.fn() } });
+    const ctx = await setup();
+    await finishDaily(ctx);
+
+    const first = ctx.component.shareDaily();
+    await Promise.resolve();
+    const second = ctx.component.shareBest();
+    await Promise.resolve();
+
+    expect(share).toHaveBeenCalledOnce();
+
+    release();
+    await first;
+    await second;
+    expect(share).toHaveBeenCalledOnce();
+  });
+
+  it('still shares when generating the quiz card throws', async () => {
+    const share = vi.fn(() => Promise.resolve());
+    mockNavigator({ share, canShare: vi.fn(() => true), clipboard: { writeText: vi.fn() } });
+    const ctx = await setup(
+      vi.fn(() => {
+        throw new Error('canvas failed');
+      }),
+    );
+    await finishDaily(ctx);
+
+    await ctx.component.shareDaily();
+    ctx.fixture.detectChanges();
+
+    expect(share).toHaveBeenCalledOnce();
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Unusual Animals · Daily challenge',
+        url: quizShareUrl(),
+      }),
+    );
+    expect(ctx.dailyStatus().textContent!.trim()).toBe('');
+  });
 });

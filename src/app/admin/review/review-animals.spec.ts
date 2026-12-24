@@ -275,6 +275,19 @@ describe('ReviewAnimals', () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
+  it('shows access denied when approve fails with 403', () => {
+    const { fixture, component, element, api, invalidate } = setup();
+    api.approve.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+    component.approve(1);
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'You do not have permission to perform this action.',
+    );
+    expect(component.rows()).toEqual([animal]);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
   it('shows the API error for a bad request', () => {
     const { fixture, component, element, api, invalidate } = setup();
     api.approve.mockReturnValue(

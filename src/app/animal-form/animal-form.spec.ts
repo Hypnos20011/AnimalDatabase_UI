@@ -2551,6 +2551,52 @@ describe('AnimalForm habitat type limits from form options', () => {
   });
 });
 
+describe('AnimalForm photo limits from form options', () => {
+  function setup(maxImages: number) {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideRouter([]),
+        provideAdminRole('tester'),
+        {
+          provide: FormOptionsService,
+          useValue: {
+            isConfigured: true,
+            get: () => of({ ...FORM_OPTIONS_FIXTURE, maxImages }),
+            getEndemicPlaces: () => of([]),
+          },
+        },
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            create: vi.fn(() => of({ id: 9 })),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.detectChanges();
+    return {
+      fixture,
+      form: fixture.componentInstance,
+      element: fixture.nativeElement as HTMLElement,
+    };
+  }
+
+  it('honors a lower photo cap from the form options API', () => {
+    const { fixture, form, element } = setup(2);
+    form.addImageRow();
+    form.addImageRow();
+    fixture.detectChanges();
+
+    expect(form.imageRows.length).toBe(2);
+    expect(form.maxImages()).toBe(2);
+    expect(element.querySelector<HTMLButtonElement>('.image-actions button')!.disabled).toBe(true);
+  });
+});
+
 describe('AnimalForm image previews', () => {
   const imageUrl = 'https://upload.wikimedia.org/wikipedia/commons/okapi.jpg';
   const animal = {
