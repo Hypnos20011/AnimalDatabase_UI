@@ -88,7 +88,13 @@ describe('AnimalsList URL writes', () => {
     });
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockImplementation(
-      options.navigate ?? (() => Promise.resolve(true)),
+      options.navigate ??
+        ((_commands, extras) => {
+          snapshot.current = convertToParamMap(
+            (extras?.queryParams ?? {}) as Record<string, string>,
+          );
+          return Promise.resolve(true);
+        }),
     );
     const state = TestBed.inject(AnimalListState);
     if (options.seedFavoritesOnly) state.favoritesOnly.set(true);
@@ -131,5 +137,75 @@ describe('AnimalsList URL writes', () => {
 
     expect(list.query()).toBe('kiwi');
     expect(list.filteredAnimals().map((entry) => entry.commonName)).toEqual(['Kiwi']);
+  });
+
+  it('writes habitat, range, status and measurement filters into the URL', async () => {
+    const { fixture, list, navigate } = await setup();
+    navigate.mockClear();
+
+    list.selectedHabitats.set(new Set(['forest']));
+    list.selectedRangeAreas.set(new Set(['africa']));
+    list.selectedStatuses.set(new Set(['endangered']));
+    list.lengthFrom.set(10);
+    list.weightTo.set(2);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: {
+        habitat: 'forest',
+        status: 'endangered',
+        range: 'africa',
+        lengthFrom: '10',
+        weightTo: '2',
+      },
+      replaceUrl: true,
+    });
+  });
+
+  it('writes and clears the favorites-only flag in the URL', async () => {
+    const { fixture, list, navigate } = await setup();
+    navigate.mockClear();
+
+    list.toggleFavoritesOnly();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { favorites: '1' },
+      replaceUrl: true,
+    });
+
+    navigate.mockClear();
+    list.toggleFavoritesOnly();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: {},
+      replaceUrl: true,
+    });
+  });
+
+  it('rewrites the URL after a filter chip is removed and sorts a multi-class list', async () => {
+    const { fixture, list, navigate } = await setup();
+    list.selectedClasses.set(new Set(['mammal', 'bird']));
+    list.selectedHabitats.set(new Set(['forest']));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { class: 'bird,mammal', habitat: 'forest' },
+      replaceUrl: true,
+    });
+
+    navigate.mockClear();
+    const habitat = list.activeFilters().find((item) => item.type === 'habitat')!;
+    list.removeFilter(habitat);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith([], {
+      queryParams: { class: 'bird,mammal' },
+      replaceUrl: true,
+    });
   });
 });
