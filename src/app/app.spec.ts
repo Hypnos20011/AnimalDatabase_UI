@@ -343,6 +343,19 @@ describe('App', () => {
     ).toBe('Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org');
   });
 
+  it('keeps the static citation fallback when the citation is only whitespace', async () => {
+    getIucnCitation.mockReturnValue(of({ redListVersion: '2026-2', citation: '   ' }));
+    const { fixture, element } = await render();
+    const disclosure = element.querySelector<HTMLDetailsElement>('.footer-licences')!;
+    disclosure.open = true;
+    disclosure.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+
+    expect(
+      element.querySelector('.footer-citation')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Conservation status: IUCN Red List of Threatened Species, www.iucnredlist.org');
+  });
+
   it('keeps the static citation fallback when the citation request fails', async () => {
     getIucnCitation.mockReturnValue(throwError(() => new Error('offline')));
     const { fixture, element } = await render();

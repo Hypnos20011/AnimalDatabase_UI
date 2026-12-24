@@ -118,6 +118,22 @@ describe('AnimalsList keyboard shortcuts', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it.each(['TEXTAREA', 'SELECT'] as const)(
+    'does not steal keys while typing in a %s',
+    async (tag) => {
+      const fixture = await render();
+      const input = searchInput(fixture.nativeElement);
+      const focus = vi.spyOn(input, 'focus');
+      const field = document.createElement(tag.toLowerCase());
+
+      press('/', { target: field });
+      press('r', { target: field });
+
+      expect(focus).not.toHaveBeenCalled();
+      expect(open).not.toHaveBeenCalled();
+    },
+  );
+
   it('does not steal keys while a dialog is open', async () => {
     const fixture = await render();
     const input = searchInput(fixture.nativeElement);

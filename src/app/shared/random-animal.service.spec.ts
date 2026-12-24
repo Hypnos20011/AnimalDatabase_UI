@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { RandomAnimalService, pickRandom } from './random-animal.service';
 import { AnimalService } from './animal.service';
 import { AnimalListState } from '../animals-list/animal-list-state';
@@ -60,6 +60,23 @@ describe('RandomAnimalService', () => {
 
     service.open();
 
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('does not navigate when the fallback catalog request fails', () => {
+    const getAll = vi.fn(() => throwError(() => new Error('offline')));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AnimalService, useValue: { getAll } },
+        { provide: AdminKeyService, useValue: { key: signal<string | null>(null) } },
+      ],
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    TestBed.inject(RandomAnimalService).open();
+
+    expect(getAll).toHaveBeenCalledTimes(1);
     expect(navigate).not.toHaveBeenCalled();
   });
 

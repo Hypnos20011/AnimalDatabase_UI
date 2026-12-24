@@ -27,4 +27,13 @@ describe('apiErrorMessage', () => {
     expect(apiErrorMessage(new HttpErrorResponse({ status: 0 }), 'Failed')).toBe('Failed');
     expect(apiErrorMessage(new Error('down'), 'Failed')).toBe('Failed');
   });
+
+  it('falls back when the API body or problem details are only whitespace', () => {
+    expect(
+      apiErrorMessage(new HttpErrorResponse({ status: 400, error: '   \n' }), 'Failed'),
+    ).toBe('Failed');
+    expect(
+      apiErrorMessage(new HttpErrorResponse({ status: 400, error: { detail: '   ' } }), 'Failed'),
+    ).toBe('Failed');
+  });
 });
