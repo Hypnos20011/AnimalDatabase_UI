@@ -5,6 +5,7 @@ import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { provideLockedAdmin } from './animals-list-test-support';
 import { AnimalsList } from './animals-list';
+import { FAVORITES_STORAGE } from './favorites.service';
 import { SearchService } from './search.service';
 
 function animal(id: number, commonName: string, patch: Partial<Animal> = {}): Animal {
@@ -195,5 +196,22 @@ describe('AnimalsList URL navigation', () => {
     expect(list.visibleCount()).toBe(36);
     expect(list.selectedHabitats()).toEqual(new Set(['forest']));
     expect(names(list)).toEqual(['Okapi', 'Kiwi']);
+  });
+
+  it('clears leftover class and search when a later favorites-only link omits them', async () => {
+    localStorage.setItem(
+      FAVORITES_STORAGE,
+      JSON.stringify([{ id: 3, commonName: 'Kiwi', starredAt: '2026-11-01T10:00:00.000Z' }]),
+    );
+    const { list, go } = await setup({ q: 'okapi', class: 'mammal' });
+
+    expect(names(list)).toEqual(['Okapi']);
+
+    await go({ favorites: '1' });
+
+    expect(list.query()).toBe('');
+    expect(list.selectedClasses().size).toBe(0);
+    expect(list.favoritesOnly()).toBe(true);
+    expect(names(list)).toEqual(['Kiwi']);
   });
 });

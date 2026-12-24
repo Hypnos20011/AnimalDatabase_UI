@@ -120,6 +120,34 @@ describe('AnimalsList compare', () => {
     expect(thumbnails()).toHaveLength(2);
   });
 
+  it('falls back from a failed self-hosted tray photo before hiding it', async () => {
+    const rows = animals.map((item, index) =>
+      index === 0
+        ? {
+            ...item,
+            thumbnailUrl: 'https://example.test/okapi.jpg',
+            thumbnail: {
+              src: '/media/okapi.webp',
+              srcset: '/media/okapi.webp 1x',
+              width: 800,
+              height: 600,
+            },
+          }
+        : item,
+    );
+    const { fixture, tray } = await setup([{ id: 1, commonName: 'Okapi' }], rows);
+    const image = () => tray()!.querySelector('img')!;
+
+    expect(image().getAttribute('src')).toBe('/media/okapi.webp');
+    image().dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(image().getAttribute('src')).toBe('https://example.test/okapi.jpg');
+    image().dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(tray()!.querySelector('img')).toBeNull();
+    expect(tray()!.querySelector('app-no-photo-placeholder')).not.toBeNull();
+  });
+
   it('clears the selection from the strip', async () => {
     const { tray, click, compare } = await setup([
       { id: 1, commonName: 'Okapi' },

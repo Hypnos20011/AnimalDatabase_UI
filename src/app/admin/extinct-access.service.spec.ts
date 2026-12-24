@@ -75,6 +75,14 @@ describe('ExtinctAccessService', () => {
     expect(service.allowed()).toBe(true);
   });
 
+  it('fails closed for visitors when the access payload is incomplete', () => {
+    const { service } = create();
+    http.expectOne(`${environment.apiUrl}/extinct-access`).flush({ adminOnly: true });
+
+    expect(service.access()).toBeNull();
+    expect(service.allowed()).toBe(false);
+  });
+
   it('fails closed for visitors when the access request returns 404', () => {
     const { service } = create();
     http
