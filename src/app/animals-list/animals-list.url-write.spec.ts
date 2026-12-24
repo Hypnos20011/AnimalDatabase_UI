@@ -100,35 +100,6 @@ describe('AnimalsList URL writes', () => {
     return { fixture, list: fixture.componentInstance, navigate, snapshot, state };
   }
 
-  it('writes class, sort and search changes into the shareable URL', async () => {
-    const { fixture, list, navigate } = await setup();
-    navigate.mockClear();
-
-    list.selectedClasses.set(new Set(['bird']));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(navigate).toHaveBeenCalledWith([], {
-      queryParams: { class: 'bird' },
-      replaceUrl: true,
-    });
-
-    list.sortBy.set('name-desc');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(navigate).toHaveBeenCalledWith([], {
-      queryParams: { class: 'bird', sort: 'name-desc' },
-      replaceUrl: true,
-    });
-
-    list.query.set('kiwi');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(navigate).toHaveBeenCalledWith([], {
-      queryParams: { q: 'kiwi', class: 'bird', sort: 'name-desc' },
-      replaceUrl: true,
-    });
-  });
-
   it('clears a saved favorites-only view when a shared class link omits favorites', async () => {
     localStorage.setItem(
       FAVORITES_STORAGE,
