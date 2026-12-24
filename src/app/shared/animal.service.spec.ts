@@ -39,7 +39,8 @@ describe('AnimalService', () => {
   it('gets the IUCN citation', () => {
     const body = {
       redListVersion: '2026-2',
-      citation: 'IUCN 2026. IUCN Red List of Threatened Species. Version 2026-2 <www.iucnredlist.org>',
+      citation:
+        'IUCN 2026. IUCN Red List of Threatened Species. Version 2026-2 <www.iucnredlist.org>',
     };
     let response: IucnCitation | undefined;
     service.getIucnCitation().subscribe((citation) => (response = citation));
@@ -97,6 +98,44 @@ describe('AnimalService', () => {
     expect(withoutNote.request.method).toBe('POST');
     expect(withoutNote.request.body).toBeNull();
     withoutNote.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('creates, updates, and deletes animals on the animals endpoint', () => {
+    const payload = { commonName: 'Okapi' } as never;
+    service.create(payload).subscribe();
+    const created = http.expectOne(url);
+    expect(created.request.method).toBe('POST');
+    expect(created.request.body).toEqual(payload);
+    created.flush({ id: 7 });
+
+    service.update(7, payload).subscribe();
+    const updated = http.expectOne(`${url}/7`);
+    expect(updated.request.method).toBe('PUT');
+    expect(updated.request.body).toEqual(payload);
+    updated.flush({ id: 7 });
+
+    service.delete(7).subscribe();
+    const deleted = http.expectOne(`${url}/7`);
+    expect(deleted.request.method).toBe('DELETE');
+    deleted.flush(null);
+  });
+
+  it('imports from Wikipedia and looks up image credits with query parameters', () => {
+    service.importFromWikipedia('Shoebill').subscribe();
+    const imported = http.expectOne(
+      (request) => request.url === `${environment.apiUrl}/wikipedia/import`,
+    );
+    expect(imported.request.method).toBe('GET');
+    expect(imported.request.params.get('q')).toBe('Shoebill');
+    imported.flush({});
+
+    service.lookupImagesCredit('https://example.org/okapi.jpg').subscribe();
+    const lookup = http.expectOne(
+      (request) => request.url === `${environment.apiUrl}/images/lookup`,
+    );
+    expect(lookup.request.method).toBe('GET');
+    expect(lookup.request.params.get('url')).toBe('https://example.org/okapi.jpg');
+    lookup.flush({ url: 'https://example.org/okapi.jpg' });
   });
 
   it('propagates review errors to the caller', () => {

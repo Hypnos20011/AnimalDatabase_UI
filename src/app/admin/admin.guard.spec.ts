@@ -155,6 +155,24 @@ describe('adminGuard', () => {
     ).toBe(true);
   });
 
+  it('only allows admins to visit the range areas route', async () => {
+    const router = TestBed.inject(Router);
+    const locked = await firstValueFrom(
+      runAdminOnly('/admin/range-areas') as Observable<boolean | UrlTree>,
+    );
+    expect(router.serializeUrl(locked as UrlTree)).toBe('/admin?returnUrl=%2Fadmin%2Frange-areas');
+    const admin = TestBed.inject(AdminKeyService);
+    admin.set('secret', 'tester');
+    const tester = await firstValueFrom(
+      runAdminOnly('/admin/range-areas') as Observable<boolean | UrlTree>,
+    );
+    expect(router.serializeUrl(tester as UrlTree)).toBe('/');
+    admin.set('secret', 'admin');
+    expect(
+      await firstValueFrom(runAdminOnly('/admin/range-areas') as Observable<boolean | UrlTree>),
+    ).toBe(true);
+  });
+
   it.each(['admin', 'tester'] as const)('allows an unlocked %s to visit Stats', async (role) => {
     TestBed.inject(AdminKeyService).set('secret', role);
     expect(await firstValueFrom(runKeyHolder() as Observable<boolean | UrlTree>)).toBe(true);

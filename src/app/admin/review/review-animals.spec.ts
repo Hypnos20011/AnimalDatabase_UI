@@ -85,6 +85,30 @@ describe('ReviewAnimals', () => {
     expect(element.textContent).toContain('Submitted by admin');
   });
 
+  it('falls back from a failed self-hosted review photo before hiding it', () => {
+    const hosted = {
+      ...animal,
+      thumbnailUrl: 'https://example.org/okapi.jpg',
+      thumbnail: {
+        src: '/media/okapi.webp',
+        srcset: '/media/okapi.webp 1x',
+        width: 800,
+        height: 600,
+      },
+    } as unknown as Animal;
+    const { fixture, element } = setup(() => of([hosted]));
+    const image = () => element.querySelector('img')!;
+
+    expect(image().getAttribute('src')).toBe('/media/okapi.webp');
+    image().dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(image().getAttribute('src')).toBe('https://example.org/okapi.jpg');
+    image().dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(element.querySelector('img')).toBeNull();
+    expect(element.querySelector('app-no-photo-placeholder')).not.toBeNull();
+  });
+
   it('shows the silhouette-only placeholder for missing and failed review photos', () => {
     const missing = { ...animal, thumbnailUrl: null } as unknown as Animal;
     const failed = { ...animal, id: 2 } as unknown as Animal;
@@ -109,6 +133,39 @@ describe('ReviewAnimals', () => {
     element.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
     fixture.detectChanges();
     expect(element.textContent).toContain('No new animals are waiting for review.');
+  });
+
+  it('ignores a stale review list after a newer reload finishes', () => {
+    const first = new Subject<Animal[]>();
+    const second = new Subject<Animal[]>();
+    let attempts = 0;
+    const { fixture, component } = setup(() => (++attempts === 1 ? first : second));
+    const later = { ...animal, id: 2, commonName: 'Axolotl' } as unknown as Animal;
+
+    component.load();
+    second.next([later]);
+    fixture.detectChanges();
+    first.next([animal]);
+    fixture.detectChanges();
+
+    expect(component.rows()).toEqual([later]);
+    expect(component.loading()).toBe(false);
+  });
+
+  it('blocks another row while one review action is still in flight', () => {
+    const second = { ...animal, id: 2, commonName: 'Axolotl' } as unknown as Animal;
+    const { component, api } = setup(() => of([animal, second]));
+    const result = new Subject<void>();
+    api.approve.mockReturnValue(result);
+
+    component.approve(1);
+    component.approve(2);
+    component.reject(2);
+
+    expect(api.approve).toHaveBeenCalledTimes(1);
+    expect(api.approve).toHaveBeenCalledWith(1);
+    expect(api.reject).not.toHaveBeenCalled();
+    result.next();
   });
 
   it('approves once, disables other actions, removes the row and invalidates the catalog', () => {

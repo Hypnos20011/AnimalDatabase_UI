@@ -386,6 +386,37 @@ describe('Compare', () => {
     expect(getComputedStyle(frame).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 
+  it('falls back from a failed self-hosted compare photo before hiding it', async () => {
+    seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
+    const getById = vi.fn((id: number) =>
+      of(
+        id === 1
+          ? animal(1, 'Okapi', {
+              thumbnailUrl: 'https://example.com/okapi.jpg',
+              thumbnail: {
+                src: '/media/okapi.webp',
+                srcset: '/media/okapi.webp 1x',
+                width: 800,
+                height: 600,
+              },
+            })
+          : animal(2, 'Axolotl', { thumbnailUrl: 'https://example.com/axolotl.jpg' }),
+      ),
+    );
+    const { harness, element } = await setup('/compare', getById);
+    const thumb = () => element.querySelector<HTMLElement>('.thumb')!;
+    const image = () => thumb().querySelector('img')!;
+
+    expect(image().getAttribute('src')).toBe('/media/okapi.webp');
+    image().dispatchEvent(new Event('error'));
+    harness.detectChanges();
+    expect(image().getAttribute('src')).toBe('https://example.com/okapi.jpg');
+    image().dispatchEvent(new Event('error'));
+    harness.detectChanges();
+    expect(thumb().querySelector('img')).toBeNull();
+    expect(thumb().querySelector('app-no-photo-placeholder')).not.toBeNull();
+  });
+
   it('shows the silhouette in missing and failed compare thumbnails', async () => {
     seed({ id: 1, commonName: 'Okapi' }, { id: 2, commonName: 'Axolotl' });
     const getById = vi.fn((id: number) =>
@@ -548,6 +579,8 @@ describe('parseIds', () => {
     expect(parseIds('3,7')).toEqual([3, 7]);
     expect(parseIds('3, 3, 7, 9')).toEqual([3, 7]);
     expect(parseIds('x,-1,2')).toEqual([2]);
+    expect(parseIds('0,1.5,4')).toEqual([4]);
+    expect(parseIds('')).toEqual([]);
     expect(parseIds(undefined)).toEqual([]);
   });
 });

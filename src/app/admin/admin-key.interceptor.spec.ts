@@ -44,6 +44,16 @@ describe('adminKeyInterceptor', () => {
     request.flush(null);
   });
 
+  it('keeps an explicit admin key header instead of the stored session key', () => {
+    admin.set('session-key', 'admin');
+    client
+      .get(`${environment.apiUrl}/admin/check`, { headers: { 'X-Admin-Key': 'typed-key' } })
+      .subscribe();
+    const request = http.expectOne(`${environment.apiUrl}/admin/check`);
+    expect(request.request.headers.get('X-Admin-Key')).toBe('typed-key');
+    request.flush({ role: 'tester' });
+  });
+
   it('sends no header while locked', () => {
     client.get(`${environment.apiUrl}/animals`).subscribe();
     const request = http.expectOne(`${environment.apiUrl}/animals`);
