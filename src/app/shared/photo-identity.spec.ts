@@ -117,6 +117,18 @@ describe('photoKeys', () => {
     expect(photoKeys('https://static.inaturalist.org.evil.com/photos/456/large.jpg')).toEqual(
       new Set(['url:https://static.inaturalist.org.evil.com/photos/456/large.jpg']),
     );
+    expect(photoKeys('https://static.inaturalist.org:8443/photos/456/large.jpg')).toEqual(
+      new Set(['url:https://static.inaturalist.org:8443/photos/456/large.jpg']),
+    );
+    expect(photoKeys('https://user:pass@static.inaturalist.org/photos/456/large.jpg')).toEqual(
+      new Set(['url:https://user:pass@static.inaturalist.org/photos/456/large.jpg']),
+    );
+  });
+
+  it('does not treat a Wikimedia path outside wikipedia as a Commons file', () => {
+    expect(photoKeys('https://upload.wikimedia.org/math/a/ab/Okapi.jpg')).toEqual(
+      new Set(['url:https://upload.wikimedia.org/math/a/ab/Okapi.jpg']),
+    );
   });
 });
 

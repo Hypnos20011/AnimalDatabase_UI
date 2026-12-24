@@ -32,6 +32,7 @@ describe('titleFromWikipediaLinkOrName', () => {
   it.each([
     'https://evilwikipedia.org/wiki/Okapi',
     'https://en.wikipedia.org.evil.com/wiki/Okapi',
+    'https://wikipedia.org.evil.com/wiki/Okapi',
     'https://notwikipedia.org/wiki/Okapi',
     'wikipedia.org/wiki/Okapi',
   ])('rejects a lookalike or malformed Wikipedia value %s', (value) => {
