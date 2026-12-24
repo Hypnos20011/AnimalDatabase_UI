@@ -63,6 +63,15 @@ describe('SearchService.getTop', () => {
     request.flush([]);
   });
 
+  it('asks for the home top-search limit when requested', () => {
+    service.getTop(7, 30).subscribe();
+    const request = http.expectOne((req) => req.url.endsWith('/searches/top'));
+    expect(request.request.params.get('limit')).toBe('7');
+    expect(request.request.params.get('days')).toBe('30');
+    request.flush([]);
+  });
+
+
   it('sends days=0 for all time', () => {
     service.getTop(5, 0).subscribe();
     const request = http.expectOne((req) => req.url.endsWith('/searches/top'));

@@ -160,6 +160,26 @@ describe('AnimalForm English UI', () => {
     expect(Object.keys(form.form.controls)).not.toContain('habitat');
   });
 
+  it('drops unknown and wrongly cased Wikipedia habitat suggestions', () => {
+    const { fixture, form } = setup({
+      importFromWikipedia: vi.fn(() =>
+        of(
+          okapi({
+            suggestedHabitatTypes: ['FOREST', 'not-a-real-habitat', 'coral reef', 'coral reef'],
+          }),
+        ),
+      ),
+    });
+    form.form.controls.habitatTypes.setValue([]);
+    form.wikiUrl.set('Blue-ringed octopus');
+
+    form.importFromWikipedia();
+    fixture.detectChanges();
+
+    expect(form.form.controls.habitatTypes.value).toEqual(['coral reef']);
+  });
+
+
   it('shows English validation messages and rejects a reversed measurement range', () => {
     const { fixture, form, element } = setup();
     form.addMeasurement('weight');

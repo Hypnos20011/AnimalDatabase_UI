@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   chooseDisplayUnit,
   convertUnit,
+  factorFor,
   formatMeasurementRange,
   fromCanonical,
   maxInUnit,
@@ -51,6 +52,9 @@ describe('unit conversion', () => {
     expect(chooseDisplayUnit('wingspan', 4, 9.99)).toBe('mm');
     expect(chooseDisplayUnit('legSpan', 8, 8)).toBe('mm');
     expect(chooseDisplayUnit('legSpan', 1200, 1200)).toBe('m');
+    expect(chooseDisplayUnit('height', 8, 8)).toBe('mm');
+    expect(chooseDisplayUnit('height', 120, 120)).toBe('cm');
+    expect(chooseDisplayUnit('height', 1200, 1200)).toBe('m');
     expect(chooseDisplayUnit('weight', 2, 1000)).toBe('kg');
     expect(chooseDisplayUnit('lifespan', 18, null)).toBe('month');
     expect(chooseDisplayUnit('lifespan', 24, null)).toBe('year');
@@ -75,6 +79,9 @@ describe('unit conversion', () => {
     expect(formatMeasurementRange(300, 300, 'legSpan', units)).toBe('30 cm');
     expect(formatMeasurementRange(8, 8, 'legSpan', units)).toBe('8 mm');
     expect(formatMeasurementRange(1200, 1200, 'legSpan', units)).toBe('1.2 m');
+    expect(formatMeasurementRange(8, 8, 'height', units)).toBe('8 mm');
+    expect(formatMeasurementRange(120, 120, 'height', units)).toBe('12 cm');
+    expect(formatMeasurementRange(1200, 1200, 'height', units)).toBe('1.2 m');
     expect(formatMeasurementRange(2500, 2500, 'length', units)).toBe('2.5 m');
     expect(formatMeasurementRange(18, 18, 'lifespan', units)).toBe('18 months');
     expect(formatMeasurementRange(25, 25, 'lifespan', units)).toBe('25 months');
@@ -101,4 +108,11 @@ describe('unit conversion', () => {
     expect(formatMeasurementRange(1000.001, 1000.001, 'weight', units)).toBe('1 kg');
     expect(formatMeasurementRange(null, null, 'length', units)).toBe('');
   });
+
+  it('rejects a unit that does not belong to the measurement kind', () => {
+    expect(() => factorFor('weight', 'cm')).toThrow(RangeError);
+    expect(() => factorFor('weight', 'cm')).toThrow('Unsupported weight unit: cm');
+    expect(() => factorFor('length', 'kg')).toThrow('Unsupported length unit: kg');
+  });
 });
+

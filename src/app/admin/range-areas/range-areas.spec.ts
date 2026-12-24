@@ -112,4 +112,24 @@ describe('RangeAreas', () => {
       'The range areas review endpoint is not available yet. Deploy the API update to use this page.',
     );
   });
+
+  it.each([
+    [401, 'Your admin session has expired. Unlock again to load range areas.'],
+    [403, 'Admin access is required to load range areas.'],
+    [500, 'Could not load range areas. Try again.'],
+  ] as const)('shows a clear %i load error', (status, expected) => {
+    const { element } = setup(() =>
+      throwError(() => new HttpErrorResponse({ status, statusText: 'Request failed' })),
+    );
+
+    expect(element.textContent).toContain(expected);
+  });
+
+  it('falls back to the stored id when a range area has no display name', () => {
+    const { component } = setup();
+
+    expect(component.rangeAreaName('southeast asia')).toBe('Southeast Asia');
+    expect(component.rangeAreaName('old-range-area')).toBe('old-range-area');
+  });
 });
+
