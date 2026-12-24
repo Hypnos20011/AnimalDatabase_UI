@@ -53,4 +53,38 @@ describe('HomeExplore', () => {
     );
     expect(element.querySelector('.see-all')?.getAttribute('href')).toBe('/collections/longest');
   });
+
+  it('falls back to the populated collection when the selected tab has no cards', async () => {
+    TestBed.configureTestingModule({ imports: [HomeExplore], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(HomeExplore);
+    fixture.componentRef.setInput('tinyCards', []);
+    fixture.componentRef.setInput('longestCards', [
+      card(2, 'Long-lived animal', 'Up to 500 years'),
+    ]);
+    fixture.componentRef.setInput('tinyUrl', '/collections/tiny');
+    fixture.componentRef.setInput('longestUrl', '/collections/longest');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const tabs = element.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('false');
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(element.querySelector('.collection-name')?.textContent?.trim()).toBe(
+      'Long-lived animal',
+    );
+    expect(element.querySelector('.see-all')?.getAttribute('href')).toBe('/collections/longest');
+
+    fixture.componentRef.setInput('tinyCards', [card(1, 'Tiny animal', 'Up to 8 mm')]);
+    fixture.componentRef.setInput('longestCards', []);
+    fixture.detectChanges();
+    tabs[1].click();
+    fixture.detectChanges();
+
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[1].getAttribute('aria-selected')).toBe('false');
+    expect(element.querySelector('.collection-name')?.textContent?.trim()).toBe('Tiny animal');
+    expect(element.querySelector('.see-all')?.getAttribute('href')).toBe('/collections/tiny');
+  });
 });

@@ -1,4 +1,6 @@
 import { convertToParamMap } from '@angular/router';
+import { HABITAT_TYPES } from '../shared/habitat-types';
+import { RANGE_AREA_IDS } from '../shared/range-areas';
 import {
   listQueryParamsEqual,
   parseListQueryParams,
@@ -94,6 +96,34 @@ describe('parseListQueryParams', () => {
 
   it('returns null when there are no query parameters', () => {
     expect(parseListQueryParams(convertToParamMap({}))).toBeNull();
+  });
+
+  it('keeps every known habitat and range area through a shared list link', () => {
+    const habitats = [...HABITAT_TYPES];
+    const ranges = [...RANGE_AREA_IDS];
+
+    expect(
+      parseListQueryParams(
+        convertToParamMap(
+          serializeListQueryParams({
+            query: '',
+            classes: [],
+            habitats,
+            statuses: [],
+            ranges,
+            favoritesOnly: false,
+            sortBy: 'relevance',
+            lengthFrom: null,
+            lengthTo: null,
+            weightFrom: null,
+            weightTo: null,
+          }),
+        ),
+      ),
+    ).toEqual({
+      habitats: [...habitats].sort(),
+      ranges: [...ranges].sort(),
+    });
   });
 });
 

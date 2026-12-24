@@ -62,6 +62,37 @@ describe('AnimalForm number checks', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('focuses and scrolls to the first invalid field after a failed submit', async () => {
+    const { fixture, form, create } = setup();
+    const element = fixture.nativeElement as HTMLElement;
+    const name = element.querySelector<HTMLInputElement>('#animal-common-name')!;
+    form.form.controls.commonName.setValue('');
+    form.form.controls.rangeRegion.setValue('');
+    const scrollIntoView = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+
+    try {
+      form.submit();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const firstInvalid = element.querySelector<HTMLElement>('form [aria-invalid="true"]');
+      expect(create).not.toHaveBeenCalled();
+      expect(firstInvalid).not.toBeNull();
+      expect(document.activeElement).toBe(firstInvalid);
+      expect(firstInvalid).toBe(name);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
+      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    }
+  });
+
   it('accepts equal values and a missing side', () => {
     const { form } = setup();
     form.form.patchValue({ weightMin: 5, weightMax: 5, lifespanMin: 3 });

@@ -5,6 +5,7 @@ import { Meta } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import { AnimalDetail } from './animal-detail';
 import { AnimalService } from '../shared/animal.service';
+import { AnimalCatalogService } from '../shared/animal-catalog.service';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalImage } from '../animal-model/animal-image.model';
 import { AdminKeyService } from '../admin/admin-key.service';
@@ -71,6 +72,7 @@ describe('AnimalDetail delete confirmation', () => {
     });
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const invalidate = vi.spyOn(TestBed.inject(AnimalCatalogService), 'invalidate');
     const fixture = TestBed.createComponent(AnimalDetail);
     fixture.componentRef.setInput('id', '2');
     const element = fixture.nativeElement as HTMLElement;
@@ -81,7 +83,7 @@ describe('AnimalDetail delete confirmation', () => {
     };
     await settle();
     const query = <T extends HTMLElement>(selector: string) => element.querySelector(selector) as T;
-    return { fixture, element, service, navigate, settle, query };
+    return { fixture, element, service, navigate, invalidate, settle, query };
   }
 
   it('opens the dialog instead of deleting right away', async () => {
@@ -122,7 +124,7 @@ describe('AnimalDetail delete confirmation', () => {
   });
 
   it('confirm deletes the animal and goes back to the list', async () => {
-    const { service, navigate, settle, query } = await setup(() => of(undefined));
+    const { service, navigate, invalidate, settle, query } = await setup(() => of(undefined));
     query<HTMLButtonElement>('.actions .delete').click();
     await settle();
     query<HTMLButtonElement>('.confirm-delete').click();
@@ -130,6 +132,7 @@ describe('AnimalDetail delete confirmation', () => {
 
     expect(service.delete).toHaveBeenCalledTimes(1);
     expect(service.delete).toHaveBeenCalledWith(2);
+    expect(invalidate).toHaveBeenCalledOnce();
     expect(navigate).toHaveBeenCalledWith(['/animals']);
   });
 
@@ -150,7 +153,7 @@ describe('AnimalDetail delete confirmation', () => {
   });
 
   it('shows the error inside the dialog and stays on the page when delete fails', async () => {
-    const { service, navigate, settle, query } = await setup(() =>
+    const { service, navigate, invalidate, settle, query } = await setup(() =>
       throwError(() => new Error('offline')),
     );
 
@@ -160,6 +163,7 @@ describe('AnimalDetail delete confirmation', () => {
     await settle();
 
     expect(service.delete).toHaveBeenCalledTimes(1);
+    expect(invalidate).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     expect(query<HTMLDialogElement>('dialog').open).toBe(true);
     expect(query('.confirm-error').textContent).toContain('Could not delete this animal.');

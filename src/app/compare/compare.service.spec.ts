@@ -140,4 +140,15 @@ describe('CompareService', () => {
     service().add(1, 'Okapi');
     expect(localStorage.getItem('animaldb.favorites')).toBeNull();
   });
+
+  it('keeps the in-memory selection when persistence fails', () => {
+    const compare = service();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    });
+
+    expect(() => compare.add(1, 'Okapi')).not.toThrow();
+    expect(compare.selection()).toEqual([{ id: 1, commonName: 'Okapi' }]);
+    setItem.mockRestore();
+  });
 });
