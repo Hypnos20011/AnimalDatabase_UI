@@ -208,4 +208,15 @@ describe('AnimalsList range filter', () => {
       fixture.componentInstance.filteredAnimals().some((entry) => entry.commonName === 'Mystery'),
     ).toBe(false);
   });
+
+  it('shows animals from every region in a shared multi-region link', async () => {
+    const fixture = await setup(animals, { range: 'africa,asia' });
+
+    expect(fixture.componentInstance.selectedRangeAreas()).toEqual(new Set(['africa', 'asia']));
+    expect(fixture.componentInstance.filteredAnimals().map((entry) => entry.commonName)).toEqual([
+      'Okapi',
+      'Tiger',
+      'Aye-aye',
+    ]);
+  });
 });

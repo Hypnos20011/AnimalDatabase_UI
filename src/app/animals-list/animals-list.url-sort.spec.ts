@@ -96,6 +96,13 @@ describe('AnimalsList URL sort and bounds', () => {
     expect(names(list)).toEqual(['Kiwi', 'Zero', 'Shoebill', 'Okapi']);
   });
 
+  it('reorders the list from a shared name sort link', async () => {
+    const list = await setup({ sort: 'name-desc' });
+
+    expect(list.sortBy()).toBe('name-desc');
+    expect(names(list)).toEqual(['Zero', 'Shoebill', 'Okapi', 'Kiwi']);
+  });
+
   it('keeps a zero length bound from the URL and hides longer animals', async () => {
     const list = await setup({ lengthTo: '0' });
 
