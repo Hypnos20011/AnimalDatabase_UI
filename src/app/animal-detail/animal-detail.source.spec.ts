@@ -135,4 +135,50 @@ describe('AnimalDetail create response state', () => {
         .trim(),
     ).toBe('Source: IUCN Red List (2026-2), assessed 2022');
   });
+
+  it('refetches the animal when the admin key changes after using navigation state', async () => {
+    const pendingAnimal = {
+      ...base,
+      commonName: 'Pending okapi',
+      status: 'pending',
+    } satisfies Animal;
+    const publicAnimal = { ...base, commonName: 'Okapi', status: 'approved' } satisfies Animal;
+    const getById = vi.fn(() => of(publicAnimal));
+    const key = signal<string | null>('first');
+
+    TestBed.configureTestingModule({
+      imports: [AnimalDetail],
+      providers: [
+        provideRouter(
+          [{ path: 'animals/:id', component: AnimalDetail }],
+          withComponentInputBinding(),
+        ),
+        {
+          provide: AnimalService,
+          useValue: { getById, getImages: vi.fn(() => of([])) },
+        },
+        {
+          provide: AdminKeyService,
+          useValue: { key, unlocked: signal(true), role: signal('admin') },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await TestBed.inject(Router).navigateByUrl('/animals/2', { state: { animal: pendingAnimal } });
+    harness.fixture.detectChanges();
+    await harness.fixture.whenStable();
+    harness.fixture.detectChanges();
+
+    expect(getById).not.toHaveBeenCalled();
+    expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toContain('Pending okapi');
+
+    key.set(null);
+    harness.fixture.detectChanges();
+    await harness.fixture.whenStable();
+    harness.fixture.detectChanges();
+
+    expect(getById).toHaveBeenCalledWith(2);
+    expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toContain('Okapi');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Pending okapi');
+  });
 });

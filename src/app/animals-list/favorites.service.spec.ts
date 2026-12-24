@@ -165,6 +165,14 @@ describe('FavoritesService', () => {
     expect(service().favorites()).toEqual([]);
   });
 
+  it('ignores stored JSON that is not an array', () => {
+    localStorage.setItem(
+      FAVORITES_STORAGE,
+      JSON.stringify({ id: 1, commonName: 'Okapi', starredAt: '2026-11-03T10:00:00.000Z' }),
+    );
+    expect(service().favorites()).toEqual([]);
+  });
+
   it('keeps favorites separate from recently viewed', () => {
     service().add(1, 'Axolotl');
     expect(localStorage.getItem('animaldb.recentlyViewed')).toBeNull();

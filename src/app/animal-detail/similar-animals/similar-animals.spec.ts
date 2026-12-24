@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Animal } from '../../animal-model/animal.model';
 import { AnimalCatalogService } from '../../shared/animal-catalog.service';
 import { SimilarAnimals } from './similar-animals';
@@ -74,6 +74,46 @@ describe('SimilarAnimals', () => {
     expect(component.animal().id).toBe(3);
     expect(publicAnimals).toHaveBeenCalledWith();
     expect(publicAnimals).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a stale catalog after the animal changes', async () => {
+    const catalogs: Subject<Animal[]>[] = [];
+    const publicAnimals = vi.fn(() => {
+      const subject = new Subject<Animal[]>();
+      catalogs.push(subject);
+      return subject;
+    });
+    TestBed.configureTestingModule({
+      imports: [SimilarAnimals],
+      providers: [
+        provideRouter([]),
+        { provide: AnimalCatalogService, useValue: { publicAnimals } },
+      ],
+    });
+    const fixture = TestBed.createComponent(SimilarAnimals);
+    fixture.componentRef.setInput(
+      'animal',
+      animal(1, 'Current', { taxonomicClass: 'mammal', habitatTypes: ['forest'] }),
+    );
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput(
+      'animal',
+      animal(3, 'Another current', { taxonomicClass: 'bird', habitatTypes: ['ocean'] }),
+    );
+    fixture.detectChanges();
+
+    expect(catalogs).toHaveLength(2);
+    catalogs[0].next([animal(2, 'Forest mammal', { habitatTypes: ['forest'] })]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Forest mammal');
+
+    catalogs[1].next([
+      animal(4, 'Ocean bird', { taxonomicClass: 'bird', habitatTypes: ['ocean'] }),
+    ]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ocean bird');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Forest mammal');
   });
 
   it('renders up to eight similar animals in a single scrollable row', async () => {

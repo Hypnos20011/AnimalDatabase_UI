@@ -718,6 +718,21 @@ describe('daily challenge helpers', () => {
       JSON.stringify({ date: '1999-01-01', score: 5, streak: 5 }),
     );
     expect(readDailyBest(today)).toBeNull();
+    localStorage.setItem(
+      QUIZ_DAILY_STORAGE,
+      JSON.stringify({ date: today, score: 'high', streak: 1, total: QUIZ_DAILY_ROUNDS }),
+    );
+    expect(readDailyBest(today)).toBeNull();
+    localStorage.setItem(
+      QUIZ_DAILY_STORAGE,
+      JSON.stringify({ date: today, score: 4.5, streak: 1, total: QUIZ_DAILY_ROUNDS }),
+    );
+    expect(readDailyBest(today)).toBeNull();
+    localStorage.setItem(
+      QUIZ_DAILY_STORAGE,
+      JSON.stringify({ date: today, score: 4, streak: -1, total: QUIZ_DAILY_ROUNDS }),
+    );
+    expect(readDailyBest(today)).toBeNull();
   });
 });
 describe('quiz score title', () => {

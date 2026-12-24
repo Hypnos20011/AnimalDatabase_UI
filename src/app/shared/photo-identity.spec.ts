@@ -41,6 +41,9 @@ describe('photoKeys', () => {
     expect(photoKeys(commonsFilePage)).toEqual(
       photoKeys('https://upload.wikimedia.org/wikipedia/commons/a/ab/file_name.jpg'),
     );
+    expect(photoKeys('https://www.commons.wikimedia.org/wiki/File:File_name.jpg')).toEqual(
+      photoKeys(commonsFilePage),
+    );
   });
 
   it('matches Commons and Wikipedia index.php file pages to the same upload', () => {
@@ -69,6 +72,19 @@ describe('photoKeys', () => {
     expect(photoKeys(`https://api.openverse.org/image/${id}`)).not.toEqual(
       new Set([`openverse:${id}`]),
     );
+    expect(photoKeys(`https://openverse.org.evil.com/image/${id}`)).not.toEqual(
+      new Set([`openverse:${id}`]),
+    );
+    expect(photoKeys(`http://openverse.org/image/${id}`)).not.toEqual(new Set([`openverse:${id}`]));
+    expect(photoKeys(`https://openverse.org:8443/image/${id}`)).not.toEqual(
+      new Set([`openverse:${id}`]),
+    );
+    expect(photoKeys(`https://user:pass@openverse.org/image/${id}`)).not.toEqual(
+      new Set([`openverse:${id}`]),
+    );
+    expect(photoKeys(`https://openverse.org/image/${id}#photo`)).not.toEqual(
+      new Set([`openverse:${id}`]),
+    );
   });
 
   it('recognizes the same iNaturalist photo across hosts and image sizes', () => {
@@ -94,6 +110,12 @@ describe('photoKeys', () => {
     ).toEqual(new Set(['url:https://upload.wikimedia.org.evil.com/wikipedia/commons/a/ab/Okapi.jpg']));
     expect(photoKeys('http://static.inaturalist.org/photos/456/large.jpg')).toEqual(
       new Set(['url:http://static.inaturalist.org/photos/456/large.jpg']),
+    );
+    expect(photoKeys('https://commons.wikimedia.org.evil.com/wiki/File:Okapi.jpg')).toEqual(
+      new Set(['url:https://commons.wikimedia.org.evil.com/wiki/File:Okapi.jpg']),
+    );
+    expect(photoKeys('https://static.inaturalist.org.evil.com/photos/456/large.jpg')).toEqual(
+      new Set(['url:https://static.inaturalist.org.evil.com/photos/456/large.jpg']),
     );
   });
 });

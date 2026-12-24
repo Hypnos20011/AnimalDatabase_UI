@@ -136,6 +136,11 @@ describe('CompareService', () => {
     expect(service().selection()).toEqual([]);
   });
 
+  it('ignores stored JSON that is not an array', () => {
+    localStorage.setItem(COMPARE_STORAGE, JSON.stringify({ id: 1, commonName: 'Okapi' }));
+    expect(service().selection()).toEqual([]);
+  });
+
   it('keeps the selection separate from favorites', () => {
     service().add(1, 'Okapi');
     expect(localStorage.getItem('animaldb.favorites')).toBeNull();

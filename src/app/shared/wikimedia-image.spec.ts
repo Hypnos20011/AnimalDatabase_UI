@@ -64,6 +64,11 @@ describe('wikimediaSrcset', () => {
     expect(wikimediaSrcset('https://example.com/thumb/a/1280px-a.jpg')).toBeNull();
     expect(
       wikimediaSrcset(
+        'https://upload.wikimedia.org.evil.com/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/1280px-Axolotl_ganz.jpg',
+      ),
+    ).toBeNull();
+    expect(
+      wikimediaSrcset(
         'https://example.com/wikipedia/commons/thumb/0/00/Axolotl_ganz.jpg/1280px-Axolotl_ganz.jpg',
       ),
     ).toBeNull();

@@ -14,4 +14,9 @@ describe('photoObjectPosition', () => {
   it('clamps API values to the visible photo bounds', () => {
     expect(photoObjectPosition(-1, 120, '50% 22%')).toBe('0% 100%');
   });
+
+  it('uses the fallback when a focus value is not finite', () => {
+    expect(photoObjectPosition(Number.NaN, 20, '50% 22%')).toBe('50% 22%');
+    expect(photoObjectPosition(20, Number.POSITIVE_INFINITY, '50% 22%')).toBe('50% 22%');
+  });
 });
