@@ -175,6 +175,20 @@ describe('AnimalsList canonical measurements', () => {
     expect(names(list.filteredAnimals())).toEqual(['Above', 'Range']);
   });
 
+  it('clears a measurement bound when the typed value is not a number', async () => {
+    const fixture = await setup();
+    const list = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+
+    setInput(root, 0, '10');
+    expect(list.lengthFrom()).toBe(10);
+    expect(names(list.filteredAnimals())).toEqual(['Boundary', 'Above', 'Range', 'Min', 'Max']);
+
+    setInput(root, 0, 'abc');
+    expect(list.lengthFrom()).toBeNull();
+    expect(list.filteredAnimals()).toHaveLength(8);
+  });
+
   it('handles zero, combines filters and resets without excluding unknown measurements', async () => {
     const fixture = await setup();
     const list = fixture.componentInstance;

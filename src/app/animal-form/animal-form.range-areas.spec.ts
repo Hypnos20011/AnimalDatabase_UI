@@ -217,5 +217,21 @@ describe('AnimalForm range areas', () => {
     form.toggleRangeArea('pacific ocean');
     expect(form.selectedRangeAreas()).toEqual(areas);
   });
+
+  it('disables every other range area while Worldwide is selected', () => {
+    const { form, element, fixture } = setup({ role: 'admin' });
+    form.toggleRangeArea('worldwide');
+    fixture.detectChanges();
+
+    expect(form.isRangeAreaDisabled('worldwide')).toBe(false);
+    expect(form.isRangeAreaDisabled('africa')).toBe(true);
+    expect(form.isRangeAreaDisabled('pacific ocean')).toBe(true);
+    expect(
+      element.querySelector<HTMLInputElement>('[data-range-area-id="africa"]')?.disabled,
+    ).toBe(true);
+    expect(
+      element.querySelector<HTMLInputElement>('[data-range-area-id="worldwide"]')?.disabled,
+    ).toBe(false);
+  });
 });
 

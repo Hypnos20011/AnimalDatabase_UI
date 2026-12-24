@@ -3375,6 +3375,139 @@ describe('AnimalForm image credit lookup', () => {
     expect(form.imageLookupResult(0)).toBeNull();
     expect(form.imageCreditLookupMessage(0)).toBe('');
   });
+
+  it('shows the lookup detail message without changing typed credits', () => {
+    const { fixture, form, element } = setup(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: '  This photo cannot be verified.  ' },
+          }),
+      ),
+    );
+    const row = form.imageRows.at(0);
+    row.get('url')?.setValue(openversePage);
+    row.get('attribution')?.setValue('Typed author');
+    fixture.detectChanges();
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(form.imageCreditLookupMessage(0)).toBe('This photo cannot be verified.');
+    expect(row.get('attribution')?.value).toBe('Typed author');
+  });
+
+  it('skips credit lookup for a loaded photo that already has complete credits', () => {
+    const commonsPage = 'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni.jpg';
+    const loadedAnimal = {
+      id: 12,
+      commonName: 'Okapi',
+      scientificName: 'Okapia johnstoni',
+      iucnStatus: 'endangered',
+      habitatTypes: ['forest'],
+      rangeRegion: 'DR Congo',
+    } as unknown as Animal;
+    const lookupImagesCredit = vi.fn(() => of(lookupResult));
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideFormOptions(),
+        provideRouter(testRoutes),
+        provideAdminRole('tester'),
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(loadedAnimal)),
+            getImages: vi.fn(() =>
+              of([
+                {
+                  url: commonsPage,
+                  caption: null,
+                  attribution: 'Saved author',
+                  sourcePageUrl: commonsPage,
+                  licenseName: 'CC BY 4.0',
+                  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+                  focusX: 40,
+                  focusY: 50,
+                },
+              ]),
+            ),
+            lookupImagesCredit,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.componentRef.setInput('id', '12');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const row = fixture.componentInstance.imageRows.at(0);
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(lookupImagesCredit).not.toHaveBeenCalled();
+    expect(row.get('attribution')?.value).toBe('Saved author');
+    expect(row.get('licenseName')?.value).toBe('CC BY 4.0');
+  });
+
+  it('looks up a loaded photo again when a saved credit is missing', () => {
+    const commonsPage = 'https://commons.wikimedia.org/wiki/File:Okapia_johnstoni.jpg';
+    const loadedAnimal = {
+      id: 12,
+      commonName: 'Okapi',
+      scientificName: 'Okapia johnstoni',
+      iucnStatus: 'endangered',
+      habitatTypes: ['forest'],
+      rangeRegion: 'DR Congo',
+    } as unknown as Animal;
+    const lookupImagesCredit = vi.fn(() => of(lookupResult));
+    TestBed.configureTestingModule({
+      imports: [AnimalForm],
+      providers: [
+        provideFormOptions(),
+        provideRouter(testRoutes),
+        provideAdminRole('tester'),
+        {
+          provide: AnimalService,
+          useValue: {
+            getAll: vi.fn(() => of([])),
+            getById: vi.fn(() => of(loadedAnimal)),
+            getImages: vi.fn(() =>
+              of([
+                {
+                  url: commonsPage,
+                  caption: null,
+                  attribution: '',
+                  sourcePageUrl: commonsPage,
+                  licenseName: 'CC BY 4.0',
+                  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+                  focusX: 40,
+                  focusY: 50,
+                },
+              ]),
+            ),
+            lookupImagesCredit,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalForm);
+    fixture.componentRef.setInput('id', '12');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    blurImageUrl(element);
+    fixture.detectChanges();
+
+    expect(lookupImagesCredit).toHaveBeenCalledOnce();
+    expect(lookupImagesCredit).toHaveBeenCalledWith(commonsPage);
+    expect(fixture.componentInstance.imageRows.at(0).get('attribution')?.value).toBe(
+      lookupResult.attribution,
+    );
+  });
 });
 
 describe('AnimalForm edit loading', () => {

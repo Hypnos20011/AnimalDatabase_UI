@@ -582,6 +582,11 @@ describe('quiz helpers', () => {
     }
   });
 
+  it('returns no choices when the answer has no usable common name', () => {
+    const answer = { ...wild[0], commonName: '  ' } as Animal;
+    expect(pickChoices(answer, wild, mulberry32(4))).toBeNull();
+  });
+
   it('reads only a positive whole best streak', () => {
     expect(readBestStreak()).toBe(0);
     localStorage.setItem(QUIZ_BEST_STORAGE, '5');
@@ -1977,6 +1982,36 @@ describe('Quiz', () => {
       expect(element.querySelector('[data-daily="best"]')!.textContent).toContain(
         "Today's best: 8/10",
       );
+    });
+
+    it('keeps a same-score daily best when the later run has a shorter streak', async () => {
+      localStorage.setItem(
+        QUIZ_DAILY_STORAGE,
+        JSON.stringify({ date: quizDateKey(), score: 8, streak: 8, total: QUIZ_DAILY_ROUNDS }),
+      );
+      const { fixture, element, refresh } = await setup(vi.fn(() => of(many)));
+      const quiz = fixture.componentInstance;
+      dailyBtn(element).click();
+      await refresh();
+
+      for (let i = 0; i < QUIZ_DAILY_ROUNDS; i++) {
+        if (i === 4 || i === 9) quiz.showSolution();
+        else quiz.choose(quiz.round()!.answer);
+        await refresh();
+        quiz.next();
+        await refresh();
+      }
+
+      expect(JSON.parse(localStorage.getItem(QUIZ_DAILY_STORAGE)!)).toEqual({
+        date: quizDateKey(),
+        score: 8,
+        streak: 8,
+        total: QUIZ_DAILY_ROUNDS,
+      });
+      expect(element.querySelector('[data-daily="best"]')!.textContent).toContain(
+        "Today's best: 8/10",
+      );
+      expect(element.querySelector('[data-share="score"]')!.textContent).toContain('8/10');
     });
 
     it('shows daily missed animals and retries the same ten-question plan', async () => {
