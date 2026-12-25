@@ -208,6 +208,24 @@ describe('HabitatReview', () => {
     expect(element.textContent).toContain('Could not load habitat review items. Try again.');
   });
 
+  it('reloads habitat suggestions after Retry', () => {
+    let attempts = 0;
+    const { fixture, element, service } = setup({
+      load: () =>
+        ++attempts === 1
+          ? throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' }))
+          : of([firstAnimal, secondAnimal]),
+    });
+
+    expect(element.textContent).toContain('Could not load habitat review items. Try again.');
+    element.querySelector<HTMLButtonElement>('.load-error button')!.click();
+    fixture.detectChanges();
+
+    expect(service.getReviewItems).toHaveBeenCalledTimes(2);
+    expect(element.querySelectorAll('.review-card')).toHaveLength(2);
+    expect(element.textContent).toContain('2 animals left to review');
+  });
+
   it.each([
     [403, 'You do not have permission to perform this action.'],
     [500, 'Could not add habitat types. Try again.'],

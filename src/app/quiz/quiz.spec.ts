@@ -1696,6 +1696,20 @@ describe('Quiz', () => {
       expect(stat('best')).toBe('0');
       expect(localStorage.getItem(QUIZ_BEST_STORAGE)).toBeNull();
     });
+
+    it('keeps answering when quiz storage cannot be written', async () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('quota', 'QuotaExceededError');
+      });
+      const { choice, stat, refresh, answerName } = await setup();
+
+      expect(() => choice(answerName()).click()).not.toThrow();
+      await refresh();
+
+      expect(stat('score')).toBe('1/1');
+      expect(stat('best')).toBe('1');
+      setItem.mockRestore();
+    });
   });
 
   describe('missed animals', () => {

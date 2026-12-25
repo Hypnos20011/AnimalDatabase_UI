@@ -532,6 +532,37 @@ describe('AnimalDetail hero', () => {
     expect(element.querySelector('.no-images')).toBeNull();
   });
 
+  it('keeps the animal profile when the photo list fails to load', async () => {
+    const service = {
+      getById: vi.fn(() => of(okapi)),
+      getImages: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 500 }))),
+      delete: vi.fn(() => of(undefined)),
+    };
+    TestBed.configureTestingModule({
+      imports: [AnimalDetail],
+      providers: [
+        provideRouter([]),
+        { provide: AnimalService, useValue: service },
+        {
+          provide: AdminKeyService,
+          useValue: { key: signal('key'), unlocked: signal(true), role: signal('admin') },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(AnimalDetail);
+    fixture.componentRef.setInput('id', '2');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(fixture.componentInstance.animal()?.commonName).toBe('Okapi');
+    expect(fixture.componentInstance.images()).toEqual([]);
+    expect(fixture.componentInstance.imagesLoading()).toBe(false);
+    expect(element.querySelector('.intro-text h2')?.textContent).toContain('Okapi');
+    expect(element.querySelector('app-no-photo-placeholder')).not.toBeNull();
+  });
+
   it('does not show a placeholder while the image list is still loading', async () => {
     const pending = new Subject<AnimalImage[]>();
     const { element, settle } = await setup([], pending);

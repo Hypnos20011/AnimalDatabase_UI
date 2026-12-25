@@ -131,5 +131,22 @@ describe('RangeAreas', () => {
     expect(component.rangeAreaName('southeast asia')).toBe('Southeast Asia');
     expect(component.rangeAreaName('old-range-area')).toBe('old-range-area');
   });
+
+  it('reloads the range-area review after Retry', () => {
+    let attempts = 0;
+    const { fixture, element, service } = setup(() =>
+      ++attempts === 1
+        ? throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' }))
+        : of(review),
+    );
+
+    expect(element.textContent).toContain('Could not load range areas. Try again.');
+    element.querySelector<HTMLButtonElement>('.load-error button')!.click();
+    fixture.detectChanges();
+
+    expect(service.getReview).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('[data-animal-id="185"]')).not.toBeNull();
+    expect(element.querySelector('[data-animal-id="202"]')).not.toBeNull();
+  });
 });
 
