@@ -161,6 +161,49 @@ describe('GameAccessService', () => {
     deletes.forEach((request) => request.flush(null));
   });
 
+  it('clears both cookies when a stored key cannot be verified at startup', async () => {
+    sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-admin-key');
+    const { admin, service } = create();
+    await Promise.resolve();
+
+    http.expectOne(admin.checkUrl).flush('down', { status: 503, statusText: 'Service Unavailable' });
+    TestBed.tick();
+
+    const access = http.expectOne(
+      (request) => request.method === 'GET' && request.url === `${environment.apiUrl}/game-access`,
+    );
+    const deletes = http.match((request) => request.method === 'DELETE');
+    expect(deletes.map((request) => request.request.url).sort()).toEqual([
+      `${environment.apiUrl}/extinct-access`,
+      `${environment.apiUrl}/game-access`,
+    ]);
+    expect(admin.key()).toBe('stored-admin-key');
+    expect(service.visible()).toBe(false);
+    access.flush({ adminOnly: true, allowed: false });
+    deletes.forEach((request) => request.flush(null));
+  });
+
+  it('ignores a stale game-access response after the role changes', () => {
+    const { admin, service } = create();
+    const first = http.expectOne(
+      (request) => request.method === 'GET' && request.url === `${environment.apiUrl}/game-access`,
+    );
+
+    admin.set('fake-admin-key', 'admin');
+    TestBed.tick();
+    const second = http.expectOne(
+      (request) => request.method === 'GET' && request.url === `${environment.apiUrl}/game-access`,
+    );
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/game-access` }).flush(null);
+    http.expectOne({ method: 'POST', url: `${environment.apiUrl}/extinct-access` }).flush(null);
+
+    expect(first.cancelled).toBe(true);
+    second.flush({ adminOnly: true, allowed: true });
+
+    expect(service.access()).toEqual({ adminOnly: true, allowed: true });
+    expect(service.visible()).toBe(true);
+  });
+
   it('fails closed when the game access payload is not a boolean pair', () => {
     const { service } = create();
     http.expectOne(`${environment.apiUrl}/game-access`).flush({
