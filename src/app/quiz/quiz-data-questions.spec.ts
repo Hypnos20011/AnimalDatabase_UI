@@ -3,10 +3,13 @@ import { Animal } from '../animal-model/animal.model';
 import { HABITAT_TYPES } from '../shared/habitat-types';
 import {
   dataWinners,
+  dataQuestionKey,
   dataQuestionText,
   dataReveal,
   buildDataRound,
+  createDataRoundBuilder,
   QUIZ_DATA_MARGIN,
+  type DataQuestionType,
 } from './quiz-data-questions';
 import type { QuizRound } from './quiz';
 
@@ -506,6 +509,76 @@ describe('quiz data question helpers', () => {
     }
     expect(generated).toBe(400);
   }, 30_000);
+
+  it('keeps a cached data-round builder aligned with one-shot generation', () => {
+    const pool = syntheticPool(40);
+    const build = createDataRoundBuilder(pool);
+
+    for (const seed of [1, 7, 42, 99]) {
+      expect(build(mulberry32(seed))).toEqual(buildDataRound(pool, mulberry32(seed)));
+    }
+
+    const previous = buildDataRound(pool, mulberry32(3));
+    expect(previous?.data).not.toBeNull();
+    expect(
+      build(mulberry32(11), new Set([previous!.answer.id]), previous!.data!.type, {
+        usedAnswerIds: new Set([previous!.answer.id]),
+        usedQuestions: new Set([dataQuestionKey(previous!.data!)]),
+      }),
+    ).toEqual(
+      buildDataRound(pool, mulberry32(11), new Set([previous!.answer.id]), previous!.data!.type, {
+        usedAnswerIds: new Set([previous!.answer.id]),
+        usedQuestions: new Set([dataQuestionKey(previous!.data!)]),
+      }),
+    );
+  });
+
+  it('lets a reused builder skip used questions and answers across later rounds', () => {
+    const pool = syntheticPool(40);
+    const build = createDataRoundBuilder(pool);
+    const usedQuestions = new Set<string>();
+    const usedAnswers = new Set<number>();
+    let previousType: DataQuestionType | undefined;
+    const rounds: QuizRound[] = [];
+
+    for (let index = 0; index < 6; index++) {
+      const round = build(mulberry32(200 + index), usedAnswers, previousType, {
+        usedAnswerIds: usedAnswers,
+        usedQuestions,
+      });
+      expect(round?.kind).toBe('data');
+      expect(round?.data).not.toBeNull();
+      rounds.push(round!);
+      usedAnswers.add(round!.answer.id);
+      usedQuestions.add(dataQuestionKey(round!.data!));
+      previousType = round!.data!.type;
+    }
+
+    expect(new Set(rounds.map((round) => dataQuestionKey(round.data!))).size).toBe(rounds.length);
+    expect(new Set(rounds.map((round) => round.answer.id)).size).toBe(rounds.length);
+  });
+
+  it('returns null from a cached builder after every remaining data question is used', () => {
+    const pool = numericPool('length-max', [
+      [15, 18],
+      [1, 2],
+      [3, 5],
+      [6, 10],
+    ]);
+    const build = createDataRoundBuilder(pool);
+    const usedQuestions = new Set<string>();
+
+    for (let index = 0; index < 8; index++) {
+      const round = build(() => 0, new Set(), undefined, { usedQuestions });
+      if (!round?.data) {
+        expect(round).toBeNull();
+        return;
+      }
+      usedQuestions.add(dataQuestionKey(round.data));
+    }
+
+    expect(build(() => 0, new Set(), undefined, { usedQuestions })).toBeNull();
+  });
 });
 
 function syntheticPool(count: number): Animal[] {
