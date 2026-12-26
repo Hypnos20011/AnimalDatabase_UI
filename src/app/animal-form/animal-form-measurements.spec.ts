@@ -19,12 +19,14 @@ describe('animal form measurements', () => {
 
   it('rounds display values without erasing small non-zero measurements', () => {
     expect(roundInputValue(1.234, 'cm')).toBe(1.23);
+    expect(roundInputValue(1.26, 'year')).toBe(1.3);
     expect(roundInputValue(0.0001, 'mm')).toBe(0.0001);
     expect(roundInputValue(null, 'cm')).toBeNull();
+    expect(roundInputValue(0, 'cm')).toBe(0);
   });
 
   it('validates storage precision and unit-specific maximum values', () => {
-    const lengthMin = new FormControl<number | null>(null, rangeRules('length'));
+    const lengthMin = new FormControl<number | string | null>(null, rangeRules('length'));
     const group = new FormGroup({
       lengthMin,
       lengthUnit: new FormControl('mm'),
@@ -36,6 +38,15 @@ describe('animal form measurements', () => {
     group.controls.lengthUnit.setValue('cm');
     lengthMin.setValue(1000000);
     expect(lengthMin.getError('max')).toEqual({ max: 999999.999, actual: 1000000 });
+
+    lengthMin.setValue('abc');
+    expect(lengthMin.hasError('number')).toBe(true);
+
+    lengthMin.setValue(-1);
+    expect(lengthMin.hasError('min')).toBe(true);
+
+    lengthMin.setValue('');
+    expect(lengthMin.valid).toBe(true);
   });
 
   it('identifies reversed measurement ranges at the form level', () => {
@@ -43,10 +54,15 @@ describe('animal form measurements', () => {
       {
         lengthMin: new FormControl(10),
         lengthMax: new FormControl(5),
+        weightMin: new FormControl<number | null>(4),
+        weightMax: new FormControl<number | null>(null),
       },
       { validators: minNotAboveMax },
     );
 
     expect(group.errors).toEqual({ minAboveMax: ['lengthMin'] });
+
+    group.controls.lengthMax.setValue(10);
+    expect(group.errors).toBeNull();
   });
 });
