@@ -804,7 +804,7 @@ describe('AnimalForm status fields', () => {
     importData: WikipediaImport = shoebill(),
     getEndemicPlaces?: () => Observable<string[]>,
   ) {
-    const create = vi.fn((payload: NewAnimal) => of(dog));
+    const create = vi.fn((_payload: NewAnimal) => of(dog));
     const update = vi.fn((_id: number, _payload: NewAnimal) => of(dog));
     TestBed.configureTestingModule({
       imports: [AnimalForm],

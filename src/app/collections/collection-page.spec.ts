@@ -5,7 +5,6 @@ import {
   provideRouter,
   NavigationEnd,
   Router,
-  RouterOutlet,
   Scroll,
   withComponentInputBinding,
   withInMemoryScrolling,

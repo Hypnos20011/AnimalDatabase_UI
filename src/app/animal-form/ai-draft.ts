@@ -1,4 +1,37 @@
-import type { AiTextDraftRequest } from '../animal-model/ai-text-draft.model';
+import type {
+  AiTextDraft,
+  AiTextDraftRequest,
+  AiTextDraftSource,
+} from '../animal-model/ai-text-draft.model';
+import { composeProfile, splitProfile } from '../shared/profile';
+
+export type AiDraftNameField = 'commonName' | 'scientificName';
+type AiDraftGameFactField = 'dangerLevel' | 'activityPattern' | 'skittishness' | 'handlingOk';
+
+export interface AiDraftNameSuggestion {
+  field: AiDraftNameField;
+  value: string;
+}
+
+export interface SafeAiDraftSource extends AiTextDraftSource {
+  host: string;
+}
+
+export interface AiDraftCurrentValues {
+  commonName: string | null;
+  scientificName: string | null;
+  dangerLevel: string | null;
+  activityPattern: string | null;
+  skittishness: string | null;
+  handlingOk: string | null;
+}
+
+export interface AiDraftApplication {
+  profile: string;
+  names: Partial<Record<AiDraftNameField, string>>;
+  gameFacts: Partial<Record<AiDraftGameFactField, string>>;
+  nameSuggestions: AiDraftNameSuggestion[];
+}
 
 export interface AiDraftNameFields {
   commonName?: string | null;
@@ -43,4 +76,61 @@ export function buildAiTextDraftRequest(
 
 export function normalizeDraftName(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function hasExistingDraftProfile(value: string | null | undefined): boolean {
+  const parts = splitProfile(value);
+  return !!(parts.text || parts.funFact);
+}
+
+export function buildAiDraftApplication(
+  draft: AiTextDraft,
+  current: AiDraftCurrentValues,
+): AiDraftApplication {
+  const names: Partial<Record<AiDraftNameField, string>> = {};
+  const nameSuggestions: AiDraftNameSuggestion[] = [];
+
+  for (const field of ['commonName', 'scientificName'] as const) {
+    const suggestion = draft[field]?.trim();
+    if (!suggestion) continue;
+
+    const currentValue = (current[field] ?? '').trim();
+    if (!currentValue) names[field] = suggestion;
+    else if (normalizeDraftName(currentValue) !== normalizeDraftName(suggestion)) {
+      nameSuggestions.push({ field, value: suggestion });
+    }
+  }
+
+  const gameFacts: AiDraftApplication['gameFacts'] = {};
+  const suggestedFacts = {
+    dangerLevel: draft.dangerLevel,
+    activityPattern: draft.activityPattern,
+    skittishness: draft.skittishness,
+    handlingOk: draft.handlingOk === null ? null : String(draft.handlingOk),
+  };
+  for (const field of ['dangerLevel', 'activityPattern', 'skittishness', 'handlingOk'] as const) {
+    const suggestion = suggestedFacts[field];
+    if (suggestion !== null && !(current[field] ?? '').trim()) {
+      gameFacts[field] = suggestion;
+    }
+  }
+
+  return {
+    profile: composeProfile(draft.profile, draft.funFact),
+    names,
+    gameFacts,
+    nameSuggestions,
+  };
+}
+
+export function safeAiDraftSources(sources: readonly AiTextDraftSource[]): SafeAiDraftSource[] {
+  return sources.flatMap((source) => {
+    try {
+      const url = new URL(source.url);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return [];
+      return [{ ...source, url: url.href, host: url.host }];
+    } catch {
+      return [];
+    }
+  });
 }

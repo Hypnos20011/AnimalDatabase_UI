@@ -335,7 +335,7 @@ describe('App add menu', () => {
     const menu = desktopMenu(element);
     toggle(menu).click();
     fixture.detectChanges();
-    const [animal, extinct] = options(menu);
+    const [animal, _extinct] = options(menu);
 
     expect(animal.getAttribute('href')).toBe('/animals/new');
     expect(animal.textContent?.trim()).toBe('Animal');

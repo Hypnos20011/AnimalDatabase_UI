@@ -364,6 +364,10 @@ export function dataWinners(
   if (!questionValid(type, target)) return [];
   const question = { type, target: numericQuestionType(type) ? null : categoryKey(target) };
   const named = sortedNamed(pool);
+  return dataWinnersFromNamed(question, named);
+}
+
+function dataWinnersFromNamed(question: DataQuestion, named: readonly Animal[]): Animal[] {
   return named.filter((animal) => winnerIsEligible(animal, named, question));
 }
 
@@ -380,17 +384,12 @@ export function dataQuestionText(question: DataQuestion): string {
   return `Which of these is ${CLASS_ARTICLES[target as AnimalClass]} ${target}?`;
 }
 
-function feasibleQuestions(
-  pool: readonly Animal[],
-  options: DataRoundOptions = {},
-): FeasibleQuestion[] {
+function feasibleQuestions(pool: readonly Animal[]): FeasibleQuestion[] {
+  const named = sortedNamed(pool);
   return questionList()
-    .filter((question) => !options.usedQuestions?.has(questionKey(question)))
     .map((question) => ({
       question,
-      winners: dataWinners(question.type, question.target, pool).filter(
-        (animal) => !options.usedAnswerIds?.has(animal.id),
-      ),
+      winners: dataWinnersFromNamed(question, named),
     }))
     .filter((candidate) => candidate.winners.length > 0);
 }
@@ -415,14 +414,19 @@ function pickDistractors(
   ];
 }
 
-export function buildDataRound(
+function buildDataRoundFromFeasible(
   pool: readonly Animal[],
+  candidates: readonly FeasibleQuestion[],
   random: () => number,
-  avoid: ReadonlySet<number> = new Set(),
-  previousType?: DataQuestionType,
-  options: DataRoundOptions = {},
+  avoid: ReadonlySet<number>,
+  previousType: DataQuestionType | undefined,
+  options: DataRoundOptions,
 ): QuizRound | null {
-  const feasible = feasibleQuestions(pool, options);
+  const feasible = candidates.flatMap((candidate) => {
+    if (options.usedQuestions?.has(questionKey(candidate.question))) return [];
+    const winners = candidate.winners.filter((animal) => !options.usedAnswerIds?.has(animal.id));
+    return winners.length > 0 ? [{ question: candidate.question, winners }] : [];
+  });
   if (feasible.length === 0) return null;
 
   const previousFamily = previousType ? questionFamily(previousType) : null;
@@ -464,6 +468,33 @@ export function buildDataRound(
     answer,
     choices,
   };
+}
+
+export function createDataRoundBuilder(pool: readonly Animal[]) {
+  const candidates = feasibleQuestions(pool);
+  return (
+    random: () => number,
+    avoid: ReadonlySet<number> = new Set(),
+    previousType?: DataQuestionType,
+    options: DataRoundOptions = {},
+  ) => buildDataRoundFromFeasible(pool, candidates, random, avoid, previousType, options);
+}
+
+export function buildDataRound(
+  pool: readonly Animal[],
+  random: () => number,
+  avoid: ReadonlySet<number> = new Set(),
+  previousType?: DataQuestionType,
+  options: DataRoundOptions = {},
+): QuizRound | null {
+  return buildDataRoundFromFeasible(
+    pool,
+    feasibleQuestions(pool),
+    random,
+    avoid,
+    previousType,
+    options,
+  );
 }
 
 function numericValue(animal: Animal, type: NumericQuestionType): string {

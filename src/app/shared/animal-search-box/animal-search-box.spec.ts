@@ -54,7 +54,7 @@ describe('AnimalSearchBox', () => {
   }
 
   it('opens after two characters and exposes the live suggestion count', async () => {
-    const { fixture, element, input, type } = await setup();
+    const { element, input, type } = await setup();
     const listbox = element.querySelector<HTMLElement>('[role="listbox"]')!;
 
     expect(input.getAttribute('aria-label')).toBe('Search animals');

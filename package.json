@@ -6,7 +6,9 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "lint": "eslint \"src/**/*.{ts,html}\"",
+    "format:check": "prettier --check eslint.config.mjs package.json tsconfig.json tsconfig.app.json angular.json src/app/quiz/quiz.ts src/app/quiz/quiz-data-questions.ts \"src/app/animal-form/ai-draft.*\" \"src/app/animal-form/animal-form-image-credit-url.*\" \"src/app/animal-form/animal-form-measurements.*\" \"src/app/animals-list/animal-list-navigation.ts\""
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -21,12 +23,18 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@angular-eslint/eslint-plugin": "^22.9.0",
+    "@angular-eslint/eslint-plugin-template": "^22.9.0",
+    "@angular-eslint/template-parser": "^22.9.0",
     "@angular/build": "^22.2.2",
     "@angular/cli": "^22.2.2",
     "@angular/compiler-cli": "^22.2.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.0.0"
   }
 }

@@ -66,13 +66,29 @@ import { pluralWord } from '../shared/plural';
 import { apiErrorMessage } from '../shared/api-error';
 import { HABITAT_TYPES, MAX_HABITAT_TYPES } from '../shared/habitat-types';
 import { LOW_RESOLUTION_WIDTH, photoKeys } from '../shared/photo-identity';
+import { isImageCreditLookupUrl } from './animal-form-image-credit-url';
 import { ImageLightbox, type ImageLightboxImage } from '../shared/image-lightbox/image-lightbox';
 import { wikimediaEnlargedUrl } from '../shared/wikimedia-image';
 import { ConfirmDialog } from '../shared-form/confirm-dialog/confirm-dialog';
 import { MeasurementRangeFields } from '../shared-form/measurement-range-fields/measurement-range-fields';
 import { imageDragAutoScrollDelta } from '../shared-form/image-drag-auto-scroll';
-import { buildAiTextDraftRequest, normalizeDraftName } from './ai-draft';
-import { composeProfile, FUN_FACT_MARKER, splitProfile } from '../shared/profile';
+import {
+  buildAiDraftApplication,
+  buildAiTextDraftRequest,
+  hasExistingDraftProfile,
+  safeAiDraftSources,
+  type AiDraftNameField,
+  type AiDraftNameSuggestion,
+  type SafeAiDraftSource,
+} from './ai-draft';
+import { FUN_FACT_MARKER } from '../shared/profile';
+import {
+  DEFAULT_MEASUREMENT_ROWS,
+  MEASUREMENTS,
+  minNotAboveMax,
+  rangeRules,
+  roundInputValue,
+} from './animal-form-measurements';
 import { heightMeasurementLabel, isMeasurementVisibleForClass } from '../shared/measurement-fields';
 import { normalizeEndemicRange } from '../shared/endemic-range';
 import { CommonsPhotoPicker } from '../shared-form/commons-photo-picker/commons-photo-picker';
@@ -86,37 +102,10 @@ import {
   chooseDisplayUnit,
   convertUnit,
   fromCanonical,
-  maxInUnit,
   MeasurementKind,
   MeasurementUnit,
   toCanonical,
 } from '../shared-form/unit-conversion';
-
-const MEASUREMENTS: Record<MeasurementKind, { min: string; max: string; unit: string }> = {
-  length: { min: 'lengthMin', max: 'lengthMax', unit: 'lengthUnit' },
-  wingspan: { min: 'wingspanMin', max: 'wingspanMax', unit: 'wingspanUnit' },
-  legSpan: { min: 'legSpanMin', max: 'legSpanMax', unit: 'legSpanUnit' },
-  height: { min: 'heightMin', max: 'heightMax', unit: 'heightUnit' },
-  weight: { min: 'weightMin', max: 'weightMax', unit: 'weightUnit' },
-  lifespan: { min: 'lifespanMin', max: 'lifespanMax', unit: 'lifespanUnit' },
-};
-
-const DEFAULT_MEASUREMENT_ROWS: MeasurementKind[] = ['length', 'height', 'weight', 'lifespan'];
-
-const rangeRules = (kind: MeasurementKind): ValidatorFn[] => [
-  Validators.min(0),
-  (control: AbstractControl): ValidationErrors | null => {
-    const value = control.value;
-    if (value === null || value === undefined || value === '') return null;
-    const unit = control.parent?.get(MEASUREMENTS[kind].unit)?.value as MeasurementUnit | undefined;
-    if (unit === undefined) return null;
-    const actual = Number(value);
-    if (!Number.isFinite(actual)) return { number: true };
-    if (actual > 0 && toCanonical(actual, kind, unit) === 0) return { tooSmallToStore: true };
-    const max = maxInUnit(kind, unit);
-    return actual > max ? { max: { max, actual } } : null;
-  },
-];
 
 const positiveInteger: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const value = control.value;
@@ -125,37 +114,8 @@ const positiveInteger: ValidatorFn = (control: AbstractControl): ValidationError
   return Number.isInteger(number) && number > 0 ? null : { positiveInteger: true };
 };
 
-const RANGES = Object.values(MEASUREMENTS).map(({ min, max }) => [min, max] as const);
-
 type AiDraftOrigin = 'fill-in' | 'redraft';
-type AiDraftNameField = 'commonName' | 'scientificName';
 type FormSection = 'general' | 'game' | 'habitat' | 'photos';
-
-interface AiDraftNameSuggestion {
-  field: AiDraftNameField;
-  value: string;
-}
-
-interface SafeAiDraftSource extends AiTextDraftSource {
-  host: string;
-}
-
-const roundInputValue = (value: number | null, unit: MeasurementUnit): number | null => {
-  if (value === null) return null;
-  const decimals = unit === 'month' || unit === 'year' ? 1 : 2;
-  const formatted = new Intl.NumberFormat('en', { maximumFractionDigits: decimals }).format(value);
-  const rounded = Number(formatted.replaceAll(',', ''));
-  return value !== 0 && rounded === 0 ? Number(value.toPrecision(2)) : rounded;
-};
-
-const minNotAboveMax: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const reversed = RANGES.filter(([min, max]) => {
-    const low = group.get(min)?.value;
-    const high = group.get(max)?.value;
-    return low !== null && low !== '' && high !== null && high !== '' && Number(low) > Number(high);
-  }).map(([min]) => min as string);
-  return reversed.length > 0 ? { minAboveMax: reversed } : null;
-};
 
 const IMAGE_CREDIT_FIELDS = ['attribution', 'sourcePageUrl', 'licenseName', 'licenseUrl'] as const;
 type ImageCreditField = (typeof IMAGE_CREDIT_FIELDS)[number];
@@ -171,31 +131,6 @@ interface AppliedRangeSuggestion {
   rangeKind: RangeKind;
   rangeRegion: string | null;
   rangeAreas: string[];
-}
-
-function isImageCreditLookupUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== 'https:') return false;
-
-    const host = url.hostname.toLowerCase();
-    if (host === 'commons.wikimedia.org' || host === 'www.commons.wikimedia.org') {
-      return (
-        /^\/wiki\/file(?::|%3a)/i.test(url.pathname) ||
-        (url.pathname.toLowerCase() === '/w/index.php' &&
-          /^file:/i.test(url.searchParams.get('title') ?? ''))
-      );
-    }
-
-    if (host === 'openverse.org' || host === 'www.openverse.org') {
-      return (
-        /^\/(?:[^/]+\/)?image\/[^/]+\/?$/i.test(url.pathname) ||
-        !!url.searchParams.get('id')?.trim()
-      );
-    }
-  } catch {}
-
-  return false;
 }
 
 function apiValidationMessage(error: unknown, field: string): string | null {
@@ -1986,15 +1921,7 @@ export class AnimalForm {
   }
 
   safeDraftSources(): SafeAiDraftSource[] {
-    return this.draftSources().flatMap((source) => {
-      try {
-        const url = new URL(source.url);
-        if (url.protocol !== 'http:' && url.protocol !== 'https:') return [];
-        return [{ ...source, url: url.href, host: url.host }];
-      } catch {
-        return [];
-      }
-    });
+    return safeAiDraftSources(this.draftSources());
   }
 
   acceptDraftReplacement(): void {
@@ -2052,8 +1979,7 @@ export class AnimalForm {
       );
       return;
     }
-    const profileParts = splitProfile(this.form.controls.profile.value);
-    if (profileParts.text || profileParts.funFact) {
+    if (hasExistingDraftProfile(this.form.controls.profile.value)) {
       this.pendingDraft.set(draft);
       this.focusAiDraftConfirmation();
       return;
@@ -2062,51 +1988,34 @@ export class AnimalForm {
   }
 
   private applyDraft(draft: AiTextDraft): void {
-    const profile = composeProfile(draft.profile, draft.funFact);
-    this.form.controls.profile.setValue(profile);
+    const application = buildAiDraftApplication(draft, {
+      commonName: this.form.controls.commonName.value,
+      scientificName: this.form.controls.scientificName.value,
+      dangerLevel: this.form.controls.dangerLevel.value,
+      activityPattern: this.form.controls.activityPattern.value,
+      skittishness: this.form.controls.skittishness.value,
+      handlingOk: this.form.controls.handlingOk.value,
+    });
+    this.form.controls.profile.setValue(application.profile);
     this.form.controls.profile.markAsDirty();
-    this.applyDraftGameFacts(draft);
-    this.applyDraftName('commonName', draft.commonName);
-    this.applyDraftName('scientificName', draft.scientificName);
+    for (const field of ['dangerLevel', 'activityPattern', 'skittishness', 'handlingOk'] as const) {
+      const value = application.gameFacts[field];
+      if (value === undefined) continue;
+      this.form.controls[field].setValue(value);
+      this.form.controls[field].markAsDirty();
+    }
+    for (const field of ['commonName', 'scientificName'] as const) {
+      const value = application.names[field];
+      if (value === undefined) continue;
+      this.form.controls[field].setValue(value);
+      this.form.controls[field].markAsDirty();
+    }
+    this.draftNameSuggestions.set(application.nameSuggestions);
     this.draftWarnings.set(draft.warnings ?? []);
     this.draftSources.set(draft.sources ?? []);
     this.draftHint.set('');
     this.draftError.set('');
     this.draftApplied.set(true);
-  }
-
-  private applyDraftGameFacts(draft: AiTextDraft): void {
-    this.applyDraftGameFact('dangerLevel', draft.dangerLevel);
-    this.applyDraftGameFact('activityPattern', draft.activityPattern);
-    this.applyDraftGameFact('skittishness', draft.skittishness);
-    this.applyDraftGameFact('handlingOk', draft.handlingOk === null ? null : String(draft.handlingOk));
-  }
-
-  private applyDraftGameFact(
-    field: 'dangerLevel' | 'activityPattern' | 'skittishness' | 'handlingOk',
-    suggestion: string | null,
-  ): void {
-    const control = this.form.controls[field];
-    if (suggestion === null || (control.value ?? '').trim()) return;
-    control.setValue(suggestion);
-    control.markAsDirty();
-  }
-
-  private applyDraftName(field: AiDraftNameField, suggestion: string | null): void {
-    const value = suggestion?.trim();
-    if (!value) return;
-    const control = this.form.controls[field];
-    const currentValue = (control.value ?? '').trim();
-    if (!currentValue) {
-      control.setValue(value);
-      control.markAsDirty();
-      return;
-    }
-    if (normalizeDraftName(currentValue) === normalizeDraftName(value)) return;
-    this.draftNameSuggestions.update((suggestions) => [
-      ...suggestions.filter((item) => item.field !== field),
-      { field, value },
-    ]);
   }
 
   private aiDraftErrorMessage(error: unknown): string {

@@ -31,7 +31,7 @@ import {
 import { QUIZ_FACT_LIST, QuizFact } from './quiz-facts';
 import { viennaDateKey } from '../shared/vienna-date';
 import {
-  buildDataRound,
+  createDataRoundBuilder,
   dataQuestionKey,
   dataQuestionText,
   dataReveal as buildDataReveal,
@@ -384,18 +384,16 @@ export function buildRoundPlan(
   const used = new Set<number>();
   const usedDataQuestions = new Set<string>();
   let previousDataType: DataQuestionType | undefined;
+  const buildDataRound = count > 2 ? createDataRoundBuilder(named) : undefined;
   const factsWithAnswers = linkedFacts(facts, named);
   const candidates = (kind: QuizRoundKind) =>
     kind === 'fact' ? factsWithAnswers.map((item) => item.answer) : named.filter(hasPhoto);
   for (let slot = 0; slot < count && plan.length < count; slot++) {
     if (slot % 3 === 2) {
-      const dataRound = buildDataRound(
-        named,
-        random,
-        new Set([...avoid, ...used]),
-        previousDataType,
-        { usedAnswerIds: used, usedQuestions: usedDataQuestions },
-      );
+      const dataRound = buildDataRound?.(random, new Set([...avoid, ...used]), previousDataType, {
+        usedAnswerIds: used,
+        usedQuestions: usedDataQuestions,
+      });
       if (dataRound) {
         plan.push(dataRound);
         used.add(dataRound.answer.id);
@@ -977,7 +975,10 @@ export class Quiz {
     return 'Next question';
   }
 
-  progressDotText(dot: { index: number; state: 'correct' | 'wrong' | 'current' | 'upcoming' }): string {
+  progressDotText(dot: {
+    index: number;
+    state: 'correct' | 'wrong' | 'current' | 'upcoming';
+  }): string {
     const question = `Question ${dot.index + 1} of ${this.progressTotal()}`;
     if (dot.state === 'correct') return `${question}, answered correctly`;
     if (dot.state === 'wrong') return `${question}, answered incorrectly`;

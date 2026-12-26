@@ -148,7 +148,7 @@ export class AnimalSearchBox {
       event.preventDefault();
       this.opened.set(true);
       const current = this.highlightedIndex();
-      let next = current;
+      let next: number;
       if (event.key === 'ArrowDown') {
         next = current < 0 ? 0 : (current + 1) % count;
       } else {

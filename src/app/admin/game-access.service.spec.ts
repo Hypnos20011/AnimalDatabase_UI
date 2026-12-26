@@ -5,7 +5,6 @@ import { provideRouter } from '@angular/router';
 import { adminKeyInterceptor } from './admin-key.interceptor';
 import { ADMIN_KEY_STORAGE, AdminKeyService } from './admin-key.service';
 import { GameAccessService } from './game-access.service';
-import { SectionAccessCookieService } from './section-access-cookie.service';
 import { environment } from '../../environments/environment';
 
 describe('GameAccessService', () => {

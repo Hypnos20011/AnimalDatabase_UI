@@ -177,7 +177,7 @@ describe('SimilarAnimals', () => {
 
   it('supports ArrowLeft and ArrowRight when a mobile row overflows', async () => {
     const candidate = animal(2, 'Forest mammal', { habitatTypes: ['forest'] });
-    const { fixture, element } = await setup(vi.fn(() => of([candidate])));
+    const { element } = await setup(vi.fn(() => of([candidate])));
     const row = element.querySelector<HTMLElement>('.card-row')!;
     const scrollBy = vi.fn();
     Object.defineProperties(row, {

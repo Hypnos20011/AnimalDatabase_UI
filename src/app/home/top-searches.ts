@@ -91,7 +91,7 @@ export class HomeTopSearches {
   protected onTabKeydown(event: KeyboardEvent, current: TopSearchDays): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const index = SEARCH_TABS.findIndex((tab) => tab.days === current);
-    let next = index;
+    let next: number;
     if (event.key === 'ArrowRight') next = (index + 1) % SEARCH_TABS.length;
     else if (event.key === 'ArrowLeft')
       next = (index - 1 + SEARCH_TABS.length) % SEARCH_TABS.length;

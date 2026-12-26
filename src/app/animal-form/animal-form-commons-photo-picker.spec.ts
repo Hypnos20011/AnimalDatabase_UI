@@ -487,7 +487,7 @@ describe('AnimalForm Commons photo picker', () => {
   });
 
   it('shows original width and another-animal hints for pasted photo rows', () => {
-    const { fixture, form, lookupImagesCredit } = setup();
+    const { fixture, lookupImagesCredit } = setup();
     const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
       'input[formControlName="url"]',
     )!;
