@@ -1,8 +1,30 @@
 import {
+  buildAiDraftApplication,
   buildAiTextDraftRequest,
+  hasExistingDraftProfile,
   normalizeDraftName,
+  safeAiDraftSources,
   titleFromWikipediaLinkOrName,
 } from './ai-draft';
+import type { AiTextDraft } from '../animal-model/ai-text-draft.model';
+
+function draftResponse(overrides: Partial<AiTextDraft> = {}): AiTextDraft {
+  return {
+    profile: 'A profile.',
+    funFact: 'A fun fact.',
+    commonName: null,
+    scientificName: null,
+    sources: [],
+    noGoodSources: false,
+    message: null,
+    warnings: [],
+    dangerLevel: null,
+    activityPattern: null,
+    skittishness: null,
+    handlingOk: null,
+    ...overrides,
+  };
+}
 
 describe('titleFromWikipediaLinkOrName', () => {
   it('decodes article names, replaces underscores, and drops fragments', () => {
@@ -22,12 +44,12 @@ describe('titleFromWikipediaLinkOrName', () => {
     expect(titleFromWikipediaLinkOrName('https://en.wikipedia.org/wiki/%E0%A4%A')).toBeNull();
   });
 
-  it.each([
-    'https://wikipedia.org/wiki/Okapi',
-    'https://en.m.wikipedia.org/wiki/Okapi',
-  ])('accepts the Wikipedia host in %s', (value) => {
-    expect(titleFromWikipediaLinkOrName(value)).toBe('Okapi');
-  });
+  it.each(['https://wikipedia.org/wiki/Okapi', 'https://en.m.wikipedia.org/wiki/Okapi'])(
+    'accepts the Wikipedia host in %s',
+    (value) => {
+      expect(titleFromWikipediaLinkOrName(value)).toBe('Okapi');
+    },
+  );
 
   it.each([
     'https://evilwikipedia.org/wiki/Okapi',
@@ -75,5 +97,51 @@ describe('buildAiTextDraftRequest', () => {
 describe('normalizeDraftName', () => {
   it('ignores case and repeated whitespace', () => {
     expect(normalizeDraftName('  Blue   Footed BOOBY ')).toBe('blue footed booby');
+  });
+});
+
+describe('AI draft workflow helpers', () => {
+  it('fills only empty values and returns alternate names as suggestions', () => {
+    const application = buildAiDraftApplication(
+      draftResponse({
+        commonName: 'New common name',
+        scientificName: 'Sula nebouxii',
+        dangerLevel: 'Dangerous',
+        activityPattern: 'Diurnal',
+        skittishness: 'High',
+        handlingOk: false,
+      }),
+      {
+        commonName: 'Existing common name',
+        scientificName: 'sula   nebouxii',
+        dangerLevel: 'Harmless',
+        activityPattern: '',
+        skittishness: null,
+        handlingOk: 'true',
+      },
+    );
+
+    expect(application.profile).toBe('A profile.\n\nFun fact: A fun fact.');
+    expect(application.names).toEqual({});
+    expect(application.gameFacts).toEqual({ activityPattern: 'Diurnal', skittishness: 'High' });
+    expect(application.nameSuggestions).toEqual([
+      { field: 'commonName', value: 'New common name' },
+    ]);
+  });
+
+  it('detects existing profile or fun-fact text before replacement', () => {
+    expect(hasExistingDraftProfile('Existing profile')).toBe(true);
+    expect(hasExistingDraftProfile('Fun fact: Existing fact')).toBe(true);
+    expect(hasExistingDraftProfile('  ')).toBe(false);
+  });
+
+  it('normalizes and filters unsafe draft source URLs', () => {
+    expect(
+      safeAiDraftSources([
+        { title: 'Source', url: 'https://example.test/article' },
+        { title: 'Insecure', url: 'javascript:alert(1)' },
+        { title: 'Malformed', url: 'not a URL' },
+      ]),
+    ).toEqual([{ title: 'Source', url: 'https://example.test/article', host: 'example.test' }]);
   });
 });

@@ -338,7 +338,7 @@ describe('AnimalDetail hero', () => {
       secondPhoto,
       thirdPhoto,
     ];
-    const { fixture, element, component, settle } = await setup(images);
+    const { element, component, settle } = await setup(images);
     const thumbnails = () => element.querySelectorAll<HTMLButtonElement>('.gallery-thumbnail');
     const strip = element.querySelector<HTMLElement>('.thumbnail-strip');
 
@@ -938,7 +938,7 @@ describe('AnimalDetail hero', () => {
   });
 
   it('shares wraparound navigation and the counter with the page gallery', async () => {
-    const { fixture, element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
+    const { element, settle } = await setup([photo, secondPhoto, thirdPhoto]);
     element.querySelector<HTMLButtonElement>('.hero-image-button')!.click();
     await settle();
     const counter = () => element.querySelector('.gallery-counter')?.textContent?.trim();

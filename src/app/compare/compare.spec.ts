@@ -538,7 +538,7 @@ describe('Compare', () => {
       lifespanMonthsMax: 1,
     });
     const getById = vi.fn((id: number) => of(id === 1 ? small : axolotl));
-    const { row, refresh } = await setup('/compare', getById);
+    const { row } = await setup('/compare', getById);
 
     expect(row('length')).toEqual(['1.25–2.5 mm', '—']);
     expect(row('height')).toEqual(['up to 2.5 cm', '—']);

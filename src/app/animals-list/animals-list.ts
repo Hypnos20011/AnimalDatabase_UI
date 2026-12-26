@@ -13,10 +13,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AnimalService } from '../shared/animal.service';
 import { Animal } from '../animal-model/animal.model';
-import { AnimalListState, SortOption } from './animal-list-state';
+import { AnimalListState, PAGE_SIZE, SortOption } from './animal-list-state';
 import { SearchService } from './search.service';
 import {
   matchAnimal,
@@ -26,7 +26,7 @@ import {
   SearchMatch,
   suggestAnimals,
 } from './animal-search';
-import { filter, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { iucnLabel, iucnRank, isKnownIucnStatus } from '../shared/iucn';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FavoritesService } from './favorites.service';
@@ -35,11 +35,7 @@ import { RandomAnimalService } from '../shared/random-animal.service';
 import { AdminKeyService } from '../admin/admin-key.service';
 import { animalStatusLabel, isPublicAnimal } from '../shared/animal-status';
 import { convertUnit } from '../shared/unit-conversion';
-import {
-  listQueryParamsEqual,
-  parseListQueryParams,
-  serializeListQueryParams,
-} from './list-query-params';
+import { AnimalListRouteSync, restoreAnimalListScroll } from './animal-list-navigation';
 import { AnimalSearchBox } from '../shared/animal-search-box/animal-search-box';
 import { AnimalCard } from '../shared/animal-card/animal-card';
 import { ListFiltersDialog } from './list-filters-dialog';
@@ -48,7 +44,6 @@ import { displayLabel } from '../shared/display-labels';
 import { formatCount } from '../shared/plural';
 import { rangeAreaLabel } from '../shared/range-areas';
 
-const PAGE_SIZE = 36;
 const resultSignatures = new WeakMap<AnimalListState, string>();
 
 interface AnimalListTile {
@@ -140,9 +135,6 @@ export class AnimalsList {
   });
   private animalsRequest?: Subscription;
   private restoredScroll = false;
-  private skipNextScrollCapture = false;
-  private writingQueryParams = false;
-  private queryWriteId = 0;
   readonly skeletons = Array.from({ length: 8 }, (_, index) => index);
 
   statusCounts = computed(() => {
@@ -400,91 +392,14 @@ export class AnimalsList {
   );
 
   constructor() {
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      if (this.writingQueryParams) return;
-      const filters = parseListQueryParams(params);
-      if (!filters) return;
-      if (
-        listQueryParamsEqual(
-          serializeListQueryParams({
-            query: this.query(),
-            classes: this.selectedClasses(),
-            habitats: this.selectedHabitats(),
-            statuses: this.selectedStatuses(),
-            ranges: this.selectedRangeAreas(),
-            favoritesOnly: this.favoritesOnly(),
-            sortBy: this.sortBy(),
-            lengthFrom: this.lengthFrom(),
-            lengthTo: this.lengthTo(),
-            weightFrom: this.weightFrom(),
-            weightTo: this.weightTo(),
-          }),
-          params,
-        )
-      ) {
-        return;
-      }
-
-      this.state.visibleCount.set(PAGE_SIZE);
-      this.query.set('');
-      this.clearAll();
-      this.sortBy.set('relevance');
-      if (filters.query !== undefined) this.query.set(filters.query);
-      if (filters.classes) this.selectedClasses.set(new Set(filters.classes));
-      if (filters.habitats) this.selectedHabitats.set(new Set(filters.habitats));
-      if (filters.ranges) this.selectedRangeAreas.set(new Set(filters.ranges));
-      if (filters.statuses) {
-        this.selectedStatuses.set(
-          new Set(
-            filters.statuses.filter(isKnownIucnStatus).map((status) => status.trim().toLowerCase()),
-          ),
-        );
-      }
-      if (filters.favoritesOnly) this.favoritesOnly.set(true);
-      if (filters.sortBy) this.sortBy.set(filters.sortBy);
-      if (filters.lengthFrom !== undefined) this.lengthFrom.set(filters.lengthFrom);
-      if (filters.lengthTo !== undefined) this.lengthTo.set(filters.lengthTo);
-      if (filters.weightFrom !== undefined) this.weightFrom.set(filters.weightFrom);
-      if (filters.weightTo !== undefined) this.weightTo.set(filters.weightTo);
-      this.state.scrollY.set(0);
-    });
-    effect(() => {
-      const queryParams = serializeListQueryParams({
-        query: this.query(),
-        classes: this.selectedClasses(),
-        habitats: this.selectedHabitats(),
-        statuses: this.selectedStatuses(),
-        ranges: this.selectedRangeAreas(),
-        favoritesOnly: this.favoritesOnly(),
-        sortBy: this.sortBy(),
-        lengthFrom: this.lengthFrom(),
-        lengthTo: this.lengthTo(),
-        weightFrom: this.weightFrom(),
-        weightTo: this.weightTo(),
-      });
-      untracked(() => {
-        if (listQueryParamsEqual(queryParams, this.route.snapshot.queryParamMap)) return;
-        const writeId = ++this.queryWriteId;
-        this.writingQueryParams = true;
-        this.skipNextScrollCapture = true;
-        void this.router.navigate([], { queryParams, replaceUrl: true }).then(
-          () => this.finishQueryWrite(writeId),
-          () => this.finishQueryWrite(writeId),
-        );
-      });
-    });
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationStart),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => {
-        if (this.skipNextScrollCapture) {
-          this.skipNextScrollCapture = false;
-          return;
-        }
-        this.state.scrollY.set(window.scrollY);
-      });
+    new AnimalListRouteSync(
+      this.route,
+      this.router,
+      this.state,
+      () => this.clearAll(),
+      this.injector,
+      this.destroyRef,
+    ).connect();
     effect(() => {
       const visible = this.filteredAnimals().filter(isPublicAnimal);
       const pool = visible.length > 0 ? visible : this.animals().filter(isPublicAnimal);
@@ -535,9 +450,7 @@ export class AnimalsList {
           this.loading.set(false);
           if (!this.restoredScroll) {
             this.restoredScroll = true;
-            afterNextRender(() => window.scrollTo(0, this.state.scrollY()), {
-              injector: this.injector,
-            });
+            restoreAnimalListScroll(() => this.state.scrollY(), this.injector);
           }
         },
         error: () => {
@@ -691,11 +604,6 @@ export class AnimalsList {
     this.router.navigate(['/animals', animal.id]);
   }
 
-  private finishQueryWrite(writeId: number): void {
-    if (writeId !== this.queryWriteId) return;
-    this.writingQueryParams = false;
-    this.skipNextScrollCapture = false;
-  }
 }
 
 function without(values: Set<string>, value: string | undefined): Set<string> {

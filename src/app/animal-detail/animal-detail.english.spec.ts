@@ -271,7 +271,7 @@ describe('AnimalDetail English UI', () => {
       iucnStatus: 'unknown',
       unknownFacts: ['length'],
     } as Animal;
-    const { element, labels, openDetails } = await render({ animal: invalidStatus });
+    const { element, openDetails } = await render({ animal: invalidStatus });
     openDetails();
 
     const bodyLength = Array.from(element.querySelectorAll('.fact.stat')).find(

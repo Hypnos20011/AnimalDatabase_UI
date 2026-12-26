@@ -11,6 +11,8 @@ export type SortOption =
   | 'weight-asc'
   | 'newest';
 
+export const PAGE_SIZE = 36;
+
 @Injectable({ providedIn: 'root' })
 export class AnimalListState {
   query = signal('');

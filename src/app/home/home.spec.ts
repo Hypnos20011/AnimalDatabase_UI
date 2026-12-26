@@ -253,14 +253,14 @@ describe('Home', () => {
   it('names horizontal card rows as regions from their visible headings', async () => {
     const { element } = await setup();
     const themeRow = element.querySelector<HTMLElement>('.theme-row .card-row')!;
-    const themeHeading = themeRow.closest('.theme-row')?.querySelector('h2')!;
+    const themeHeading = themeRow.closest('.theme-row')?.querySelector('h2');
     const topSearchesRow = element.querySelector<HTMLElement>(
       '.top-searches [role="tabpanel"] .card-row',
     )!;
 
     expect(themeRow.getAttribute('role')).toBe('region');
-    expect(themeRow.getAttribute('aria-labelledby')).toBe(themeHeading.id);
-    expect(themeHeading.textContent).toBe('Most at risk');
+    expect(themeRow.getAttribute('aria-labelledby')).toBe(themeHeading?.id);
+    expect(themeHeading?.textContent).toBe('Most at risk');
     expect(themeRow.hasAttribute('aria-label')).toBe(false);
     expect(topSearchesRow.getAttribute('role')).toBe('region');
     expect(topSearchesRow.getAttribute('aria-labelledby')).toBe('top-searches-title');

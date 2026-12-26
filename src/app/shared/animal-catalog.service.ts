@@ -13,8 +13,7 @@ export class AnimalCatalogService {
     const cached = this.cache;
     if (cached) return cached;
 
-    let request: Observable<Animal[]>;
-    request = this.animals.getAll().pipe(
+    const request = this.animals.getAll().pipe(
       map((animals) => animals.filter(isPublicAnimal)),
       catchError((error: unknown) => {
         if (this.cache === request) this.cache = undefined;

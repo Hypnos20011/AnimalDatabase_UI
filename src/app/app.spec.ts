@@ -78,7 +78,7 @@ describe('App', () => {
   });
 
   it('should render title', async () => {
-    const { fixture, element } = await render();
+    const { element } = await render();
     expect(element.querySelector('h1')?.textContent).toContain('Unusual Animals');
   });
 
@@ -224,7 +224,7 @@ describe('App', () => {
   });
 
   it('shows the Commons link and collapsed licence disclosure after the main content', async () => {
-    const { fixture, element } = await render();
+    const { element } = await render();
     const imageLink = element.querySelector<HTMLAnchorElement>('.footer-images')!;
     const main = element.querySelector('main')!;
     const footer = element.querySelector('footer.site-footer')!;
