@@ -2050,6 +2050,56 @@ describe('AnimalForm status fields', () => {
     expect(fixture.nativeElement.textContent).toContain('Tap the photo to set its focus point.');
   });
 
+  it('blocks saving when only one typed focus coordinate is present', () => {
+    const { fixture, form, create } = setup();
+    form.form.patchValue({
+      commonName: 'Dog',
+      iucnStatus: 'least concern',
+      taxonomicClass: 'mammal',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+    const image = form.imageRows.at(0);
+    image.patchValue({
+      url: 'https://upload.wikimedia.org/wikipedia/commons/test.jpg',
+      focusX: 50,
+    });
+    fixture.detectChanges();
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Enter both valid focus coordinates, or clear both.',
+    );
+  });
+
+  it.each([50.5, 101, -1])('blocks saving when typed focus coordinates are %s', (focus) => {
+    const { fixture, form, create } = setup();
+    form.form.patchValue({
+      commonName: 'Dog',
+      iucnStatus: 'least concern',
+      taxonomicClass: 'mammal',
+      habitatTypes: ['forest'],
+      rangeRegion: 'Worldwide',
+    });
+    form.imageRows.at(0).patchValue({
+      url: 'https://upload.wikimedia.org/wikipedia/commons/test.jpg',
+      focusX: focus,
+      focusY: focus,
+    });
+    fixture.detectChanges();
+
+    form.submit();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Focus coordinates must be whole numbers from 0 to 100.',
+    );
+  });
+
   it('saves admin game facts using API tokens and boolean values', () => {
     const { fixture, form, create } = setup(undefined, 'admin');
     const element = fixture.nativeElement as HTMLElement;
@@ -3313,6 +3363,60 @@ describe('AnimalForm image reordering', () => {
         licenseUrl: images[0].licenseUrl,
         focusX: images[0].focusX,
         focusY: images[0].focusY,
+      }),
+    );
+  });
+
+  it('keeps a custom saved licence selectable and syncs the catalogue licence URL', () => {
+    const custom = [
+      {
+        ...images[0],
+        licenseName: 'Photographer licence',
+        licenseUrl: 'https://example.org/licence',
+      },
+    ];
+    const { fixture, form, update } = setup(custom, '1');
+    const element = fixture.nativeElement as HTMLElement;
+    const select = element.querySelector<HTMLSelectElement>(
+      '.image-row select[formControlName="licenseName"]',
+    )!;
+    const row = form.imageRows.at(0);
+
+    expect(form.hasOtherLicense(row)).toBe(true);
+    expect(Array.from(select.options).map((option) => option.textContent?.trim())).toContain(
+      'Other: Photographer licence',
+    );
+    expect(select.value).toBe('Photographer licence');
+
+    select.value = 'CC BY 4.0';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(row.get('licenseName')?.value).toBe('CC BY 4.0');
+    expect(row.get('licenseUrl')?.value).toBe('https://creativecommons.org/licenses/by/4.0/');
+    expect(form.hasOtherLicense(row)).toBe(false);
+
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(row.get('licenseName')?.value).toBe('');
+    expect(row.get('licenseUrl')?.value).toBe('');
+
+    select.value = 'Public domain';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(row.get('licenseName')?.value).toBe('Public domain');
+    expect(row.get('licenseUrl')?.value).toBe('');
+
+    makeFormValid(form);
+    form.submit();
+    expect(update.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        images: [
+          expect.objectContaining({
+            licenseName: 'Public domain',
+            licenseUrl: null,
+          }),
+        ],
       }),
     );
   });

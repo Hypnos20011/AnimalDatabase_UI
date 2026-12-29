@@ -100,6 +100,39 @@ describe('adminGuard', () => {
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/');
   });
 
+  it.each(['admin', 'tester'] as const)(
+    'waits for a stored %s role before allowing edit routes',
+    async (role) => {
+      sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-key');
+      let settled = false;
+      const resultPromise = firstValueFrom(run('/animals/new') as Observable<boolean | UrlTree>).then(
+        (result) => {
+          settled = true;
+          return result;
+        },
+      );
+      await Promise.resolve();
+      expect(settled).toBe(false);
+
+      http.expectOne((request) => request.url.endsWith('/admin/check')).flush({ role });
+      expect(await resultPromise).toBe(true);
+    },
+  );
+
+  it('sends a stored key that no longer checks out to the unlock page', async () => {
+    sessionStorage.setItem(ADMIN_KEY_STORAGE, 'expired-key');
+    const resultPromise = firstValueFrom(run('/animals/3/edit') as Observable<boolean | UrlTree>);
+    await Promise.resolve();
+    http
+      .expectOne((request) => request.url.endsWith('/admin/check'))
+      .flush('expired', { status: 401, statusText: 'Unauthorized' });
+
+    const result = await resultPromise;
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe(
+      '/admin?returnUrl=%2Fanimals%2F3%2Fedit',
+    );
+  });
+
   it('redirects testers from the translations route to the list', async () => {
     TestBed.inject(AdminKeyService).set('secret', 'tester');
     const result = await firstValueFrom(
@@ -115,6 +148,34 @@ describe('adminGuard', () => {
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe(
       '/admin?returnUrl=%2Fadmin%2Fmissing',
     );
+  });
+
+  it('waits for a stored admin role before allowing the review route', async () => {
+    sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-key');
+    let settled = false;
+    const resultPromise = firstValueFrom(
+      runAdminOnly('/admin/review') as Observable<boolean | UrlTree>,
+    ).then((result) => {
+      settled = true;
+      return result;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    http.expectOne((request) => request.url.endsWith('/admin/check')).flush({ role: 'admin' });
+    expect(await resultPromise).toBe(true);
+  });
+
+  it('waits for a stored tester role before sending review visitors to the list', async () => {
+    sessionStorage.setItem(ADMIN_KEY_STORAGE, 'stored-key');
+    const resultPromise = firstValueFrom(
+      runAdminOnly('/admin/review') as Observable<boolean | UrlTree>,
+    );
+    await Promise.resolve();
+    http.expectOne((request) => request.url.endsWith('/admin/check')).flush({ role: 'tester' });
+
+    const result = await resultPromise;
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/');
   });
 
   it('only allows admins to visit the review route', async () => {

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { AdminUnlock } from './admin-unlock';
 import type { AdminRole } from './admin-key.service';
 import { AdminKeyService } from './admin-key.service';
@@ -60,7 +60,17 @@ describe('AdminUnlock', () => {
       element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
       await settle();
     };
-    return { admin, verifySpy, navigate, openSection, sectionError, element, settle, submit };
+    return {
+      fixture,
+      admin,
+      verifySpy,
+      navigate,
+      openSection,
+      sectionError,
+      element,
+      settle,
+      submit,
+    };
   }
 
   afterEach(() => sessionStorage.clear());
@@ -83,6 +93,28 @@ describe('AdminUnlock', () => {
     expect(element.querySelector('.field-error')!.textContent).toContain("doesn't match");
     expect(admin.unlocked()).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('ignores a second unlock submit while the first check is still running', async () => {
+    const pending = new Subject<AdminRole | null>();
+    const { fixture, element, verifySpy, settle } = await setup(() => pending);
+    const input = element.querySelector<HTMLInputElement>('input[type="password"]')!;
+    input.value = 'right';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await settle();
+    expect(element.querySelector('button[type="submit"]')!.textContent!.trim()).toBe('Checking...');
+    expect(element.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+
+    fixture.componentInstance.unlock();
+    expect(verifySpy).toHaveBeenCalledOnce();
+
+    pending.next('admin');
+    pending.complete();
+    await settle();
+    expect(verifySpy).toHaveBeenCalledOnce();
   });
 
   it('stores a valid key and returns to the page the visitor came from', async () => {

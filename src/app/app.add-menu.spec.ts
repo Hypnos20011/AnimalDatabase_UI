@@ -206,6 +206,37 @@ describe('App add menu', () => {
     expect(openSection).toHaveBeenLastCalledWith('extinct', '/extinct/new', true);
   });
 
+  it('lets public mobile section links stay reachable when the cookie grant fails', async () => {
+    serverAllowed.set(true);
+    gameAccess.set({ adminOnly: false, allowed: true });
+    const { fixture, element } = await render();
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+
+    element.querySelector<HTMLAnchorElement>('#mobile-navigation a[href="/extinct/"]')!.click();
+    expect(openSection).toHaveBeenLastCalledWith('extinct', '/extinct/', true);
+
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLAnchorElement>('#mobile-navigation a[href="/game/"]')!.click();
+    expect(openSection).toHaveBeenLastCalledWith('game', '/game/', true);
+  });
+
+  it('grants access before following mobile game and extinct links', async () => {
+    serverAllowed.set(false);
+    const { fixture, element } = await unlock('admin');
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+
+    element.querySelector<HTMLAnchorElement>('#mobile-navigation a[href="/game/"]')!.click();
+    expect(openSection).toHaveBeenLastCalledWith('game', '/game/', false);
+
+    element.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLAnchorElement>('#mobile-navigation a[href="/extinct/"]')!.click();
+    expect(openSection).toHaveBeenLastCalledWith('extinct', '/extinct/', false);
+  });
+
   it('grants access before following game and extinct links', async () => {
     serverAllowed.set(false);
     const { fixture, element } = await unlock('admin');
