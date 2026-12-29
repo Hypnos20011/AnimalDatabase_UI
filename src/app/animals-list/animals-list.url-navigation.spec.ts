@@ -4,6 +4,7 @@ import { of, Subject } from 'rxjs';
 import { Animal } from '../animal-model/animal.model';
 import { AnimalService } from '../shared/animal.service';
 import { provideLockedAdmin } from './animals-list-test-support';
+import { AnimalListState } from './animal-list-state';
 import { AnimalsList } from './animals-list';
 import { FAVORITES_STORAGE } from './favorites.service';
 import { SearchService } from './search.service';
@@ -65,7 +66,10 @@ describe('AnimalsList URL navigation', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  async function setup(initial: Record<string, string> = {}) {
+  async function setup(
+    initial: Record<string, string> = {},
+    prepare: (state: AnimalListState) => void = () => {},
+  ) {
     const params = new Subject<ParamMap>();
     let snapshot = convertToParamMap(initial);
     TestBed.configureTestingModule({
@@ -88,6 +92,7 @@ describe('AnimalsList URL navigation', () => {
         { provide: SearchService, useValue: { getTop: vi.fn(() => of([])), record: vi.fn() } },
       ],
     });
+    prepare(TestBed.inject(AnimalListState));
     const fixture = TestBed.createComponent(AnimalsList);
     params.next(snapshot);
     fixture.detectChanges();
@@ -185,6 +190,36 @@ describe('AnimalsList URL navigation', () => {
     expect(list.selectedClasses()).toEqual(new Set(['bird']));
     expect(names(list)).toEqual(['Shoebill', 'Kiwi']);
     expect(list.sortedAnimals().map((entry) => entry.commonName)).toEqual(['Kiwi', 'Shoebill']);
+  });
+
+  it('shows every animal when a later link has no filters', async () => {
+    const { list, go } = await setup({ q: 'kiwi', class: 'bird', sort: 'newest' });
+
+    expect(names(list)).toEqual(['Kiwi']);
+
+    await go({});
+
+    expect(list.query()).toBe('');
+    expect(list.selectedClasses().size).toBe(0);
+    expect(list.sortBy()).toBe('relevance');
+    expect(names(list)).toEqual(['Okapi', 'Shoebill', 'Kiwi']);
+  });
+
+  it('drops filters kept from an earlier visit when the list opens without filters', async () => {
+    const { list } = await setup({}, (state) => state.selectedClasses.set(new Set(['bird'])));
+
+    expect(list.selectedClasses().size).toBe(0);
+    expect(names(list)).toEqual(['Okapi', 'Shoebill', 'Kiwi']);
+  });
+
+  it('keeps the visible page and scroll position when the filters did not change', async () => {
+    const { list } = await setup({}, (state) => {
+      state.visibleCount.set(72);
+      state.scrollY.set(900);
+    });
+
+    expect(list.visibleCount()).toBe(72);
+    expect(TestBed.inject(AnimalListState).scrollY()).toBe(900);
   });
 
   it('resets the visible page when a later shared link changes the filters', async () => {

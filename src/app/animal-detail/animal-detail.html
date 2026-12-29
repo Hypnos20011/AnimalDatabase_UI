@@ -621,6 +621,14 @@
 } @else {
   @if (loading()) {
     <p class="state-message">Loading...</p>
+  } @else if (loadFailed()) {
+    <div class="state-message" role="alert">
+      <p>Could not load this animal. Please try again.</p>
+      <button type="button" class="btn btn-primary" (click)="retry()">Try again</button>
+    </div>
+    <button type="button" class="back btn btn-secondary" (click)="onClose()">
+      {{ backLabel() }}
+    </button>
   } @else {
     <p class="state-message">Animal not found.</p>
     <button type="button" class="back btn btn-secondary" (click)="onClose()">

@@ -29,8 +29,9 @@ export class AnimalListRouteSync {
   connect(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       if (this.writingQueryParams) return;
-      const filters = parseListQueryParams(params);
-      if (!filters) return;
+      const parsed = parseListQueryParams(params);
+      if (!parsed && params.keys.length > 0) return;
+      const filters = parsed ?? {};
       if (listQueryParamsEqual(serializeListQueryParams(this.queryState()), params)) return;
 
       this.state.visibleCount.set(PAGE_SIZE);

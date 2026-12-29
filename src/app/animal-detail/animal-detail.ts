@@ -74,6 +74,7 @@ export class AnimalDetail {
   animal = signal<Animal | null>(null);
   statusLabel = computed(() => animalStatusLabel(this.animal()?.status));
   loading = signal(true);
+  loadFailed = signal(false);
   images = signal<AnimalImage[]>([]);
   galleryCounter = computed(() => `${this.galleryPosition()} / ${this.galleryImages().length}`);
   galleryPositionLabel = computed(
@@ -291,6 +292,7 @@ export class AnimalDetail {
     const changedView = this.loadedId !== id || this.loadedKey !== key;
     this.loadedId = id;
     this.loadedKey = key;
+    this.loadFailed.set(false);
     if (changedView) {
       this.lightbox()?.close();
       this.lightbox()?.resetView();
@@ -321,11 +323,21 @@ export class AnimalDetail {
         this.animal.set(null);
         resetPageMeta(this.title, this.meta);
         this.loading.set(false);
-        if (keyChangedForSameAnimal && error instanceof HttpErrorResponse && error.status === 404) {
+        const missing = error instanceof HttpErrorResponse && error.status === 404;
+        this.loadFailed.set(!missing);
+        if (keyChangedForSameAnimal && missing) {
           this.router.navigate(['/animals'], { replaceUrl: true });
         }
       },
     });
+  }
+
+  retry(): void {
+    const id = Number(this.id());
+    const key = this.admin.key();
+    this.loading.set(true);
+    this.loadImages(id, key);
+    this.load(id, key);
   }
 
   loadImages(animalId: number, key: string | null): void {
