@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -92,11 +93,18 @@ describe('AnimalDetail English UI', () => {
   afterEach(() => localStorage.clear());
 
   async function render(
-    options: { animal?: Animal; images?: AnimalImage[]; fail?: boolean; unlocked?: boolean } = {},
+    options: {
+      animal?: Animal;
+      images?: AnimalImage[];
+      failStatus?: number;
+      unlocked?: boolean;
+    } = {},
   ) {
     const service = {
       getById: vi.fn(() =>
-        options.fail ? throwError(() => new Error('not found')) : of(options.animal ?? okapi),
+        options.failStatus !== undefined
+          ? throwError(() => new HttpErrorResponse({ status: options.failStatus }))
+          : of(options.animal ?? okapi),
       ),
       getImages: vi.fn(() => of(options.images ?? [])),
       delete: vi.fn(() => of(undefined)),
@@ -245,10 +253,20 @@ describe('AnimalDetail English UI', () => {
   });
 
   it('shows the English not-found state and home destination', async () => {
-    const { text } = await render({ fail: true });
+    const { text } = await render({ failStatus: 404 });
     expect(text('.state-message')).toBe('Animal not found.');
     expect(text('.back')).toBe('Back to home');
   });
+
+  it.each([0, 429, 500, 503])(
+    'offers to try again instead of claiming the animal is missing on status %i',
+    async (failStatus) => {
+      const { element, text } = await render({ failStatus });
+      expect(text('.state-message p')).toBe('Could not load this animal. Please try again.');
+      expect(text('.state-message button')).toBe('Try again');
+      expect(element.textContent).not.toContain('Animal not found.');
+    },
+  );
 
   it('shows English class, status and habitat labels', async () => {
     const { text, element, openDetails } = await render();

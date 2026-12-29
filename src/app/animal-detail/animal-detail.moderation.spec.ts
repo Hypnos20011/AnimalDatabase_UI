@@ -224,6 +224,38 @@ describe('AnimalDetail moderation', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('loads the animal and its photos again after a failed load', async () => {
+    const { detail, key, service, settle } = await setup(animal('rejected'));
+    service.getById.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    service.getImages.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    key.set(null);
+    await settle();
+    expect(detail.loadFailed()).toBe(true);
+    const imageCalls = service.getImages.mock.calls.length;
+
+    detail.retry();
+    await settle();
+
+    expect(detail.loadFailed()).toBe(false);
+    expect(detail.animal()).not.toBeNull();
+    expect(service.getImages).toHaveBeenCalledTimes(imageCalls + 1);
+  });
+
+  it('shows not found when a retry answers 404', async () => {
+    const { detail, key, service, navigate, settle } = await setup(animal('rejected'));
+    service.getById.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    key.set(null);
+    await settle();
+    service.getById.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+    detail.retry();
+    await settle();
+
+    expect(detail.loadFailed()).toBe(false);
+    expect(detail.loading()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('does not leave the page when the first load returns 404', async () => {
     const service = {
       getById: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
