@@ -1857,6 +1857,19 @@ describe('AnimalDetail habitat', () => {
     openDetails();
     expect(fact('Habitat')).toBe('Deep sea');
   });
+
+  it('still renders when the animal payload omits habitat types', async () => {
+    const { element, fact, openDetails } = await setup({
+      ...okapi,
+      habitatTypes: undefined as unknown as string[],
+      habitat: 'Dense tropical rainforest',
+    });
+    openDetails();
+
+    expect(element.querySelector('.detail-header h2')?.textContent).toContain('Okapi');
+    expect(fact('Habitat')).toBeUndefined();
+    expect(element.textContent).not.toContain('Dense tropical rainforest');
+  });
 });
 
 describe('AnimalDetail IUCN source credit', () => {

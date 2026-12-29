@@ -199,7 +199,7 @@
             measurement(detailAnimal.weightGramsMin, detailAnimal.weightGramsMax, 'weight');
           @let lifespan =
             measurement(detailAnimal.lifespanMonthsMin, detailAnimal.lifespanMonthsMax, 'lifespan');
-          @let habitatTypes = detailAnimal.habitatTypes;
+          @let habitatTypes = detailAnimal.habitatTypes ?? [];
           @let rangeAreas = detailAnimal.rangeAreas ?? [];
           @if (admin.unlocked() || hasAnyStats(detailAnimal)) {
             <dl class="facts stats-grid">

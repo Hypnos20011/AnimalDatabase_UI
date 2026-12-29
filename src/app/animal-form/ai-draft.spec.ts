@@ -129,6 +129,31 @@ describe('AI draft workflow helpers', () => {
     ]);
   });
 
+  it('fills blank names and maps a true handling suggestion onto the Yes option', () => {
+    const application = buildAiDraftApplication(
+      draftResponse({
+        commonName: '  Blue-footed booby  ',
+        scientificName: 'Sula nebouxii',
+        handlingOk: true,
+      }),
+      {
+        commonName: '   ',
+        scientificName: null,
+        dangerLevel: null,
+        activityPattern: null,
+        skittishness: null,
+        handlingOk: '',
+      },
+    );
+
+    expect(application.names).toEqual({
+      commonName: 'Blue-footed booby',
+      scientificName: 'Sula nebouxii',
+    });
+    expect(application.nameSuggestions).toEqual([]);
+    expect(application.gameFacts).toEqual({ handlingOk: 'true' });
+  });
+
   it('detects existing profile or fun-fact text before replacement', () => {
     expect(hasExistingDraftProfile('Existing profile')).toBe(true);
     expect(hasExistingDraftProfile('Fun fact: Existing fact')).toBe(true);
@@ -139,9 +164,14 @@ describe('AI draft workflow helpers', () => {
     expect(
       safeAiDraftSources([
         { title: 'Source', url: 'https://example.test/article' },
+        { title: 'Plain HTTP', url: 'http://example.test/legacy' },
         { title: 'Insecure', url: 'javascript:alert(1)' },
+        { title: 'Relative', url: '/relative/source' },
         { title: 'Malformed', url: 'not a URL' },
       ]),
-    ).toEqual([{ title: 'Source', url: 'https://example.test/article', host: 'example.test' }]);
+    ).toEqual([
+      { title: 'Source', url: 'https://example.test/article', host: 'example.test' },
+      { title: 'Plain HTTP', url: 'http://example.test/legacy', host: 'example.test' },
+    ]);
   });
 });
