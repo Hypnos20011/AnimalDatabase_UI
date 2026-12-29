@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideLockedAdmin } from './animals-list-test-support';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of, Subject } from 'rxjs';
 import { AnimalsList } from './animals-list';
 import { AnimalService } from '../shared/animal.service';
@@ -65,7 +66,10 @@ describe('AnimalsList scroll position', () => {
       imports: [AnimalsList],
       providers: [
         provideLockedAdmin(),
-        provideRouter([{ path: 'animals/:id', children: [] }]),
+        provideRouter([
+          { path: 'animals', component: AnimalsList },
+          { path: 'animals/:id', children: [] },
+        ]),
         { provide: AnimalService, useValue: { getAll: vi.fn(getAll) } },
         {
           provide: SearchService,
@@ -98,14 +102,16 @@ describe('AnimalsList scroll position', () => {
 
   it('does not overwrite the saved scroll position when the list writes query params', async () => {
     configure();
-    const fixture = await render();
+    const harness = await RouterTestingHarness.create();
+    const list = await harness.navigateByUrl('/animals', AnimalsList);
     const state = TestBed.inject(AnimalListState);
     setScrollY(640);
 
-    fixture.componentInstance.query.set('okapi');
-    fixture.detectChanges();
-    await fixture.whenStable();
+    list.query.set('okapi');
+    harness.detectChanges();
+    await harness.fixture.whenStable();
 
+    expect(TestBed.inject(Router).url).toBe('/animals?q=okapi');
     expect(state.scrollY()).toBe(0);
     await TestBed.inject(Router).navigateByUrl('/animals/1');
     expect(state.scrollY()).toBe(640);
