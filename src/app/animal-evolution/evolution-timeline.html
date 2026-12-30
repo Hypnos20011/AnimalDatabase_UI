@@ -1,0 +1,174 @@
+<section class="evolution-timeline" aria-label="Evolution timeline">
+  @if (stops().length) {
+    <div
+      class="timeline-wide"
+      [class.is-undated]="!dated()"
+      [style.grid-template-columns]="'repeat(' + stops().length + ', minmax(0, 1fr))'"
+      [style.max-width.px]="stops().length < 5 ? stops().length * 300 : null"
+    >
+      @for (stop of stops(); track $index; let index = $index; let last = $last) {
+        @let picture = pictureFor(stop, index);
+        <div class="timeline-stop-item">
+          <button
+            type="button"
+            class="timeline-stop-button"
+            [attr.aria-pressed]="selectedIndex() === index"
+            (click)="selectStop(index)"
+          >
+            <span class="timeline-date">{{ stop.date }}</span>
+            <span class="timeline-date-unit">{{ stop.dateUnit }}</span>
+            <span class="timeline-marker" aria-hidden="true">
+              <span class="timeline-line" [class.is-first]="index === 0"></span>
+              <span class="timeline-dot" [class.is-selected]="selectedIndex() === index"></span>
+              @if (last) {
+                <span class="timeline-arrow"></span>
+              }
+            </span>
+            <span class="timeline-stop-name">
+              @if (stop.isScientificName) {
+                <em>{{ stop.name }}</em>
+              } @else {
+                {{ stop.name }}
+              }
+            </span>
+            <span class="timeline-short">{{ stop.short }}</span>
+            @if (picture) {
+              <img
+                class="timeline-thumb"
+                [src]="picture.src"
+                [attr.srcset]="picture.srcset"
+                [alt]="stop.name"
+                [style.object-fit]="picture.fit"
+                [style.background]="picture.background"
+                loading="lazy"
+                decoding="async"
+                (error)="onPictureError(index)"
+              />
+            }
+          </button>
+          @if (picture) {
+            <app-image-credit
+              class="timeline-credit"
+              [attribution]="picture.attribution"
+              [sourcePageUrl]="picture.sourcePageUrl"
+              [licenseName]="picture.licenseName"
+              [licenseUrl]="picture.licenseUrl"
+            />
+          }
+        </div>
+      }
+    </div>
+
+    @if (selectedStop(); as stop) {
+      @let picture = pictureFor(stop, selectedIndex());
+      <section class="selected-panel" aria-live="polite" aria-atomic="true">
+        @if (picture) {
+          <img
+            class="selected-photo"
+            [src]="picture.src"
+            [attr.srcset]="picture.srcset"
+            [alt]="stop.name"
+            [style.object-fit]="picture.fit"
+            [style.background]="picture.background"
+            loading="lazy"
+            decoding="async"
+            (error)="onPictureError(selectedIndex())"
+          />
+        }
+        <div class="selected-copy">
+          @if (stop.relation) {
+            <p class="selected-relation">{{ stop.relation }}</p>
+          }
+          <h3 class="selected-name">
+            @if (stop.isScientificName) {
+              <em>{{ stop.name }}</em>
+            } @else {
+              {{ stop.name }}
+            }
+          </h3>
+          <p class="selected-text">{{ stop.text }}</p>
+          @if (stop.found) {
+            <p class="selected-found"><strong>What was found:</strong> {{ stop.found }}</p>
+          }
+          @if (stop.source; as source) {
+            <p class="selected-source">
+              <a [href]="source.url" target="_blank" rel="noopener noreferrer">{{
+                source.label
+              }}</a>
+            </p>
+          }
+          @if (picture) {
+            <p class="picture-kind">{{ picture.kind }}</p>
+            <app-image-credit
+              class="timeline-credit"
+              [attribution]="picture.attribution"
+              [sourcePageUrl]="picture.sourcePageUrl"
+              [licenseName]="picture.licenseName"
+              [licenseUrl]="picture.licenseUrl"
+            />
+          }
+        </div>
+      </section>
+    }
+
+    <ol class="timeline-list" [class.is-undated]="!dated()">
+      @for (stop of stops(); track $index; let index = $index) {
+        @let picture = pictureFor(stop, index);
+        <li>
+          <article class="timeline-list-stop">
+            <div class="narrow-date">
+              <span class="narrow-date-value">{{ stop.date }}</span>
+              @if (stop.dateUnit) {
+                <span class="narrow-date-unit">{{ stop.dateUnit }}</span>
+              }
+            </div>
+            @if (picture) {
+              <img
+                class="narrow-photo"
+                [src]="picture.src"
+                [attr.srcset]="picture.srcset"
+                [alt]="stop.name"
+                [style.object-fit]="picture.fit"
+                [style.background]="picture.background"
+                loading="lazy"
+                decoding="async"
+                (error)="onPictureError(index)"
+              />
+            }
+            <h3 class="narrow-name">
+              @if (stop.isScientificName) {
+                <em>{{ stop.name }}</em>
+              } @else {
+                {{ stop.name }}
+              }
+            </h3>
+            @if (stop.relation) {
+              <p class="narrow-relation">{{ stop.relation }}</p>
+            }
+            <p class="narrow-text">{{ stop.text }}</p>
+            @if (stop.found) {
+              <p class="narrow-found"><strong>What was found:</strong> {{ stop.found }}</p>
+            }
+            @if (stop.source; as source) {
+              <p class="narrow-source">
+                <a [href]="source.url" target="_blank" rel="noopener noreferrer">{{
+                  source.label
+                }}</a>
+              </p>
+            }
+            @if (picture) {
+              <p class="picture-kind">{{ picture.kind }}</p>
+              <app-image-credit
+                class="timeline-credit"
+                [attribution]="picture.attribution"
+                [sourcePageUrl]="picture.sourcePageUrl"
+                [licenseName]="picture.licenseName"
+                [licenseUrl]="picture.licenseUrl"
+              />
+            }
+          </article>
+        </li>
+      }
+    </ol>
+  }
+</section>

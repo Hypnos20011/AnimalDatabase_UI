@@ -442,7 +442,7 @@ export function buildDailyPlan(
   selector: 'app-quiz',
   imports: [RouterLink, ImageLightbox, NoPhotoPlaceholder],
   templateUrl: './quiz.html',
-  styleUrl: './quiz.css',
+  styleUrls: ['./quiz.css', './quiz-question.css', './quiz-answers.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:click)': 'onOptionsDocumentClick($event)',
@@ -977,7 +977,10 @@ export class Quiz {
     return 'Next question';
   }
 
-  progressDotText(dot: { index: number; state: 'correct' | 'wrong' | 'current' | 'upcoming' }): string {
+  progressDotText(dot: {
+    index: number;
+    state: 'correct' | 'wrong' | 'current' | 'upcoming';
+  }): string {
     const question = `Question ${dot.index + 1} of ${this.progressTotal()}`;
     if (dot.state === 'correct') return `${question}, answered correctly`;
     if (dot.state === 'wrong') return `${question}, answered incorrectly`;

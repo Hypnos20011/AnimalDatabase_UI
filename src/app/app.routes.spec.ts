@@ -4,6 +4,7 @@ import { HabitatReview } from './admin/habitat-review/habitat-review';
 import { RangeAreas } from './admin/range-areas/range-areas';
 import { adminGuard, adminOnlyGuard, adminPageGuard, keyHolderGuard } from './admin/admin.guard';
 import { AnimalDetail } from './animal-detail/animal-detail';
+import { AnimalEvolutionPage } from './animal-evolution/animal-evolution';
 import { AnimalForm } from './animal-form/animal-form';
 import { Home } from './home/home';
 import { BrowsePage } from './browse/browse-page';
@@ -30,6 +31,7 @@ describe('routes', () => {
       'animals',
       'animals/new',
       'animals/:id/edit',
+      'animals/:id/evolution',
       'animals/:id',
       'stats',
       'compare',
@@ -67,6 +69,9 @@ describe('routes', () => {
     expect(route('animals/:id/edit').canActivate).toEqual([adminGuard]);
     expect(route('animals/:id/edit').title).toBe('Edit animal · Unusual Animals');
     expect(route('animals/:id/edit').data).toEqual({ keyHolderOnly: true });
+    expect(route('animals/:id/evolution').canActivate).toEqual([adminOnlyGuard]);
+    expect(route('animals/:id/evolution').title).toBe('Evolution · Unusual Animals');
+    expect(route('animals/:id/evolution').data).toEqual({ keyHolderOnly: true });
     expect(route('animals/:id').title).toBe('Unusual Animals');
     expect(route('animals/:id').data).toBeUndefined();
     expect(route('stats').title).toBe('Stats - Unusual Animals');
@@ -91,6 +96,9 @@ describe('routes', () => {
     );
     await expect(route('animals/new').loadComponent!()).resolves.toBe(AnimalForm);
     await expect(route('animals/:id/edit').loadComponent!()).resolves.toBe(AnimalForm);
+    await expect(route('animals/:id/evolution').loadComponent!()).resolves.toBe(
+      AnimalEvolutionPage,
+    );
     await expect(route('animals/:id').loadComponent!()).resolves.toBe(AnimalDetail);
     await expect(route('stats').loadComponent!()).resolves.toBe(Stats);
     await expect(route('compare').loadComponent!()).resolves.toBe(Compare);
