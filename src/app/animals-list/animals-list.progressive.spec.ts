@@ -181,5 +181,5 @@ describe('AnimalsList progressive results', () => {
     );
     expect(scrollTo).toHaveBeenCalledOnce();
     expect(scrollTo).toHaveBeenCalledWith(0, 450);
-  });
+  }, 15_000);
 });

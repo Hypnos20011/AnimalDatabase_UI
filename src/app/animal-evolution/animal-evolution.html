@@ -1,0 +1,31 @@
+@if (loading()) {
+  <p class="state-message" role="status">Loading...</p>
+} @else if (notFound()) {
+  <p class="state-message" role="alert">Animal not found.</p>
+} @else if (loadError()) {
+  <p class="state-message" role="alert">Could not load this evolution page.</p>
+  <button type="button" class="btn btn-secondary" (click)="retry()">Try again</button>
+} @else if (animal(); as animal) {
+  <main class="animal-evolution">
+    <a class="back-link" [routerLink]="['/animals', animal.id]">Back to {{ animal.commonName }}</a>
+    @if (history(); as history) {
+      <header class="evolution-header">
+        <p class="kicker">Evolution</p>
+        <h2>{{ animal.commonName }}</h2>
+        <p class="lead">{{ history.lead }}</p>
+      </header>
+      @if (images()[0]; as image) {
+        <figure class="animal-image">
+          <img [src]="image.url" [alt]="animal.commonName" />
+        </figure>
+      }
+      <app-evolution-timeline
+        [stops]="history.stops"
+        [dated]="history.dated"
+        [firstImage]="images()[0] ?? null"
+      />
+    } @else {
+      <p class="state-message">No evolution page for this animal yet.</p>
+    }
+  </main>
+}

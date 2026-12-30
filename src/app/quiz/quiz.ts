@@ -440,7 +440,7 @@ export function buildDailyPlan(
   selector: 'app-quiz',
   imports: [RouterLink, ImageLightbox, NoPhotoPlaceholder],
   templateUrl: './quiz.html',
-  styleUrl: './quiz.css',
+  styleUrls: ['./quiz.css', './quiz-question.css', './quiz-answers.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:click)': 'onOptionsDocumentClick($event)',

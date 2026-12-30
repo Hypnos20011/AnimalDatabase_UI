@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "lint": "prettier --check \"src/app/animal-evolution/**/*.{ts,html,css}\" src/app/app.routes.ts src/app/app.routes.spec.ts",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "eslint \"src/**/*.{ts,html}\"",
@@ -36,5 +37,10 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.0.0"
+  },
+  "overrides": {
+    "@angular/build": {
+      "rolldown": "1.2.19"
+    }
   }
 }

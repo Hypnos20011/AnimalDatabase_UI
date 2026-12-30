@@ -1,0 +1,40 @@
+.animal-evolution {
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+}
+
+.evolution-header .kicker {
+  margin: 0 0 0.5rem;
+}
+
+.evolution-header h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2.25rem, 4.2vw + 0.5rem, 3.25rem);
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 48rem;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.animal-image {
+  margin: 2rem 0 0;
+}
+
+.animal-image img {
+  display: block;
+  width: 100%;
+  max-height: 36rem;
+  object-fit: contain;
+}

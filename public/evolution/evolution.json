@@ -1,0 +1,478 @@
+[
+  {
+    "scientificName": "Monodon monoceros",
+    "lead": "Whales began as land animals. In about 50 million years, the line that leads to the narwhal went from walking to swimming to life in the Arctic.",
+    "dated": true,
+    "note": "The stops are evenly spaced and not to scale.",
+    "stops": [
+      {
+        "name": "Pakicetus",
+        "isScientificName": true,
+        "date": "50",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Early whale relative · Pakistan and India",
+        "short": "Walked on land",
+        "text": "A goat-sized animal on four legs that lived beside lakes and rivers. Scientists count it among the first whales.",
+        "found": "Skull, jaw and other bones",
+        "source": {
+          "label": "Natural History Museum, London",
+          "url": "https://www.nhm.ac.uk/discover/when-whales-walked-on-four-legs.html"
+        },
+        "picture": {
+          "src": "/evolution/pakicetus.jpg",
+          "fit": "contain",
+          "background": "#fff",
+          "kind": "Artist’s drawing",
+          "attribution": "Nobu Tamura",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Pakicetus_BW.jpg",
+          "licenseName": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+        }
+      },
+      {
+        "name": "Ambulocetus",
+        "isScientificName": true,
+        "date": "50–48",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Early whale relative · Pakistan",
+        "short": "Walked and swam",
+        "text": "It lived in or near river mouths. Its large feet worked more like flippers, and it also used its tail to swim.",
+        "found": "Most of one skeleton",
+        "source": {
+          "label": "Natural History Museum, London",
+          "url": "https://www.nhm.ac.uk/discover/when-whales-walked-on-four-legs.html"
+        },
+        "picture": {
+          "src": "/evolution/ambulocetus.jpg",
+          "fit": "contain",
+          "background": "#fff",
+          "kind": "Artist’s drawing",
+          "attribution": "Nobu Tamura",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Ambulocetus_BW.jpg",
+          "licenseName": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+        }
+      },
+      {
+        "name": "Dorudon",
+        "isScientificName": true,
+        "date": "40–33",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Early whale relative · Egypt",
+        "short": "Never left the water",
+        "text": "Five metres long, with real flippers and tiny back legs. It lived in the water all the time and gave birth there.",
+        "found": "Almost every bone",
+        "source": {
+          "label": "Natural History Museum, London",
+          "url": "https://www.nhm.ac.uk/discover/when-whales-walked-on-four-legs.html"
+        },
+        "picture": {
+          "src": "/evolution/dorudon.jpg",
+          "fit": "contain",
+          "background": "linear-gradient(#779fcf 50%,#444c6d 50%)",
+          "kind": "Artist’s drawing",
+          "attribution": "Nobu Tamura",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Dorudon_BW.jpg",
+          "licenseName": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+        }
+      },
+      {
+        "name": "Kentriodon",
+        "isScientificName": true,
+        "date": "20–11",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Toothed whale relative · North America, Europe, Japan",
+        "short": "Small and much like a dolphin",
+        "text": "A toothed whale two to three metres long. It sits close to the group that later gave rise to dolphins, porpoises and narwhals, but its exact place is debated.",
+        "found": "Skulls, ear bones and jaws",
+        "source": {
+          "label": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Kentriodon"
+        },
+        "picture": {
+          "src": "/evolution/kentriodon.jpg",
+          "fit": "cover",
+          "background": "#3a5cab",
+          "kind": "Artist’s drawing",
+          "attribution": "Nobu Tamura",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Kentriodon_BW.jpg",
+          "licenseName": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+        }
+      },
+      {
+        "name": "Bohaskaia",
+        "isScientificName": true,
+        "date": "4–3",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Same family · Virginia, USA",
+        "short": "A cousin from mild seas",
+        "text": "A member of the narwhal family that lived far south of the Arctic. The move to icy water seems to be recent.",
+        "found": "A nearly complete skull",
+        "source": {
+          "label": "Smithsonian, 2012",
+          "url": "https://insider.si.edu/2012/03/new-fossil-whale-species-raises-mystery-regarding-why-narwhals-and-belugas-live-only-in-cold-water"
+        },
+        "picture": null
+      },
+      {
+        "name": "Narwhal",
+        "isScientificName": false,
+        "date": "Today",
+        "dateUnit": "",
+        "isToday": true,
+        "relation": "",
+        "short": "Lives only in the Arctic",
+        "text": "One of only two living species in its family. The other is the beluga.",
+        "found": null,
+        "source": null,
+        "picture": null
+      }
+    ],
+    "facts": [],
+    "uncertain": [
+      "These animals are relatives. It is not known which species, if any, was a direct ancestor.",
+      "The arrow shows only a few stops. Many other whales lived in between.",
+      "No fossil here shows how the tusk evolved."
+    ],
+    "relatives": {
+      "title": "Closest living relative",
+      "text": "The beluga is the only other living member of the family. DNA suggests the two split about 5 million years ago.",
+      "source": {
+        "label": "Scientific Reports, 2019",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6586676"
+      },
+      "scientificNames": [
+        "Delphinapterus leucas"
+      ]
+    }
+  },
+  {
+    "scientificName": "Ornithorhynchus anatinus",
+    "lead": "Egg-laying mammals already lived alongside the dinosaurs. The platypus we know is the last of its line, and it lost its adult teeth somewhere along the way.",
+    "dated": true,
+    "note": "The stops are evenly spaced and not to scale.",
+    "stops": [
+      {
+        "name": "Teinolophos",
+        "isScientificName": true,
+        "date": "126",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Early relative · Victoria, Australia",
+        "short": "Mouse-sized, with a long snout",
+        "text": "A mouse-sized early egg-laying mammal with a long snout for probing after food. It lived when southern Australia lay close to the South Pole.",
+        "found": "Jaws and teeth",
+        "source": {
+          "label": "Australian Journal of Zoology, 2025",
+          "url": "https://connectsci.au/az/article/doi/10.1071/AZ25054/267844/The-evolutionary-history-of-the-monotremes"
+        },
+        "picture": null
+      },
+      {
+        "name": "Steropodon",
+        "isScientificName": true,
+        "date": "100–97",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Early relative · Lightning Ridge, Australia",
+        "short": "An egg-layer from dinosaur times",
+        "text": "An egg-laying mammal that shared Australia with dinosaurs. The drawing is a careful guess, because only part of its lower jaw has been found.",
+        "found": "Part of a lower jaw with three teeth, turned to opal",
+        "source": {
+          "label": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Steropodon"
+        },
+        "picture": {
+          "src": "/evolution/steropodon.jpg",
+          "fit": "contain",
+          "background": "#fff",
+          "kind": "Artist’s drawing",
+          "attribution": "Nobu Tamura",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Steropodon_BW.jpg",
+          "licenseName": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+        }
+      },
+      {
+        "name": "Patagorhynchus",
+        "isScientificName": true,
+        "date": "70",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Early relative · Patagonia, Argentina",
+        "short": "One tooth, found in South America",
+        "text": "This one molar shows that egg-laying mammals also lived in South America, when it was still joined to Australia through Antarctica.",
+        "found": "One tooth in a scrap of jaw",
+        "source": {
+          "label": "Communications Biology, 2023",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9935847"
+        },
+        "picture": {
+          "src": "/evolution/patagorhynchus.jpg",
+          "fit": "cover",
+          "background": "#000",
+          "kind": "Photo of the fossil, cropped",
+          "attribution": "Chimento et al. 2023",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Patagorhynchus_holotype.png",
+          "licenseName": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+        }
+      },
+      {
+        "name": "Monotrematum",
+        "isScientificName": true,
+        "date": "66–62",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Possible platypus line · Patagonia, Argentina",
+        "short": "Teeth much like a platypus",
+        "text": "Its teeth look very much like those of later toothed platypuses. It lived soon after the large dinosaurs died out. The rest of the body in this drawing is a guess.",
+        "found": "Three teeth",
+        "source": {
+          "label": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Monotrematum"
+        },
+        "picture": {
+          "src": "/evolution/monotrematum.jpg",
+          "fit": "contain",
+          "background": "linear-gradient(#b6f9ff,#2fd6e6 40%,#478185)",
+          "kind": "Artist’s drawing",
+          "attribution": "Apokryltaros",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:Monotrematum_sudamericanum.jpg",
+          "licenseName": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      },
+      {
+        "name": "Obdurodon",
+        "isScientificName": true,
+        "date": "26–13",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Same family · Central and northern Australia",
+        "short": "A platypus that kept its teeth",
+        "text": "The toothed platypuses. They had the same broad bill, but kept their molars as adults. Today only young platypuses have teeth, and they soon lose them.",
+        "found": "A skull and teeth",
+        "source": {
+          "label": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Obdurodon"
+        },
+        "picture": {
+          "src": "/evolution/obdurodon.jpg",
+          "fit": "cover",
+          "background": "#a67a49",
+          "kind": "Photo of a skull cast",
+          "attribution": "Skye McDavid",
+          "sourcePageUrl": "https://commons.wikimedia.org/wiki/File:AMNH_128880_Obdurodon_skull.jpg",
+          "licenseName": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      },
+      {
+        "name": "Platypus",
+        "isScientificName": false,
+        "date": "Today",
+        "dateUnit": "",
+        "isToday": true,
+        "relation": "",
+        "short": "Toothless as an adult",
+        "text": "The only living species in its family. The oldest fossils of its own genus are less than 2.6 million years old.",
+        "found": null,
+        "source": null,
+        "picture": null
+      }
+    ],
+    "facts": [],
+    "uncertain": [
+      "These animals are relatives. Nobody can show that any one of them was a direct ancestor.",
+      "Most are known from a few teeth or a jaw, so the drawings are partly guesswork."
+    ],
+    "relatives": {
+      "title": "Closest living relatives",
+      "text": "The echidnas are the only other egg-laying mammals alive today. DNA suggests they split from the platypus 48 to 19 million years ago, but some researchers think it was much earlier.",
+      "source": {
+        "label": "PNAS exchange, 2010",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2824403"
+      },
+      "scientificNames": [
+        "Tachyglossus aculeatus",
+        "Zaglossus bruijnii"
+      ]
+    }
+  },
+  {
+    "scientificName": "Opisthocomus hoazin",
+    "lead": "Today it lives only in South America, yet its oldest known relatives come from France and Africa. Its place on the bird family tree is still open.",
+    "dated": true,
+    "note": "The stops are evenly spaced and not to scale.",
+    "stops": [
+      {
+        "name": "Protoazin",
+        "isScientificName": true,
+        "date": "34",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Same family · Near Paris, France",
+        "short": "The oldest known hoatzin",
+        "text": "The oldest known hoatzin lived in Europe. Its bones were found more than a century ago and only recognised in 2014.",
+        "found": "Bones",
+        "source": {
+          "label": "ScienceDaily, 2014",
+          "url": "https://www.sciencedaily.com/releases/2014/01/140122091738.htm"
+        },
+        "picture": null
+      },
+      {
+        "name": "Hoazinavis",
+        "isScientificName": true,
+        "date": "23",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Same family · São Paulo, Brazil",
+        "short": "The first in South America",
+        "text": "The oldest hoatzin known from South America, and smaller than the living one.",
+        "found": "Wing and chest bones",
+        "source": {
+          "label": "Scientific American, 2011",
+          "url": "https://www.scientificamerican.com/blog/tetrapod-zoology/hoatzins-in-africa/"
+        },
+        "picture": null
+      },
+      {
+        "name": "Namibiavis",
+        "isScientificName": true,
+        "date": "17–15",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Same family · Namibia",
+        "short": "A hoatzin in Africa",
+        "text": "One idea is that hoatzins reached South America by drifting across the Atlantic on floating plants.",
+        "found": "Wing and shoulder bones",
+        "source": {
+          "label": "Scientific American, 2011",
+          "url": "https://www.scientificamerican.com/blog/tetrapod-zoology/hoatzins-in-africa/"
+        },
+        "picture": null
+      },
+      {
+        "name": "Hoazinoides",
+        "isScientificName": true,
+        "date": "16–12",
+        "dateUnit": "million years ago",
+        "isToday": false,
+        "relation": "Same family · Colombia",
+        "short": "Almost the bird we know",
+        "text": "Much like the living bird, and a little larger.",
+        "found": "Part of a skull",
+        "source": {
+          "label": "Scientific American, 2011",
+          "url": "https://www.scientificamerican.com/blog/tetrapod-zoology/hoatzins-in-africa/"
+        },
+        "picture": null
+      },
+      {
+        "name": "Hoatzin",
+        "isScientificName": false,
+        "date": "Today",
+        "dateUnit": "",
+        "isToday": true,
+        "relation": "",
+        "short": "Found only in South America",
+        "text": "The only living species in its family. Chicks have two claws on each wing for climbing. This looks ancient, but is thought to be a later adaptation.",
+        "found": null,
+        "source": null,
+        "picture": null
+      }
+    ],
+    "facts": [],
+    "uncertain": [
+      "Large DNA studies disagree. One from 2014 places it next to cranes and plovers. One from 2024 agrees, but cannot rule out other positions. Another from 2024 places it beside a group of waterbirds.",
+      "The route from the Old World to South America is a theory."
+    ],
+    "relatives": {
+      "title": "Closest living relatives",
+      "text": "Unknown. No living bird is clearly its closest relative.",
+      "source": null,
+      "scientificNames": []
+    }
+  },
+  {
+    "scientificName": "Glaucus atlanticus",
+    "lead": "Nobody has found a fossil sea slug of its kind. What we know about its past comes from DNA, from its young and from its living relatives.",
+    "dated": false,
+    "note": "There are no dates, because there is no fossil to check one against.",
+    "stops": [
+      {
+        "name": "Ancestors with shells",
+        "isScientificName": false,
+        "date": "?",
+        "dateUnit": "date unknown",
+        "isToday": false,
+        "relation": "No fossils known",
+        "short": "Snails and slugs share ancestors",
+        "text": "Sea slugs descend from animals with shells. When this one lost its shell is unknown, because its kind has left no fossils.",
+        "found": "No fossil, but most young sea slugs in its group still grow a small shell",
+        "source": {
+          "label": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nudibranch"
+        },
+        "picture": null
+      },
+      {
+        "name": "Blue sea dragon",
+        "isScientificName": false,
+        "date": "Today",
+        "dateUnit": "",
+        "isToday": true,
+        "relation": "",
+        "short": "A soft body with no shell",
+        "text": "A small sea slug that floats at the surface of the open ocean and feeds on stinging animals such as the Portuguese man o’ war.",
+        "found": null,
+        "source": null,
+        "picture": null
+      }
+    ],
+    "facts": [
+      {
+        "title": "Why there are no fossils",
+        "text": "Sea slugs like this one have no hard parts large enough to fossilise. That also makes it hard to date their history from DNA.",
+        "source": {
+          "label": "Validating a molecular clock for nudibranchs, 2024",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10867498"
+        }
+      },
+      {
+        "title": "A shell at the start of life",
+        "text": "The young of most sea slugs in its group swim with a small coiled shell, then shed it. It is a leftover from ancestors that had shells.",
+        "source": {
+          "label": "Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Nudibranch"
+        }
+      },
+      {
+        "title": "An old group",
+        "text": "A 2010 DNA study puts the origin of its wider group before the age of the dinosaurs. That is an estimate for the group, and does not date this species.",
+        "source": {
+          "label": "BMC Evolutionary Biology, 2010",
+          "url": "https://bmcevolbiol.biomedcentral.com/articles/10.1186/1471-2148-10-323"
+        }
+      }
+    ],
+    "uncertain": [
+      "No date is shown for this animal, because there is no fossil to check one against."
+    ],
+    "relatives": {
+      "title": "Closest living relatives",
+      "text": "A group of very similar small sea slugs around Glaucus marginatus, from the Indian and Pacific Oceans. None of them are in the collection yet.",
+      "source": null,
+      "scientificNames": []
+    }
+  }
+]

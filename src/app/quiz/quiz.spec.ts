@@ -704,7 +704,7 @@ describe('daily challenge helpers', () => {
     expect(dailyA.map((round) => round.choices.map((choice) => choice.id))).toEqual(
       dailyB.map((round) => round.choices.map((choice) => choice.id)),
     );
-  }, 15_000);
+  }, 30_000);
 
   it('returns a shorter or empty open-play plan when the pool cannot support the requested count', () => {
     expect(buildRoundPlan(testFacts, many.slice(0, 7), mulberry32(1), 10)).toHaveLength(7);

@@ -73,6 +73,14 @@ export const routes: Routes = [
     data: { keyHolderOnly: true },
   },
   {
+    path: 'animals/:id/evolution',
+    loadComponent: () =>
+      import('./animal-evolution/animal-evolution').then((m) => m.AnimalEvolutionPage),
+    canActivate: [adminOnlyGuard],
+    title: 'Evolution · Unusual Animals',
+    data: { keyHolderOnly: true },
+  },
+  {
     path: 'animals/:id',
     loadComponent: () => import('./animal-detail/animal-detail').then((m) => m.AnimalDetail),
     title: 'Unusual Animals',
